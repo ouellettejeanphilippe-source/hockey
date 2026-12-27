@@ -26,7 +26,7 @@ import { chandail, motif } from './glace-chandails.js';
 // Quatre hauteurs du bâton sur le même cycle de 24 appuis, puis douze temps de glisse.
 const TEMPS = 4*24+12, POSTURE = 8*TEMPS;
 const VUES=48, APPUIS=25;
-// Les deux demi-foulées partagent le même dessin au passage du pied sous le joueur.
+// Un tour de 24 appuis, puis le dessin des deux lames posées.
 const pasDe = i => i>=96 ? 24 : i%24;
 let planches;
 async function ouvrir() {
@@ -127,63 +127,96 @@ export async function ouvrirNouveau() {
     let vue = (Math.round(dir)+2)%8;
     if (s.dessinNeuf != null) return s.dessinNeuf < 0 ? -1 :
       Math.floor(s.dessinNeuf/POSTURE)*POSTURE+vue*TEMPS+s.dessinNeuf%TEMPS;
-    if (!/^(repos|glisse|protege|patin\d|virage[DG]\d|freinage\d|recoit\d)$/.test(pose)) return -1;
+    // Garder le corps et les gants du patineur pendant les gestes courts.
+    const action=/^(passeRevers|tirRevers|tir|frappe|charge|passe|harpon|epaule|encaisse|bouscule|fige|feinte[DG]|appel|mejTape|mej)(\d*)$/.exec(pose);
+    if (!action && !/^(repos|glisse|protege|patin\d|virage[DG]\d|freinage\d|recoit\d)$/.test(pose)) return -1;
     const frein = pose.startsWith('freinage'), recoit = pose.startsWith('recoit');
-    const pousse = /^(patin|virage[DG][1-8])/.test(pose);
+    const pousse = /^(patin|virage[DG][1-8])/.test(pose) || !!(action && s.pousse>.1);
     const v = Math.hypot(s.vx,s.vy)/(s.p?.vMax || 9);
-    const geste = mouvementDeFoulee(s,frein || recoit ? 'glisse' : pose,now,porte);
-    const protege = frein || pose === 'protege' || geste.courbe;
+    const geste = mouvementDeFoulee(s,frein || recoit || action ? 'glisse' : pose,now,porte);
+    const protege = frein || pose === 'protege';
     // A : patinage, B : pointe, C : glisse, D : protection, E : départ.
-    const cible = protege ? 3 : !pousse ? (v>.42 ? 0 : 2) : geste.depart || v<.38 ? 4 : v>.77 ? 1 : 0;
+    let cible = protege ? 3 : !pousse ? (v>.15 || porte ? 0 : 2) : geste.depart || v<.38 ? 4 : v>.86 ? 1 : 0;
     let m = mouvements.get(s);
     if (!m || t<m.t || t-m.t>.5) {
       m = {t,now,posture:cible,cible,depuis:t,leve:0,u:pousse ? geste.phase ?? 0 : 0,
-        moteur:s.foulee,course:pousse,glisse:0,vue,dir};
+        moteur:s.foulee,course:pousse,glisse:0,vue,dir,rotation:0,penche:0,transfert:0,dernier:dir};
       mouvements.set(s,m);
     }
     const ecart = Math.abs((dir+14-m.vue)%8-4);
     if (ecart<.54) vue=m.vue;
     m.vue=vue;
-    // Un seul instant de freinage ne doit pas intercaler une silhouette accroupie.
-    if (cible!==m.cible) { m.cible=cible; m.depuis=t; }
     const fige=t===m.t;
     const dt = fige ? Math.min(.05,Math.max(0,now-m.now)/1000) : t-m.t;
     const delta=(dir-m.dir+12)%8-4;
-    if (Math.abs(delta)>.22) {m.regard=Math.sign(delta);m.fin=now+120;}
+    const tourne=(dir-m.dernier+12)%8-4;
+    m.dernier=dir;
+    const vitesse=dt>0 ? Math.max(-12,Math.min(12,tourne/dt)) : 0;
+    m.rotation+=(vitesse-m.rotation)*(1-Math.exp(-dt*18));
+    const pivot=!calme && Math.abs(m.rotation)>(m.pivot ? .65 : 1.25);
+    m.pivot=pivot;
+    if (pivot) cible=0;
+    else if (action) cible=m.posture;
+    if (cible!==m.cible) { m.cible=cible; m.depuis=t; }
+    if (pivot || Math.abs(delta)>.22) {m.regard=Math.sign(pivot?m.rotation:delta);m.fin=now+120;}
     else if(now>=m.fin)m.regard=0;
     m.dir=(m.dir+8+delta*(calme ? 1 : 1-Math.exp(-dt*37)))%8;
     m.now=now;
     m.t = t;
+    // Petits pas sur les carres même quand le moteur ne pousse plus.
+    const cadence=Math.min(2.25,.8+.15*Math.abs(m.rotation));
+    const actif=pousse || pivot;
     // Le moteur cesse d'avancer la foulée quand la poussée s'arrête. Finir le tour
     // à la cadence de Lisse et reprendre par les écarts du moteur, jamais sa phase absolue.
     const pas = ((s.foulee ?? 0)-(m.moteur ?? 0)+1)%1;
     m.moteur=s.foulee;
-    const stable = t-m.depuis>=(cible===2 ? .32 : protege ? .11 : .14);
+    const stable = t-m.depuis>=(cible===2 ? .65 : pivot ? .07 : .21);
     // De debout à accroupi, passer par les genoux fléchis. Garder la même
     // échelle et le même appui, même si le joueur repart pendant la transition.
     function changerPosture() {
       if (!stable || cible===m.posture || t<m.prochain) return;
-      const basse = p => p===1 || p===3;
-      m.posture = (m.posture===2 && basse(cible)) || (cible===2 && basse(m.posture)) ? 0 : cible;
-      m.prochain=t+.12;
+      const rang=[1,3,0,2,1], de=rang[m.posture],vers=rang[cible];
+      const suivante=Math.abs(vers-de)<=1 ? cible : [2,0,3,1][de+Math.sign(vers-de)];
+      m.flexion={de:m.posture,vers:suivante,debut:t,descend:de<rang[suivante]};
+      m.posture=suivante;
+      m.prochain=t+.2;
     }
     if (m.course) {
-      m.u += pousse && pas<.5 && !(fige && pas===0) ? pas : dt*(geste.cadence ?? 1.3);
+      const avance=pousse && pas<.5 && !fige ? pas : dt*(geste.cadence ?? 1.3);
+      m.u += pivot ? Math.max(avance,cadence*dt) : avance;
       if (m.u>=1-1e-8) {
         m.u=Math.max(0,m.u-1);
         changerPosture();
-        if (!pousse) { m.course=false; m.u=0; m.glisse=0; }
+        if (!actif) { m.course=false; m.u=0; m.glisse=0; }
       }
     } else {
       changerPosture();
-      if (pousse) m.course=true;
+      if (actif) m.course=true;
       else m.glisse=(m.glisse+dt*12)%12;
     }
-    m.leve = porte || recoit ? 0 : Math.min(1,Math.max(0,m.leve+dt*(pousse && v<.86 ? 9 : -7)));
+    // Le poids passe sur le patin intérieur ; le regard précède les épaules.
+    const cap=m.dir*Math.PI/4, appui=Math.sin(2*Math.PI*m.u);
+    const carre=Math.tanh(m.rotation/5);
+    const [,nom,k]=action || [];
+    const suivi=/^(passe|tir|frappe)/.test(nom);
+    const coup=suivi ? [0,-.55,1,.55,.15][+k] ?? 0 :
+      nom==='mejTape' ? [0,-.4,.85,.25][+k] : nom==='mej' ? .4 :
+      nom==='appel' ? .2*Math.sin(now*.02) :
+      nom==='charge' ? -.25*k : nom==='harpon' ? .9 :
+      nom==='epaule' ? .85 : /^(encaisse|bouscule|fige)$/.test(nom) ? -.75 : 0;
+    const feinte=nom==='feinteD' ? 1 : nom==='feinteG' ? -1 : 0;
+    const lateral=carre*.115+feinte*.12+(m.course ? .026*appui : 0);
+    const inclinaison=coup*.108*Math.cos(cap)-lateral*Math.sin(cap);
+    m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
+    m.transfert+=((m.course ? 3*appui : 0)-m.transfert)*(1-Math.exp(-dt*26));
+    m.leve = porte || recoit || nom==='harpon' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     const hauteur = Math.round(m.leve*3);
     const phase = Math.floor(m.u*24+1e-8)%24;
     const i = calme ? 96 : m.course || hauteur ? hauteur*24+phase : 96+Math.floor(m.glisse);
-    return (m.posture*8+vue)*TEMPS+i;
+    const pli=m.flexion;
+    if (pli && t-pli.debut>=.18) m.flexion=null;
+    const posture=m.flexion && pli.descend ? pli.de : m.posture;
+    return (posture*8+vue)*TEMPS+i;
   }
   function angle(index,dir,main=1,s) {
     dir=mouvements.get(s)?.dir ?? dir;
@@ -199,6 +232,16 @@ export async function ouvrirNouveau() {
     const demi=pas%2,vue=Math.floor(pas/2);
     const base=Math.floor(index/POSTURE)*VUES*APPUIS+pasDe(index%TEMPS);
     const cle=base+vue*APPUIS;
+    // La tête et le chandail descendent ensemble. Les patins restent à
+    // leur appui et le bas du chandail recouvre la culotte pendant la flexion.
+    let baisse=0;
+    if (m?.flexion) {
+      const {de,vers,debut}=m.flexion;
+      const u=Math.min(1,(m.t-debut)/.18), part=u*u*(3-2*u);
+      const repere=p=>cases[p*VUES*APPUIS+cle%(VUES*APPUIS)].y;
+      const hauteur=repere(de)*(1-part)+repere(vers)*part;
+      baisse=Math.max(0,Math.round(hauteur-cases[cle].y));
+    }
     const leve=index%TEMPS>=96 ? 0 : Math.floor(index%TEMPS/24)/3;
     const i=Math.floor(tour), part=tour-i;
     const A=cases[base+i*APPUIS], B=cases[base+((i+1)%VUES)*APPUIS];
@@ -210,17 +253,26 @@ export async function ouvrirNouveau() {
       if(Math.abs(vx*(prise.hy-ty)-vy*(prise.hx-tx))<=4.3*Math.hypot(vx,vy))break;
       tx+=(prise.tx-tx)*.2;ty+=(prise.ty-ty)*.2;
     }
+    // Amener le talon avec les mains, en glissant le long du manche
+    // jusqu'à la glace quand sa pente le permet.
+    const milieu=(prise.hy+prise.by)*.5;
+    const fraction=Math.min(.28,baisse/Math.max(1,ty-milieu));
+    tx+=((prise.hx+prise.bx)*.5-tx)*fraction;
+    ty+=baisse+(milieu-ty)*fraction;
     const dx=8*Math.tanh((tx-112)/16), dy=2+3*Math.sin(cap);
     const px=112+(tx+dx-112)*(miroir?-1:1);
     const f=prise;
     let hausse=leve*17;
     // Limiter le soulèvement à ce que les deux gants peuvent retenir.
     for(;hausse>0;hausse=Math.max(0,hausse-1)){
-      const vx=f.hx+f.bx-2*tx,vy=f.hy+f.by-2*(ty-hausse);
-      if(Math.abs(vx*(f.hy-ty+hausse)-vy*(f.hx-tx))<=4.3*Math.hypot(vx,vy))break;
+      const vx=f.hx+f.bx-2*tx,vy=f.hy+f.by+2*baisse-2*(ty-hausse);
+      if(Math.abs(vx*(f.hy+baisse-ty+hausse)-vy*(f.hx-tx))<=4.3*Math.hypot(vx,vy))break;
     }
     const py=ty+dy-hausse;
-    return {demi,prise,regard:(mouvements.get(s)?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px,py,dx,dy,joueur:s};
+    const penche=m?.penche || 0, transfert=-(m?.transfert || 0)*Math.sin(cap);
+    const contactX=112+transfert+(px-112)*Math.cos(penche)-(py-140)*Math.sin(penche);
+    const contactY=140+(px-112)*Math.sin(penche)+(py-140)*Math.cos(penche);
+    return {demi,prise,regard:(m?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse};
   }
   function contact(index,r=angle(index,Math.floor(index/TEMPS)%8-2)) {
     return {px:r.px,py:r.py,pixels:cases[r.cle].pixels};
@@ -248,10 +300,22 @@ export async function ouvrirNouveau() {
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx*sens,sy);
     cx.imageSmoothingEnabled=true;
     cx.fillStyle='#13265136'; cx.beginPath(); cx.ellipse(0,Math.min(2,f.y+f.h-140),33,7,0,0,Math.PI*2); cx.fill();
+    cx.translate(r.transfert*sens,0);
+    cx.rotate(r.penche*sens);
     // Stabiliser la couleur à l'intérieur de la silhouette courante seulement.
     // La palette, le manche et l'ombre ne font jamais partie de l'image mémorisée.
     const joueur=r.joueur;
     function corps(devant) {
+      if (r.baisse) {
+        const im=cache.get(cle),w=im.width,h=(im.height-2)/2,sy=devant?h+2:0;
+        const x=im.origineX-112,y=im.origineY-140;
+        const taille=Math.min(h-1,Math.max(f.hy,f.by,f.y+48)-im.origineY+6);
+        if (!devant) {
+          cx.drawImage(im,0,taille,w,h-taille,x,y+taille,w,h-taille);
+        }
+        cx.drawImage(im,0,sy,w,taille,x,y+r.baisse,w,taille);
+        return;
+      }
       if (!devant && joueur && joueur.dessinNeuf==null) {
         const im=cache.get(cle),w=im.width,h=(im.height-2)/2;
         const x=im.origineX,y=im.origineY;
@@ -286,15 +350,14 @@ export async function ouvrirNouveau() {
     }
     const dos=Math.sin(r.cap)<-.36;
     if (!dos) corps(false);
-    const x=(r.px-112)*sens,y=r.py-140,dx=r.dx,dy=r.dy;
+    const x=(r.lameX-112)*sens,y=r.lameY-140,dx=r.dx,dy=r.dy;
     const X=x-dx,Y=y-dy;
     const trait=(w,col,x0,y0,x1,y1)=>{
       cx.beginPath(); cx.strokeStyle=col; cx.lineWidth=w;
       cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke();
     };
     cx.lineCap='round';
-    const voisin=cases[r.cle+((r.vue+1)%48-r.vue)*25];
-    const hx=(f.hx+voisin.hx*r.demi)/(1+r.demi)-112,hy=(f.hy+voisin.hy*r.demi)/(1+r.demi)-140,bx=(f.bx+voisin.bx*r.demi)/(1+r.demi)-112,by=(f.by+voisin.by*r.demi)/(1+r.demi)-140;
+    const hx=r.prise.hx-112,hy=r.prise.hy-140+r.baisse,bx=r.prise.bx-112,by=r.prise.by-140+r.baisse;
     // Pondérer les deux prises par leur distance au talon quand la lame monte.
     const l=Math.hypot(hx-X,hy-Y);
     const vx=hx-X+bx-X, vy=hy-Y+by-Y;
