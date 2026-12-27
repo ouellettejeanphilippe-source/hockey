@@ -3486,7 +3486,7 @@ function patineur(s, now) {
   if (nouveau) {
     const f=poseNouvelle(s,pose,now), p=ecran(s.x,s.y);
     if(/^(tombe|chute|releve|fete)/.test(pose)) {
-      nouveau.auSol(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,s.ageChute ?? now-(s.anim?.tombe ?? now),now,calme);
+      nouveau.auSol(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,s.ageChute ?? now-(s.anim?.tombe ?? now),now,calme,s.auSol);
       return;
     }
     if(/^(boxe|coup)/.test(pose)) {

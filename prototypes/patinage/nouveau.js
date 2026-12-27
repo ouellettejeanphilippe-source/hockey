@@ -24,6 +24,22 @@ function transition(f,id,grilles) {
 import { tenueLisse, mouvementDeFoulee } from '../../js/glace-lisse.js';
 import { chandail, motif } from './glace-chandails.js';
 import { ouvrirGestes } from './gestes.js';
+// Même appui vu sous les angles voisins. Au passage du dos au trois
+// quarts, le patin ne doit pas sauter du fond de la glace à l'avant.
+function ajusterAppui(f,sol) {
+  let bas=f.h-1;
+  while(bas>0 && !f.pixels.subarray(bas*f.w,(bas+1)*f.w).some(Boolean))bas--;
+  const ecart=Math.round(sol-f.y-bas-1);
+  if(!ecart)return f;
+  const h=f.h+Math.max(0,ecart),pixels=new Uint8Array(h*f.w);
+  const debut=Math.min(bas-14,Math.max(f.by+6,97)-f.y);
+  for(let y=0;y<h;y++) {
+    const part=Math.max(0,Math.min(1,(y-debut)/Math.max(1,bas+ecart-10-debut)));
+    const src=(y-Math.round(ecart*part))*f.w;
+    pixels.set(f.pixels.subarray(src,src+f.w),y*f.w);
+  }
+  return {...f,h,pixels};
+}
 // Quatre hauteurs du bâton sur le même cycle de 24 appuis, puis douze temps de glisse.
 const TEMPS = 4*24+12, POSTURE = 8*TEMPS;
 const VUES=48, APPUIS=25;
@@ -57,6 +73,14 @@ async function ouvrir() {
   cases.grilles=new Int8Array(octets.buffer,n,760*960);n+=760*960;
   if (n !== octets.length) throw Error('Planches incomplètes');
   cases.gestes=gestes;
+  for(const [id,f] of cases.entries()) {
+    const debut=id-id%(VUES*APPUIS);
+    f.sol=0;
+    for(let i=-3;i<=3;i++) {
+      const voisin=cases[debut+(id-debut+(VUES+i)*APPUIS)%(VUES*APPUIS)];
+      f.sol+=(voisin.y+voisin.h)*(4-Math.abs(i))/16;
+    }
+  }
   return cases;
 }
 
@@ -186,14 +210,11 @@ export async function ouvrirNouveau() {
     const v = vitesseGlace/(s.p?.vMax || 9);
     const geste = mouvementDeFoulee(s,frein || recoit || action ? 'glisse' : pose,now,porte);
     const protege = frein || pose === 'protege';
-    // A : patinage, B : pointe, C : glisse, D : protection, E : départ.
+    // Une seule série (A) du repos à la pointe. Le patineur charge
+    // davantage son appui sans échanger ses jambes en cours de poussée.
     let m = mouvements.get(s);
-    // Même seuil que Lisse, y compris quand le porteur utilise sa propre
-    // pose. La protection n'est jamais une étape du départ en ligne droite.
-    const lancement=geste.depart || vitesseGlace<(m?.cible===4 ? 3.4 : 2.6);
-    let cible = protege ? 3 : !pousse ? (v>.15 || porte ? 0 : 2) : lancement ? 4 : v>.9 ? 1 : 0;
     if (!m || t<m.t || t-m.t>.5) {
-      m = {t,now,posture:cible,cible,depuis:t,leve:0,u:pousse ? geste.phase ?? 0 : 0,
+      m = {t,now,leve:0,u:pousse ? geste.phase ?? .25 : .25,pointe:0,protection:0,
         moteur:s.foulee,course:pousse,glisse:0,vue,dir,rotation:0,penche:0,transfert:0,dernier:dir,effort:0,pliRepos:0,elan:0};
       mouvements.set(s,m);
     }
@@ -214,57 +235,36 @@ export async function ouvrirNouveau() {
     }
     const pivot=!calme && !arret && Math.abs(m.rotation)>(m.pivot ? .65 : 1.25);
     m.pivot=pivot;
-    if (pivot && !protege) cible=0;
-    else if (centre) cible=0;
-    else if (action) cible=m.posture;
-    if (cible!==m.cible) { m.cible=cible; m.depuis=t; }
     if (!place && (pivot || Math.abs(delta)>.22)) {m.regard=Math.sign(pivot?m.rotation:delta);m.fin=now+120;}
     else if(now>=m.fin)m.regard=0;
     m.dir=(m.dir+8+delta*(calme || place ? 1 : 1-Math.exp(-dt*37)))%8;
     m.now=now;
     m.t = t;
     // Petits pas sur les carres même quand le moteur ne pousse plus.
-    const cadencePivot=Math.min(2.25,.8+.15*Math.abs(m.rotation));
+    const agilite=s.p?.agilite || 1;
+    const cadencePivot=Math.min(2.25,.8+.15*Math.abs(m.rotation))*agilite;
     const actif=pousse || pivot;
     // Accélérer seulement le dessin. Multiplier l'écart et non la phase
     // pour que le pied continue sa course quand le moteur repasse à zéro.
     const pas = ((s.foulee ?? 0)-(m.moteur ?? 0)+1)%1;
     m.moteur=s.foulee;
-    const depart=actif && !m.course;
-    const stable = centre || depart || (m.posture===4 && cible===0) || t-m.depuis>=(cible===2 ? .65 : pivot ? .07 : .14);
-    // De debout à accroupi, passer par les genoux fléchis. Garder la même
-    // échelle et le même appui, même si le joueur repart pendant la transition.
     const main=s.p?.main ?? s.mainTir ?? s.cote ?? -1;
-    function changerPosture() {
-      if (!stable || cible===m.posture || t<m.prochain) return;
-      const rang=[1,3,0,2,1], de=rang[m.posture],vers=rang[cible];
-      const suivante=Math.abs(vers-de)<=1 || (pousse && de>0 && vers>0 && !protege) ? cible : [2,0,3,1][de+Math.sign(vers-de)];
-      // A et E ont le même rang, mais de dos leurs casques sont décalés.
-      // Garder le dessin le plus haut pendant que le torse rejoint l'autre.
-      const vueDepart=Math.round(((main<0 ? 14-m.dir : m.dir+2)%8)*6)%VUES;
-      const sommet=p=>cases[(p*VUES+vueDepart)*APPUIS+Math.floor(m.u%1*24)].y;
-      m.flexion={de:m.posture,vers:suivante,debut:t,descend:sommet(m.posture)<sommet(suivante)};
-      m.posture=suivante;
-      m.prochain=t+.2;
-    }
+    m.pointe+=((pousse ? Math.max(0,Math.min(1,(v-.68)/.32)) : 0)-m.pointe)*(1-Math.exp(-dt*10));
+    m.protection+=((protege ? 1 : 0)-m.protection)*(1-Math.exp(-dt*14));
     if (m.course) {
       const avance=pousse && pas<.5 && !fige ? pas : dt*(geste.cadence ?? 1.3);
       const precedent=m.u;
-      m.u += pivot ? 1.20*Math.max(avance,cadencePivot*dt) : 1.35*avance;
+      m.u += pivot ? 1.20*Math.max(avance,cadencePivot*dt) : (1.35+.09*m.pointe)*avance;
       // Sur l'erre, poser le pied au prochain appui. Repartir de ce côté
       // plutôt que d'ajouter une poussée après le relâchement du pouce.
-      if (precedent<.5 && m.u>=.5 && m.posture===4) changerPosture();
       const joint=precedent<.25 ? .25 : precedent<.75 ? .75 : 1.25;
       if (!actif && m.u>=joint) {
         m.course=false; m.u=joint%1; m.glisse=0;
-        changerPosture();
       }
       if (m.u>=1-1e-8) {
         m.u=Math.max(0,m.u-1)%1;
-        changerPosture();
       }
     } else {
-      changerPosture();
       if (actif) m.course=true;
       else m.glisse=(m.glisse+dt*12)%12;
     }
@@ -285,12 +285,12 @@ export async function ouvrirNouveau() {
     // Les épaules restent en avant en glisse rapide et remontent avec la
     // perte de vitesse. Les carres restent libres de prendre le virage.
     const glisse=!calme && !place && !action && !frein ? Math.min(1,v)*(.045*(1-m.effort)) : 0;
-    const avant=glisse+m.effort*(.062+.048*charge+.085*m.elan*charge)*(m.posture===1 ? .48 : 1);
+    const avant=glisse+m.effort*(.062+.048*charge+.085*m.elan*charge+.055*m.pointe);
     const temps=Number(attente?.[2]);
     const repos=centre ? 6 : attente?.[1]==='souffle' ? [0,1,3,2,1][temps] :
       attente?.[1]==='ajuste' ? [0,0,1,2,1][temps] : 0;
     m.pliRepos+=((calme ? 0 : repos)-m.pliRepos)*(1-Math.exp(-dt*12));
-    m.flex=m.pliRepos+m.effort*(2+(4+3*m.elan)*charge)*(.4+.6*Math.abs(Math.sin(cap)));
+    m.flex=m.pliRepos+4*m.protection+m.effort*(2+3*m.pointe+(4+3*m.elan)*charge)*(.4+.6*Math.abs(Math.sin(cap)));
     const carre=Math.tanh(m.rotation/5);
     const [,nom,k]=action || [];
     const suivi=/^(passe|tir|frappe)/.test(nom);
@@ -301,7 +301,7 @@ export async function ouvrirNouveau() {
       nom==='charge' ? -.25*k : nom==='harpon' ? .9 :
       nom==='epaule' ? .85 : /^(encaisse|bouscule|fige)$/.test(nom) ? -.75 : 0;
     const feinte=nom==='feinteD' ? 1 : nom==='feinteG' ? -1 : 0;
-    const lateral=carre*.155+feinte*.12+m.effort*.024*appui;
+    const lateral=carre*.155*agilite+feinte*.12+m.effort*.024*appui;
     const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)));
     m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
     m.transfert+=(1.2*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
@@ -309,10 +309,7 @@ export async function ouvrirNouveau() {
     const hauteur = Math.round(m.leve*3);
     const phase = Math.floor(cycle*24+1e-8)%24;
     const i = calme ? 96 : m.course || hauteur ? hauteur*24+phase : 96+Math.floor(m.glisse);
-    const pli=m.flexion;
-    if (pli && t-pli.debut>=.18) m.flexion=null;
-    const posture=m.flexion && pli.descend ? pli.de : m.posture;
-    return (posture*8+vue)*TEMPS+i;
+    return vue*TEMPS+i;
   }
   function angle(index,dir,main=1,s) {
     dir=mouvements.get(s)?.dir ?? dir;
@@ -330,15 +327,7 @@ export async function ouvrirNouveau() {
     const cle=base+vue*APPUIS;
     // La tête et le chandail descendent ensemble. Les patins restent à
     // leur appui et le bas du chandail recouvre la culotte pendant la flexion.
-    let baisse=0;
-    if (m?.flexion) {
-      const {de,vers,debut}=m.flexion;
-      const u=Math.min(1,(m.t-debut)/.18), part=u*u*(3-2*u);
-      const repere=p=>cases[p*VUES*APPUIS+cle%(VUES*APPUIS)].y;
-      const hauteur=repere(de)*(1-part)+repere(vers)*part;
-      baisse=Math.max(0,Math.round(hauteur-cases[cle].y));
-    }
-    baisse=Math.max(baisse,Math.round(m?.flex || 0));
+    const baisse=Math.round(m?.flex || 0);
     const leve=m ? m.leve : index%TEMPS>=96 ? 0 : Math.floor(index%TEMPS/24)/3;
     const i=Math.floor(tour), part=tour-i;
     const A=cases[base+i*APPUIS], B=cases[base+((i+1)%VUES)*APPUIS];
@@ -388,6 +377,7 @@ export async function ouvrirNouveau() {
   function peindre(cx,index,p,club,numero,sx,sy,virage,r) {
     const {tons,cache,modele}=habiller(club), f=cases[r.cle], sens=r.miroir ? -1 : 1;
     const cle=r.demi*5e7+((r.regard||0)+1)*1e7+(r.cle*101+(f.nx ? numero ?? 100 : 100))*4+(r.miroir ? 2 : 0)+(club.ecusson ? 1 : 0);
+    const niveau=r.demi ? (f.sol+cases[r.cle+(r.vue===47 ? 1-VUES : 1)*APPUIS].sol)/2 : f.sol;
     if (!cache.has(cle)) {
       if (cache.size>=240) cache.delete(cache.keys().next().value);
       let pose=f;
@@ -399,11 +389,11 @@ export async function ouvrirNouveau() {
         pose={...f,x,y,w,h,pixels,remonte:5};
       }
       if(r.demi)pose=transition(pose,r.cle,cases.grilles);
-      cache.set(cle,teindre(pose,tons,numero,club,r.vue,r.miroir,modele));
+      cache.set(cle,teindre(ajusterAppui(pose,niveau),tons,numero,club,r.vue,r.miroir,modele));
     }
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx*sens,sy);
     cx.imageSmoothingEnabled=true;
-    const sol=f.y+f.h-140;
+    const sol=niveau-140;
     cx.fillStyle='#13265136'; cx.beginPath(); cx.ellipse(r.appui*.35,Math.min(2,sol),33,7,0,0,Math.PI*2); cx.fill();
     cx.beginPath(); cx.ellipse(r.appui+r.transfert*sens,sol,10,2.5,0,0,Math.PI*2); cx.fill();
     cx.translate(r.transfert*sens,r.assise);
@@ -452,7 +442,7 @@ export async function ouvrirNouveau() {
         return;
       }
       const im=cache.get(cle),w=im.width,h=(im.height-2)/2;
-      cx.drawImage(im,0,devant?h+2:0,w,h,f.x-112-(w-f.w)/2,f.y-140-((h-f.h===24?13:h-f.h===16?8:h-f.h===8?5:0)),w,h);
+      cx.drawImage(im,0,devant?h+2:0,w,h,im.origineX-112,im.origineY-140,w,h);
     }
     const dos=Math.sin(r.cap)<-.36;
     if (!dos) corps(false);
