@@ -3322,8 +3322,9 @@ const refletIci = s => !(s.auSol > 0) && enLong(G, s.x, s.y) > -G.demiGlace + LU
 const porteLaRondelle = s => etat.rondelle.porteur === s.id && !etat.mej;
 const latVu = (s, now) => (s.lat ?? BATON.lame[1]) + (reprise?.images ? 0 : maniement(s, porteLaRondelle(s), now, calme));
 const lameVue = (s, now) => lame({ x: s.x, y: s.y, cap: s.cap, av: s.av, lat: latVu(s, now) });
-function poseNouvelle(s,pose) {
-  const index = nouveau.choisir(s,pose,directionDe(s.cap),porteLaRondelle(s),etat.t,calme);
+function poseNouvelle(s,pose,now) {
+  const dir = (angleEcran(s.cap)*4/Math.PI+8)%8;
+  const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),etat.t,calme,now);
   if (index < 0) return null;
   const g = gabaritDe(s), k = cam.k*GROSSEUR.joueur/56;
   return { index, sx:g.sx*k, sy:g.sy*k };
@@ -3332,7 +3333,7 @@ function rondelleVue(R, now) {
   const s = R.porteur && (!reprise?.images || nouveau) && etat.patineurs.find(q => q.id === R.porteur);
   if (!s || !s.surGlace) return R;
   if (nouveau && !relief && !etat.mej) {
-    const f = poseNouvelle(s,s.pose || poseDe(s,now));
+    const f = poseNouvelle(s,s.pose || poseDe(s,now),now);
     if (f) {
       const {px,py} = nouveau.contact(f.index);
       const d = auSol(G,(px-112)*f.sx/cam.k,(140-py)*f.sy/(cam.k*G.cos));
@@ -3354,7 +3355,7 @@ function patineur(s, now) {
   if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { cadre: taille, k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), reflet: !relief && refletIci(s), sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
   const dir = directionDe(cap);
   if (nouveau && !relief) {
-    const f = poseNouvelle(s,pose);
+    const f = poseNouvelle(s,pose,now);
     if (f) {
       nouveau.peindre(cx,f.index,ecran(s.x,s.y),couleurs[s.equipe],s.numero,f.sx,f.sy,calme ? 0 : s.virage || 0);
       return;
@@ -3557,7 +3558,7 @@ function garderImage(now) {
     t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: occupantsDeBanc(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
     patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), ageChute: now - (s.anim?.tombe || now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s),
-      ...(nouveau && { dessinNeuf:poseNouvelle(s,poseDe(s,now))?.index ?? -1, gabarit:s.gabarit, virage:s.virage }),
+      ...(nouveau && { dessinNeuf:poseNouvelle(s,poseDe(s,now),now)?.index ?? -1, gabarit:s.gabarit, virage:s.virage }),
       ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, main: g.p.main, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
   });

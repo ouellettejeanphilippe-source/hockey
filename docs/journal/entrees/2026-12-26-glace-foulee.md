@@ -1,0 +1,1 @@
+**Sur glace : le patinage de Nouveau.** La foulée passe de huit à 24 images. La jambe finit sa poussée avant la glisse et le bâton se lève sans interrompre le pas. Les patineurs gardent les proportions de Nouveau.
