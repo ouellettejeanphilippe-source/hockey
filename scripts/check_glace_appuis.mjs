@@ -60,7 +60,7 @@ for(const main of [-1,1])for(let i=0;i<96;i++) {
     s.charge=force*BATON.charge;
     const k=rendu.choisir(s,nom,dir,ms<0,1+ms/1000,false,1000+ms);
     const a=rendu.angle(k,dir,main,s);
-    const reprise={dessinNeuf:k,balancier:a.frappe};
+    const reprise={dessinNeuf:k,balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,leveNeuf:a.leve};
     const revu=rendu.angle(k,dir,main,reprise).tir;
     assert.equal(!!revu,!!a.tir);
     if(revu)for(const cle of Object.keys(a.tir))assert.ok(Math.abs(revu[cle]-a.tir[cle])<1e-6,'même frappé en reprise');
@@ -78,6 +78,6 @@ for(const main of [-1,1])for(let i=0;i<96;i++) {
   assert.ok(!pose('frappe2',60).tir,'contact');
   const suivi=pose('frappe3',163);
   assert.ok(Math.abs(suivi.tir.x-arme.tir.x)>55,'traversée du bâton');
-  assert.ok(!pose('repos',321).tir && !pose('tir1',330).tir,'retour et poignet');
+  assert.ok(!pose('repos',321).tir && pose('tir1',330).frappe===0,'retour et poignet sans armé de frappé');
 }
 console.log(`${images} images : série A, cycle complet et retour au repos.`,{lourd,vif});

@@ -3010,7 +3010,7 @@ function dessinerOfficiel(a, i, now) {
   const distance = etat.arret || etat.mej ? 9 : relief && (cache(etat.rondelle) || etat.humains.some(eq => cache(etat.patineurs.find(s => s.id === etat.controles[eq])))) ? 0.75 : Math.min(Math.hypot(a.x - etat.rondelle.x, a.y - etat.rondelle.y), ...corpsDeGlace(etat).map(c => Math.hypot(c.x-a.x,c.y-a.y)));
   if(nouveau) {
     cx.save(); cx.globalAlpha=clampN((distance-.45)/1.2,.12,1);
-    nouveau.officiel(cx,ecran(a.x,a.y),cam.k*GROSSEUR.joueur,qui,dir,signal?.pose,miroir,calme ? 0 : a.vitesse,now);
+    nouveau.officiel(cx,ecran(a.x,a.y),cam.k*GROSSEUR.joueur,qui,dir,signal?.pose,miroir,calme ? 0 : a.vitesse,etat.instantNeuf ?? now);
     cx.restore(); return;
   }
   if (lisse) {
@@ -3453,11 +3453,12 @@ function poseNouvelle(s,pose,now) {
   const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),etat.t,calme,now,!!(etat.mej || etat.arret));
   const g = gabaritDe(s), k = cam.k*GROSSEUR.joueur/56;
   const sx=g.sx*k, sy=g.sy*k;
-  const rotation=nouveau.angle(index,dir,s.p?.main ?? s.mainTir ?? s.cote ?? -1,s);
+  let pli=0;
   if (pose==='leve1') {
-    const age=s.ageLeve ?? now-(s.anim?.leve ?? now);
-    rotation.baisse+=Math.round(8*clampN(1-age/CHUTE_TEMPS.redresse,0,1));
-  } else if (pose.startsWith('decu')) rotation.baisse+=6;
+    const age=now-(s.anim?.leve ?? now);
+    pli=8*clampN(1-age/CHUTE_TEMPS.redresse,0,1);
+  } else if (pose.startsWith('decu')) pli=6;
+  const rotation=nouveau.angle(index,dir,s.p?.main ?? s.mainTir ?? s.cote ?? -1,s,pli);
   return {index,rotation,sx,sy};
 }
 function rondelleVue(R, now) {
@@ -3485,11 +3486,11 @@ function patineur(s, now) {
   if (nouveau) {
     const f=poseNouvelle(s,pose,now), p=ecran(s.x,s.y);
     if(/^(tombe|chute|releve|fete)/.test(pose)) {
-      nouveau.auSol(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,s.ageChute ?? now-(s.anim?.tombe ?? now),now,calme,s.auSol);
+      nouveau.auSol(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,s.ageChute ?? now-(s.anim?.tombe ?? now),etat.instantNeuf ?? now,calme,s.auSol);
       return;
     }
     if(/^(boxe|coup)/.test(pose)) {
-      nouveau.combat(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,now,calme);
+      nouveau.combat(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,etat.instantNeuf ?? now,calme);
       return;
     }
     nouveau.peindre(cx,f.index,{x:auPixel(p.x),y:auPixel(p.y)},couleurs[s.equipe],s.numero,f.sx,f.sy,calme ? 0 : s.virage || 0,f.rotation);
@@ -3636,7 +3637,7 @@ function gardien(Gd, now) {
     return;
   }
   if(nouveau) {
-    nouveau.gardien(cx,ecran(Gd.x,Gd.y),cam.k*gabaritDe(Gd.allure).sy,couleurs[Gd.equipe],Gd.numero,pose,dir,miroir,now,calme);
+    nouveau.gardien(cx,ecran(Gd.x,Gd.y),cam.k*gabaritDe(Gd.allure).sy,couleurs[Gd.equipe],Gd.numero,pose,dir,miroir,etat.instantNeuf ?? now,calme);
     return;
   }
   const plus = planchePliee(pose, miroir ? Math.PI - angleEcran(cap) : angleEcran(cap));
@@ -3692,12 +3693,14 @@ function poseDuGardien(Gd, now) {
 /* Ce qu'on vient de dessiner, gardé : les patineurs sur la glace (leur pose), les gardiens, la rondelle. */
 function fouleeEnReprise(s,now) {
   const {index,rotation}=poseNouvelle(s,poseDe(s,now),now);
-  return {dessinNeuf:index,balancier:rotation.frappe,ageLeve:now-(s.anim?.leve ?? now),gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};
+  return {dessinNeuf:index,balancier:rotation.frappe,mainsNeuves:rotation.mains,
+    pliNeuf:rotation.baisse,leveNeuf:rotation.leve,pencheNeuf:rotation.penche,transfertNeuf:rotation.transfert,
+    gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};
 }
 function garderImage(now) {
   const R = rondelleVue(etat.rondelle, now);
   images.push({
-    t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: auxBancs(etat.patineurs),
+    t: etat.t, instantNeuf:now, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: auxBancs(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
     patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), ageChute: now - (s.anim?.tombe || now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s),
       ...(nouveau && fouleeEnReprise(s,now)),
@@ -3965,7 +3968,7 @@ function rejouer(dt, now) {
   const mel = (p, q) => (q ? { ...p, x: p.x + (q.x - p.x) * f, y: p.y + (q.y - p.y) * f } : p);
   const vrai = etat;
   etat = {
-    ...vrai, humains: [], mej: null, controles: a.controles,
+    ...vrai, humains: [], mej: null, controles: a.controles, instantNeuf:a.instantNeuf,
     rondelle: { ...mel(a.rondelle, b.rondelle), z: a.rondelle.z + (b.rondelle.z - a.rondelle.z) * f },
     patineurs: a.patineurs.map(s => mel(s, b.patineurs.find(q => q.id === s.id))),
     gardiens: a.gardiens.map(g => mel(g, b.gardiens.find(q => q.equipe === g.equipe))),

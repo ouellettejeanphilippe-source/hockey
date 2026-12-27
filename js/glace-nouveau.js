@@ -25,6 +25,27 @@ import { tenueLisse, mouvementDeFoulee } from './glace-lisse.js';
 import { chandail, motif } from './glace-chandails.js';
 import { ouvrirGestes } from './glace-poses.js';
 import { BATON, POIGNET } from './physique.js';
+import { planchePliee } from './glace-gestes.js';
+
+// Déplacement des deux mains en pixels de planche, dans le sens du jeu
+// puis de côté. Le dernier nombre est la rotation du manche en radians.
+function mainsDuGeste(pose) {
+  const k=Number(pose.at(-1));
+  const temps=(...valeurs)=>valeurs[k-1] || 0;
+  if(/^(tir|passe)/.test(pose)) {
+    const revers=pose.includes('Revers'),tir=pose.startsWith('tir');
+    const geste=revers ? temps(-.5,.55,1,.45,.12) : temps(-.25,1,.32);
+    return [geste*(tir ? 11 : 8),revers ? temps(-12,-8,3,2,0) : 0,
+      geste*(tir ? .72 : .27)*(revers ? -1 : 1)];
+  }
+  if(pose.startsWith('recoit'))return k===1 ? [11,0,0] : [-8,0,0];
+  if(pose==='harpon')return [19,0,0];
+  if(pose==='protege')return [-5,13,0];
+  if(pose.startsWith('feinte'))return [temps(2,6,2),temps(7,19,5)*(pose.startsWith('feinteD') ? 1 : -1),0];
+  if(pose.startsWith('mejTape'))return [temps(5,-12,-4),temps(-3,8,3),0];
+  if(pose.startsWith('appel'))return [2,0,temps(.06,.34,.04,.3)];
+  return null;
+}
 
 // Le moteur lâche la rondelle à l'événement tir. Pendant l'armé la rondelle
 // reste à son point de contact sur la glace, même quand la palette monte.
@@ -48,6 +69,16 @@ function fouetter(r) {
   const x=(r.lameX-112)*sens-r.dx,y=r.lameY-140-r.dy;
   const mx=(f.hx+f.bx)/2-112,my=(f.hy+f.by)/2-140+baisse;
   const depart=Math.atan2(x-mx,y-my);
+  if(r.mains) {
+    const [avance,cote,arc]=r.mains;
+    const a=depart+arc*Math.sign(x-mx || 1);
+    const ux=Math.sin(a),uy=Math.cos(a);
+    const dx=(avance*Math.cos(cap)-cote*Math.sin(cap))*sens;
+    const dy=(avance*Math.sin(cap)+cote*Math.cos(cap))*.58;
+    const l=Math.hypot(x-mx,y-my),d=Math.hypot(f.hx-f.bx,f.hy-f.by)/2;
+    return {hx:mx+dx-ux*d,hy:my+dy-uy*d,bx:mx+dx+ux*d,by:my+dy+uy*d,
+      x:mx+dx+ux*l,y:my+dy+uy*l,ux,uy,ex:r.dx*2,ey:r.dy*2};
+  }
   const avant=Math.cos(cap)*sens;
   const cote=Math.abs(avant)<.1 ? Math.sign(Math.sin(cap)) : Math.sign(avant);
   const angle=depart*(1-part)+cote*t*(t<0 ? 2.38 : 2.08);
@@ -277,6 +308,7 @@ export async function ouvrirNouveau() {
     if (s.dessinNeuf != null && s.dessinNeuf>=0)
       return vue*TEMPS+s.dessinNeuf%TEMPS;
     // Les gestes d'attente gardent le corps et les appuis de repos.
+    const gesteEcran=pose;
     const attente=/^(ajuste|etire|souffle)(\d)$/.exec(pose);
     if (attente) pose='repos';
     const centre=/^mej\d$/.test(pose);
@@ -373,32 +405,42 @@ export async function ouvrirNouveau() {
     const glisse=!calme && !place && !action && !frein ? Math.min(1,v)*(.045*(1-m.effort)) : 0;
     const avant=glisse+m.effort*(.062+(.048-.032*vif)*charge+.085*m.elan*charge+.055*m.pointe);
     const temps=Number(attente?.[2]);
-    const repos=centre ? 6 : attente?.[1]==='souffle' ? [0,1,3,2,1][temps] :
-      attente?.[1]==='ajuste' ? [0,0,1,2,1][temps] : 0;
+    const repos=centre ? (pose==='mej1'?6:8) : attente?.[1]==='souffle' ? [0,1,4,6,3][temps] :
+      attente?.[1]==='ajuste' ? [0,0,2,4,1][temps] : 0;
     m.pliRepos+=((calme ? 0 : repos)-m.pliRepos)*(1-Math.exp(-dt*12));
     m.flex=m.pliRepos+4*m.protection+m.effort*(2+3*m.pointe+(4+3*m.elan)*charge)*(.4+.6*Math.abs(Math.sin(cap)));
-    const carre=Math.tanh(m.rotation/5);
+    const virage=pose.startsWith('virage') && !calme ? (pose[6]==='D'?1:-1) : 0;
+    const carre=Math.tanh(m.rotation/5+virage*.42);
+    if(virage)m.flex+=2+Math.abs(carre)*2;
     const [,nom,k]=action || [];
+    const extra=calme ? null : planchePliee(gesteEcran,cap);
+    const choc=/^(encaisse|bouscule|fige|etire|decu|ajuste)/.test(gesteEcran);
+    const impact=nom==='epaule' ? [0,.24,1,.38][+k] : 0;
+    const pli=frein ? [0,3,7,2][Number(pose.at(-1))] : impact*8;
+    m.flex+=calme ? 0 : pli+glisse*68+(extra ? Math.max(0,extra.tasse*55) : 0);
     const suivi=/^(passe|tir|frappe)/.test(nom);
     const coup=suivi ? [0,-.55,1,.55,.15][+k] ?? 0 :
       nom==='mejTape' ? [0,-.4,.85,.25][+k] : centre ? .65 :
       attente?.[1]==='etire' && !calme ? [0,0,-.15,-.3,-.12][temps] :
       nom==='appel' ? .2*Math.sin(now*.02) :
       nom==='charge' ? -.25*k : nom==='harpon' ? .9 :
-      nom==='epaule' ? .85 : /^(encaisse|bouscule|fige)$/.test(nom) ? -.75 : 0;
+      nom==='epaule' ? 1.5*impact : 0;
     const feinte=nom==='feinteD' ? 1 : nom==='feinteG' ? -1 : 0;
     const lateral=carre*(.155+.032*vif)+feinte*.12+m.effort*.024*appui;
-    const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)));
+    const pliChoc=choc && extra ? extra.rot : 0;
+    const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)+pliChoc+virage*.035*Math.cos(cap)));
+    if(choc && extra)m.flex+=Math.abs(extra.rot)*12+Math.abs(extra.corps?.[0] || 0)*2;
     m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
     m.transfert+=(1.2*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
     m.frappe=calme ? 0 : balancier(s,pose,now);
+    m.mains=calme ? null : mainsDuGeste(pose);
     m.leve = porte || recoit || nom==='harpon' || nom==='frappe' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     const hauteur = Math.round(m.leve*3);
     const phase = Math.floor(cycle*24+1e-8)%24;
     const i = calme ? 96 : m.course || hauteur ? hauteur*24+phase : 96+Math.floor(m.glisse);
     return vue*TEMPS+i;
   }
-  function angle(index,dir,main=1,s) {
+  function angle(index,dir,main=1,s,pli=0) {
     dir=mouvements.get(s)?.dir ?? dir;
     const cap=dir*Math.PI/4, miroir=main<0;
     const tour=((miroir ? 4-dir : dir)+10)%8*6;
@@ -414,8 +456,8 @@ export async function ouvrirNouveau() {
     const cle=base+vue*APPUIS;
     // La tête et le chandail descendent ensemble. Les patins restent à
     // leur appui et le bas du chandail recouvre la culotte pendant la flexion.
-    const baisse=Math.round(m?.flex || 0);
-    const leve=m ? m.leve : index%TEMPS>=96 ? 0 : Math.floor(index%TEMPS/24)/3;
+    const baisse=s?.pliNeuf ?? Math.round((m?.flex || 0)+pli);
+    const leve=m?.leve ?? s?.leveNeuf ?? (index%TEMPS>=96 ? 0 : Math.floor(index%TEMPS/24)/3);
     const i=Math.floor(tour), part=tour-i;
     const A=cases[base+i*APPUIS], B=cases[base+((i+1)%VUES)*APPUIS];
     let tx=A.tx+(B.tx-A.tx)*part, ty=A.ty+(B.ty-A.ty)*part;
@@ -442,7 +484,7 @@ export async function ouvrirNouveau() {
       if(Math.abs(vx*(f.hy+baisse-ty+hausse)-vy*(f.hx-tx))<=4.3*Math.hypot(vx,vy))break;
     }
     const py=ty+dy-hausse;
-    const penche=m?.penche || 0, transfert=-(m?.transfert || 0)*Math.sin(cap);
+    const penche=m?.penche ?? s?.pencheNeuf ?? 0, transfert=m ? -m.transfert*Math.sin(cap) : s?.transfertNeuf || 0;
     // Pencher sur le patin qui porte le poids. Reporter le même déplacement
     // sur la rondelle pour que la palette ne glisse pas sous elle.
     const appui=(gauche.appui+droite.appui*demi)/(1+demi);
@@ -451,7 +493,14 @@ export async function ouvrirNouveau() {
     const contactY=140+assise+(px-112)*Math.sin(penche)+(py-140)*Math.cos(penche);
     const frappe=m?.frappe ?? s?.balancier ?? 0;
     const r={frappe,demi,prise,regard:(m?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse,assise,appui};
-    if(frappe)r.tir=fouetter(r);
+    r.mains=m?.mains ?? s?.mainsNeuves;
+    if(frappe || r.mains)r.tir=fouetter(r);
+    if(r.mains) {
+      // Pendant une feinte ou une protection, la rondelle suit la palette.
+      const x=(r.tir.x+dx)*(miroir?-1:1),y=r.tir.y+dy;
+      r.px=112+transfert+x*Math.cos(penche)-y*Math.sin(penche);
+      r.py=140+assise+x*Math.sin(penche)+y*Math.cos(penche);
+    }
     return r;
   }
   function contact(index,r=angle(index,Math.floor(index/TEMPS)%8-2)) {

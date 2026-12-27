@@ -144,9 +144,20 @@ export async function ouvrirGestes() {
       placer(g,p,k/52*echelle,inverse,bas===2 || plonge ? 58 : 38);
       const cote=vers*(inverse ? -1 : 1);
       if(!calme) {
-        if(/^(glissade|poteau|plonge)/.test(pose) && !plonge) g.rotate(cote*.12);
-        if(/^(regarde|attend|tape|gglisse|garde)/.test(pose)) g.rotate(.025*Math.sin(now*.009)+(/regarde/.test(pose) ? cote*.08 : 0));
-        if(/^(joue|pique|couvre|decuG)/.test(pose)) g.rotate(.07*Math.sin(t*.9));
+        if(/^(glissade|poteau|plonge)/.test(pose) && !plonge) {
+          g.rotate(cote*(t===1 ? .08 : .15));
+          if(!pose.startsWith('plonge'))g.translate(0,t===1 ? 1 : 4);
+        }
+        if(/^(regarde|attend|gglisse|garde)/.test(pose)) g.rotate(.025*Math.sin(now*.009)+(/regarde/.test(pose) ? cote*.08 : 0));
+        if(pose==='gglisse')g.translate(4*Math.sin(now*.019),2);
+        if(pose.startsWith('tape'))g.rotate((t%2 ? -.055 : .06)*(dos ? -1 : 1));
+        if(pose.startsWith('joue'))g.rotate([0,-.09,.14,.05][t]);
+        if(pose.startsWith('pique')) {
+          const avance=[0,4,13,3][t];
+          g.translate(profil ? avance : 0,profil ? 0 : (dos ? -1 : 1)*avance*.55);
+          g.rotate(profil ? avance*.012 : -.045);
+        }
+        if(/^(couvre|decuG)/.test(pose)) g.rotate(.07*Math.sin(t*.9));
         if(pose.startsWith('gagne')) g.translate(0,-Math.abs(Math.sin(now*.009))*7);
       }
       const y=3-sol;
