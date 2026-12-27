@@ -40,7 +40,13 @@ async function ouvrir() {
     n += 13;
     const pixels = octets.subarray(n,n+w*h);
     n += w*h;
-    return {x,y,w,h,hx,hy,bx,by,tx,ty,nx,ny,pente:(pente-128)/100,pixels};
+    // Le bas de la case touche la lame. Repérer l'appui avant la teinture.
+    let somme=0,nombre=0;
+    for (let i=(h-3)*w;i<pixels.length;i++) if (pixels[i]) {
+      somme+=x+i%w-112;
+      nombre++;
+    }
+    return {x,y,w,h,appui:somme/nombre,hx,hy,bx,by,tx,ty,nx,ny,pente:(pente-128)/100,pixels};
   });
   for(const sens of [-1,1]) for (const [indice,f] of cases.entries()) {
     if(indice%25===24)continue;
@@ -136,11 +142,11 @@ export async function ouvrirNouveau() {
     const geste = mouvementDeFoulee(s,frein || recoit || action ? 'glisse' : pose,now,porte);
     const protege = frein || pose === 'protege';
     // A : patinage, B : pointe, C : glisse, D : protection, E : départ.
-    let cible = protege ? 3 : !pousse ? (v>.15 || porte ? 0 : 2) : geste.depart || v<.38 ? 4 : v>.86 ? 1 : 0;
+    let cible = protege ? 3 : !pousse ? (v>.15 || porte ? 0 : 2) : geste.depart || v<.7 ? 4 : v>.82 ? 1 : 3;
     let m = mouvements.get(s);
     if (!m || t<m.t || t-m.t>.5) {
       m = {t,now,posture:cible,cible,depuis:t,leve:0,u:pousse ? geste.phase ?? 0 : 0,
-        moteur:s.foulee,course:pousse,glisse:0,vue,dir,rotation:0,penche:0,transfert:0,dernier:dir};
+        moteur:s.foulee,course:pousse,glisse:0,vue,dir,rotation:0,penche:0,transfert:0,dernier:dir,effort:0};
       mouvements.set(s,m);
     }
     const ecart = Math.abs((dir+14-m.vue)%8-4);
@@ -155,7 +161,7 @@ export async function ouvrirNouveau() {
     m.rotation+=(vitesse-m.rotation)*(1-Math.exp(-dt*18));
     const pivot=!calme && Math.abs(m.rotation)>(m.pivot ? .65 : 1.25);
     m.pivot=pivot;
-    if (pivot) cible=0;
+    if (pivot) cible=v>.36 ? 3 : 0;
     else if (action) cible=m.posture;
     if (cible!==m.cible) { m.cible=cible; m.depuis=t; }
     if (pivot || Math.abs(delta)>.22) {m.regard=Math.sign(pivot?m.rotation:delta);m.fin=now+120;}
@@ -170,7 +176,8 @@ export async function ouvrirNouveau() {
     // pour que le pied continue sa course quand le moteur repasse à zéro.
     const pas = ((s.foulee ?? 0)-(m.moteur ?? 0)+1)%1;
     m.moteur=s.foulee;
-    const stable = t-m.depuis>=(cible===2 ? .65 : pivot ? .07 : .21);
+    const depart=actif && !m.course;
+    const stable = depart || t-m.depuis>=(cible===2 ? .65 : pivot ? .07 : .14);
     // De debout à accroupi, passer par les genoux fléchis. Garder la même
     // échelle et le même appui, même si le joueur repart pendant la transition.
     function changerPosture() {
@@ -195,7 +202,17 @@ export async function ouvrirNouveau() {
       else m.glisse=(m.glisse+dt*12)%12;
     }
     // Le poids passe sur le patin intérieur ; le regard précède les épaules.
-    const cap=m.dir*Math.PI/4, appui=Math.sin(2*Math.PI*m.u);
+    const cap=m.dir*Math.PI/4, phasePoids=2*Math.PI*m.u;
+    // De dos, le poids passe sur le genou fléchi pendant que l'autre
+    // jambe s'étend. En miroir les deux jambes échangent leur rôle.
+    const main=s.p?.main ?? s.mainTir ?? s.cote ?? -1;
+    const appui=Math.sin(phasePoids+.45+.95*Math.max(0,-Math.sin(cap)))*(main<0 ? -1 : 1);
+    // Charger le genou avant l'extension, puis laisser filer le patin.
+    const effort=pousse ? Math.min(1,.5+.5*(s.pousse ?? 1)) : pivot ? .45 : 0;
+    m.effort+=(effort-m.effort)*(1-Math.exp(-dt*(actif ? 16 : 7)));
+    const charge=.5+.5*Math.cos(2*phasePoids-.7);
+    const avant=m.effort*(.062+.048*charge)*(m.posture===1 ? .48 : 1);
+    m.flex=m.effort*(2+4*charge)*(.4+.6*Math.abs(Math.sin(cap)));
     const carre=Math.tanh(m.rotation/5);
     const [,nom,k]=action || [];
     const suivi=/^(passe|tir|frappe)/.test(nom);
@@ -205,10 +222,10 @@ export async function ouvrirNouveau() {
       nom==='charge' ? -.25*k : nom==='harpon' ? .9 :
       nom==='epaule' ? .85 : /^(encaisse|bouscule|fige)$/.test(nom) ? -.75 : 0;
     const feinte=nom==='feinteD' ? 1 : nom==='feinteG' ? -1 : 0;
-    const lateral=carre*.115+feinte*.12+(m.course ? .026*appui : 0);
-    const inclinaison=coup*.108*Math.cos(cap)-lateral*Math.sin(cap);
+    const lateral=carre*.155+feinte*.12+m.effort*.071*appui;
+    const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)));
     m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
-    m.transfert+=((m.course ? 3*appui : 0)-m.transfert)*(1-Math.exp(-dt*26));
+    m.transfert+=(5*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
     m.leve = porte || recoit || nom==='harpon' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     const hauteur = Math.round(m.leve*3);
     const phase = Math.floor(m.u*24+1e-8)%24;
@@ -242,6 +259,7 @@ export async function ouvrirNouveau() {
       const hauteur=repere(de)*(1-part)+repere(vers)*part;
       baisse=Math.max(0,Math.round(hauteur-cases[cle].y));
     }
+    baisse=Math.max(baisse,Math.round(m?.flex || 0));
     const leve=index%TEMPS>=96 ? 0 : Math.floor(index%TEMPS/24)/3;
     const i=Math.floor(tour), part=tour-i;
     const A=cases[base+i*APPUIS], B=cases[base+((i+1)%VUES)*APPUIS];
@@ -270,9 +288,13 @@ export async function ouvrirNouveau() {
     }
     const py=ty+dy-hausse;
     const penche=m?.penche || 0, transfert=-(m?.transfert || 0)*Math.sin(cap);
+    // Pencher sur le patin qui porte le poids. Reporter le même déplacement
+    // sur la rondelle pour que la palette ne glisse pas sous elle.
+    const appui=(gauche.appui+droite.appui*demi)/(1+demi);
+    const assise=Math.max(-3,Math.min(3,-appui*Math.sin(penche)*(miroir?-1:1)));
     const contactX=112+transfert+(px-112)*Math.cos(penche)-(py-140)*Math.sin(penche);
-    const contactY=140+(px-112)*Math.sin(penche)+(py-140)*Math.cos(penche);
-    return {demi,prise,regard:(m?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse};
+    const contactY=140+assise+(px-112)*Math.sin(penche)+(py-140)*Math.cos(penche);
+    return {demi,prise,regard:(m?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse,assise,appui};
   }
   function contact(index,r=angle(index,Math.floor(index/TEMPS)%8-2)) {
     return {px:r.px,py:r.py,pixels:cases[r.cle].pixels};
@@ -299,8 +321,10 @@ export async function ouvrirNouveau() {
     }
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx*sens,sy);
     cx.imageSmoothingEnabled=true;
-    cx.fillStyle='#13265136'; cx.beginPath(); cx.ellipse(0,Math.min(2,f.y+f.h-140),33,7,0,0,Math.PI*2); cx.fill();
-    cx.translate(r.transfert*sens,0);
+    const sol=f.y+f.h-140;
+    cx.fillStyle='#13265136'; cx.beginPath(); cx.ellipse(r.appui*.35,Math.min(2,sol),33,7,0,0,Math.PI*2); cx.fill();
+    cx.beginPath(); cx.ellipse(r.appui+r.transfert*sens,sol,10,2.5,0,0,Math.PI*2); cx.fill();
+    cx.translate(r.transfert*sens,r.assise);
     cx.rotate(r.penche*sens);
     // Stabiliser la couleur à l'intérieur de la silhouette courante seulement.
     // La palette, le manche et l'ombre ne font jamais partie de l'image mémorisée.
