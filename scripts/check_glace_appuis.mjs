@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {ouvrirNouveau} from '../js/glace-nouveau.js';
+import {BATON,POIGNET} from '../js/physique.js';
 
 const reseau=globalThis.fetch;
 globalThis.fetch=async url=>new Response(await readFile(url));
@@ -52,4 +53,31 @@ function mesurer(agilite) {
 }
 const lourd=mesurer(.95),vif=mesurer(1.05);
 assert.ok(lourd.temps<vif.temps && lourd.penche>vif.penche,'cadence et épaules à vitesse égale');
+for(const main of [-1,1])for(let i=0;i<96;i++) {
+  const dir=i/12;
+  const s={p:{main,vMax:9},vx:0,vy:0,cap:dir*Math.PI/4,anim:{tir:1000,forceFrappe:1}};
+  function pose(nom,ms,force=0) {
+    s.charge=force*BATON.charge;
+    const k=rendu.choisir(s,nom,dir,ms<0,1+ms/1000,false,1000+ms);
+    const a=rendu.angle(k,dir,main,s);
+    const reprise={dessinNeuf:k,balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,leveNeuf:a.leve};
+    const revu=rendu.angle(k,dir,main,reprise).tir;
+    assert.equal(!!revu,!!a.tir);
+    if(revu)for(const cle of Object.keys(a.tir))assert.ok(Math.abs(revu[cle]-a.tir[cle])<1e-6,'même frappé en reprise');
+    if(a.tir) {
+      const {hx,hy,bx,by,x,y}=a.tir;
+      assert.ok(Math.abs((hx-x)*(by-y)-(hy-y)*(bx-x))<1e-6,'deux mains sur le manche');
+    }
+    return a;
+  }
+  assert.ok(!pose('charge2',-300,POIGNET.a).tir);
+  const arme=pose('charge3',-30,1);
+  assert.ok(arme.tir.y<arme.lameY-140-35,'palette levée derrière');
+  assert.equal(arme.leve,0,'rondelle sur la glace');
+  assert.equal(pose('frappe1',0).frappe,-1);
+  assert.ok(!pose('frappe2',60).tir,'contact');
+  const suivi=pose('frappe3',163);
+  assert.ok(Math.abs(suivi.tir.x-arme.tir.x)>55,'traversée du bâton');
+  assert.ok(!pose('repos',321).tir && pose('tir1',330).frappe===0,'retour et poignet sans armé de frappé');
+}
 console.log(`${images} images : série A, cycle complet et retour au repos.`,{lourd,vif});
