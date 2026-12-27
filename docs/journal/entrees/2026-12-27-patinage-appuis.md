@@ -1,0 +1,2 @@
+**Essai Sur glace : le patineur garde le même corps du départ au freinage. La cadence et l’inclinaison traduisent la vitesse et l’agilité. Les gestes spéciaux et le gardien retrouvent leurs appuis.**
+`prototypes/patinage/nouveau.js`, `gestes.js` : série A seule, 24 appuis ; `node prototypes/patinage/check-appuis.mjs` (10 080 images à 30, 60 et 120 i/s). Sur huit trajets sous Chromium, le plus grand saut de hauteur en pivot passe de 15 à 6 pixels de planche.

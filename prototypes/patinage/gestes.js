@@ -10,6 +10,22 @@ const centres=[
   [76,64],[78,66],[68,76],[64,70],[76,84],[76,78],[80,76],[80,76],
   [76,78],[80,76],[76,84]
 ];
+// [corps x, sol y, échelle] : les illustrations n'ont ni la même marge ni la
+// même grandeur. L'échelle ramène le casque et la hauteur à ceux de Nouveau
+// (ou du masque en garde), pareille en largeur et en hauteur. Le sol est sous
+// les patins ou les jambières, jamais sous la lame du bâton. Le corps, et non
+// la boîte agrandie par le bâton, reste au point du joueur.
+const reperes={
+  0:[80,125,.97],1:[80,117,.97],2:[80,107,.97],3:[78,118,.97],
+  4:[80,128,.97],5:[78,124,.97],6:[80,116,.97],7:[80,128,.97],
+  8:[76,138,1],9:[76,136,.96],10:[80,117,1.1],11:[80,130,1],
+  12:[75,139,1],13:[78,139,1],14:[80,108,1.15],15:[78,128,1],
+  24:[79,122,1.14],25:[82,108,1.1],26:[79,98,1.12],27:[80,106,1.16],
+  28:[77,134,1],29:[74,116,1.1],30:[78,120,1],31:[73,120,1.06],
+  32:[73,120,1.04],33:[78,120,1.04],34:[72,114,1],35:[70,122,1],
+  36:[76,142,1.13],37:[77,142,1.13],38:[80,140,1.13],39:[80,140,1.13],
+  40:[77,142,1.13],41:[80,140,1.13],42:[76,142,1.13]
+};
 const brassards=[[64,70,98,70],[66,66,100,74],[86,70],[60,68,98,68],
   [62,70,96,70],[62,68,96,68],[64,56,98,68],[74,58,108,70]];
 const encres='000000 100d23 191533 282348 18213d 253661 435887 799dcc b3d9ef f5ffff 403a5c 77728e b7bccf f5f7ff 48213b 721f40 ab2541 da3441 f34b42 ff7955 ffab77 a34935 e39051 ffbb72 ffc481 ffe8ae ff781e'.split(' ');
@@ -124,8 +140,8 @@ export async function ouvrirGestes() {
       const i=plonge ? 14 : profil ? gant && t===2 ? gant>0 ? 12 : 13 :
         /^(joue|pique)/.test(pose) ? 15 : 8+bas : (dos ? 4 : 0)+bas;
       const arret=!profil && gant ? (dos ? -gant : gant)*([0,4,18,8][t] || 0) : 0;
-      const im=caseDe(i,club,numero,inverse,false,arret), f=poses[i];
-      placer(g,p,k/52,inverse,bas===2 || plonge ? 58 : 38);
+      const im=caseDe(i,club,numero,inverse,false,arret), [ancre,sol,echelle]=reperes[i];
+      placer(g,p,k/52*echelle,inverse,bas===2 || plonge ? 58 : 38);
       const cote=vers*(inverse ? -1 : 1);
       if(!calme) {
         if(/^(glissade|poteau|plonge)/.test(pose) && !plonge) g.rotate(cote*.12);
@@ -133,11 +149,11 @@ export async function ouvrirGestes() {
         if(/^(joue|pique|couvre|decuG)/.test(pose)) g.rotate(.07*Math.sin(t*.9));
         if(pose.startsWith('gagne')) g.translate(0,-Math.abs(Math.sin(now*.009))*7);
       }
-      const y=-f.y-f.h+4;
+      const y=3-sol;
       if(plonge) {
         g.strokeStyle='#171429';g.lineWidth=6;g.beginPath();g.moveTo(0,y+76);g.lineTo(48,y+110);g.lineTo(70,y+108);g.stroke();
       }
-      g.drawImage(im,-80,y);
+      g.drawImage(im,-ancre,y);
       g.restore();
     }
     function officiel(g,p,k,role,dir,signal,miroir,vitesse,now) {
@@ -145,7 +161,7 @@ export async function ouvrirGestes() {
       const i=signal ? signal===8 ? 23 : 22 : !avance && dir===2 ? 21 : [18,19,20,19,18,17,16,17][dir];
       const inverse=signal ? miroir : dir>=3 && dir<=5;
       const im=caseDe(i,null,null,inverse,role==='juge');
-      placer(g,p,k/46,inverse,24);
+      placer(g,p,k/46*(i===22 ? .9 : 1),inverse,24);
       const y=-poses[i].y-poses[i].h, x=i===23 ? -90 : -80;
       const pas=Math.round(6*Math.sin(phase));
       g.drawImage(im,0,0,160,86,x,y,160,86);
@@ -155,15 +171,21 @@ export async function ouvrirGestes() {
       }
       g.restore();
     }
-    function auSol(g,p,k,club,numero,pose,dir,age,now,calme) {
+    function auSol(g,p,k,club,numero,pose,dir,age,now,calme,reste=.24) {
       const fete=pose.startsWith('fete'), inverse=dir>=3 && dir<=5;
       now+=(numero || 0)*97;
-      const t=pose==='tombe1' ? age<70 ? 0 : 1 : pose==='releve' ? 3 : 2;
+      // De profil, repasser par le genou fléchi avant de se redresser.
+      const profil=dir===0 || dir===4;
+      const t=pose==='tombe1' ? age<70 ? 0 : 1 : pose==='releve' ? profil && reste<.12 ? 0 : 3 : 2;
       const i=fete ? [37,38,39,38,37,36,36,36][dir] : (dir>=5 ? 28 : dir>=1 && dir<=3 ? 32 : 24)+t;
-      placer(g,p,k/56,inverse,fete ? 26 : 48);
-      if(!fete && t===2 && dir%2) g.rotate((dir===1 || dir===3 ? -1 : 1)*.6);
-      const f=poses[i], saut=fete && !calme ? Math.max(0,Math.sin(now*.014))*10 : 0;
-      g.drawImage(caseDe(i,club,numero,inverse),-f.x-f.w/2,-f.y-f.h+(fete ? 0 : t===2 ? f.h*.42 : 5)-saut);
+      const [ancre,sol,echelle]=reperes[i];
+      placer(g,p,k/56*echelle,inverse,fete ? 29 : t===2 ? 48 : 36);
+      if(!fete && dir%2 && !calme) {
+        const part=pose==='releve' ? Math.max(0,(reste-.12)/.12) : Math.max(0,Math.min(1,(age-70)/140));
+        g.rotate((dir===1 || dir===3 ? -1 : 1)*.6*part);
+      }
+      const saut=fete && !calme ? Math.max(0,Math.sin(now*.014))*10 : 0;
+      g.drawImage(caseDe(i,club,numero,inverse),-ancre,-sol+(fete ? 0 : t===2 ? i===34 ? 28 : 13 : 5)-saut);
       g.restore();
     }
     // Les deux bagarreurs se font face. De profil, le bras se
@@ -175,8 +197,10 @@ export async function ouvrirGestes() {
       const coup=frappe && t===2;
       const i=profil ? 40 : dos ? 42 : 41;
       const elan=frappe ? [0,-4,5,2][t] : 0;
-      placer(g,p,k/56,inverse,26);
-      if(profil) g.translate(elan,0);
+      const [ancre,sol,echelle]=reperes[i];
+      placer(g,p,k/56*echelle,inverse,29);
+      // Plus grands, les deux reculent un peu pour garder leurs poings à leur place.
+      if(profil) g.translate(elan-4,0);
       else g.translate(0,dos ? -elan : elan);
       if(!calme && !coup) {
         const pas=Math.sin(now*.012+(numero || 0));
@@ -184,9 +208,8 @@ export async function ouvrirGestes() {
         if(profil) g.rotate(frappe ? elan*.02 : .035*pas);
       }
       if(coup && profil) g.rotate(droite ? .08 : .16);
-      const cx=centres[i-8][0], f=poses[i];
-      const im=caseDe(i,club,numero,inverse,false,0,profil ? coup ? droite ? 18 : 14 : 0 : coup ? droite===dos ? 1 : 2 : 3);
-      g.drawImage(im,-cx,-f.y-f.h);
+      const im=caseDe(i,club,numero,inverse,false,0,profil ? coup ? droite ? 15 : 11 : 0 : coup ? droite===dos ? 1 : 2 : 3);
+      g.drawImage(im,-ancre,-sol);
       g.restore();
     }
     return {gardien,officiel,auSol,combat};
