@@ -589,7 +589,7 @@ export function renderSpin() {
   // Le lien mène à la vraie saison de ce club sur Hockey-Reference.
   const v = vestiaire();
   const full = TEAMFULL[v.team] || v.team;
-  const dead = DEFUNCT.has(v.team) ? ` <span class="spin-dead">· disparue</span>` : '';
+  const dead = DEFUNCT.has(v.team) ? ` <span>· disparue</span>` : '';
   const url = teamSeasonUrl(v.team, v.season);
   host.innerHTML = `
     <div class="spin-card">
