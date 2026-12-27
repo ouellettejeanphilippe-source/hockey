@@ -213,19 +213,39 @@ const dessins = ['Pixels','Lisse','Nouveau'];
 const dessinChoisi = () => choix.nouveau ? 2 : choix.lisse ? 1 : 0;
 const moduleLisse = () => import('../../js/glace-lisse.js');
 async function chargerLeDessin() {
-  const demande = ++demandeDessin;
-  lisse = nouveau = null; lisseRate = false;
-  if (choix.nouveau) {
-    try {
-      const rendu = await (await import('./nouveau.js')).ouvrirNouveau();
-      if (demande === demandeDessin) nouveau = rendu;
-    } catch { if (demande === demandeDessin) lisseRate = true; }
-    return;
-  }
-  if (!choix.lisse) return;
-  let p = null;
-  try { p = await (await moduleLisse()).ouvrirLeDessin(BATON.charge); } catch { if (demande === demandeDessin) lisseRate = true; }
-  if (p && demande === demandeDessin && choix.lisse) { p.habiller(couleurs); lisse = p; }
+  // Le dessin d'avant reste jusqu'à ce que l'autre soit prêt : jamais Pixels
+  // entre les deux. Rend faux si une demande plus récente a pris la place.
+  const demande = ++demandeDessin, voulu = dessinChoisi();
+  lisseRate = false;
+  let rendu = null;
+  try {
+    if (voulu === 2) rendu = await (await import('./nouveau.js')).ouvrirNouveau();
+    else if (voulu === 1) rendu = await (await moduleLisse()).ouvrirLeDessin(BATON.charge);
+  } catch { /* le menu ou l'écran d'attente le dit */ }
+  if (demande !== demandeDessin) return false;
+  if (voulu && !rendu) { lisseRate = true; return true; }
+  nouveau = voulu === 2 ? rendu : null;
+  lisse = voulu === 1 ? rendu : null;
+  lisse?.habiller(couleurs);
+  return true;
+}
+/* Avant la première image du match : les joueurs de Nouveau sont là, ou l'écran le dit et offre de réessayer. */
+async function attendreLesJoueurs() {
+  const voile = document.createElement('div');
+  voile.className = 'sg-attente'; voile.setAttribute('role', 'status');
+  voile.textContent = 'Préparation des joueurs…';
+  const minuterie = setTimeout(() => el?.append(voile), 150);
+  try {
+    while (await chargerLeDessin() && el) {
+      if (!choix.nouveau || nouveau) return true;
+      clearTimeout(minuterie);
+      voile.innerHTML = '<p>Les joueurs n\'ont pas chargé. Vérifie ta connexion.</p><button type="button" class="go">Réessayer</button>';
+      el.append(voile);
+      await new Promise(r => { voile.querySelector('button').onclick = r; });
+      voile.textContent = 'Préparation des joueurs…';
+    }
+    return false;
+  } finally { clearTimeout(minuterie); voile.remove(); }
 }
 let officiels = null, officielsRevus = null, rondelleEnMain = null, bancsReprise = null, casquettes = null; // uniquement le rendu, jamais les corps de la simulation
 let anims = [];          // les animations en cours : { type, t0, dur, … }
@@ -288,6 +308,7 @@ export function ouvrirSurGlace(ctx) {
     A:{saison:'2007-08',club:'MTL'}, B:{saison:'1976-77',club:'BOS'},
     mains:'boutons', ...lire(), nouveau:true, lisse:false, camera:'94', dejaJoue:true,
   }, ctx.saisons, unMatchGarde());
+  if (choix.nouveau) import('./nouveau.js').then(m => m.ouvrirNouveau()).catch(() => { /* `attendreLesJoueurs` le redemandera */ });
   if (choix.lisse) moduleLisse().then(m => m.chargerLesPlanches()).catch(() => { /* `chargerLeDessin` le redemandera au match */ });
   pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
   // Sans réseau, une saison qui ne vient pas (la revue du 21 déc. 2026 : l'écran restait noir) : Sur glace se retire sans
@@ -1130,7 +1151,8 @@ function commencerLEntrainement() {
 }
 
 /* ---------- la glace ---------- */
-function lancer(e, repris = false) {
+async function lancer(e, repris = false) {
+  if (!await attendreLesJoueurs()) return;
   etat = e; sifflet = null;
   officiels = e.match ? lesOfficiels(choix[locaux]?.saison || '') : null;
   officielsRevus = rondelleEnMain = bancsReprise = null; accessoires.clear();
@@ -1139,7 +1161,6 @@ function lancer(e, repris = false) {
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
   if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
-  chargerLeDessin();
   if (e.match && !repris && !lecon) coupDeGlace('orgue', 0.8, { chez: e.equipes[locaux].tag });   // l'orgue ouvre le match
   viderLesPoses();
   el.classList.remove('sg-habille', 'sg-au-but', 'sg-sort');
@@ -1335,7 +1356,7 @@ function ongletCommandes() {
     <div class="sg-reglages">
       <button type="button" class="sg-reglage" data-pause="rythme" data-focus="rythme"><span>Rythme : ${RYTHMES[choix.rythme].mot}<small>${RYTHMES[choix.rythme].dit}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
-      <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin"><span>Dessin des joueurs : ${dessins[dessinChoisi()]}<small>${lisseRate ? 'Pas chargé, dessin Pixels en attendant' : 'Passer à ' + dessins[(dessinChoisi()+1)%3]}</small></span><i aria-hidden="true">⇄</i></button>
+      <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin"><span>Dessin des joueurs : ${dessins[dessinChoisi()]}<small>${lisseRate ? 'Pas chargé, le dessin d\'avant reste' : 'Passer à ' + dessins[(dessinChoisi()+1)%3]}</small></span><i aria-hidden="true">⇄</i></button>
       ${nouveau && etat.match ? ['A','B'].filter(eq=>couleurs[eq].code).map(eq=>`<button type="button" class="sg-reglage sg-motif" data-pause="motif" data-eq="${eq}" data-focus="motif-${eq}"><span>Chandail · ${esc(couleurs[eq].code)}<small aria-live="polite"></small></span><canvas width="256" height="128" aria-hidden="true"></canvas><i aria-hidden="true">⇄</i></button>`).join('') : ''}
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" data-mains="${choix.mains}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
@@ -2886,9 +2907,11 @@ function busteDuBanc(eq, banc) {   // le haut de la planche, gardé à sa taille
   sprites.set(cle, c);
   return c;
 }
+// Qui est assis où, avec son numéro : une reprise ne garde que les joueurs sur la glace.
+const auxBancs = patineurs => ({ ...occupantsDeBanc(patineurs), assis: patineurs.filter(s => !s.surGlace).map(s => ({ equipe: s.equipe, numero: s.numero, puni: !!s.boxe })) });
 function dessinerBancs() {
   if (!etat.match) return;
-  const compte = reprise?.images ? bancsReprise : occupantsDeBanc(etat.patineurs);
+  const compte = reprise?.images ? bancsReprise : auxBancs(etat.patineurs);
   if (!compte) return;
   cx.setTransform(taille.dpr, 0, 0, taille.dpr, 0, 0);
   cx.imageSmoothingEnabled = false;
@@ -2896,11 +2919,19 @@ function dessinerBancs() {
   for (const eq of ['A','B']) for (const type of ['banc','cachot']) {
     const q = compte[eq][type]; if (!q) continue;
     const banc = type === 'banc', sens = eq === 'A' ? -1 : 1;
-    const im = lisse ? null : busteDuBanc(eq, banc);
+    const im = lisse || nouveau ? null : busteDuBanc(eq, banc);
+    const assis=nouveau && compte.assis.filter(s=>s.equipe===eq && s.puni!==banc);
     const y = (banc ? 1 : -1) * (W / 2 + 1.85);
     for (let i = 0; i < q; i++) {
       const x = sens * (banc ? 2.7 + 10.6 * (i+.5)/q : 1.3 + 3.4 * (i+.5)/q);
       const p = ecran(x, y, hauteurAutour(enLong(G, x, y), horsGlace(x, y)));
+      if(nouveau) {
+        const dir=(angleEcran(-Math.sign(y)*Math.PI/2)*4/Math.PI+8)%8;
+        const echelle=cam.k/64;
+        cx.save(); cx.beginPath(); cx.rect(p.x-32*k,p.y-50*k,64*k,50*k); cx.clip();
+        nouveau.peindre(cx,96,{x:p.x,y:p.y+53*echelle},couleurs[eq],assis[i].numero,echelle,echelle,0,nouveau.angle(96,dir));
+        cx.restore(); continue;
+      }
       if (lisse) {   // le banc garde sa taille, mais tire ses images de la réserve des patineurs (`GROSSEUR`) : à deux tailles, elle se refaisait à chaque image
         cx.save(); cx.translate(p.x, p.y); cx.scale(1 / GROSSEUR.joueur, 1 / GROSSEUR.joueur);
         lisse.buste(cx, eq, banc, { x: 0, y: 0 }, cam.k * GROSSEUR.joueur, taille.dpr, etat.patineurs.filter(s => s.equipe === eq && !s.surGlace)[i]?.allure); cx.restore(); continue;
@@ -2969,7 +3000,7 @@ function dessinerOfficiel(a, i, now) {
   let pose = vues[dir], miroir = dir >= 3 && dir <= 5, pas = null;
   const signal = signalDe(a, now), qui = a.role;
   if (signal) { pose = signal.pose; miroir = pose === 8 && travers(G, etat.rondelle.x, etat.rondelle.y) > travers(G, a.x, a.y); }
-  else if (relief && !lisse && a.vitesse > 1) {   // quatre temps de patin, dans chacune des vues ; plus vite quand il file
+  else if (relief && !lisse && !nouveau && a.vitesse > 1) {   // quatre temps de patin, dans chacune des vues ; plus vite quand il file
     const temps = calme ? 0 : Math.floor(now / (a.vitesse > 4 ? 110 : 150)) % 4;
     pas = pasDArbitre(ATLAS_ARBITRE, pose, temps);
     pose = `pas${pose}-${temps}`; miroir = miroir !== pas.retourne;
@@ -2978,6 +3009,11 @@ function dessinerOfficiel(a, i, now) {
   // En relief, il s'efface aussi devant ce qu'il cache : la rondelle ou ton joueur, juste derrière lui dans l'image.
   const cache = q => { if (!q) return false; const o = ecran(a.x, a.y), p = ecran(q.x, q.y); return p.y < o.y + 2 && o.y - p.y < 2.4 * cam.k && Math.abs(o.x - p.x) < cam.k; };
   const distance = etat.arret || etat.mej ? 9 : relief && (cache(etat.rondelle) || etat.humains.some(eq => cache(etat.patineurs.find(s => s.id === etat.controles[eq])))) ? 0.75 : Math.min(Math.hypot(a.x - etat.rondelle.x, a.y - etat.rondelle.y), ...corpsDeGlace(etat).map(c => Math.hypot(c.x-a.x,c.y-a.y)));
+  if(nouveau) {
+    cx.save(); cx.globalAlpha=clampN((distance-.45)/1.2,.12,1);
+    nouveau.officiel(cx,ecran(a.x,a.y),cam.k*GROSSEUR.joueur,qui,dir,signal?.pose,miroir,calme ? 0 : a.vitesse,now);
+    cx.restore(); return;
+  }
   if (lisse) {
     cx.save(); cx.globalAlpha = clampN((distance - .45) / 1.2, .12, 1);
     // un signal se fait face à nous, le bras du côté du but ; sinon il regarde où il va
@@ -3215,7 +3251,7 @@ function* posesACuire() {
   for (const pose of COURANTS.P) for (let vue = 0; vue < 5; vue++) for (const phase of vit(pose) ? [`${pose}~0,0,0`, `${pose}~1,0,0`] : [pose]) yield* deux(coteGeste(pose), vue, phase, GESTES_GLACE[pose][vue][2]);
 }
 function cuireDAvance() {
-  if (lisse) return;
+  if (lisse || nouveau) return;
   if (!relief) {
     reserverPose(couleurs.A);
     reserverPose(couleurs.B);
@@ -3416,22 +3452,22 @@ const lameVue = (s, now) => lame({ x: s.x, y: s.y, cap: s.cap, av: s.av, lat: la
 function poseNouvelle(s,pose,now) {
   const dir = (angleEcran(s.cap)*4/Math.PI+8)%8;
   const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),etat.t,calme,now,!!(etat.mej || etat.arret));
-  if (index < 0) return null;
   const g = gabaritDe(s), k = cam.k*GROSSEUR.joueur/56;
   const sx=g.sx*k, sy=g.sy*k;
   const rotation=nouveau.angle(index,dir,s.p?.main ?? s.mainTir ?? s.cote ?? -1,s);
+  if (pose==='leve1') {
+    const age=s.ageLeve ?? now-(s.anim?.leve ?? now);
+    rotation.baisse+=Math.round(8*clampN(1-age/CHUTE_TEMPS.redresse,0,1));
+  } else if (pose.startsWith('decu')) rotation.baisse+=6;
   return {index,rotation,sx,sy};
 }
 function rondelleVue(R, now) {
   const s = R.porteur && (!reprise?.images || nouveau) && etat.patineurs.find(q => q.id === R.porteur);
   if (!s || !s.surGlace) return R;
   if (nouveau && !relief && !etat.mej) {
-    const f=poseNouvelle(s,s.pose || poseDe(s,now),now);
-    if (f) {
-      const {px,py}=f.rotation;
-      const d=auSol(G,(px-112)*f.sx/cam.k,(140-py)*f.sy/(cam.k*G.cos));
-      return {...R,x:s.x+d.x,y:s.y+d.y};
-    }
+    const f=poseNouvelle(s,s.pose || poseDe(s,now),now), {px,py}=f.rotation;
+    const d=auSol(G,(px-112)*f.sx/cam.k,(140-py)*f.sy/(cam.k*G.cos));
+    return {...R,x:s.x+d.x,y:s.y+d.y};
   }
   if (reprise?.images) return R;
   const a = lame(s), b = lameVue(s, now);
@@ -3447,13 +3483,18 @@ function patineur(s, now) {
     : (pose === 'chute' || ((lisse || !relief) && pose === 'tombe1')) && v > 0.3 ? Math.atan2(s.vy, s.vx) : s.cap;
   if (lisse) { const g = gabaritDe(s); lisse.dessiner(cx, s, pose, now, { cadre: taille, k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), reflet: !relief && refletIci(s), sx: g.sx, sy: g.sy, dpr: taille.dpr, angle: angleEcran(cap), ecran, lame: lameVue(s, now), lat: latVu(s, now), porte: porteLaRondelle(s) }); return; }
   const dir = directionDe(cap);
-  if (nouveau && !relief) {
-    const f = poseNouvelle(s,pose,now);
-    if (f) {
-      const p=ecran(s.x,s.y);
-      nouveau.peindre(cx,f.index,{x:auPixel(p.x),y:auPixel(p.y)},couleurs[s.equipe],s.numero,f.sx,f.sy,calme ? 0 : s.virage || 0,f.rotation);
+  if (nouveau) {
+    const f=poseNouvelle(s,pose,now), p=ecran(s.x,s.y);
+    if(/^(tombe|chute|releve|fete)/.test(pose)) {
+      nouveau.auSol(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,s.ageChute ?? now-(s.anim?.tombe ?? now),now,calme);
       return;
     }
+    if(/^(boxe|coup)/.test(pose)) {
+      nouveau.combat(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,now,calme);
+      return;
+    }
+    nouveau.peindre(cx,f.index,{x:auPixel(p.x),y:auPixel(p.y)},couleurs[s.equipe],s.numero,f.sx,f.sy,calme ? 0 : s.virage || 0,f.rotation);
+    return;
   }
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')], plus = planchePliee(pose, angleEcran(cap));
   // Les poses de La 94 ont une plongée fixe. En perspective, garder les vues d'origine.
@@ -3464,8 +3505,6 @@ function patineur(s, now) {
     if (pose.startsWith('freinage')) penche = { rot: -PENCHE.frein[temps-1]*Math.cos(angleEcran(Math.atan2(s.vy,s.vx))), tasse: PENCHE.tasse[temps-1] };
     if (pose.startsWith('virage')) penche = { rot: -PENCHE.virage*Math.sin(angle)*Math.sign(Math.sin(angleEcran(cap+(pose[6] === 'D' ? .01 : -.01))-angle)) };
     if (!calme) penche = { ...penche, ...couler(s.id,penche?.rot || 0,penche?.tasse || 0,now) };
-    // Les gestes empruntés à Pixels gardent l'inclinaison sans comprimer Nouveau.
-    if (nouveau && penche?.tasse) penche = { ...penche, tasse: 0 };
     const l = lameVue(s,now), b = ecran(l.x,l.y), p = ecran(s.x,s.y), main = s.cote ?? coteDeLame(s);
     const axe = !calme && porteLaRondelle(s) && lame({ ...s, lat: 0 });
     const mene = axe ? Math.max(-2, Math.min(2, (b.x-ecran(axe.x,axe.y).x)*EPAULES*25/cam.k)) : 0;
@@ -3591,10 +3630,14 @@ function gardien(Gd, now) {
   const R = etat.rondelle;
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
   // collé au poteau, il reste face au jeu : tourné vers une rondelle derrière le filet, il montrait son dos
-  const pose = Gd.pose || poseDuGardien(Gd, now), cap = pose.startsWith('poteau') ? Math.atan2(0, -(Gd.sens || Math.sign(Gd.x))) : Math.atan2(R.y - Gd.y, R.x - Gd.x), dir = 2 * directionDe(cap, 4), miroir = attrapeADroite(Gd);
+  const pose = Gd.pose || poseDuGardien(Gd, now), cap = pose.startsWith('poteau') || nouveau && /^(plonge|glissade)/.test(pose) ? Math.atan2(0, -(Gd.sens || Math.sign(Gd.x))) : Math.atan2(R.y - Gd.y, R.x - Gd.x), dir = 2 * directionDe(cap, 4), miroir = attrapeADroite(Gd);
   if (lisse) {
     // au même agrandi que les patineurs : son papillon y couvre les 2 m qu'il couvre au moteur (`GARDIEN.demi`)
     lisse.officiel(cx, Gd, 'g' + Gd.equipe, Gd.lisse || lisse.gardien(Gd, pose, now, (Gd.vy * Math.cos(cap) - Gd.vx * Math.sin(cap)) * (miroir ? -1 : 1)), { miroir, k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), dpr: taille.dpr, p: ecran(Gd.x, Gd.y), angle: angleEcran(cap) });
+    return;
+  }
+  if(nouveau) {
+    nouveau.gardien(cx,ecran(Gd.x,Gd.y),cam.k*gabaritDe(Gd.allure).sy,couleurs[Gd.equipe],Gd.numero,pose,dir,miroir,now,calme);
     return;
   }
   const plus = planchePliee(pose, miroir ? Math.PI - angleEcran(cap) : angleEcran(cap));
@@ -3603,17 +3646,7 @@ function gardien(Gd, now) {
   if (!relief) {
     const p = ecran(Gd.x,Gd.y), penche = calme ? null : plus || g?.penche(Gd,t);
     const vie = !calme && pose === 'garde' ? vieDuGeste(Gd,p,true,miroir,VUES[dir]).split(',').map(Number) : null;
-    // Nouveau : le gardien garde tout son équipement en papillon. Ses cotes
-    // et la trajectoire du tir déterminent ce qu'il arrête sous le dessin.
-    // À taille égale, masque à patin en garde : 1,70 m sur la planche
-    // du gardien contre 2,28 m sur celle du patineur en appui.
-    const taille=nouveau ? gabaritDe(Gd.allure).sy : 1;
-    const appui=dir===6 ? .04 : dir===2 ? .32 : .19;
-    filetIllustre(cx,Gd,pose,{
-      p:nouveau ? {x:p.x,y:p.y-appui*cam.k*taille} : p,
-      club:couleurs[Gd.equipe], dir, miroir, k:cam.k*(nouveau ? taille*2.28/1.70 : 1),
-      penche:nouveau && penche ? {...penche,tasse:0} : penche, vie,
-    });
+    filetIllustre(cx,Gd,pose,{p,club:couleurs[Gd.equipe],dir,miroir,k:cam.k,penche,vie});
     return;
   }
   if (plus) { gesteSurGlace(Gd, plus.planche, dir, true, plus); return; }
@@ -3661,10 +3694,10 @@ function poseDuGardien(Gd, now) {
 function garderImage(now) {
   const R = rondelleVue(etat.rondelle, now);
   images.push({
-    t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: occupantsDeBanc(etat.patineurs),
+    t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: auxBancs(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
     patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), ageChute: now - (s.anim?.tombe || now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s),
-      ...(nouveau && { dessinNeuf:poseNouvelle(s,poseDe(s,now),now)?.index ?? -1, gabarit:s.gabarit, virage:s.virage,mainTir:s.p?.main }),
+      ...(nouveau && { dessinNeuf:poseNouvelle(s,poseDe(s,now),now).index, ageLeve:now-(s.anim?.leve ?? now), gabarit:s.gabarit, virage:s.virage,mainTir:s.p?.main }),
       ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, main: g.p.main, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
   });
@@ -3878,7 +3911,7 @@ function montrerLaCarte(dt, now) {
     if (a) { reprise.vues.splice(reprise.vues.indexOf(a), 1); changerDeVue(a); }
   }
   el.classList.toggle('sg-sort', reprise.carte >= duree - SORTIE);
-  avancerLArret(dt); bancsReprise = occupantsDeBanc(etat.patineurs);
+  avancerLArret(dt); bancsReprise = auxBancs(etat.patineurs);
   camera(dt);
   const plein = planPret && lisse;   // en Pixels, les joueurs n'ont pas de dessin pour cette caméra : la glace du match
   el.querySelector('.sg-plan').hidden = !plein;
