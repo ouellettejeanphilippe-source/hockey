@@ -3524,7 +3524,14 @@ function gardien(Gd, now) {
   if (!relief) {
     const p = ecran(Gd.x,Gd.y), penche = calme ? null : plus || g?.penche(Gd,t);
     const vie = !calme && pose === 'garde' ? vieDuGeste(Gd,p,true,miroir,VUES[dir]).split(',').map(Number) : null;
-    filetIllustre(cx,Gd,pose,{ p, club: couleurs[Gd.equipe], dir, miroir, k: cam.k, penche, vie });
+    // Nouveau : le gardien garde tout son équipement en papillon. Ses cotes
+    // et la trajectoire du tir déterminent ce qu'il arrête sous le dessin.
+    const appui=dir===6 ? 0 : dir===2 ? .16 : .10;
+    filetIllustre(cx,Gd,pose,{
+      p:nouveau ? {x:p.x,y:p.y-appui*cam.k} : p,
+      club:couleurs[Gd.equipe], dir, miroir, k:cam.k*(nouveau ? 1.15 : 1),
+      penche:nouveau && penche ? {...penche,tasse:0} : penche, vie,
+    });
     return;
   }
   if (plus) { gesteSurGlace(Gd, plus.planche, dir, true, plus); return; }

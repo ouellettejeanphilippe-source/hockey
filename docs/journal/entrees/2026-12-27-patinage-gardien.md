@@ -1,0 +1,1 @@
+**Essai tactile de Nouveau : le gardien devant les patineurs.** Masque et équipement agrandis de 15 % dans toutes les positions. Les jambières restent entières en papillon, même quand elles dépassent la portée du gardien. Les cotes et le tir déterminent toujours l’arrêt. Vérifié de face, de dos et de profil.

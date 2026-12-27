@@ -1,0 +1,1 @@
+**Essai tactile de Nouveau : enjambée plus rapide.** Le dessin avance de 35 % plus vite en ligne droite et de 20 % en pivot. Le patineur parcourt la même distance. La foulée garde sa phase dans les virages.

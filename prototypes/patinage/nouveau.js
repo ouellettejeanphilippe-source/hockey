@@ -164,10 +164,10 @@ export async function ouvrirNouveau() {
     m.now=now;
     m.t = t;
     // Petits pas sur les carres même quand le moteur ne pousse plus.
-    const cadence=Math.min(2.25,.8+.15*Math.abs(m.rotation));
+    const cadencePivot=Math.min(2.25,.8+.15*Math.abs(m.rotation));
     const actif=pousse || pivot;
-    // Le moteur cesse d'avancer la foulée quand la poussée s'arrête. Finir le tour
-    // à la cadence de Lisse et reprendre par les écarts du moteur, jamais sa phase absolue.
+    // Accélérer seulement le dessin. Multiplier l'écart et non la phase
+    // pour que le pied continue sa course quand le moteur repasse à zéro.
     const pas = ((s.foulee ?? 0)-(m.moteur ?? 0)+1)%1;
     m.moteur=s.foulee;
     const stable = t-m.depuis>=(cible===2 ? .65 : pivot ? .07 : .21);
@@ -183,9 +183,9 @@ export async function ouvrirNouveau() {
     }
     if (m.course) {
       const avance=pousse && pas<.5 && !fige ? pas : dt*(geste.cadence ?? 1.3);
-      m.u += pivot ? Math.max(avance,cadence*dt) : avance;
+      m.u += pivot ? 1.20*Math.max(avance,cadencePivot*dt) : 1.35*avance;
       if (m.u>=1-1e-8) {
-        m.u=Math.max(0,m.u-1);
+        m.u=Math.max(0,m.u-1)%1;
         changerPosture();
         if (!actif) { m.course=false; m.u=0; m.glisse=0; }
       }
