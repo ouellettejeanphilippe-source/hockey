@@ -188,6 +188,26 @@ async function mesurer(facteur, lisse) {
     mkdirSync(process.env.CAPTURES, { recursive: true });
     for (const [quoi, url] of Object.entries(png)) writeFileSync(join(process.env.CAPTURES, `gabarits-${lisse ? 'lisse' : 'pixels'}-${quoi}.png`), Buffer.from(url.split(',')[1], 'base64'));
   }
+  if (lisse && facteur !== 1) {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    const ok = await p.evaluate(async () => {
+      const {ouvrirNouveau} = await import('/js/glace-nouveau.js');
+      const rendu = await ouvrirNouveau();
+      const joueurs = [5,9,2,3,1].map(vx => ({vx,vy:0,p:{vMax:10},foulee:.25}));
+      const poses = ['patin2','patin3','glisse','protege','patin1'];
+      for (let dir=0;dir<8;dir++) {
+        for (const [j,s] of joueurs.entries()) {
+          const index = rendu.choisir(s,poses[j],dir,true,dir);
+          if (Math.floor(index/192)!==j || index%24>=12 || !rendu.contact(index)?.pixels.length) return false;
+        }
+      }
+      const s = joueurs[4];
+      return rendu.choisir(s,'patin1',0,false,7.2)%24 >= 12 &&
+        rendu.choisir(s,'patin1',0,true,7.21)%24 < 12 &&
+        rendu.choisir(s,'chute',0,false,7.22) === -1;
+    });
+    exiger('Nouveau : les cinq postures cohabitent dans les huit directions, la prise de rondelle rabaisse le bâton',ok);
+  }
   await ctx.close();
   return { vues, armes, gardien, gab, cout: couts.sort((x, y) => x - y)[2] };
 }
