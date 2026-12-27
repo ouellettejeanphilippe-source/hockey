@@ -742,6 +742,61 @@ const duel = (graine, point, appui, baton, clubs) => {
     exiger('le dégagement refusé se siffle quand la rondelle lancée de sa moitié passe la ligne de but', ev.some(x => x.type === 'degagement' && x.equipe === 'A'), ev.filter(x => x.type !== 'prise').map(x => x.type).join(' ') || 'rien');
     exiger('… et la mise en jeu revient dans la zone des fautifs', !!dg && dg.point.x < -POINT.x + 0.01, dg ? `(${dg.point.x.toFixed(2)}, ${dg.point.y.toFixed(2)})` : 'aucune');
   }
+  for (const eq of ['A', 'B']) {
+    const autre = eq === 'A' ? 'B' : 'A';
+    function course(premier) {
+      const e = scene('hybride-' + eq), dir = e.equipes[eq].attaque;
+      e.ia = null; e.humains = [eq, autre];
+      for (const k of [eq, autre]) {
+        const cinq = surGlace(e, k);
+        cinq.forEach((p, i) => Object.assign(p, { x: -dir * (i + 2), y: k === eq ? -8 : -4, vx: 0, vy: 0 }));
+        e.controles[k] = cinq[0].id;
+        if (k === premier) Object.assign(cinq[1], { x: dir * (POINT.x + 1), y: 6, vx: dir * 5 });
+      }
+      Object.assign(e.rondelle, { x: dir * (LIGNE_BUT - 1), y: 7, vx: dir * 20, vy: 0, porteur: null,
+        dernier: { equipe: eq, id: e.controles[eq], t: e.t, x: -dir * 4, lance: true } });
+      return e;
+    }
+    const a = course(eq);
+    jouer(a, {}, .1);
+    exiger(`${eq} : le poursuivant gagne la course, le jeu continue`, a.enJeu && !a.arret && Math.abs(a.rondelle.x) > LIGNE_BUT);
+    const b = course(autre), ids = () => surGlace(b, eq).map(p => p.id).join(), depart = ids();
+    for (const p of surGlace(b, eq)) p.jambes = 25;
+    jouer(b, {}, DT);
+    exiger(`${eq} : pas de sifflet aux points avant que la rondelle passe`, !b.arret);
+    jouer(b, {}, .1);
+    exiger(`${eq} : le défenseur gagne la course`, b.arret?.fautif === eq);
+    const ligne = () => ({ [b.controles[eq]]: { ligne: true, y: 1 }, [b.controles[autre]]: { ligne: true, y: -1 } });
+    const changements = jouer(b, ligne(), .1);
+    jouer(b, {}, MATCH.pauses.degagement - .1);
+    const encore = jouer(b, ligne(), DT);
+    exiger(`${eq} : le club fautif garde ses cinq fatigués, même sur demande à la remise`,
+      b.mej?.fautif === eq && ids() === depart && ![...changements, ...encore].some(v => v.type === 'trio' && v.equipe === eq));
+    exiger(`${autre} peut changer après le dégagement adverse`, changements.some(v => v.type === 'trio' && v.equipe === autre));
+    exiger(`${autre} choisit le cercle après le dégagement adverse`, b.mej?.point.y === -POINT.y);
+    const c = course(autre);
+    c.match.penalites.push({ equipe: eq, id: c.controles[eq], avantage: 1, reste: 10 });
+    jouer(c, {}, DT);
+    c.match.penalites = [];
+    jouer(c, {}, .1);
+    exiger(`${eq} : le désavantage au lancer compte même s'il finit en chemin`, c.enJeu && !c.arret);
+    const d = course(autre);
+    d.rondelle.dernier.x = 0;
+    jouer(d, {}, .1);
+    exiger(`${eq} : ligne rouge atteinte, dégagement permis`, d.enJeu && !d.arret);
+    const f = course(autre), sens = f.equipes[eq].attaque;
+    f.rondelle.x = sens * (LIGNE_BUT - .01);
+    f.rondelle.vx = sens * 2;
+    jouer(f, {}, DT);
+    exiger(`${eq} : le bord arrière de la rondelle doit aussi franchir la ligne`,
+      !f.arret && Math.abs(f.rondelle.x) > LIGNE_BUT && Math.abs(f.rondelle.x) < LIGNE_BUT + RONDELLE.rayon);
+    jouer(f, {}, DT);
+    exiger(`${eq} : le sifflet suit le passage complet`, f.arret?.genre === 'degagement');
+    const g = course(autre);
+    g.regles.degagement = false;
+    jouer(g, {}, .1);
+    exiger(`${eq} : la règle désactivée laisse jouer`, g.enJeu && !g.arret);
+  }
   // La punition : B charge par-derrière un joueur de A qui n'a pas la rondelle ; B joue à quatre ; un but de A le libère.
   {
     const e = scene('punition');

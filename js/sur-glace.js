@@ -1218,7 +1218,7 @@ async function lancer(e, repris = false) {
   window.addEventListener('resize', mesurer);
   mesurer();
   if (etat.match && !lecon) preparerLArene();   // tout de suite : prêt au premier arrêt, même la présentation passée
-  vueDuMoment(); poserLaCamera(cam, G, etat); avant.pret = false;
+  vueDuMoment(); poserLaCamera(cam, G, etat); avant.pret = false; avant.instant = etat.t;
   dernier = performance.now();
   if (repris) basculerPause();
   raf = requestAnimationFrame(boucle);
@@ -1530,6 +1530,7 @@ function invites() {
 /* À l'arrêt de jeu, ce que Y ferait : le trio suivant (celui qui sauterait sur la glace), et ses jambes. */
 function trioSuivant() {
   const eq = etat.humains[0], E = etat.equipes[eq], n = E.lignes.F.length;
+  if ((etat.arret || etat.mej)?.fautif === eq) return 'Même ligne';
   let k = E.choix != null ? E.choix : E.enPoste.F;
   for (let i = 0; i < n; i++) { k = (k + 1) % n; if (E.lignes.F[k].length) break; }
   const ids = E.lignes.F[k] || [];
@@ -1946,7 +1947,6 @@ function boucle(now) {
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; }
   if (!pause && etat.match) {
     rondelleEnMain = menerLesOfficiels(officiels, etat, corpsDeGlace(etat), dt);
-    garderImage(now);
   }
   if (reprise && reprise.attente > 0 && !pause) {
     reprise.attente -= dt;
@@ -1972,7 +1972,10 @@ function boucle(now) {
     }
     else if (v.type === 'poteau') { secousse = { t0: now, dur: 160, amp: 2 }; const d = etat.rondelle.dernier; if (d && tonJoueur(d.id)) vibrer(d.equipe, 'poteau'); }
     else if (v.type === 'horsjeu') flash = { mot: 'Hors-jeu', reste: 1.2 };
-    else if (v.type === 'degagement') flash = { mot: 'Dégagement refusé', reste: 1.2 };
+    else if (v.type === 'degagement') {
+      const suite = !etat.arret?.fautif ? '' : etat.humains.includes(v.equipe) ? ' · même ligne' : ' · vise un cercle';
+      flash = { mot: 'Dégagement refusé' + suite, reste: MATCH.pauses.degagement };
+    }
     else if (v.type === 'butRefuse') { flash = { mot: `But refusé · ${nomDe(v.qui)} ${v.genre === 'poussée du patin' ? 'l\'a poussée du patin' : 'a gêné le gardien'}`, reste: 2.6 }; secousse = { t0: now, dur: 200, amp: 2 }; }
     else if (v.type === 'vitre') {
       flash = { mot: 'Par-dessus la vitre', reste: 1.2 };
@@ -2028,9 +2031,13 @@ function boucle(now) {
   // temps a déjà mangée (`etat.reste`). Avant, elle extrapolait chaque position par sa vitesse : une rondelle qui rebondit, un
   // patineur qui freine ou la rondelle tirée par la lame dépassaient puis revenaient — mesuré (`essai_glace_fluide`).
   const r = !pause && gel <= 0 && avant.pret ? Math.min(1, etat.reste / PAS_MOTEUR) : 1;
+  avant.instant = Math.max(avant.instant, etat.t - (1-r) * PAS_MOTEUR);
   if (r < 1) entreLesPas(r);
   if (!pause) {
     camera(dt);
+    // La reprise et le direct doivent lire le même appui, même sur un
+    // écran qui dessine deux fois entre deux pas du moteur.
+    if (etat.match) garderImage(now);
   }
   dessiner(now);
   hud(); encadrer(dt); cadrerLImage(); mesurerLEcran(e);
@@ -2044,11 +2051,18 @@ function boucle(now) {
  */
 const avant = { pret: false, xy: new Float64Array(0), ici: new Float64Array(0) };
 const SAUT = 3;   // m : plus loin que ça en un pas (un changement de trio, une mise en jeu placée), on ne glisse pas : il y est
-const objetsDuDessin = () => [...etat.patineurs, ...etat.gardiens, etat.rondelle];
+// Réutiliser la liste pour les trois lectures d'une même image.
+const objetsDuDessin = [];
+function noterPose(a, j, q) {
+  a[j] = q.x; a[j+1] = q.y; a[j+2] = q.cap; a[j+3] = q.foulee;
+}
 function garderLePas() {
-  const o = objetsDuDessin();
-  if (avant.xy.length !== 2 * o.length) { avant.xy = new Float64Array(2 * o.length); avant.ici = new Float64Array(2 * o.length); }
-  for (let i = 0; i < o.length; i++) { avant.xy[2 * i] = o[i].x; avant.xy[2 * i + 1] = o[i].y; }
+  const o = objetsDuDessin;
+  o.length = 0;
+  o.push(...etat.patineurs, ...etat.gardiens, etat.rondelle);
+  if (avant.xy.length !== 4 * o.length) { avant.xy = new Float64Array(4 * o.length); avant.ici = new Float64Array(4 * o.length); }
+  for (let i = 0; i < o.length; i++) noterPose(avant.xy, 4*i, o[i]);
+  avant.z = etat.rondelle.z;
   avant.pret = true;
 }
 function avancerPasAPas(e, dt) {
@@ -2069,19 +2083,30 @@ function avancerPasAPas(e, dt) {
   return ev;
 }
 function entreLesPas(r) {
-  const o = objetsDuDessin();
-  if (avant.xy.length !== 2 * o.length) return;
+  const o = objetsDuDessin;
+  avant.hauteur = etat.rondelle.z;
   for (let i = 0; i < o.length; i++) {
-    const q = o[i], x0 = avant.xy[2 * i], y0 = avant.xy[2 * i + 1];
-    avant.ici[2 * i] = q.x; avant.ici[2 * i + 1] = q.y;
+    const j = 4*i, q = o[i], x0 = avant.xy[j], y0 = avant.xy[j+1];
+    noterPose(avant.ici, j, q);
     if (Math.abs(q.x - x0) > SAUT || Math.abs(q.y - y0) > SAUT) continue;
     q.x = x0 + (q.x - x0) * r; q.y = y0 + (q.y - y0) * r;
+    if (q === etat.rondelle) q.z = avant.z + (q.z - avant.z) * r;
+    if (q.cap != null) q.cap = plier(avant.xy[j+2] + plier(q.cap - avant.xy[j+2]) * r);
+    if (q.foulee != null) {
+      const phase = avant.xy[j+3], delta = q.foulee - phase;
+      q.foulee = (phase + (delta < -.5 ? delta + 1 : delta) * r) % 1;
+    }
   }
 }
 function remettreLesPas() {
-  const o = objetsDuDessin();
-  if (avant.ici.length !== 2 * o.length) return;
-  for (let i = 0; i < o.length; i++) { o[i].x = avant.ici[2 * i]; o[i].y = avant.ici[2 * i + 1]; }
+  etat.rondelle.z = avant.hauteur;
+  const a = avant.ici;
+  for (let i = 0; i < objetsDuDessin.length; i++) {
+    const q = objetsDuDessin[i], j = 4*i;
+    q.x = a[j]; q.y = a[j+1];
+    if (q.cap != null) q.cap = a[j+2];
+    if (q.foulee != null) q.foulee = a[j+3];
+  }
 }
 /*
  * LES SONS DU MATCH (js/sons-glace.js) : chaque événement du moteur a son coup, la foule réagit, l'arbitre siffle.
@@ -3455,7 +3480,7 @@ const latVu = (s, now) => (s.lat ?? BATON.lame[1]) + (reprise?.images ? 0 : mani
 const lameVue = (s, now) => lame({ x: s.x, y: s.y, cap: s.cap, av: s.av, lat: latVu(s, now) });
 function poseNouvelle(s,pose,now) {
   const dir = (angleEcran(s.cap)*4/Math.PI+8)%8;
-  const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),etat.t,calme,now,!!(etat.mej || etat.arret),etat);
+  const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),avant.instant ?? etat.t,calme,now,!!(etat.mej || etat.arret),etat);
   const g = gabaritDe(s), k = cam.k*GROSSEUR.joueur/56;
   const sx=g.sx*k, sy=g.sy*k;
   let pli=0;
@@ -3498,7 +3523,9 @@ function patineur(s, now) {
       nouveau.combat(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,etat.instantNeuf ?? now,calme);
       return;
     }
-    nouveau.peindre(cx,f.index,{x:auPixel(p.x),y:auPixel(p.y)},couleurs[s.equipe],s.numero,f.sx,f.sy,calme ? 0 : s.virage || 0,f.rotation);
+    // Le corps et la lame ont la même origine entre deux pixels. Arrondir
+    // ici faisait alterner deux longueurs de pas à vitesse constante.
+    nouveau.peindre(cx,f.index,p,couleurs[s.equipe],s.numero,f.sx,f.sy,calme ? 0 : s.virage || 0,f.rotation);
     return;
   }
   const geste = GESTE_EN_TEMPS[pose.replace(/\d+$/, '')], plus = planchePliee(pose, angleEcran(cap));
@@ -3700,7 +3727,7 @@ function fouleeEnReprise(s,now) {
   const {index,rotation}=poseNouvelle(s,poseDe(s,now),now);
   return {dessinNeuf:index,balancier:rotation.frappe,mainsNeuves:rotation.mains,
     uneMainNeuve:rotation.uneMain,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,
-    pliNeuf:rotation.baisse,leveNeuf:rotation.leve,pencheNeuf:rotation.penche,transfertNeuf:rotation.transfert,
+    pliNeuf:rotation.baisse,leveNeuf:rotation.leve,pencheNeuf:rotation.penche,transfertNeuf:rotation.transfert,assiseNeuve:rotation.assise,
     gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};
 }
 function garderImage(now) {
@@ -4094,7 +4121,8 @@ function dessiner(now) {
   if (pose.neige && !pause) neigeDuChoc(R, now);
   for (const c of pose.copies) {
     const p = ecran(c.x, c.y, z), cote = fin * c.px;
-    cx.globalAlpha = c.alpha; cx.drawImage(imageRondelle(c.pente, pose.tour), auPixel(p.x - cote / 2), auPixel(p.y - cote / 2), cote, cote);
+    const x = p.x - cote / 2, y = p.y - cote / 2;
+    cx.globalAlpha = c.alpha; cx.drawImage(imageRondelle(c.pente, pose.tour), nouveau ? x : auPixel(x), nouveau ? y : auPixel(y), cote, cote);
   }
   cx.globalAlpha = 1;
   const cote = fin * (COTE + Math.min(10,Math.round(z * 7))), loin = 1 - 0.35 * Math.min(1, z / 1.5);
@@ -4528,7 +4556,9 @@ function hud() {
   if (dg.hidden === auxBoutons()) dg.hidden = !auxBoutons();
   // Pendant la reprise d'un but, rien par-dessus : les boutons s'effacent sans quitter leur place (la colonne de la télé reste).
   dg.classList.toggle('sg-efface', enReprise());
-  poser(H.b.changer, porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer');
+  const bloque = !!(M && (etat.arret || etat.mej)?.fautif === etat.humains[0] && etat.humains.length);
+  poser(H.b.changer, bloque ? 'Bloqué' : porte ? 'Feinte' : M && (etat.arret || etat.mej) ? 'Trio' : 'Changer');
+  if (H.b.changer && H.b.changer.disabled !== bloque) H.b.changer.disabled = bloque;
   // À LA LEÇON, AUX BOUTONS : celui du geste pulse (la passe, le tir, l'échec, la mise au jeu)
   const aFaire = lecon && lecon.L ? { passer: 'passe', tirer: porte && lecon.L.phase === 1 ? 'passe' : 'tir', echec: 'echec', mej: 'passe' }[lecon.L.cle] : null;
   for (const [k, b] of Object.entries(H.b)) if (b) { b.classList.toggle('sg-a-faire', k === aFaire); b.classList.toggle('sg-tenu', !!boutons[k]); }   // tenu : aussi le toucher à côté du rond

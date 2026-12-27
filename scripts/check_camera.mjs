@@ -50,6 +50,23 @@ for (const axe of ['debout', 'couchee']) for (const sens of [1, -1]) {
 }
 
 const BORD_PX = 0.5;   // ce qui dépasse le bord de moins d'un demi-pixel est encore à l'écran (un écart de flottant)
+for (const nom of ['94', 'tele']) {
+  const G = geometrie(CAMERAS[nom].axe, 1), v = VUES[nom === '94' ? 'téléphone debout' : 'téléphone couché'];
+  const c = {}, e = { rondelle: { x: LIGNE_BUT, y: 6, vx: 20, vy: 0 }, patineurs: [] };
+  poser(c, G, e);
+  const axe = nom === '94' ? 'x' : 'y';
+  for (let i = 0; i < 60; i++) cadrer(c, G, e, v, DT, nom);
+  const depart = c[axe];
+  let saut = 0;
+  for (let i = 0; i <= 72; i++) {
+    e.arret = { genre: 'degagement', point: { x: -21, y: 6 }, depuis: i * DT, reste: (72-i) * DT };
+    const avant = c[axe];
+    cadrer(c, G, e, v, DT, nom);
+    saut = Math.max(saut, Math.abs(c[axe] - avant));
+  }
+  exiger(`${nom} : après un dégagement, la caméra revient sans bond avant la remise`,
+    depart * c[axe] < 0 && saut < 2 && e.rondelle.x === LIGNE_BUT, `au plus ${saut.toFixed(2)} m par image`);
+}
 const R = {};
 for (let g = 0; g < N; g++) {
   const e = nouveauMatch({ graine: `camera-${g}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });

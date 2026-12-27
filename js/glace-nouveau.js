@@ -588,7 +588,16 @@ export async function ouvrirNouveau() {
     // Pencher sur le patin qui porte le poids. Reporter le même déplacement
     // sur la rondelle pour que la palette ne glisse pas sous elle.
     const appui=(gauche.appui+droite.appui*demi)/(1+demi);
-    const assise=Math.max(-3,Math.min(3,-appui*Math.sin(penche)*(miroir?-1:1)));
+    // Au changement de patin porteur, le repère de la lame passe d'un
+    // côté à l'autre. Amortir la hauteur une seule fois par image pour
+    // que le corps, les gants et la rondelle suivent la même courbe.
+    const cible=Math.max(-3,Math.min(3,-appui*Math.sin(penche)*(miroir?-1:1)));
+    if (m && m.instantAssise!==m.now) {
+      const dt=Math.max(0,m.now-m.instantAssise);
+      m.assise=m.assise==null ? cible : m.assise+(cible-m.assise)*(1-Math.exp(-dt/48));
+      m.instantAssise=m.now;
+    }
+    const assise=m?.assise ?? s?.assiseNeuve ?? cible;
     const contactX=112+transfert+(px-112)*Math.cos(penche)-(py-140)*Math.sin(penche);
     const contactY=140+assise+(px-112)*Math.sin(penche)+(py-140)*Math.cos(penche);
     const frappe=m?.frappe ?? s?.balancier ?? 0;

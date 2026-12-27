@@ -756,6 +756,7 @@ export function droitSurGlace(etat, eq) {
 export function retirerGardien(etat, eq, oui) {
   const Gd = gardienDe(etat, eq);
   if (!etat.match) return;
+  if (oui && bancFerme(etat, eq)) return;
   if (!oui) { if (Gd.retire) { if (etat.enJeu && !etat.arret) Gd.retour = true; else { Gd.retire = false; Gd.retour = false; } } return; }
   if (Gd.retour) { Gd.retour = false; return; }
   if (Gd.retire) return;
@@ -772,7 +773,7 @@ export function retirerGardien(etat, eq, oui) {
  */
 export function changerDeGardien(etat, eq) {
   const E = etat.equipes[eq], Gd = gardienDe(etat, eq);
-  if (!etat.match || !E.auxiliaire) return false;
+  if (!etat.match || !E.auxiliaire || bancFerme(etat, eq)) return false;
   const banc = E.auxiliaire;
   E.auxiliaire = { nom: Gd.nom, visage: Gd.visage, numero: Gd.numero, allure: Gd.allure, p: Gd.p, arrets: Gd.arrets, contre: Gd.contre || 0 };
   Object.assign(Gd, { nom: banc.nom, visage: banc.visage, numero: banc.numero, allure: banc.allure, p: banc.p, arrets: banc.arrets, contre: banc.contre });
@@ -799,6 +800,7 @@ function ligneALaRemise(E, g, moyenne, tgDe) {
 /* Le trio qui sautera sur la glace à la mise en jeu, lu d'avance pendant l'arrêt pour l'annoncer (js/glace-encadres.js) : la
    règle même d'`habiller`, sans rien changer. À forces inégales, les unités spéciales jouent : null ; à 3 contre 3 aussi. */
 export function trioALaRemise(etat, eq) {
+  if (bancFerme(etat, eq)) return null;
   const E = etat.equipes[eq];
   if (penalisesDe(etat, 'A') !== penalisesDe(etat, 'B')) return null;
   if (etat.match.prolongation && !etat.match.series) return null;   // à 3 contre 3, deux avants sautent, pas un trio
@@ -860,6 +862,7 @@ function habiller(etat, eq) {
  * mise en jeu, qui se replace (la rondelle tombe `MEJ.chute` s plus tard). Une fois que la rondelle est tombée, c'est fini.
  */
 function choisirTrio(etat, eq, ev) {
+  if (bancFerme(etat, eq)) return;
   const E = etat.equipes[eq];
   const n = E.lignes.F.length;
   let k = E.choix != null ? E.choix : E.enPoste.F;
@@ -1584,6 +1587,8 @@ function dernierDuClub(R, s) { (R.parEquipe || (R.parEquipe = {}))[s.equipe] = s
 function toucher(etat, s, lance) {
   etat.rondelle.patin = null;
   etat.rondelle.dernier = { equipe: s.equipe, id: s.id, t: etat.t, x: etat.rondelle.x, lance };
+  if (lance && etat.match && etat.regles.degagement && etat.rondelle.x * etat.equipes[s.equipe].attaque < 0)
+    noterDegagement(etat, etat.rondelle.dernier);
   dernierDuClub(etat.rondelle, s);
   s.touche = etat.t;
   if (!etat.match) return;
@@ -1722,6 +1727,10 @@ function rondelle(etat, entrees, ev) {
     const passePourMoi = R.passeVers === s.id;
     // LA PASSE SE COUPE MOINS (`BATON.coupe`) : un adversaire ne cueille une passe en route qu'à `coupe` m de sa lame, devant lui.
     const aCouper = R.passeVers && !passeAMoi && !passePourMoi;
+    // Il pouvait la jouer sans s'étirer et l'a laissée filer. Une passe
+    // haute ou une rondelle qui fuse hors de portée ne suffit pas.
+    if (R.dernier?.alignement && R.dernier.equipe !== s.equipe && devant &&
+        R.z < 0.3 && dl < BATON.lame[0] && vrel < BATON.laisse) R.dernier.annule = true;
     // UN COÉQUIPIER LAISSE PASSER LA PASSE D'UN AUTRE (JP, 17 déc. 2026 : *pas assez précis pour faire des jeux de passe*) : la passe
     // visée à un coéquipier, encore vive (`BATON.laisse` m/s), ne s'arrête pas sur la lame d'un troisième qui croise sa route.
     // … tant qu'elle va encore vers lui : passée derrière le joueur visé, elle est à qui la prend.
@@ -1822,7 +1831,8 @@ function rondelle(etat, entrees, ev) {
       if (vol && d && d.tir && d.id !== s.id && R.z < 0.6 && filetVise != null && hyp(lm.x - filetVise, lm.y) < BATON.devant) {
         const vt = hyp(R.vx, R.vy) * BATON.garde, ang = Math.atan2(R.vy, R.vx) + gauss(etat.de) * BATON.devie;
         R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt; R.vz = Math.max(0, R.vz) * 0.5 + etat.de() * 1.5;
-        if (d.equipe === s.equipe) toucher(etat, s, true); else s.touche = etat.t;
+        if (d.equipe === s.equipe) toucher(etat, s, true);
+        else { s.touche = etat.t; d.annule = true; } // attribution du tir inchangée, dégagement levé
         s.lachee = 0.2;
         ev.push({ type: 'deviation', qui: s.id, voulue: false });
         return;
@@ -1977,20 +1987,73 @@ function feter(etat, F) {
   for (const s of etat.patineurs) if (s.surGlace) { bander(s, s.rayon, PATIN.bande); patineurContreFilet(s); }
 }
 
-/*
- * LE DÉGAGEMENT REFUSÉ : lancée de sa moitié (derrière la ligne rouge), la rondelle passe la ligne de but adverse
- * sans que personne ne l'ait touchée, et l'équipe n'est pas en désavantage : mise en jeu dans sa zone, du côté où
- * elle est passée.
- */
+// Dégagement hybride (LNH, règle 81). Le désavantage et la formation
+// comptent au départ, même si une punition finit ou qu'un joueur sort en route.
+function noterDegagement(etat, d) {
+  d.annule = penalisesDe(etat, d.equipe) > penalisesDe(etat, autre(d.equipe));
+  if (!d.annule) {
+    d.alignement = surGlace(etat, d.equipe).map(p => p.id);
+    d.sixieme = gardienDe(etat, d.equipe).retire;
+  }
+}
+const bancFerme = (etat, eq) => (etat.arret || etat.mej)?.fautif === eq;
+
+// Aux points de mise en jeu, juger qui jouerait la rondelle en premier,
+// en tenant compte de l'élan et du rebond dans le coin. Une course trop
+// serrée pour trancher revient à la défense.
+function attaqueDevant(etat, eq) {
+  // Un seul trajet pour les deux clubs. Garder les vitesses en m/s :
+  // la bande absorbe un choc faible et renvoie une rondelle rapide.
+  const { pas, horizon, elan, part, lame } = ARRIVEE;
+  const r = { ...etat.rondelle }, trajet = [];
+  for (let i = 0; i <= horizon / pas; i++) {
+    trajet.push({ x: r.x, y: r.y });
+    const v = hyp(r.vx, r.vy);
+    if (!v) break;
+    const f = Math.max(0, 1 - RONDELLE.frottement * G * pas / v);
+    r.x += r.vx * pas * (1 + f) / 2; r.y += r.vy * pas * (1 + f) / 2;
+    r.vx *= f; r.vy *= f;
+    bander(r, RONDELLE.rayon, RONDELLE.bande, RONDELLE.longe, RONDELLE.colle);
+  }
+  let attaque = Infinity, defense = Infinity;
+  for (const p of etat.patineurs) if (p.surGlace) {
+    const x = p.x + p.vx * elan, y = p.y + p.vy * elan;
+    let t;
+    for (let i = 0; i < trajet.length; i++) {
+      const d = hyp(trajet[i].x - x, trajet[i].y - y);
+      t = (p.auSol || 0) + Math.max(0, d - lame) / (p.p.vMax * part);
+      if (t <= i * pas) { t = i * pas; break; }
+    }
+    if (p.equipe === eq) attaque = Math.min(attaque, t);
+    else defense = Math.min(defense, t);
+  }
+  // Si tout le monde est encore à l'autre bout, il n'y a pas de course.
+  return attaque <= horizon && attaque + pas / 2 < defense;
+}
 function degagement(etat, avantX, ev) {
-  if (!etat.regles.degagement || !etat.rondelle.dernier || !etat.rondelle.dernier.lance) return false;
+  if (!etat.regles.degagement || !etat.rondelle.dernier?.lance) return false;
   const d = etat.rondelle.dernier, s = etat.equipes[d.equipe].attaque, R = etat.rondelle;
-  if (d.x * s >= 0) return false;
-  const passee = s > 0 ? (R.x > LIGNE_BUT && avantX <= LIGNE_BUT) : (R.x < -LIGNE_BUT && avantX >= -LIGNE_BUT);
-  if (!passee || Math.abs(R.y) < FILET.large / 2 + 0.3) return false;
-  if (penalisesDe(etat, d.equipe) > penalisesDe(etat, autre(d.equipe))) return false;   // en désavantage, le dégagement est permis
+  if (d.x * s >= 0 || d.annule || R.porteur || etat.match.ronde) return false;
+  if (!d.alignement) noterDegagement(etat, d); // sauvegarde antérieure
+  if (d.annule || R.x * s <= 0) return false;
+  const adversaire = autre(d.equipe), g = gardienDe(etat, adversaire);
+  if (!g.retire && g.joue) { d.annule = true; return false; }
+  const ligne = LIGNE_BUT + RONDELLE.rayon;
+  const passee = R.x * s >= ligne && avantX * s < ligne;
+  const repere = passee ? 0 : POINT.x;
+  if (!d.juge && etat.patineurs.some(p => p.surGlace && p.x * s >= repere)) {
+    d.juge = true;
+    if (attaqueDevant(etat, d.equipe)) { d.annule = true; return false; }
+  }
+  if (!passee) return false;
   ev.push({ type: 'degagement', equipe: d.equipe });
+  const punition = etat.match.enAttente;
   arreter(etat, 'degagement', { x: -s * POINT.x, y: Math.sign(R.y || 1) * POINT.y }, MATCH.pauses.degagement);
+  if (!punition) {
+    etat.arret.fautif = d.equipe;
+    etat.arret.alignement = d.alignement;
+    etat.arret.sixieme = d.sixieme;
+  }
   return true;
 }
 
@@ -2456,6 +2519,7 @@ function gardien(etat, Gd, ev) {
     cible = { x: s * xMax, y: Math.sign(vu.y || 1) * 0.75 };
   } else if (vu.libre && rondelleACouvrir(etat, Gd, vu)) {
     // LA RONDELLE LIBRE DANS SON DEMI-CERCLE, lente, et lui le premier dessus : il va la couvrir.
+    if (R.dernier?.alignement && R.dernier.equipe !== Gd.equipe) R.dernier.annule = true;
     cible = { x: s * clamp(Math.abs(vu.x), xMin - 0.6, xMax), y: clamp(vu.y, -1.6, 1.6) };
   } else {
     cible = placeDevant(etat, Gd, vu, xMin, xMax);
@@ -2530,6 +2594,7 @@ function gardien(etat, Gd, ev) {
   etat.compte.arrets++;
   // L'arrêt d'un tir au but : la rondelle venue de l'adversaire (pas d'un coéquipier), hors des tirs de barrage.
   const dT = R.dernier;
+  if (dT?.alignement) dT.annule = true;
   if (!(dT && dT.equipe === Gd.equipe) && !(etat.match && etat.match.fusillade)) { Gd.arrets++; tirAuBut(etat, autre(Gd.equipe), dT && dT.id); }
   // Venue de côté, à sa hauteur, elle sautait de 60 cm devant lui ; tirée à ce pas même, à bout portant, la lame l'a déjà balayée
   const pousse = dT && dT.tir && etat.t - dT.t < 1.5 * PAS ? 0 : GARDIEN.repousse;
@@ -2805,9 +2870,23 @@ export function seReplacer(etat) {
   }
   return rendus;
 }
-function placerMiseEnJeu(etat, point) {
+function placerMiseEnJeu(etat, point, arret = etat.mej) {
   for (const Gd of etat.gardiens) if (Gd.retour) { Gd.retire = false; Gd.retour = false; }
-  if (etat.match && !etat.match.ronde) for (const eq of ['A', 'B']) habiller(etat, eq);
+  let fautif = arret?.fautif;
+  if (etat.match && !etat.match.ronde) for (const eq of ['A', 'B']) {
+    if (eq === fautif) {
+      const ids = arret.alignement.filter(id => !parId(etat, id).boxe);
+      const n = droitSurGlace(etat, eq);
+      if (ids.length === n || ids.length === n + 1 && arret.sixieme) {
+        // Seul le retour du gardien peut enlever le sixième attaquant.
+        if (ids.length > n) ids.splice(ids.findLastIndex(id => parId(etat, id).poste !== 'D'), 1);
+        for (const p of etat.patineurs) if (p.equipe === eq) p.surGlace = ids.includes(p.id);
+        continue;
+      }
+      fautif = null; // changement de forces depuis le lancer
+    }
+    habiller(etat, eq);
+  }
   const R = etat.rondelle;
   R.x = point.x; R.y = point.y; R.z = 0; R.vx = 0; R.vy = 0; R.vz = 0; R.porteur = null; R.dernier = null; R.parEquipe = {};
   if (etat.match) { etat.match.touches.A = []; etat.match.touches.B = []; }
@@ -2817,6 +2896,7 @@ function placerMiseEnJeu(etat, point) {
   // Les joueurs hors glace : au banc, ou au cachot.
   for (const s of etat.patineurs) if (!s.surGlace) { s.x = (s.equipe === 'A' ? -1 : 1) * (s.boxe ? 3 : 8); s.y = (s.boxe ? -1 : 1) * (W / 2 + 1.2); s.vx = 0; s.vy = 0; }
   etat.mej = { point, reste: MEJ.chute, centres, appuis: { A: null, B: null }, batons: {} };
+  if (fautif) Object.assign(etat.mej, { fautif, alignement: arret.alignement, sixieme: arret.sixieme });
   for (const eq of etat.humains) {
     const mien = surGlace(etat, eq);
     etat.controles[eq] = centres[eq] || (mien[0] && mien[0].id) || null;
@@ -3145,12 +3225,26 @@ function pas(etat, entrees, ev, aveugles) {
   if (M && M.bagarre) { duel(etat, entrees, ev); return; }
   if (M && !M.ronde && !M.fusillade && !M.tirDePunition && (etat.arret || etat.mej) && !(etat.arret && etat.arret.reste === Infinity)) lireLesTrios(etat, entrees, ev);
   if (etat.arret) {
+    // Le club qui attaque choisit le cercle pendant le sifflet. Attendre
+    // le neutre si le bâton était déjà poussé au moment du dégagement.
+    const a = etat.arret;
+    if (a.fautif && !a.cercleChoisi) {
+      const eq = autre(a.fautif);
+      if (etat.humains.includes(eq)) {
+        const y = tesBoutons(etat, entrees, eq)?.[1]?.y || 0;
+        if (Math.abs(y) < .25) a.neutre = true;
+        if (a.neutre && Math.abs(y) > .6) {
+          a.point.y = Math.sign(y) * POINT.y;
+          a.cercleChoisi = true;
+        }
+      }
+    }
     if (etat.arret.reste === Infinity) { const F = etat.arret.fete; if (F && F.reste > 0) { feter(etat, F); F.reste -= PAS; } return; }
     if (etat.arret.fete && etat.arret.reste > etat.arret.fete.fin) feter(etat, etat.arret.fete); else seReplacer(etat);
     if (M && !M.fini && !M.ronde && !M.fusillade && etat.arret.genre !== 'periode' && etat.arret.genre !== 'but') apresLeSifflet(etat, entrees, ev);
     etat.arret.reste -= PAS;
     if (etat.arret.reste > 0) return;
-    const genre = etat.arret.genre, point = etat.arret.point;
+    const arret = etat.arret, { genre, point } = arret;
     etat.arret = null;
     if (!M) { remise(etat, genre); ev.push({ type: 'remise' }); return; }
     if (M.tirDePunition) { placerRonde(etat, M.tirDePunition.eq, M.tirDePunition.tireur, 'punition'); ev.push({ type: 'remise' }); return; }
@@ -3160,7 +3254,7 @@ function pas(etat, entrees, ev, aveugles) {
       ev.push({ type: 'remise' });
       return;
     }
-    placerMiseEnJeu(etat, point);
+    placerMiseEnJeu(etat, point, arret);
     ev.push({ type: 'remise', point });
     return;
   }
@@ -3539,7 +3633,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `La passe part à ${kmh(BATON.passe)} km/h, plus ${dec(BATON.passeLoin)} m/s par mètre de plus, menée là où le coéquipier sera : celui que le bâton pointe à ${Math.round(PASSE.pointe * 57.3)}° près, sinon le mieux placé, jamais dans le vide. Elle arrive sur la lame d'un grand passeur, devant ou derrière le receveur pour un passeur ordinaire (±${dec(PASSE.etale * parametresDuPatineur({ jeu: 20 }).passe ** 2, 1)} m pour un Jeu de 20, ±${dec(PASSE.etale * parametresDuPatineur({ jeu: 4 }).passe ** 2, 1)} pour un 4). Elle part à l'appui du bouton. À travers un adversaire, un duel : quand elle touche sa lame ou son corps, il la coupe une fois sur deux à cotes égales, ${Math.round(PASSE.duel * 100)} % de plus ou de moins par point d'écart entre sa Défense et le Jeu du passeur (de ${Math.round(PASSE.duelMin * 100)} à ${Math.round(PASSE.duelMax * 100)} %). Le joueur visé présente sa lame : il la prend à ${dec(PASSE.tendue)} m d'elle, de tous les côtés ; un autre coéquipier sur sa route la laisse passer tant qu'elle file à plus de ${BATON.laisse} m/s ; le tir du poignet à ${kmh(BATON.tirMin)} km/h, le lancer frappé chargé ${dec(BATON.charge, 2)} s à ${kmh(BATON.tirMax)} km/h, le tir sur réception à ${Math.round(BATON.uneTemps * 100)} % du frappé sans charger ; dans la zone, le tir part toujours vers le filet attaqué et le bâton choisit à peu près où : penché, ce coin ; droit, le milieu du côté que le gardien ouvre. Où il va vraiment, c'est le tir du joueur : il s'étale de ±${Math.round(VISEE.etale * parametresDuPatineur({ tir: 20 }).precision ** 2 * 100)} cm pour un Tir de 20, ±${Math.round(VISEE.etale * 100)} pour un 10, ±${Math.round(VISEE.etale * parametresDuPatineur({ tir: 4 }).precision ** 2 * 100)} pour un 4, ${Math.round(VISEE.charge * 100)} % de plus au frappé chargé ; hors de la zone, il part où pointe le bâton.`,
     `Une mise en échec se chronomètre : le bouton d'élan pressé, elle renverse si le contact tombe dans ses ${Math.round(ECHEC.vif * 1000)} premières millisecondes et qu'on arrive à ${kmh(ECHEC.arrivee * PATIN.vMax)} km/h ou plus l'un vers l'autre (plus contre un plus lourd et un plus robuste, ${dec(CHUTE.bande)} fois moins contre la bande) ; plus tard, c'est une poussée. Le renversé reste ${dec(PATIN.sol)} s au sol et lâche la rondelle. Sans le bouton, une collision de course ne renverse jamais. L'élan du bouton pousse ${ECHEC.accel} fois plus fort pendant ${dec(ECHEC.duree, 2)} s. Ton élan se courbe vers l'adversaire visé, à ${Math.round(VISEE_ECHEC.cone * 57.3)}° près de ta direction et à ${VISEE_ECHEC.portee} m au plus, le porteur d'abord, là où il sera : de ${Math.round(VISEE_ECHEC.courbe * 57.3)}° au plus — sans direction, rien ne se courbe. Frapper qui n'a pas la rondelle depuis ${dec(ECHEC.recent)} s, ou par-derrière (qui te montrait déjà le dos quand tu t'es élancé) : deux minutes.`,
     `Le gardien de cote 10 voit la rondelle ${Math.round(GARDIEN.reaction * 1000)} ms en retard et couvre ${dec(GARDIEN.demi * 2, 2)} m des ${dec(FILET.large, 2)} m du filet (sa cote Arrêts le rend plus vif et plus large) ; il bouge à ${kmh(GARDIEN.vMax)} km/h au plus, comme un filtre : vers sa place, d'autant plus vite qu'il en est loin (${dec(GARDIEN.suivi)} par seconde, plus pour un grand gardien) — un va-et-vient lent de la rondelle, il le suit ; un rapide, il reste derrière, et le côté quitté est ouvert ; un tir qui vient, il n'y glisse qu'à ${Math.round(GARDIEN.surTir * 100)} % de sa vitesse : c'est où il est quand le tir part qui compte. La rondelle dans l'axe, à ${dec(GARDIEN.angle.mort)} m près, il reste au centre ; ailleurs, il ne prend que ${Math.round(GARDIEN.angle.loin * 100)} % (de loin) à ${Math.round(GARDIEN.angle.pres * 100)} % (de près) de l'angle, jusqu'à un rien au-delà du poteau : le tiers près des poteaux est à battre. Le porteur seul devant lui, il sort jusqu'à ${dec(GARDIEN.defi.sortie)} m. Un tir bas de moins de ${GARDIEN.papillon.pres} m, ou sa traversée sur une passe transversale, le met au sol en papillon ${dec(GARDIEN.papillon.duree)} s : il couvre le bas, et le haut à côté de sa tête passe ${Math.round(GARDIEN.papillon.trou * 100)} % du temps ; il gèle ${Math.round(GARDIEN.couvre * 100)} % de ses arrêts (${Math.round(GARDIEN.mitaine * 100)} % des tirs hauts, la mitaine), les autres rebondissent à ${Math.round(GARDIEN.rebond * 100)} % de la vitesse — de côté, vers le coin, selon sa cote Arrêts. À angle fermé, il colle au poteau ; une rondelle libre sous ${GARDIEN.lente} m/s à ${dec(GARDIEN.demiCercle)} m de son filet, il va la couvrir s'il y est le premier ; le porteur qui arrive à ${dec(GARDIEN.harpon.portee)} m de lui, il le harponne (une chance sur ${Math.round(1 / (GARDIEN.harpon.chance + GARDIEN.harpon.parArret * 10))} à une cote de 10).`,
-    `Le hors-jeu se siffle à l'entrée de la zone quand on y porte la rondelle ; lancée ou passée dedans, il est différé, levé si les attaquants ressortent, sifflé s'ils la touchent ; le dégagement refusé quand la rondelle lancée de sa moitié passe la ligne de but sans être touchée (permis en désavantage) ; Trois périodes, puis ${MATCH.prolongation / 60} minutes à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT}, puis ${MATCH.rondesFusillade} tirs de barrage et la mort subite ; en séries, la prolongation à cinq, autant qu'il en faut. Une punition suit la période, comme à la LNH (deux minutes sur vingt) : une mineure dure ${Math.round(PUNITION.part * 100)} % de la période, ${Math.round(MATCH.periode * PUNITION.part)} s de jeu à des périodes de ${MATCH.periode / 60} min ; la majeure de la bagarre, ${dec(PUNITION.majeure)} fois plus.`,
+    `Le hors-jeu se siffle à l'entrée de la zone quand on y porte la rondelle ; lancée ou passée dedans, il est différé, levé si les attaquants ressortent, sifflé s'ils la touchent. Dégagement refusé : tu lances de ta moitié et la rondelle franchit au complet la ligne de but adverse sans être touchée. Aux points de mise en jeu, si ton joueur va l'avoir le premier, le jeu continue. Une course égale va à la défense. En désavantage au départ du lancer, tu peux dégager. Trois périodes, puis ${MATCH.prolongation / 60} minutes à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT}, puis ${MATCH.rondesFusillade} tirs de barrage et la mort subite ; en séries, la prolongation à cinq, autant qu'il en faut. Une punition suit la période, comme à la LNH (deux minutes sur vingt) : une mineure dure ${Math.round(PUNITION.part * 100)} % de la période, ${Math.round(MATCH.periode * PUNITION.part)} s de jeu à des périodes de ${MATCH.periode / 60} min ; la majeure de la bagarre, ${dec(PUNITION.majeure)} fois plus.`,
     `La mise en jeu : les deux centres face à face au point, personne d'autre dans le cercle (${dec(POINT.r, 2)} m de rayon), les ailiers sur ses traits, les défenseurs de l'attaque à ${dec(MEJ.bleue)} m en dedans de la bleue ; la rondelle tombe après ${dec(MEJ.chute)} s, quand le curseur passe au milieu de la zone verte. Chaque centre vaut sa force aux mises en jeu × ${dec(MEJ.jeu)}, plus un dé × ${dec(MEJ.hasard)}, plus ton bouton : +${dec(MEJ.timing, 2)} à ${Math.round(MEJ.plateau * 1000)} ms de la chute ou moins, puis de moins en moins, rien à ${Math.round(MEJ.fenetre * 1000)} ms avant ou après ; un appui plus tôt ne compte pas (tu peux réappuyer), le premier dans la fenêtre compte. L'IA ne presse pas : sans ton appui, la force et le dé décident. Gagnée par plus de ${dec(MEJ.nette, 2)}, la rondelle part vers le coéquipier que le bâton pointe (au neutre, droit derrière : le défenseur) ; plus serrée, elle reste libre au point, à qui la prend.`,
     `La rondelle a une hauteur : dans leur zone, le tir monte à ${dec(HAUTEUR.haut, 2)} m. Touché, sans charge, c'est le tir du poignet, à ${kmh(BATON.tirMax * POIGNET.vitesse)} km/h et le plus juste ; tenu plus de ${dec(POIGNET.a * BATON.charge, 2)} s, le frappé, jusqu'à ${kmh(BATON.tirMax)} km/h et plus large ; sur réception, le bouton tenu, en haut. Le gardien tombe en papillon devant un tir bas qu'il voit venir de moins de ${GARDIEN.papillon.pres} m : le bas est fermé, le haut à côté de sa tête passe ${Math.round(GARDIEN.papillon.trou * 100)} % des fois. Encore debout (masqué par un écran, ou les ${dec(GARDIEN.papillon.descente, 2)} s qu'il met à tomber), il ne couvre au ras de la glace que ${Math.round(GARDIEN.papillon.basDebout * 100)} % de sa largeur ; qui glisse de côté, le bas passe ${Math.round(GARDIEN.trous.basGlisse * 100)} % des fois. Ailleurs, le poignet monte à ${dec(BATON.hauteurMin)} m/s, le frappé chargé à ${dec(BATON.hauteurMax)} m/s (±${dec(BATON.ecartHauteur)}). La gravité la ramène, le sol lui rend ${Math.round(RONDELLE.rebondSol * 100)} % ; la barre est à ${dec(FILET.haut, 2)} m, la vitre à ${dec(RONDELLE.vitre)} m (par-dessus, hors jeu) ; une passe dont la ligne est barrée se soulève à ${dec(BATON.soulevee)} m/s ; au sol seulement, elle se prend. Le gardien laisse passer ${Math.round(GARDIEN.trous.haut * 100)} % des tirs dans le coin du haut, ${Math.round(GARDIEN.trous.bas * 100)} % au ras de la glace (${Math.round(GARDIEN.trous.cinq * 100)} % entre les jambières), ${Math.round(GARDIEN.trous.corps * 100)} % sur le corps.`,
     `Le bras levé (le hors-jeu différé), un attaquant dans la zone ne prend la rondelle que s'il la vise : le bâton poussé vers elle, à ${Math.round(VISE.appui * 100)} % au moins, à ${Math.round(VISE.cone * 57.3)}° près. La rondelle hors de la zone et un coéquipier dedans, ta lame ne la ramène pas dans la zone : elle la prend dehors. Hors de la zone d'attaque, le tir part où pointe le bâton : le lancer au fond, le dégagement le long de la bande.`,
@@ -3550,7 +3644,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `Le double-échec : la mise en échec donnée pendant le coup de bâton, le manche à deux mains, pèse ${dec(DOUBLE.force, 2)} fois et se siffle ${Math.round(DOUBLE.siffle * 100)} fois sur 100 : deux minutes. Après le sifflet, le bouton d'échec à ${dec(RUDESSE.portee)} m d'un adversaire le bouscule : la rudesse, deux minutes sur-le-champ.`,
     `Se jeter devant un tir : sans la rondelle, ${T.recul ? `${T.echec} en reculant (${T.recul})` : 'à la manette ou au clavier, la mise en échec en reculant'} te couche ${dec(PLONGE.duree)} s en travers de ton cap ; ton corps bloque sur ${dec(PLONGE.long)} m les tirs plus bas que ${Math.round(PLONGE.haut * 100)} cm, puis tu te relèves.`,
     `La bagarre : après une mise en échec de plus de ${Math.round(CHUTE.seuil * BAGARRE.gros)} kg·m/s ou une punition, deux joueurs de Robustesse ${BAGARRE.robuste + 1} ou plus sur 20 peuvent laisser tomber les gants, plus souvent s'ils passaient du temps au cachot à la LNH (jusqu'à ${BAGARRE.pimMax} fois pour ${BAGARRE.pimMax * BAGARRE.pim} minutes par match) ; une par joueur, jamais en prolongation. ${dec(BAGARRE.duree)} s de duel : martèle ${T.passe} ou ${T.tir}, chaque coup pèse ta Robustesse et ta masse ; l'IA frappe ${BAGARRE.cadence} fois par seconde. ${BAGARRE.minutes} minutes chacun, coïncidentes : les deux clubs restent à cinq.`,
-    `À l'arrêt de jeu, ${T.trio} choisit ton trio : il joue, quelles que soient ses jambes. À la volée, la rondelle loin, la ligne qui passe sous ${JAMBES.volee} jambes file à la porte de son banc, s'il y en a une à ${JAMBES.frais} au banc (l'IA comme tes coéquipiers ; toi, fatigué, tu y patines) ; à ${dec(BANC.porte)} m de la porte, l'un sort et le plus reposé entre, au même instant : jamais un patineur de trop. Les bancs sont à ${BANC.x} m du centre, chacun du côté de son filet de la première période : en deuxième, la présence est plus longue. Le gardien remis en jeu revient quand un patineur sort.`,
+    `À l'arrêt de jeu, ${T.trio} choisit ton trio, sauf après ton propre dégagement refusé : tes joueurs restent sur la glace jusqu'à la mise en jeu. À la volée, la rondelle loin, la ligne qui passe sous ${JAMBES.volee} jambes file à la porte de son banc, s'il y en a une à ${JAMBES.frais} au banc (l'IA comme tes coéquipiers ; toi, fatigué, tu y patines) ; à ${dec(BANC.porte)} m de la porte, l'un sort et le plus reposé entre, au même instant : jamais un patineur de trop. Les bancs sont à ${BANC.x} m du centre, chacun du côté de son filet de la première période : en deuxième, la présence est plus longue. Le gardien remis en jeu revient quand un patineur sort.`,
     `L'obstruction sur le gardien : un attaquant debout qui entre dans le gardien dans son enclave (${dec(FILET.enclave, 2)} m) le bouscule ; un but dans ce filet moins de ${dec(OBSTRUCTION.fenetre)} s après est refusé, et la mise en jeu va à la zone neutre ; entré à plus de ${kmh(OBSTRUCTION.fort)} km/h sans aller à la rondelle, ou une mise en échec qui le vise, deux minutes ; celle qui visait un autre et dont l'erre le touche ne coûte que le but. Poussé dedans par un adversaire, ou au sol, il n'y est pour rien.`,
     `Le contournement du filet : sorti de derrière, la lame à côté du poteau (${dec(CONTOUR.avant)} m devant la ligne des buts au plus, ${dec(CONTOUR.cote)} m du poteau au plus), le tir la glisse au ras du poteau ; le gardien qui le couvre l'arrête, celui resté à l'autre arrive trop tard.`,
     `Le plongeon désespéré : un tir qu'il n'atteindra pas en glissant, mais à ${dec(PLONGEON.portee, 2)} m de plus, le gardien plonge de ce côté ; tendu de tout son long, il en laisse passer ${Math.round(PLONGEON.trou * 100)} % et ne gèle rien, puis il reste couché ${dec(PLONGEON.sol)} s.`,
