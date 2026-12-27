@@ -979,7 +979,13 @@ async function club(cote) {
   al.trios.forEach((t, l) => t.forEach((p, i) => aligner(p, ['AG', 'C', 'AD'][i], l)));
   al.paires.forEach((t, l) => t.forEach((p, i) => aligner(p, 'D', l, ['DG', 'DD'][i])));
   const g = al.gardien, x = al.auxiliaire;
-  const gardien = q => ({ nom: nomCourt(q.n), plein: q.n, visage: q.id, ...allure(q), p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets, droite: ATTRAPE_DE_LA_DROITE.has(q.id) }) });
+  const gardien = q => {
+    const tenue=allure(q);
+    // L'allure suit le gardien au changement, en reprise et dans le match gardé.
+    tenue.allure.gabarit=gabaritDessine(q.hgt,q.wgt);
+    return { nom:nomCourt(q.n), plein:q.n, visage:q.id, ...tenue,
+      p:parametresDuGardien({arrets:lireLeJoueur(q,tous).arrets,droite:ATTRAPE_DE_LA_DROITE.has(q.id)}) };
+  };
   return { nom: ctxJeu.nom(code), tag: code, annee: parseInt(saison, 10) || null, patineurs, style, gardien: g ? gardien(g) : { nom: 'le gardien', p: parametresDuGardien() }, auxiliaire: x ? gardien(x) : null,
     unites: { an: unites.an.map(u => u.map(p => p.id)), dn: unites.dn.map(u => u.map(p => p.id)) } };
 }
@@ -3526,10 +3532,13 @@ function gardien(Gd, now) {
     const vie = !calme && pose === 'garde' ? vieDuGeste(Gd,p,true,miroir,VUES[dir]).split(',').map(Number) : null;
     // Nouveau : le gardien garde tout son équipement en papillon. Ses cotes
     // et la trajectoire du tir déterminent ce qu'il arrête sous le dessin.
-    const appui=dir===6 ? 0 : dir===2 ? .16 : .10;
+    // À taille égale, masque à patin en garde : 1,70 m sur la planche
+    // du gardien contre 2,28 m sur celle du patineur en appui.
+    const taille=nouveau ? gabaritDe(Gd.allure).sy : 1;
+    const appui=dir===6 ? .04 : dir===2 ? .32 : .19;
     filetIllustre(cx,Gd,pose,{
-      p:nouveau ? {x:p.x,y:p.y-appui*cam.k} : p,
-      club:couleurs[Gd.equipe], dir, miroir, k:cam.k*(nouveau ? 1.15 : 1),
+      p:nouveau ? {x:p.x,y:p.y-appui*cam.k*taille} : p,
+      club:couleurs[Gd.equipe], dir, miroir, k:cam.k*(nouveau ? taille*2.28/1.70 : 1),
       penche:nouveau && penche ? {...penche,tasse:0} : penche, vie,
     });
     return;

@@ -1,0 +1,1 @@
+**Essai tactile de Nouveau : poussée et gabarit.** Le patineur se penche dès le départ et transfère son poids sur le genou fléchi. De dos, ses jambes alternent en extension. Le gardien suit la même règle de taille que les patineurs, avec une échelle réglée en garde. Les cotes et la physique restent inchangées.
