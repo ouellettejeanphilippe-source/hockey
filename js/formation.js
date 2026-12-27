@@ -224,7 +224,16 @@ const LIBRE = [
   [1.45, -0.8,   1.45, -0.8,   1.3, -0.2,    0.95, 0.12,   0.57, -0.6,   0.3, 0.1],
   [1.65, 0,      1.3, -0.4,    1.6, 0,       1.3, 0.4,     0.44, -0.3,   0.44, 0.3],
 ];
-export const FORMATIONS = { attaque: table(ATTAQUE), defense: table(DEFENSE), libre: table(LIBRE) };
+/*
+ * SUR GLACE, LES DÉFENSEURS TIENNENT LEUR BLEUE (JP, 27 déc. 2026 : *les défenseurs adverses sont devant le but avant même que le jeu
+ * passe la rouge*) : la rondelle à eux en zone neutre, la même table, DG et DD plus haut. Sur table garde la sienne.
+ */
+const TENUE = {
+  '-0.65,-0.5': [-1.05, -0.3, -1.15, 0.12], '-0.65,0': [-1.05, -0.2, -1.05, 0.2],
+  '-0.4,-0.7': [-0.72, -0.4, -0.8, 0.12], '-0.4,0': [-0.75, -0.22, -0.75, 0.22],
+  '0,-0.7': [-0.45, -0.38, -0.52, 0.12], '0,0': [-0.5, -0.22, -0.5, 0.22],
+};
+export const FORMATIONS = { attaque: table(ATTAQUE), defense: table(DEFENSE), tenue: table(DEFENSE.map(l => [...l.slice(0, 8), ...(TENUE[`${l[0]},${l[1]}`] || l.slice(8))])), libre: table(LIBRE) };
 
 /* ---------- l'échange de rôles ---------- */
 /*

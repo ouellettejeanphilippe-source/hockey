@@ -1,5 +1,15 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur glace : les défenseurs à leur bleue, le gauche-droite qui s'use (27 déc. 2026)
+
+JP, après un 6-1 : *trop facile de déjouer en gauche-droite de loin, pis les défenseurs adverses sont devant le but avant même que le jeu passe la rouge*. Les deux se mesurent.
+
+- **Les défenseurs.** Leur écart valait 8 m plus 2 par m/s du porteur : 26 m devant un porteur lancé, donc leur filet. Il vaut maintenant 6 m (10 tant que l'attaquant est loin) plus ce que l'élan du porteur gagnera sur eux le temps qu'ils prennent sa vitesse, (l'écart des vitesses)² / 2a. Un humain simulé qui zigzague, 32 matchs : à son passage de la rouge, ils sont à 15,4 m de leur ligne de but (13,4 avant), collés au filet 1 % du temps (20 %) ; à leur bleue, le plus près l'attend à 4,5 m (7,1).
+- **Ce que ça coûte.** Les échappées de l'humain passent de 0,3 à 0,6 par match ; IA contre IA, de 3,7 à 4,6 (60 matchs). Écartés, mesurés : un écart de 4,5 m partout (6,5 échappées) ; la paire décalée, un haut et un bas, et l'écart d'avant gardé en attaque (aucun gain).
+- **Le gauche-droite.** À 3 ou 4 m, il battait un gardien moyen neuf fois sur dix : il poussait d'un côté à chaque coup, sans pouvoir revenir. Il mord maintenant au premier (80 %), de moins en moins au même geste refait (× 0,7 chaque fois, 35 % au moins), et l'oublie de moitié en une minute. 41 buts sur 100 la première fois, 16 à la cinquième. Le défenseur qui contient ne suit plus que le tiers de la vitesse de côté du porteur.
+- **Les buts.** IA contre IA, 4,15 → 3,2 par match (la fourchette de JP : 3 à 7).
+- **La caméra « Derrière ton joueur »** s'élargit un peu plus quand la rondelle s'éloigne de ton joueur (`large` 0,65 → 0,55) : le jeu plus étalé le sortait de l'image.
+
 ### Sur glace : le dégagement hybride (27 déc. 2026)
 
 À la demande de JP, on juge la course aux points de mise en jeu, ou au passage complet de la rondelle si personne n’a atteint les points. L’estimation suit le rebond à la bande, l’élan du joueur et le temps de se relever. À égalité, la défense gagne. Le désavantage et les patineurs à garder se lisent au départ du lancer. Pendant le sifflet, le club adverse peut ramener la direction au neutre et viser un cercle. Sans choix, on garde le côté où la rondelle est passée.

@@ -533,7 +533,26 @@ const matchComplet = (graine, periode = 120, prolongation = MATCH.prolongation) 
   D.forEach((d, i) => Object.assign(d, { x: aA * (BLEUE + 1), y: i ? 4.5 : -4.5, vx: 0, vy: 0 }));
   for (const s of e.patineurs) if (s.surGlace && s !== porteur && !D.includes(s)) Object.assign(s, { x: -aA * 20, y: s.y, vx: 0, vy: 0 });
   const recule = D.map(d => decisionIA(e, d)).map(r => r.x * aA);
-  exiger('le porteur arrive à pleine vitesse : les défenseurs reculent avant d\'être dépassés', recule.every(v => v > 0.2), `${recule.map(v => v.toFixed(2)).join(' et ')} vers leur filet (l'écart : ${ECART_D.base} m + ${ECART_D.parVitesse} m par m/s)`);
+  exiger('le porteur arrive à pleine vitesse : les défenseurs reculent avant d\'être dépassés', recule.every(v => v > 0.2), `${recule.map(v => v.toFixed(2)).join(' et ')} vers leur filet (l'écart : ${ECART_D.base} m, plus ce que l'élan du porteur lui fait perdre)`);
+}
+
+/* … ni ne file devant son filet (JP, 27 déc. 2026 : *les défenseurs adverses sont devant le but avant même que le jeu passe la rouge*) ---------- */
+{
+  // Le porteur part de derrière sa bleue, lancé, et zigzague ; leurs défenseurs, au centre, le voient venir. Où sont-ils quand il passe la rouge ?
+  const loin = [];
+  for (let g = 0; g < 8; g++) {
+    const e = nouveauMatch({ graine: `rouge-${g}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: 'A', ia: decisionIA });
+    for (let t = 0; t < 10 && (e.mej || e.arret || !e.enJeu); t += DT) avancer(e, {}, DT);
+    const aA = e.equipes.A.attaque, toi = surGlace(e, 'A').find(s => s.poste === 'C'), D = surGlace(e, 'B').filter(s => s.poste === 'D');
+    Object.assign(toi, { x: -aA * (BLEUE + 5), y: 0, vx: aA * 7, vy: 0, cap: aA > 0 ? 0 : Math.PI });
+    Object.assign(e.rondelle, { x: -aA * (BLEUE + 4), y: 0, vx: 0, vy: 0, z: 0, porteur: toi.id });
+    e.controles.A = toi.id;
+    D.forEach((d, i) => Object.assign(d, { x: aA * 1, y: i ? 4 : -4, vx: 0, vy: 0 }));
+    for (const s of surGlace(e, 'B')) if (!D.includes(s)) Object.assign(s, { x: -aA * 20, vx: 0, vy: 0 });
+    for (let t = 0; t < 4 && toi.x * aA < 0 && e.rondelle.porteur === toi.id; t += DT) avancer(e, { [toi.id]: { x: aA * 0.8, y: Math.sin(t * 6) * 0.5 } }, DT);
+    if (toi.x * aA >= 0) loin.push(...D.map(d => LIGNE_BUT - d.x * aA));
+  }
+  borne('le porteur passe la rouge : leurs défenseurs l\'attendent à leur bleue, pas devant leur filet', loin.reduce((p, x) => p + x, 0) / Math.max(1, loin.length), LIGNE_BUT - BLEUE - 1.6, LIGNE_BUT - 1, ` m de leur ligne de but (${loin.length} lus)`);
 }
 
 /* ---------- l'IA : le tir sur réception (la revue de novembre, § 9) ---------- */
@@ -2642,11 +2661,11 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   // LE PORTEUR ARRIVE SUR LUI (à 7 m, le tir au coin des +y) : de face ; LA FEINTE À LA DIRECTION (JP, 20 déc. 2026, sur carte : la
   // direction elle-même, `MANIEMENT`) : la direction poussée vers les −y `jeu` s, la lame y part avant le corps et le gardien pousse
   // (`GARDIEN.poussee`), puis ramenée vers les +y 0,2 s, et le tir de ce côté ; de loin ; le bouton Y.
-  const scene = ({ D = 7, jeu = 0, arrets = 10, bouton = false }) => {
+  const scene = ({ D = 7, jeu = 0, arrets = 10, bouton = false, vues = 0 }) => {
     let buts = 0;
     for (let i = 0; i < 100; i++) {
       const e = glaceVide(`deke-${D}-${jeu}-${arrets}-${bouton}-${i}`), toi = e.patineurs[0];
-      e.gardien.p = parametresDuGardien({ arrets });
+      e.gardien.p = parametresDuGardien({ arrets }); e.gardien.feintesVues = vues;
       Object.assign(toi, { x: LIGNE_BUT - D - 3, y: 0, cap: 0, vx: 0, vy: 0 });
       const lm = lame(toi); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: 'toi' });
       const ev = [...jouer(e, { toi: { x: 0, y: 0 } }, 0.6), ...jouer(e, { toi: { x: 1, y: 0 } }, 0.5)];
@@ -2661,6 +2680,9 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   informer('seul devant le gardien, 100 tirs au coin chaque fois', `de face ${face} buts ; la rondelle portée de l'autre côté d'abord ${jeu} (de loin ${jeuLoin}) ; Arrêts 18 ${jeu18}, Arrêts 8 ${jeu8} ; le bouton de feinte ${bouton} (18 : ${b18}, 8 : ${b8})`);
   borne('de face, la rondelle immobile, un gardien placé arrête presque tout', face, 0, 25, ' buts sur 100');
   exiger('le bâton le trompe : la rondelle portée d\'un côté, il y pousse, ramenée de l\'autre, le tir de ce côté : nettement plus de buts', jeu >= face + 8, `${jeu} contre ${face} de face`);
+  // IL APPREND (JP, 27 déc. 2026 : *trop facile de déjouer en gauche-droite*) : le même geste refait le bat de moins en moins, sans jamais mourir
+  const usee = scene({ jeu: 0.3, vues: 4 });
+  exiger('… le même gauche-droite refait encore et encore le bat nettement moins souvent, mais encore', usee <= 0.75 * jeu && usee > face, `${usee} buts sur 100 à la cinquième fois, ${jeu} à la première`);
   exiger('… de loin, le même jeu ne rapporte presque rien', jeuLoin <= 5, `${jeuLoin} buts sur 100`);
   exiger('… et un grand gardien (Arrêts 18) s\'y laisse moins prendre qu\'un ordinaire (8)', jeu18 + 8 <= jeu8 && b18 + 8 <= b8, `le bâton : ${jeu18} contre ${jeu8} ; le bouton : ${b18} contre ${b8}`);
   exiger('le bouton de feinte, le grand pas de côté, le trompe aussi, par la même physique (plus d\'image figée)', bouton >= face + 15, `${bouton} contre ${face}`);
