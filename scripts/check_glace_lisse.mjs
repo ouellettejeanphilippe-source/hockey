@@ -239,7 +239,9 @@ exiger('chaque matière a ses huit tons à elle dans un octet, la traînée et l
 
 /* ---------- 7. en Pixels, rien ne bouge ---------- */
 exiger('Lisse d\'office, une fois aussi pour une affiche d\'avant ; Pixels choisi ensuite reste choisi', choixDeLAffiche(null, []).lisse === true && choixDeLAffiche({ lisse: false }, []).lisse === true && choixDeLAffiche({ ...choixDeLAffiche({ lisse: false }, []), lisse: false }, []).lisse === false);
-exiger('le module ne se charge que par le réglage', !/^import .*glace-lisse/m.test(ecran) && ecran.split('./glace-lisse.js').length === 2 && /if \(!choix\.lisse\) return;/.test(ecran)
+exiger('le module ne se charge que par le réglage', !/^import .*glace-lisse/m.test(ecran) && ecran.split('./glace-lisse.js').length === 2
+  && ecran.includes('const dessinChoisi = () => choix.nouveau ? 2 : choix.lisse ? 1 : 0;')
+  && ecran.includes('voulu = dessinChoisi();') && ecran.includes('else if (voulu === 1) rendu = await (await moduleLisse())')
   && ecran.split('moduleLisse()').length === 3 && /if \(choix\.lisse\) moduleLisse\(\)/.test(ecran));   // deux demandes, l'accueil et le match, chacune derrière le réglage
 informer('le poids', `${Math.round(fs.statSync(new URL('../data/glace-lisse.bin', import.meta.url)).size / 1024)} Ko de planches, ${Math.round(lire('js/glace-lisse.js').length / 1024)} Ko de code, pas chargés quand Pixels est choisi`);
 verdict('Sur glace : le dessin lisse');
