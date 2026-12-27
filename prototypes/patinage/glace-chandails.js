@@ -9,7 +9,7 @@ const coupes={
   SJS:'triple', TBL:'simple', OTT:'large', FLA:'ceinture', ANA:'flancs', MDA:'diagonale',
   NSH:'large', CBJ:'flancs', MIN:'ceinture', CAR:'large', VGK:'large', SEA:'large',
   ARI:'frise', PHX:'frise', UTA:'double', ATL:'manches', CLR:'triple', AFM:'double',
-  CLE:'large', KCS:'triple', CGS:'double', OAK:'double', YOU:'epaules'
+  CLE:'large', KCS:'triple', CGS:'double', OAK:'double'
 };
 const eres={
   TOR:[[1970,'manches'],[1992,'double'],[2007,'uni'],[2010,'double'],[2016,'simple']],
@@ -38,43 +38,48 @@ const eres={
   NSH:[[1998,'flancs'],[2011,'large'],[2017,'simple']]
 };
 
+export const motifs={auto:'Selon la saison',simple:'Une bande',double:'Deux bandes',triple:'Trois bandes',
+  epaules:'Épaulettes',ceinture:'Bande centrale',flancs:'Flancs',diagonale:'Diagonale',chevron:'Chevron'};
+export const cleTenue=c=>`${c.code}:${c.saison}:${c.club ? 'blanc' : 'couleur'}`;
+// Les coupes historiques sont regroupées en huit motifs lisibles en match.
+const familles={uni:'simple',lys:'simple',frise:'triple',large:'triple',etoiles:'triple',
+  manches:'epaules',vManches:'chevron',montagne:'chevron',etoile:'chevron',vague:'diagonale'};
+function coupeDuClub(code,clair,historique) {
+  if (code==='MTL') return clair ? 'triple' : 'ceinture';
+  if (code==='DET') return clair ? 'epaules' : 'simple';
+  if (code==='BOS' && clair && historique==='epaules') return 'triple';
+  return familles[historique] || historique;
+}
 export function chandail(club) {
   const code=club.code, an=parseInt(club.saison,10) || 9999, clair=!!club.club;
-  const [,coupe,base,accent,bord]=eres[code]?.findLast(e=>an>=e[0]) || [0,coupes[code] || 'double'];
+  const [,historique,base,accent,bord]=eres[code]?.findLast(e=>an>=e[0]) || [0,coupes[code] || 'double'];
+  const auto=!Object.hasOwn(motifs,club.motif) || club.motif==='auto';
+  const coupe=auto ? coupeDuClub(code,clair,historique) : club.motif;
   const couleur=base || club.club || club.bg;
   const deux=accent || (['TOR','DET','TBL'].includes(code) ? blanc : club.seconde || blanc);
   const jaune=code==='VAN' && an>=1978 && an<=1984;
   const fond=clair ? jaune ? '#ffcc19' : blanc : couleur;
-  const bande=clair ? couleur : deux;
-  const filet=bord || (clair ? deux : blanc);
-  const epaule=code==='DET' ? couleur : code==='PHI' ? clair ? couleur : blanc : clair && code==='BOS' ? blanc : bande;
-  const numero=clair ? couleur : code==='BOS' ? deux : blanc;
+  const lisereCH=clair && code==='MTL' && coupe==='triple';
+  const bande=lisereCH ? deux : clair ? couleur : deux;
+  const filet=lisereCH ? couleur : bord || (clair ? deux : blanc);
+  const epaule=code==='PHI' && !clair ? blanc : bande;
+  const numero=coupe==='ceinture' ? blanc : clair ? couleur : code==='BOS' ? deux : blanc;
   return {coupe,fond,bande,filet,epaule,numero,clair,casque:clair ? blanc : code==='MTL' ? deux : couleur};
 }
 
 // u et v : position par rapport au centre du numéro ou de l'écusson, dans le repère du torse.
 // Les quatre rampes de cinq tons conservent les plis de l'image d'origine.
 export function motif(modele,u,v,manche) {
-  const x=Math.abs(u), {coupe,clair}=modele;
-  if (clair && coupe==='epaules' && !manche && v<11) return 32;
-  if (coupe==='ceinture' && !clair) return Math.abs(v)<6 ? 37 : Math.abs(v)<8 ? 42 : 32;
+  const x=Math.abs(u), {coupe}=modele;
+  if (coupe==='ceinture') return Math.abs(v)<7 ? 37 : Math.abs(v)<9 ? 42 : 32;
   if (coupe==='chevron') {
     const d=v+x*.83;
     return d<1 ? 32 : d<6 ? 37 : d<11 ? 42 : 32;
   }
-  if (coupe==='manches' && (manche || x>16)) return 47;
   if (coupe==='epaules' && v< -8+Math.max(0,x-10)*.45) return 47;
   if (coupe==='flancs' && x>16-v*.26) return 37;
-  if (coupe==='uni' && !manche) return 32;
-  if (coupe==='vManches' && x>15 && v< -1) return v<-6 ? 37 : 42;
-  if (coupe==='etoiles' && v< -7 && x%8<4) return 42;
-  if (coupe==='lys' && v>=9 && (x%9<2 || (v<13 && x%9<6))) return 42;
-  if (coupe==='frise' && v>7) return (x+v)%8<4 ? 37 : 42;
   let h=v;
   if (coupe==='diagonale') h+=u*.48;
-  if (coupe==='vague') h+=Math.sin(u*.2)*4;
-  if (coupe==='montagne') h+=Math.abs((x%16)-8)*.7;
-  if (coupe==='etoile') h+=x*.7;
   if (manche) h+=7;
   if (coupe==='simple') return h>10 && h<15 ? 37 : 32;
   if (coupe==='double') return h>7 && h<10 || h>12 && h<15 ? 37 : 32;

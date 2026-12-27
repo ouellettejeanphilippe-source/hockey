@@ -81,6 +81,44 @@ function palette(club,modele) {
   return couleurs.map(([r,g,b],i) => [r,g,b,i ? 255 : 0]);
 }
 
+// Chiffres de la planche Lisse, quatre colonnes sur six. Le contour d'un
+// pixel suit la pente du dos, sans texte lissé par le navigateur.
+const chiffres=['F9999F','622227','F11F8F','F1711F','999F11','F8F11F','F8F99F','F11222','F9F99F','F99F1F']
+  .map(c=>[...c].map(h=>parseInt(h,16)));
+function dossard(g,f,numero,miroir,modele) {
+  const rangs=[...String(numero)].map(n=>chiffres[n]);
+  const debut=1-5*rangs.length;
+  for (const bord of [1,0]) {
+    g.fillStyle=bord ? modele.clair && modele.coupe!=='ceinture' ? '#ffffff' : '#101227' : modele.numero;
+    rangs.forEach((lignes,i)=>lignes.forEach((bits,y)=>{
+      for(let x=0;x<4;x++) if(bits & (8>>x)) {
+        const u=(debut+i*10+x*2+1)*(miroir ? -1 : 1);
+        g.fillRect(Math.round(f.nx-f.x+u)-1-bord,Math.round(f.ny-f.y+u*f.pente)+y*2-6-bord,2+2*bord,2+2*bord);
+      }
+    }));
+  }
+}
+
+// Une seule réduction par écusson de saison. À cette échelle les traits
+// fins se fondent dans les couleurs dominantes de l'écusson.
+const insignes=new WeakMap();
+function insigne(club) {
+  if(insignes.has(club.ecusson)) return insignes.get(club.ecusson);
+  const c=document.createElement('canvas');
+  c.width=14; c.height=11;
+  const g=c.getContext('2d');
+  g.scale(14/15,11/12);
+  club.peindreEcusson(g,club.ecusson,7.5,6);
+  const im=g.getImageData(0,0,c.width,c.height), d=im.data;
+  for(let i=0;i<d.length;i+=4) {
+    d[i+3]=d[i+3]<100 ? 0 : 255;
+    for(let j=i;j<i+3;j++) d[j]=Math.round(((d[j]-128)*1.45+128)/51)*51;
+  }
+  g.putImageData(im,0,0);
+  insignes.set(club.ecusson,c);
+  return c;
+}
+
 function teindre(f,tons,numero,club,vue,miroir,modele) {
   const c = document.createElement('canvas');
   c.origineX=f.x;
@@ -101,7 +139,7 @@ function teindre(f,tons,numero,club,vue,miroir,modele) {
     let couleur=tons[ton];
     const gant=(code&32) && ton>=26 && ton<=29 && Math.hypot(f.x+i%f.w-f.bx,f.y+Math.floor(i/f.w)-f.by)<10;
     if (gant) couleur=tons[ton-21];
-    else if ((ton>=11 && ton<=15 || ton>=26) && !(modele.coupe==='ceinture' && !modele.clair)) {
+    else if (ton>=11 && ton<=15 || ton>=26) {
       const u=f.x+i%f.w-centreX, v=f.y+Math.floor(i/f.w)-centreY-pente*u;
       if (v>=-18 && v<=17) {
         const ombre=ton<=15 ? ton-11 : ton<30 ? ton-25 : ton-28;
@@ -112,17 +150,13 @@ function teindre(f,tons,numero,club,vue,miroir,modele) {
     if (code&32) pixels[i+f.pixels.length+2*f.w]=couleur;
   }
   g.putImageData(im,0,0);
-  if (Math.abs(vue-24)<=3 && club.ecusson && modele.coupe!=='chevron') {
-    g.save(); g.translate(112-f.x+(24-vue)*3,36+(f.remonte||0)); g.scale(miroir ? -1.1 : 1.1,1.1);
-    club.peindreEcusson(g,club.ecusson,0,0); g.restore();
+  if (Math.abs(vue-24)<=3 && club.ecusson) {
+    g.save(); g.translate(112-f.x+(24-vue)*3,36+(f.remonte||0)); g.scale(miroir ? -1 : 1,1);
+    g.imageSmoothingEnabled=false;
+    g.drawImage(insigne(club),-9,-7,18,14);
+    g.restore();
   }
-  if (f.nx && Number.isInteger(numero)) {
-    g.setTransform(1,f.pente,0,1,f.nx-f.x,f.ny-f.y);
-    if (miroir) g.scale(-1,1);
-    g.font = 'bold 17px Arial'; g.textAlign = 'center';
-    g.lineWidth = 3; g.strokeStyle = modele.clair ? '#ffffff' : '#101227'; g.fillStyle = modele.numero;
-    g.strokeText(numero,0,6,18); g.fillText(numero,0,6,18);
-  }
+  if (f.nx && Number.isInteger(numero) && numero>=0 && numero<=99) dossard(g,f,numero,miroir,modele);
   return c;
 }
 
@@ -340,9 +374,9 @@ export async function ouvrirNouveau() {
     return {px:r.px,py:r.py,pixels:cases[r.cle].pixels};
   }
   function peindre(cx,index,p,club,numero,sx,sy,virage,r) {
-    if (!clubs.has(club)) {
+    if (!clubs.has(club) || clubs.get(club).motif!==club.motif) {
       const modele=chandail(club);
-      clubs.set(club,{modele,tons:new Uint32Array(new Uint8Array(palette(club,modele).flat()).buffer),cache:new Map()});
+      clubs.set(club,{modele,motif:club.motif,tons:new Uint32Array(new Uint8Array(palette(club,modele).flat()).buffer),cache:new Map()});
     }
     const {tons,cache,modele}=clubs.get(club), f=cases[r.cle], sens=r.miroir ? -1 : 1;
     const cle=r.demi*5e7+((r.regard||0)+1)*1e7+(r.cle*101+(f.nx ? numero ?? 100 : 100))*4+(r.miroir ? 2 : 0)+(club.ecusson ? 1 : 0);
