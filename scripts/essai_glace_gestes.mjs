@@ -11,6 +11,8 @@ try {
     const {PLUS,DU_GARDIEN}=await import('./js/glace-gestes.js');
     const {ouvrirNouveau}=await import('./js/glace-nouveau.js');
     const {BATON}=await import('./js/physique.js');
+    const {getTeamBand}=await import('./js/logos.js');
+    const {teams}=await (await fetch('./data/index.json')).json();
     const r=await ouvrirNouveau();
     const club={code:'MTL',bg:'#af1e2d',seconde:'#192168'};
     const c=document.createElement('canvas');
@@ -31,6 +33,31 @@ try {
       let n=0;
       for(let j=0;j<a.length;j++)if(a[j]!==b[j] && Math.abs((a[j]>>>24)-(b[j]>>>24))>50)n++;
       return n;
+    }
+    // Mesurer la couleur du tissu aussi : l'alpha seul ne verrait pas
+    // deux versions du même chandail où seul le logo a changé.
+    const derniere={AFM:1979,ARI:2023,ATL:2010,CGS:1975,CLE:1977,CLR:1981,HFD:1996,KCS:1975,MNS:1992,PHX:2013,QUE:1994,WIN:1995};
+    for(const code of teams) {
+      const saison=derniere[code] || 2025,{bg,stripe}=getTeamBand(code,saison);
+      const paire=[false,true].map(clair=>({code,saison,bg,seconde:stripe,club:clair?bg:null}));
+      for(const pose of ['dos','face','tir','gardien']) {
+        const [local,visiteur]=paire.map(club=>{
+          g.clearRect(0,0,128,100);
+          if(pose==='gardien')r.gardien(g,p,28,club,31,'garde',2,false,1000,false);
+          else {
+            const dir=pose==='dos'?6:2;
+            const s={p:{main:1,vMax:9},vx:0,vy:0,cap:dir*Math.PI/4,foulee:0,anim:{}};
+            const k=r.choisir(s,pose==='tir'?'tir2':'repos',dir,false,1,false,1000);
+            r.peindre(g,k,p,club,14,.5,.5,0,r.angle(k,dir,1,s));
+          }
+          return pixels();
+        });
+        let changes=0;
+        for(let i=0;i<local.length;i++)if((local[i]>>>24)>180 && (visiteur[i]>>>24)>180 &&
+          Math.abs((local[i]&255)-(visiteur[i]&255))+Math.abs((local[i]>>8&255)-(visiteur[i]>>8&255))+
+          Math.abs((local[i]>>16&255)-(visiteur[i]>>16&255))>150)changes++;
+        if(changes<30)throw Error(`${code} ${pose} : seulement ${changes} pixels distinguent les tenues`);
+      }
     }
     for(const main of [-1,1])for(let dir=0;dir<8;dir++) {
       function officiel(signal,vitesse,now) {

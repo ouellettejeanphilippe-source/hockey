@@ -42,7 +42,7 @@ export async function ouvrirGestes() {
     return {x,y,w,h,pixels};
   });
   if(n!==d.length) throw Error('Gestes incomplets');
-  return (habiller,dossard,insigne)=>{
+  return (habiller,dossard,poitrine)=>{
     const officiels=new Map();
     function caseDe(i,club,numero,inverse,juge=false,arret=0,poings=0) {
       const tenue=club && habiller(club), cache=tenue?.cache || officiels;
@@ -79,7 +79,7 @@ export async function ouvrirGestes() {
         dossard(g,{nx:cx,ny:cy,x:0,y:0,pente:0},numero,inverse,tenue.modele);
       if(face && club.ecusson) {
         g.translate(cx,cy+3); g.scale(inverse ? -1 : 1,1); g.imageSmoothingEnabled=false;
-        g.drawImage(insigne(club),-8,-6,16,12);
+        poitrine(g,club,tenue.modele);
       }
       // Tirer le gant et le haut du bâton ensemble. La position du bas
       // de chaque colonne reste fixe, y compris à la jointure de la manche.

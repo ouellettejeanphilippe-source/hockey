@@ -169,6 +169,7 @@ function palette(modele) {
   tissu(11,modele.fond,plis);
   tissu(5,modele.pantalon,reflets);
   tissu(52,modele.gant,reflets);
+  tissu(56,'#f6f7fb',plis);
   tissu(22,modele.casque,reflets);
   tissu(26,modele.bande,reflets);
   tissu(30,modele.filet,[-.14,0]);
@@ -197,6 +198,21 @@ function dossard(g,f,numero,miroir,modele) {
 // Une seule réduction par écusson de saison. À cette échelle les traits
 // fins se fondent dans les couleurs dominantes de l'écusson.
 const insignes=new WeakMap();
+// Le lettrage doit garder son sens, même quand la planche est retournée
+// pour un gaucher. Les lettres restent droites le long de la diagonale.
+function poitrine(g,club,modele) {
+  const texte=modele.inscription;
+  if(!texte){g.drawImage(insigne(club),-8,-6,16,12);return;}
+  const pas=Math.min(4,28/texte.length);
+  g.font='900 7px Arial';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=1.4;g.lineJoin='round';
+  g.strokeStyle=modele.clair?'#ffffff':modele.code==='NYR'?'#ce1126':'#121225';
+  g.fillStyle=modele.clair?modele.numero:'#ffffff';
+  for(let i=0;i<texte.length;i++) {
+    const x=(i-(texte.length-1)/2)*pas,y=Math.round(x*.48);
+    g.strokeText(texte[i],x,y,pas);g.fillText(texte[i],x,y,pas);
+  }
+}
 function insigne(club) {
   if(insignes.has(club.ecusson)) return insignes.get(club.ecusson);
   const c=document.createElement('canvas');
@@ -361,7 +377,8 @@ function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
   if (Math.abs(vue-24)<=3 && club.ecusson) {
     g.save(); g.translate(112-f.x+(24-vue)*3,36+(f.remonte||0)); g.scale(miroir ? -1 : 1,1);
     g.imageSmoothingEnabled=false;
-    g.drawImage(insigne(club),-9,-7,18,14);
+    if(modele.inscription)poitrine(g,club,modele);
+    else g.drawImage(insigne(club),-9,-7,18,14);
     g.restore();
   }
   if (f.nx && Number.isInteger(numero) && numero>=0 && numero<=99) dossard(g,f,numero,miroir,modele);
@@ -699,11 +716,18 @@ export async function ouvrirNouveau() {
         trait(2,'#ffffff80',x0,y0-4,x2,y2-4);
         const rayure=modele.coupe==='triple' ? modele.filet : modele.bande;
         const bord=modele.coupe==='triple' ? modele.bande : modele.filet;
-        if(modele.code==='MTL' && !modele.clair && modele.coupe==='ceinture') {
+        if(modele.manche) {
           const dx=x1-x0,dy=y1-y0;
+          const couleur={32:modele.fond,37:modele.bande,42:modele.filet,47:modele.epaule,56:'#f6f7fb'};
           cx.lineCap='butt';
-          trait(12,bord,x0+.36*dx,y0+.36*dy,x0+.76*dx,y0+.76*dy);
-          trait(12,rayure,x0+.43*dx,y0+.43*dy,x0+.69*dx,y0+.69*dy);
+          // Le poignet tourne avec le bâton. Grouper les pixels de même
+          // couleur garde les filets continus quand le coude pivote.
+          for(let i=0;i<modele.manche.length;) {
+            const ton=modele.manche[i],debut=i++;
+            while(modele.manche[i]===ton)i++;
+            const a=.55+(debut-modele.manche.length/2)*.046,b=.55+(i-modele.manche.length/2)*.046;
+            trait(12,couleur[ton],x0+a*dx,y0+a*dy,x0+b*dx,y0+b*dy);
+          }
           cx.lineCap='round';
         } else {
           trait(12,bord,x2,y2,x1,y1);
@@ -742,5 +766,5 @@ export async function ouvrirNouveau() {
     corps(!dos);
     cx.restore();
   }
-  return {choisir,peindre,contact,angle,noterAction,...cases.gestes(habiller,dossard,insigne)};
+  return {choisir,peindre,contact,angle,noterAction,...cases.gestes(habiller,dossard,poitrine)};
 }

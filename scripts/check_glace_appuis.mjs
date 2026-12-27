@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {ouvrirNouveau} from '../js/glace-nouveau.js';
 import {BATON,POIGNET,MEJ,partDuBonus,W,lame} from '../js/physique.js';
-import {chandail,clubEnBlanc,motif} from '../js/glace-chandails.js';
+import {chandail,clubEnBlanc,motif,motifs} from '../js/glace-chandails.js';
 import {getTeamBand,TEAM_COLORS} from '../js/logos.js';
 import {actionDuJeu,noterAction} from '../js/glace-actions.js';
 
@@ -46,6 +46,34 @@ assert.equal(tenue('NYR',false).pantalon,'#ce1126');
 assert.equal(tenue('BOS',true).epaule,tenue('BOS',false).fond);
 assert.equal(tenue('DET',false).pantalon,tenue('DET',false).fond);
 assert.notEqual(tenue('COL',false,2019).pantalon,tenue('COL',false,2020).pantalon);
+const donnees=async nom=>JSON.parse(await readFile(new URL(`../data/${nom}.json`,import.meta.url),'utf8'));
+const index=await donnees('index'),clubs=new Set();
+let uniformes=0;
+for(const saison of index.seasons) {
+  const {players}=await donnees(`seasons/${saison}`);
+  for(const code of new Set(players.map(p=>p.t))) {
+    clubs.add(code);
+    for(const clair of [false,true]) {
+      const m=tenue(code,clair,saison),qui=`${code} ${saison} ${clair?'visiteur':'domicile'}`;
+      assert.ok(m.style && motifs[m.coupe] && m.manche.length,qui);
+      assert.equal(m.fond==='#f6f7fb',clair,qui);
+      assert.notEqual(m.fond,m.numero,qui);
+      assert.notEqual(m.fond,m.bande,qui);
+      for(const u of [-23,-14,0,14,23])for(let v=-18;v<=17;v++) {
+        const ton=motif(m,u,v,Math.abs(u)>18);
+        assert.ok([32,37,42,47,56].includes(ton),`${qui} : ${u}, ${v}`);
+      }
+      uniformes++;
+    }
+  }
+}
+assert.deepEqual(clubs,new Set(index.teams));
+assert.equal(tenue('NYR',false).inscription,'RANGERS');
+assert.equal(tenue('CAR',true).inscription,'CANES');
+assert.equal(tenue('QUE',false,1994).style,'lys');
+assert.notEqual(tenue('ANA',false,1997).fond,tenue('ANA',false,2025).fond);
+assert.notEqual(tenue('VAN',false,1980).style,tenue('VAN',false,2008).style);
+console.log(`${clubs.size} clubs, ${uniformes} uniformes vérifiés sur ${index.seasons.length} saisons.`);
 {
   const s={id:'A',equipe:'A',x:0,y:0,cap:0,rayon:.5,surGlace:true},o={...s,id:'B',equipe:'B',x:1};
   const r={...lame(s),passeVers:'A'},e={rondelle:r,patineurs:[s,o],t:1};
