@@ -42,6 +42,49 @@ try {
       if(!ecart(officiel(0,5,100),officiel(0,5,320)))throw Error('Officiel figé');
       const cap=dir*Math.PI/4;
       const joueur=()=>({id:'A:1',p:{main,vMax:9},cap,vx:0,vy:0,foulee:0,anim:{tir:1000},lat:0});
+      // Comparer les gestes de situation avec leur pose de base au même
+      // instant. Un joueur tronqué à la taille perd ses deux appuis.
+      function situation(nom) {
+        g.clearRect(0,0,128,100);
+        if(nom==='masque' || nom==='garde')r.gardien(g,p,28,club,31,'garde',dir,main===1,1100,false,nom==='masque');
+        else if(nom==='plonge' || nom==='chute')r.auSol(g,p,28,club,14,'chute',dir,50,1100,false,1,nom==='plonge'?1:0);
+        else {
+          const s={...joueur(),x:0,y:0,rayon:.5,equipe:'A',surGlace:true};
+          const o={...s,id:'B:1',equipe:'B',x:1,anim:{}};
+          const e={patineurs:[s,o],t:1,rondelle:{x:10,y:0}};
+          if(nom==='bande'){s.y=o.y=12;e.rondelle={x:.5,y:12};}
+          if(nom==='petit')s.petit=.12;
+          if(nom==='allonge' || nom==='arme') {
+            const d=nom==='arme'?5:3;
+            e.rondelle={x:d*Math.cos(cap),y:d*Math.sin(cap),passeVers:s.id};
+            s.tenaitTir=nom==='arme';
+          }
+          const pose=({sec:'tir2',poignet:'tir2',petit:'harpon',harpon:'harpon',allonge:'recoit1',arme:'recoit1',
+            recoit:'recoit1',recul:'patin1',avant:'patin1',croise:'virageD1',pivot:'glisse'})[nom] || 'repos';
+          const v={type:nom,snap:nom==='sec',voulue:true,ramene:true,ok:true,poids:120,sur:o.id};
+          if(v.snap)v.type='tir';
+          if(nom==='echec')v.sur=s.id;
+          r.noterAction(e,nom==='echec'?o:s,v,1000);
+          let a,k;
+          for(let j=0;j<=15;j++) {
+            const d=nom==='pivot' ? (dir+8-(15-j)/8)%8 : dir;
+            s.foulee=j/20;s.pousse=pose.startsWith('patin') || nom==='croise'?1:0;
+            const vitesse=s.pousse*(nom==='recul'?-5:5);
+            s.vx=vitesse*Math.cos(cap);s.vy=vitesse*Math.sin(cap);
+            k=r.choisir(s,pose,d,false,.8+j*.02,false,800+j*20,false,e);
+            a=r.angle(k,d,main,s);
+          }
+          if(['recul','croise','pivot','botte','echec','bande'].includes(nom) && !a.jambes)throw Error(`Appui absent : ${nom}`);
+          r.peindre(g,k,p,club,14,.5,.5,0,a);
+        }
+        const im=pixels();
+        if(!['plonge','chute','garde','masque'].includes(nom) && !im.subarray(68*128).some(v=>(v>>>24)>190))throw Error(`Patins absents : ${nom}`);
+        return im;
+      }
+      for(const [nom,base] of Object.entries({sec:'poignet',arme:'recoit',allonge:'recoit',petit:'harpon',deviation:'repos',
+        bloc:'repos',recul:'avant',croise:'avant',pivot:'repos',botte:'repos',leve:'repos',echec:'repos',bande:'repos',plonge:'chute',masque:'garde'})) {
+        if(!ecart(situation(nom),situation(base)))identiques.push([nom,base,dir,main]);
+      }
       function rendre(nom,k,s,goal) {
         const pose=nom+(/^(glisse|protege|harpon|repos|chute|releve|fete|garde|gglisse)$/.test(nom)?'':k);
         const now=nom==='frappe' ? [0,1000,1060,1163][k] : 1000+k*80;
@@ -60,6 +103,7 @@ try {
           r.peindre(g,index,p,club,14,.5,.5,s.virage,a);
           const direct=pixels();
           const copie={dessinNeuf:index,balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,
+            jambesNeuves:a.jambes,uneMainNeuve:a.uneMain,lameAuSol:a.auSol,
             leveNeuf:a.leve,pencheNeuf:a.penche,transfertNeuf:a.transfert};
           const revu=r.angle(index,dir,main,copie);
           g.clearRect(0,0,128,100);

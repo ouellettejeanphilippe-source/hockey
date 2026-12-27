@@ -1,6 +1,10 @@
 // Saison de début, coupe du chandail, puis couleurs qui diffèrent du bandeau du club.
 // Les petits détails sont simplifiés à la taille d'un patineur (nhluniforms.com, par équipe).
 const noir='#111117', or='#ffb81c', blanc='#f6f7fb', marine='#092453';
+export function clubEnBlanc(locaux,saison) {
+  const an=parseInt(saison,10);
+  return an>=1970 && an<2003 ? locaux : locaux==='A' ? 'B' : 'A';
+}
 const coupes={
   MTL:'ceinture', TOR:'double', BOS:'epaules', NYR:'triple', DET:'simple', CHI:'triple',
   EDM:'epaules', CGY:'triple', VAN:'double', QUE:'lys', HFD:'double', MNS:'epaules',
@@ -47,7 +51,6 @@ const familles={uni:'simple',lys:'simple',frise:'triple',large:'triple',etoiles:
 function coupeDuClub(code,clair,historique) {
   if (code==='MTL') return clair ? 'triple' : 'ceinture';
   if (code==='DET') return clair ? 'epaules' : 'simple';
-  if (code==='BOS' && clair && historique==='epaules') return 'triple';
   return familles[historique] || historique;
 }
 export function chandail(club) {
@@ -56,15 +59,31 @@ export function chandail(club) {
   const auto=!Object.hasOwn(motifs,club.motif) || club.motif==='auto';
   const coupe=auto ? coupeDuClub(code,clair,historique) : club.motif;
   const couleur=base || club.club || club.bg;
-  const deux=accent || (['TOR','DET','TBL'].includes(code) ? blanc : club.seconde || blanc);
+  const deux=accent || (['TOR','DET'].includes(code) || code==='TBL' && an>=2011 ? blanc : club.seconde || blanc);
   const jaune=code==='VAN' && an>=1978 && an<=1984;
   const fond=clair ? jaune ? '#ffcc19' : blanc : couleur;
   const lisereCH=clair && code==='MTL' && coupe==='triple';
   const bande=lisereCH ? deux : clair ? couleur : deux;
   const filet=lisereCH ? couleur : bord || (clair ? deux : blanc);
-  const epaule=code==='PHI' && !clair ? blanc : bande;
-  const numero=coupe==='ceinture' ? blanc : clair ? couleur : code==='BOS' ? deux : blanc;
-  return {coupe,fond,bande,filet,epaule,numero,clair,casque:clair ? blanc : code==='MTL' ? deux : couleur};
+  const epaule=code==='PHI' ? (clair ? noir : blanc) : coupe==='epaules' ? bande : fond;
+  // Les couleurs du bandeau ne désignent pas nécessairement la culotte.
+  let pantalon=couleur;
+  if(['MTL','HFD','FLA','NJD','PHI','NSH','MIN'].includes(code))pantalon=deux;
+  if(['NYR','CBJ','WIN','CLR','KCS'].includes(code))pantalon='#ce1126';
+  if(['CHI','BOS','OTT','CAR','DAL','ARI','PHX','VGK'].includes(code) ||
+    code==='PIT' && an>=1980 || code==='ANA' && an>=2006 ||
+    code==='SJS' && an<2022 || code==='CGY' && an>=1994 && an<2020)pantalon=noir;
+  if(code==='COL')pantalon=an>=2020 ? deux : noir;
+  if(code==='EDM' && an>=2017 && an<2022)pantalon='#041e42';
+  if(code==='BUF' && an>=1996 && an<2006)pantalon=noir;
+  if(code==='WSH' && (an<1995 || an>=2007))pantalon=deux;
+  if(code==='MIN')pantalon='#154734';
+  if(code==='FLA')pantalon='#041e42';
+  if(code==='HFD' && an>=1992)pantalon=couleur;
+  const casque=clair ? blanc : ['NYR','CBJ','WIN','CLR','KCS'].includes(code) ? couleur : pantalon;
+  const gant=['NYR','CBJ','WIN','CLR','KCS'].includes(code) ? couleur : pantalon;
+  const numero=clair ? couleur : code==='BOS' || code==='VGK' && an>=2022 || code==='NSH' && an>=2011 ? deux : blanc;
+  return {code,coupe,fond,bande,filet,epaule,numero,clair,casque,pantalon,gant};
 }
 
 // u et v : position par rapport au centre du numéro ou de l'écusson, dans le repère du torse.
@@ -76,7 +95,11 @@ export function motif(modele,u,v,manche) {
     const d=v+x*.83;
     return d<1 ? 32 : d<6 ? 37 : d<11 ? 42 : 32;
   }
-  if (coupe==='epaules' && v< -8+Math.max(0,x-10)*.45) return 47;
+  if (coupe==='epaules') {
+    const bas=-8+Math.max(0,x-10)*.45;
+    if(v<bas)return 47;
+    if(modele.code==='BOS' && v<bas+2)return 42;
+  }
   if (coupe==='flancs' && x>16-v*.26) return 37;
   let h=v;
   if (coupe==='diagonale') h+=u*.48;

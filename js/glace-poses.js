@@ -69,7 +69,8 @@ export async function ouvrirGestes() {
         } else if(t>=4 && t<=7 && (i>=24 || v>0)) {
           // Les bras levés portent les gants à la hauteur du casque.
           const casque=i>=24 && v< -10 && (i<36 || Math.abs(u)<=17);
-          couleur=tenue.tons[(casque ? 22 : 5)+t-4];
+          const gant=!casque && Math.abs(u)>16 && v<26;
+          couleur=tenue.tons[(casque ? 22 : gant ? 52 : 5)+t-4];
         }
         dest[y*160+x]=couleur;
       }
@@ -126,7 +127,7 @@ export async function ouvrirGestes() {
       g.imageSmoothingEnabled=true;
       g.fillStyle='#13265136'; g.beginPath(); g.ellipse(0,0,largeur,7,0,0,Math.PI*2); g.fill();
     }
-    function gardien(g,p,k,club,numero,pose,dir,main,now,calme) {
+    function gardien(g,p,k,club,numero,pose,dir,main,now,calme,masque=false) {
       const t=Number(pose.at(-1)) || 2, profil=dir===0 || dir===4, dos=dir===6;
       const plonge=pose.startsWith('plonge') && (t===2 || t===3);
       // Le nom suit l'image d'un gaucher : pour l'autre main il est déjà
@@ -144,6 +145,11 @@ export async function ouvrirGestes() {
       placer(g,p,k/52*echelle,inverse,bas===2 || plonge ? 58 : 38);
       const cote=vers*(inverse ? -1 : 1);
       if(!calme) {
+        if(masque && /^(garde|gglisse|regarde|attend)/.test(pose)) {
+          // Chercher de chaque côté du joueur écran, patins au même endroit.
+          const cherche=Math.tanh(2*Math.sin(now*.008));
+          g.transform(1,0,-.115*cherche,1,0,0);
+        }
         if(/^(glissade|poteau|plonge)/.test(pose) && !plonge) {
           g.rotate(cote*(t===1 ? .08 : .15));
           if(!pose.startsWith('plonge'))g.translate(0,t===1 ? 1 : 4);
@@ -182,16 +188,23 @@ export async function ouvrirGestes() {
       }
       g.restore();
     }
-    function auSol(g,p,k,club,numero,pose,dir,age,now,calme,reste=.24) {
+    function auSol(g,p,k,club,numero,pose,dir,age,now,calme,reste=.24,couche=0) {
       const fete=pose.startsWith('fete'), inverse=dir>=3 && dir<=5;
       now+=(numero || 0)*97;
       // De profil, repasser par le genou fléchi avant de se redresser.
       const profil=dir===0 || dir===4;
-      const t=pose==='tombe1' ? age<70 ? 0 : 1 : pose==='releve' ? profil && reste<.12 ? 0 : 3 : 2;
+      const plonge=couche>0 && !calme;
+      const t=plonge ? age<85 ? 1 : couche<.16 ? 3 : 2 :
+        pose==='tombe1' ? age<70 ? 0 : 1 : pose==='releve' ? profil && reste<.12 ? 0 : 3 : 2;
       const i=fete ? [37,38,39,38,37,36,36,36][dir] : (dir>=5 ? 28 : dir>=1 && dir<=3 ? 32 : 24)+t;
       const [ancre,sol,echelle]=reperes[i];
       placer(g,p,k/56*echelle,inverse,fete ? 29 : t===2 ? 48 : 36);
-      if(!fete && dir%2 && !calme) {
+      if(plonge) {
+        const extension=Math.min(1,age/175,couche/.2);
+        if(dir%2)g.rotate((dir===1 || dir===3 ? -1 : 1)*.6*extension);
+        g.translate(0,-5*extension);
+        g.rotate(-.12*(1-extension));
+      } else if(!fete && dir%2 && !calme) {
         const part=pose==='releve' ? Math.max(0,(reste-.12)/.12) : Math.max(0,Math.min(1,(age-70)/140));
         g.rotate((dir===1 || dir===3 ? -1 : 1)*.6*part);
       }

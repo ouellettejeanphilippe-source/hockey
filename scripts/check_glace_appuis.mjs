@@ -3,11 +3,60 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {ouvrirNouveau} from '../js/glace-nouveau.js';
-import {BATON,POIGNET} from '../js/physique.js';
+import {BATON,POIGNET,MEJ,partDuBonus,W,lame} from '../js/physique.js';
+import {chandail,clubEnBlanc,motif} from '../js/glace-chandails.js';
+import {getTeamBand,TEAM_COLORS} from '../js/logos.js';
+import {actionDuJeu,noterAction} from '../js/glace-actions.js';
 
 const reseau=globalThis.fetch;
 globalThis.fetch=async url=>new Response(await readFile(url));
 const rendu=await ouvrirNouveau().finally(()=>{globalThis.fetch=reseau;});
+assert.equal(MEJ.plateau,.04);
+for(const signe of [-1,1]) {
+  assert.equal(partDuBonus(signe*.04),1);
+  assert.ok(partDuBonus(signe*.08)<.8 && partDuBonus(signe*.08)>0);
+}
+assert.equal(partDuBonus(null),0);
+for(const eq of ['A','B'])for(const an of [1969,1970,2002,2003,2025])
+  assert.equal(clubEnBlanc(eq,`${an}-XX`)===eq,an>=1970 && an<2003);
+function tenue(code,clair,saison='2025-26') {
+  const {bg,stripe}=getTeamBand(code,saison);
+  return chandail({code,saison,bg,seconde:stripe,club:clair?bg:null});
+}
+for(const code of Object.keys(TEAM_COLORS))for(const an of [1976,1996,2007,2025]) {
+  const a=tenue(code,true,an),b=tenue(code,false,an);
+  assert.notEqual(a.fond,b.fond,code);
+  for(const u of [a,b])for(const cle of ['fond','bande','filet','epaule','pantalon','casque','gant','numero'])
+    assert.match(u[cle],/^#[a-f0-9]{6}$/i,`${code} ${an} ${cle}`);
+}
+assert.equal(motif(tenue('MTL',false),0,0,false),37);
+assert.equal(tenue('MTL',true).epaule,tenue('MTL',true).fond);
+assert.equal(tenue('NYR',false).pantalon,'#ce1126');
+assert.equal(tenue('BOS',true).epaule,tenue('BOS',false).fond);
+assert.equal(tenue('DET',false).pantalon,tenue('DET',false).fond);
+assert.notEqual(tenue('COL',false,2019).pantalon,tenue('COL',false,2020).pantalon);
+{
+  const s={id:'A',equipe:'A',x:0,y:0,cap:0,rayon:.5,surGlace:true},o={...s,id:'B',equipe:'B',x:1};
+  const r={...lame(s),passeVers:'A'},e={rondelle:r,patineurs:[s,o],t:1};
+  r.x+=4;s.tenaitTir=true;
+  assert.equal(actionDuJeu(s,'recoit1',e,0).frappe,-1);
+  s.tenaitTir=false;r.x-=2;
+  assert.equal(actionDuJeu(s,'recoit1',e,0).uneMain,1);
+  r.passeVers=null;s.petit=.12;
+  assert.ok(actionDuJeu(s,'harpon',e,0).mains[0]<10);
+  assert.equal(actionDuJeu(s,'repos',e,0),undefined);
+  s.y=o.y=r.y=W/2-.65;r.x=.5;
+  assert.ok(actionDuJeu(s,'repos',e,0).pas);
+  s.y=o.y=r.y=0;
+  for(const [type,options,pose,cle] of [
+    ['tir',{snap:true},'tir2','mains'],['tir',{uneTemps:true},'frappe2','frappe'],
+    ['botte',{ramene:true},'repos','pas'],['deviation',{voulue:true},'repos','mains'],
+    ['bloc',{},'repos','pli'],['leve',{ok:true},'repos','auSol'],['echec',{poids:100},'repos','pas']]) {
+    noterAction(e,s,{type,sur:o.id,...options},0);
+    assert.ok(actionDuJeu(type==='echec'?o:s,pose,e,80)[cle],type);
+    if(type==='leve')assert.ok(actionDuJeu(o,pose,e,80).mains[3]>0);
+  }
+}
 let images=0;
 for(const hz of [30,60,120]) for(const main of [-1,1]) for(const agilite of [.95,1,1.05]) for(const porte of [true,false]) {
   const s={id:'A:1',p:{main,agilite,vMax:9},foulee:0,anim:{},lat:0};

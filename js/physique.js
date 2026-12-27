@@ -474,7 +474,7 @@ export const BANC = { x: 5, porte: 1.4 };
 export const CELEBRATION = { duree: 2.5, vitesse: 5, rayon: 1.0, frein: 1.5 };
 export const porteDuBanc = eq => ({ x: (eq === 'A' ? -1 : 1) * BANC.x, y: W / 2 - PATIN.rayon - 0.1 });
 const TAMPON_VOL = 10;   // s : l'appui du receveur pendant le vol de la passe est daté d'aussi loin devant, il vaut jusqu'à la prise
-const TAMPON = 0.10;   // le tampon d'entrée, s : un appui de passe ou de tir dans cette fenêtre avant la prise compte quand même
+export const TAMPON = 0.10;   // le tampon d'entrée, s : un appui de passe ou de tir dans cette fenêtre avant la prise compte quand même
 const TAMPON_GESTE = 0.12;   // s : ta mise en échec ou ton harpon un peu trop tôt (l'élan qui repose) attend ça qu'il soit permis, puis se dit refusé (JP, 19 déc. 2026 : *les contrôles register pas toujours*)
 // `periode` : la durée par défaut, 2 min (JP, 19 déc. 2026, sur carte : « 2 minutes » ; 3 avant) ; l'affiche en offre 1, 2, 3 ou 5,
 // et un réglage déjà mémorisé (`cap82_glace`, js/sur-glace.js) reste celui du joueur.
@@ -2721,7 +2721,7 @@ export const MEJ = {
   // après la chute. Un écart sous `nette` : la rondelle reste libre au point, une petite bataille. (Jusqu'au 24 déc. 2026 :
   // `timing` 0,45, rien à 0,2 s, seul le premier appui comptait même trop tôt, et l'IA pressait à 0,15 s près de la chute
   // qu'elle connaissait : sans appui tu en gagnais 4 %, à 250 ms de réaction 5 %.)
-  jeu: 0.25, hasard: 0.5, timing: 0.16, plateau: 0.08, fenetre: 0.22, tard: 0.22, nette: 0.06,
+  jeu: 0.25, hasard: 0.5, timing: 0.16, plateau: 0.04, fenetre: 0.22, tard: 0.22, nette: 0.06,
   // GAGNÉE NETTE : vers le coéquipier que le bâton pointe (à `cone` rad près ; le bâton au neutre, droit derrière),
   // assez fort pour qu'elle lui arrive à `arrivee` m/s, `vitesse` au plus, à `ecart` rad près ; personne dans le cône,
   // elle part dans le sens du bâton. Les bâtons des centres restent liés `lies` s ; le perdant, battu, `battu` s.

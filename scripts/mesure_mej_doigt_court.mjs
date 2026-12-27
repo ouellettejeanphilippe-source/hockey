@@ -42,6 +42,6 @@ function scenario(nom, t, fo = 3, foIA = 3, humain = 'A') {
 console.log(`MEJ : chute ${MEJ.chute} s, plateau ±${MEJ.plateau} s, fenêtre ±${MEJ.fenetre} s, tard ${MEJ.tard} s, bonus ${MEJ.timing}, jeu ${MEJ.jeu}, hasard ${MEJ.hasard}, nette ${MEJ.nette}\n`);
 console.log('| scénario | ton appui / la chute | force des centres (FO) | mises en jeu | toi | l\'IA | libre | ton instant compté (moyenne) |');
 console.log('|---|---|---|---|---|---|---|---|');
-const S = [['pile', 0], ['plateau, 80 ms tôt', -0.08], ['plateau, 80 ms tard', 0.08], ['150 ms tôt', -0.15], ['150 ms tard', 0.15], ['jamais', null]];
+const S = [['pile', 0], ['bord tôt', -MEJ.plateau], ['bord tard', MEJ.plateau], ['80 ms tôt', -0.08], ['80 ms tard', 0.08], ['150 ms tôt', -0.15], ['150 ms tard', 0.15], ['jamais', null]];
 for (const [n, t] of S) scenario(n, t);
 scenario('l\'IA contre l\'IA', null, 3, 3, null);
