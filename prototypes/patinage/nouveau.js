@@ -212,12 +212,17 @@ export async function ouvrirNouveau() {
       const avance=pousse && pas<.5 && !fige ? pas : dt*(geste.cadence ?? 1.3);
       const precedent=m.u;
       m.u += pivot ? 1.20*Math.max(avance,cadencePivot*dt) : 1.35*avance;
-      // Sortir du départ au prochain changement de pied, sans couper le cycle.
-      if (m.posture===4 && precedent<.5 && m.u>=.5) changerPosture();
+      // Sur l'erre, poser le pied au prochain appui. Repartir de ce côté
+      // plutôt que d'ajouter une poussée après le relâchement du pouce.
+      if (precedent<.5 && m.u>=.5 && m.posture===4) changerPosture();
+      const joint=precedent<.25 ? .25 : precedent<.75 ? .75 : 1.25;
+      if (!actif && m.u>=joint) {
+        m.course=false; m.u=joint%1; m.glisse=0;
+        changerPosture();
+      }
       if (m.u>=1-1e-8) {
         m.u=Math.max(0,m.u-1)%1;
         changerPosture();
-        if (!actif) { m.course=false; m.u=0; m.glisse=0; }
       }
     } else {
       changerPosture();
@@ -238,7 +243,10 @@ export async function ouvrirNouveau() {
     const effort=pousse ? Math.min(1,.5+.5*(s.pousse ?? 1)) : pivot ? .45 : 0;
     m.effort+=(effort-m.effort)*(1-Math.exp(-dt*(actif ? 16 : 7)));
     const charge=.5+.5*Math.cos(2*phasePoids-.7);
-    const avant=m.effort*(.062+.048*charge+.085*m.elan*charge)*(m.posture===1 ? .48 : 1);
+    // Les épaules restent en avant en glisse rapide et remontent avec la
+    // perte de vitesse. Les carres restent libres de prendre le virage.
+    const glisse=!calme && !place && !action && !frein ? Math.min(1,v)*(.045*(1-m.effort)) : 0;
+    const avant=glisse+m.effort*(.062+.048*charge+.085*m.elan*charge)*(m.posture===1 ? .48 : 1);
     const temps=Number(attente?.[2]);
     const repos=centre ? 6 : attente?.[1]==='souffle' ? [0,1,3,2,1][temps] :
       attente?.[1]==='ajuste' ? [0,0,1,2,1][temps] : 0;
@@ -292,7 +300,7 @@ export async function ouvrirNouveau() {
       baisse=Math.max(0,Math.round(hauteur-cases[cle].y));
     }
     baisse=Math.max(baisse,Math.round(m?.flex || 0));
-    const leve=index%TEMPS>=96 ? 0 : Math.floor(index%TEMPS/24)/3;
+    const leve=m ? m.leve : index%TEMPS>=96 ? 0 : Math.floor(index%TEMPS/24)/3;
     const i=Math.floor(tour), part=tour-i;
     const A=cases[base+i*APPUIS], B=cases[base+((i+1)%VUES)*APPUIS];
     let tx=A.tx+(B.tx-A.tx)*part, ty=A.ty+(B.ty-A.ty)*part;

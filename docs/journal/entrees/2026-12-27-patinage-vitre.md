@@ -1,0 +1,1 @@
+**Essai tactile : sortie de rondelle, mise en jeu et glisse.** La rondelle et son halo sont réduits de 14 %. Le vol se prolonge au-delà de la vitre. À la mise en jeu, appuie quand le curseur traverse la zone verte de la jauge. Le joueur finit sa poussée au prochain rapprochement des patins et garde les épaules en avant sur son élan.
