@@ -1,14 +1,15 @@
-import { tenueLisse } from './glace-lisse.js';
-// Cinq postures, huit directions depuis le dos et 24 temps par direction.
+import { tenueLisse, mouvementDeFoulee } from './glace-lisse.js';
+// Quatre hauteurs du bâton sur le même cycle de 24 appuis, puis douze temps de glisse.
+const TEMPS = 4*24+12, POSTURE = 8*TEMPS;
 // Chaque case de 224 × 176 est rangée sans ses marges transparentes.
 let planches;
 async function ouvrir() {
-  const r = await fetch(new URL('../data/glace-nouveau.bin',import.meta.url));
+  const r = await fetch(new URL('../data/glace-foulees.bin',import.meta.url));
   if (!r.ok) throw Error('Planches indisponibles');
   const flux = r.body.pipeThrough(new DecompressionStream('gzip'));
   const octets = new Uint8Array(await new Response(flux).arrayBuffer());
   let n = 0;
-  const cases = Array.from({length:960}, () => {
+  const cases = Array.from({length:5*POSTURE}, () => {
     const [x,y,w,h,px,py,nx,ny,pente] = octets.subarray(n,n+9);
     n += 9;
     const pixels = octets.subarray(n,n+w*h);
@@ -43,7 +44,7 @@ function palette(club) {
 function teindre(f,tons,numero,club,vue) {
   const c = document.createElement('canvas');
   c.width = f.w; c.height = f.h;
-  const g = c.getContext('2d'), im = g.createImageData(f.w,f.h);
+  const g = c.getContext('2d'), im = g.createImageData(f.w,f.h), pixels = new Uint32Array(im.data.buffer);
   for (let i=0;i<f.pixels.length;i++) {
     let ton = f.pixels[i];
     if (!ton) continue;
@@ -52,7 +53,7 @@ function teindre(f,tons,numero,club,vue) {
       if (y<18) ton += 17; // casque
       else if (y<44 || y>69) ton += 21; // bandes du chandail et des bas
     } else if ((ton===9 || ton===10) && y>=18 && y<80) ton += 21;
-    im.data.set(tons[ton],4*i);
+    pixels[i] = tons[ton];
   }
   g.putImageData(im,0,0);
   if (vue===4 && club.ecusson) {
@@ -71,37 +72,42 @@ function teindre(f,tons,numero,club,vue) {
 export async function ouvrirNouveau() {
   planches ||= ouvrir().catch(e => { planches = null; throw e; });
   const cases = await planches, clubs = new WeakMap(), mouvements = new WeakMap();
-  function choisir(s,pose,dir,porte,t,calme) {
-    const vue = (dir+2)%8;
+  function choisir(s,pose,dir,porte,t,calme,now=t*1000) {
+    let vue = (Math.round(dir)+2)%8;
     if (s.dessinNeuf != null) return s.dessinNeuf < 0 ? -1 :
-      Math.floor(s.dessinNeuf/192)*192+vue*24+s.dessinNeuf%24;
+      Math.floor(s.dessinNeuf/POSTURE)*POSTURE+vue*TEMPS+s.dessinNeuf%TEMPS;
     if (!/^(repos|glisse|protege|patin\d|virage[DG]\d)$/.test(pose)) return -1;
     const pousse = /^(patin|virage[DG][1-8])/.test(pose);
     const v = Math.hypot(s.vx,s.vy)/(s.p?.vMax || 9);
-    const protege = pose === 'protege' || Math.abs(s.virage || 0)>2.5 || pose.startsWith('virage');
+    const geste = mouvementDeFoulee(s,pose,now,porte);
+    const protege = pose === 'protege' || geste.courbe;
     // A : patinage, B : pointe, C : glisse, D : protection, E : départ.
-    const cible = protege ? 3 : !pousse ? 2 : v<.38 ? 4 : v>.77 ? 1 : 0;
+    const cible = protege ? 3 : geste.phase==null ? 2 : geste.depart || v<.38 ? 4 : v>.77 ? 1 : 0;
     let m = mouvements.get(s);
     if (!m || t<m.t || t-m.t>.5) {
-      m = {t,posture:cible,depuis:t,leve:0};
+      m = {t,posture:cible,depuis:t,leve:0,phase:0,vue};
       mouvements.set(s,m);
     }
+    // Comme dans Lisse, un cap qui oscille à la limite de deux vues ne fait pas clignoter le joueur.
+    if (Math.abs((dir+14-m.vue)%8-4)<.6) vue=m.vue;
+    m.vue=vue;
     if (cible !== m.posture && (protege || t-m.depuis>.12)) {
       m.posture = cible; m.depuis = t;
     }
     const dt = t-m.t;
     m.t = t;
     m.leve = porte ? 0 : Math.min(1,Math.max(0,m.leve+dt*(pousse && v<.86 ? 9 : -7)));
-    const phase = Math.floor((s.foulee || 0)*8)%8;
-    const i = calme ? 8 : m.leve>.8 ? 12+phase : m.leve>.1 ? 22-Math.round(2*m.leve) :
-      pousse ? phase : 8+Math.floor(t*6)%4;
-    return (m.posture*8+vue)*24+i;
+    // Les deux pieds se rejoignent aux temps 0 et 12 de cette planche.
+    if (geste.phase!=null) m.phase = Math.round(geste.phase*24)%24;
+    const hauteur = Math.round(m.leve*3);
+    const i = calme ? 96 : geste.phase!=null || hauteur ? hauteur*24+m.phase : 96+Math.floor(t*12)%12;
+    return (m.posture*8+vue)*TEMPS+i;
   }
   function peindre(cx,index,p,club,numero,sx,sy,virage) {
-    if (!clubs.has(club)) clubs.set(club,{tons:palette(club),cache:new Map()});
+    if (!clubs.has(club)) clubs.set(club,{tons:new Uint32Array(new Uint8Array(palette(club).flat()).buffer),cache:new Map()});
     const {tons,cache} = clubs.get(club), f = cases[index];
-    const vue = Math.floor(index/24)%8;
-    const cle = index*101+(f.nx ? numero ?? 100 : 100)+(vue===4 && club.ecusson ? 100000 : 0);
+    const vue = Math.floor(index/TEMPS)%8;
+    const cle = index*101+(f.nx ? numero ?? 100 : 100)+(vue===4 && club.ecusson ? cases.length*101 : 0);
     if (!cache.has(cle)) {
       if (cache.size>=192) cache.delete(cache.keys().next().value);
       cache.set(cle,teindre(f,tons,numero,club,vue));

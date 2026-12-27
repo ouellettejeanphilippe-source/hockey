@@ -198,15 +198,24 @@ async function mesurer(facteur, lisse) {
       for (let dir=0;dir<8;dir++) {
         for (const [j,s] of joueurs.entries()) {
           const index = rendu.choisir(s,poses[j],dir,true,dir);
-          if (Math.floor(index/192)!==j || index%24>=12 || !rendu.contact(index)?.pixels.length) return false;
+          const temps=index%108;
+          if (Math.floor(index/864)!==j || (temps>=24 && temps<96) || !rendu.contact(index)?.pixels.length) return false;
         }
       }
-      const s = joueurs[4];
-      return rendu.choisir(s,'patin1',0,false,7.2)%24 >= 12 &&
-        rendu.choisir(s,'patin1',0,true,7.21)%24 < 12 &&
-        rendu.choisir(s,'chute',0,false,7.22) === -1;
+      const cycle = new Set(), hauteurs = new Set(), s = joueurs[4];
+      for (let i=0;i<24;i++) {
+        joueurs[0].foulee=i/24;
+        cycle.add(rendu.choisir(joueurs[0],'patin1',0,true,8+i/30)%108);
+        hauteurs.add(Math.floor(rendu.choisir(s,'patin1',0,false,7+i/60)%108/24));
+      }
+      const retour = Array.from({length:16},(_,i)=>rendu.choisir(joueurs[0],'glisse',0,true,8+(24+i)/30)%108);
+      const cap = dir => Math.floor(rendu.choisir(s,'patin1',dir,true,7.41)/108)%8;
+      return cycle.size===24 && hauteurs.size===4 && retour[0]<24 && retour.at(-1)>=96 &&
+        cap(0)===2 && cap(.55)===2 && cap(.65)===3 &&
+        rendu.choisir(s,'patin1',0,true,7.41)%108 < 24 &&
+        rendu.choisir(s,'chute',0,false,7.42) === -1;
     });
-    exiger('Nouveau : les cinq postures cohabitent dans les huit directions, la prise de rondelle rabaisse le bâton',ok);
+    exiger('Nouveau : cinq postures dans huit directions, 24 temps, quatre hauteurs et bâton au sol à la prise',ok);
   }
   await ctx.close();
   return { vues, armes, gardien, gab, cout: couts.sort((x, y) => x - y)[2] };

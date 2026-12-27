@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur glace : le mouvement seul vient de Lisse (26 déc. 2026)
+
+JP : « Reprend pas les proportions et cie, juste mouvement ». Nouveau garde les dessins articulés des cinq postures. `mouvementDeFoulee` lui donne le temps du pas, le retour des pieds sous le corps, le départ et la tenue des virages. `data/glace-foulees.bin` remplace la première planche : dans chaque vue, quatre cycles de 24 temps suivent la même jambe à quatre hauteurs du bâton, puis douze images de glisse. Aucun changement aux commandes, aux collisions ni aux deux autres dessins.
+
 ### Sur glace : cinq postures dans un seul dessin (26 déc. 2026)
 
 JP : « pixel, lisse, nouveau », « Les cinq postures sont des variations d'animation qui peuvent cohabiter ». Le choix Nouveau se garde dans l’affiche. Chaque patineur a sa propre phase et change de posture selon sa vitesse relative, sa poussée, sa protection et son virage. `js/glace-nouveau.js` lit les 960 cases de `data/glace-nouveau.bin` (cinq postures, huit vues, 24 temps). Sur les vues planes, le point de contact de la case situe la rondelle portée à l’écran. Le moteur et les collisions gardent leurs coordonnées. Les vues en perspective et les gestes absents de cette planche reprennent Pixels.

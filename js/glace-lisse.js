@@ -222,6 +222,13 @@ export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte =
   })();
   return { nom, main };
 }
+
+// Nouveau emprunte uniquement le mouvement. Il garde ses propres dessins et ses propres appuis.
+export function mouvementDeFoulee(s,pose,now,porte) {
+  const {nom} = imageLisse(s,pose,now,1,s.lat,porte);
+  const u = memo(s).u;
+  return { phase:u===null ? null : tour(u-POSE_PASSIVE), courbe:/^(mi[DG]|virage)/.test(nom), depart:nom.startsWith('depart') };
+}
 /*
  * L'image du gardien, d'après la pose de l'écran (`poseDuGardien`) ; `versSaDroite` : sa vitesse de côté, m/s. Les petits pas
  * suivent le chemin fait, un temps tous les `PAS_GARDIEN` m.
