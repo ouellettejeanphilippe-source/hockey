@@ -130,9 +130,11 @@ function couloirOuvert(x0, y0, x1, y1, adv, marge = 1.2, jusqua = 1, depuis = 0.
  * avec la vitesse de l'attaquant (il recule avant qu'on le dépasse, pas après) ; quand la règle le tire en arrière, il
  * glisse aussi vers le couloir de cet attaquant. `marge` : la profondeur qu'il peut laisser de plus (pincer en zone).
  */
-// 8 et 2 depuis le 21 déc. 2026 (5 et 1,6 à la tranche 2 de la V39 ; 3 et 1,2 avant) : refusionnée avec les stratégies de #609, les
-// échappées accordées à l'humain simulé, 60 matchs, l'Équilibrée 2,8 sur main, 1,7 à 7 et 1,6, 1,5 à 8 et 2.
-export const ECART_D = { base: 8, parVitesse: 2, couloir: 0.5 };
+// JP, 27 déc. 2026 : *les défenseurs adverses sont devant le but avant même que le jeu passe la rouge*. L'écart valait 8 m plus 2 par m/s (26 m
+// devant un porteur lancé). Maintenant : `base` m, `loin` de plus tant que l'attaquant est loin (la rondelle chez eux, la contre-attaque), et
+// ce que son élan lui fera gagner le temps que le défenseur prenne sa vitesse (`perteDElan`) : plus rien, une fois qu'il recule aussi vite que
+// lui. Mesuré, un humain simulé passe la rouge : 13,4 m de leur ligne de but avant, 15,4 maintenant ; collés au filet, 20 % → 1 %.
+export const ECART_D = { base: 6, loin: 4, avance: 0.5, mord: 8, couloir: 0.5 };
 /*
  * LES STRATÉGIES D'ÉQUIPE (JP, 2 nov. : *des joueurs qui se positionnent à de vrais endroits de systèmes défensifs, avec
  * des stratégies à la NHL* ; le 20 déc. 2026, sur carte : *4 stratégies*). Trois réglages d'un club : l'échec avant —
@@ -225,7 +227,8 @@ const RECULONS = 0.4 * PATIN.vMax;   // 0,4 depuis le 21 déc. 2026 (0,5 à la t
 // L'écart du défenseur qui contient le porteur, m (et par m/s du porteur). LE DÉFENSEUR VA AU PORTEUR (JP, 24 déc. 2026 : « Leur
 // donner un vrai rôle ») : l'écart se ferme en approchant de notre filet, `serre` fois ce qu'il reste au porteur au-delà de
 // `ferme` m ; loin, il recule encore selon sa vitesse. Avant, il gardait jusqu'à 8 m, et le tir de 5 à 9 m partait à 5 m du défenseur le plus proche.
-const CONTENIR = { base: 1.4, parVitesse: 0.9, max: 10, ferme: 9, serre: 0.8 };
+// `elan` : la part de `perteDElan` qu'il ajoute ; `travers` : ce qu'il suit de sa vitesse de côté (JP, 27 déc. 2026 : *trop facile de déjouer en gauche-droite de loin* ; 1 avant : chaque zigzag l'emportait).
+const CONTENIR = { base: 1.4, parVitesse: 0.35, elan: 0.8, travers: 0.3, max: 10, ferme: 9, serre: 0.8 };
 // … et devant notre filet, c'est lui qui prend le porteur : à moins de `pres` m du filet, `avance` s d'avance sur un avant qui arriverait en même temps.
 const DEVANT_FILET = { pres: 14, avance: 0.35 };
 /*
@@ -274,7 +277,9 @@ const REPLI = { depuis: LIGNE_BUT, marge: 0.5, devant: 2.5, couloir: 0.5, large:
 /* FONCER AU FILET (JP, 24 déc. 2026 : *ya pas de foncer au filet, les rebonds sont pas pris*) : dès `vite` m/s vers le filet, à `devant` m de la ligne, à `large` m de l'axe. */
 export const FONCE = { vite: 12, devant: 2.6, large: 1.9, retour: 9 };
 const PRUDENT = { libre: 0 };
-function duBonCote(cible, a, u, adv, marge = 0, s = null) {
+/* Ce qu'un attaquant qui descend à `fonce` m/s gagne sur le défenseur `s` le temps qu'il prenne sa vitesse, m : (l'écart de leurs vitesses)² / 2 `mord`. */
+const perteDElan = (fonce, s, a) => Math.max(0, fonce - Math.max(0, -(s.vx * a))) ** 2 / (2 * ECART_D.mord);
+function duBonCote(cible, a, u, adv, marge, s) {
   let plusLoin = null;
   for (const o of adv) if (!plusLoin || u(o.x) < u(plusLoin.x)) plusLoin = o;
   if (!plusLoin) return cible;
@@ -282,7 +287,7 @@ function duBonCote(cible, a, u, adv, marge = 0, s = null) {
   // le lot 5 : le faible se laisse prendre de vitesse (moins de profondeur) ; le bon garde la sienne devant un attaquant lancé
   // (`RECULONS`), sinon il ferme l'enclave (JP, 21 déc. 2026 : *Corriger le haut* ; à 20, la profondeur partout ouvrait l'enclave)
   const d = defenseDe(s), f = d < 1 || fonce >= RECULONS ? d : 1 / d;
-  const limite = Math.max(-(LIGNE_BUT - 2.5), u(plusLoin.x) - ECART_D.base * f - ECART_D.parVitesse * fonce * f + marge);
+  const limite = Math.max(-(LIGNE_BUT - 2.5), u(plusLoin.x) - (ECART_D.base + ECART_D.loin * clamp(u(plusLoin.x) / BLEUE + ECART_D.avance, 0, 1) + perteDElan(fonce, s, a)) * f + marge);
   if (u(cible.x) <= limite) return cible;
   const tire = Math.min(1, (u(cible.x) - limite) / 6);
   return { x: a * limite, y: cible.y + (plusLoin.y * 0.8 - cible.y) * ECART_D.couloir * tire };
@@ -1662,10 +1667,10 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       const contient = (s.poste === 'D' || s === ralentit) && u(s.x) < u(porteur.x) && u(porteur.x) > -(LIGNE_BUT - 9) && !presse;
       if (contient) {
         const fonce = Math.max(0, -(porteur.vx * a));
-        const ecart = clamp(Math.min(CONTENIR.base + CONTENIR.parVitesse * fonce, CONTENIR.serre * (dl - CONTENIR.ferme)), CONTENIR.base, CONTENIR.max);
+        const ecart = clamp(Math.min(CONTENIR.base + CONTENIR.parVitesse * fonce + CONTENIR.elan * perteDElan(fonce, s, a), CONTENIR.serre * (dl - CONTENIR.ferme)), CONTENIR.base, CONTENIR.max);
         cible = { x: porteur.x + ligne.x / dl * ecart, y: porteur.y + ligne.y / dl * ecart };
       }
-      e = vers(s, cible.x, cible.y, contient ? 1 : CHASSE_IA.arrivee, porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
+      e = vers(s, cible.x, cible.y, contient ? 1 : CHASSE_IA.arrivee, contient ? { vx: porteur.vx, vy: porteur.vy * CONTENIR.travers } : porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
       const dx = porteur.x - s.x, dy = porteur.y - s.y, d = hyp(dx, dy);
       if (contient && d < CHASSE_IA.reculPres && e.x * -a > CHASSE_IA.reculCap) e.recul = true;
       const devant = Math.abs(plier(Math.atan2(dy, dx) - s.cap)) < CHASSE_IA.devant;
@@ -1714,7 +1719,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
     // la boîte, chez eux le 2-1-2 ou le 1-2-2, selon la stratégie. De son poste, chacun couvre l'adversaire de sa zone.
     const leurZone = u(R.x) > BLEUE;
     const fixes = porteur ? [[ralentit || ordre[0], R], [deuxieme, R]] : [[ordre[0], R], [receveur ? null : ordre[1], R]];
-    const tous = formationDe(s, a, porteur ? 'defense' : 'libre', R, fixes, miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2', trappe, agressif });
+    const tous = formationDe(s, a, porteur ? 'tenue' : 'libre', R, fixes, miens, { serre: st.zone === 'boite', prudent: st.echecAvant === '1-2-2', trappe, agressif });
     cible = tous[s.id] || { x: s.x, y: s.y };
     cible = { x: cible.x, y: cible.y };
     // CHACUN SON HOMME (`HOMME`) : la rondelle à eux ou disputée, il glisse de son poste vers l'homme qu'il garde.

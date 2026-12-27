@@ -299,7 +299,7 @@ export const GARDIEN = {
   // de l'amplitude suivie, 0,5 Hz : 86 %) ; `angle` : la zone morte au centre, la part de la ligne prise de loin et de près, la borne
   // (essayé à 0,6 et 0,9 le 20 déc. 2026 avec le gardien de 0,88 m ; large comme avant, il arrêtait tout de l'enclave : remis).
   suivi: 5.4, angle: { mort: 0.3, loin: 0.4, pres: 0.8, borne: 0.6 },
-  poussee: { vite: 1.5, pres: 5, presMin: 1.5, duree: 0.3, repos: 0.5, cote: 3 },   // LA POUSSÉE (`gardien`) : la rondelle portée qui file de côté près de lui, il pousse de ce côté sans pouvoir revenir ; `cote` : la puissance de son engagement (sa cote Arrêts) qui règle sa morsure (1 : un grand gardien s'y laissait PLUS prendre, mesuré ; 3 : Arrêts 8-11 contre 13-16, 39 % contre 28 % au maniement)
+  poussee: { vite: 1.5, pres: 5, presMin: 1.5, duree: 0.3, repos: 0.5, cote: 3, mord: 0.8, apprend: 0.7, lit: 0.35, oublie: 60 },   // LA POUSSÉE (`gardien`) : la rondelle portée qui file de côté près de lui, il pousse de ce côté sans pouvoir revenir ; `cote` : la puissance de son engagement (sa cote Arrêts) qui règle sa morsure (1 : un grand gardien s'y laissait PLUS prendre, mesuré ; 3 : Arrêts 8-11 contre 13-16, 39 % contre 28 % au maniement)
   // LE BÂTON LE TROMPE (JP, 18 déc. 2026 : *que le bâton, de gauche à droite, trompe le gardien*) : il se tient sur la ligne
   // de la rondelle (pas du joueur) au filet, qu'il voit avec son retard (`reaction`) et qu'il suit avec son inertie (`accel`,
   // `vMax`). La rondelle portée d'un côté l'emporte ; tirée de l'autre pendant qu'il glisse encore, ce côté est ouvert.
@@ -2535,7 +2535,12 @@ function gardien(etat, Gd, ev) {
   if (Gd.pousseRepos > 0) Gd.pousseRepos -= PAS;
   const engage = Gd.p.suivi ? GARDIEN.suivi / Gd.p.suivi : 1;   // sa cote Arrêts : un grand gardien (moins de 1) ne mord qu'à un mouvement plus vif, et moins longtemps
   if (!plonge && !Gd.joue && !vu.libre && !(Gd.pousseRepos > 0) && Math.abs(vu.mains || 0) > PO.vite / engage ** PO.cote && Math.abs(vu.x - Gd.x) < PO.pres && hyp(vu.x - Gd.x, vu.y - Gd.y) > PO.presMin && vu.x * s < LIGNE_BUT) {
-    Gd.pousse = PO.duree * engage ** PO.cote; Gd.pousseCote = Math.sign(vu.mains); Gd.pousseRepos = Gd.pousse + PO.repos;
+    // IL APPREND (`mord` ; JP, 27 déc. 2026 : *trop facile de déjouer en gauche-droite*) : il mord presque toujours au premier, de moins en moins
+    // au même geste refait, jamais moins que `lit` ; il l'oublie de moitié toutes les `oublie` s.
+    const lu = (Gd.feintesVues || 0) * 0.5 ** ((etat.t - (Gd.feinteVueT ?? etat.t)) / PO.oublie);
+    Gd.feintesVues = lu + 1; Gd.feinteVueT = etat.t;
+    const mord = etat.de() < Math.max(PO.lit, PO.mord * PO.apprend ** lu) * engage;
+    Gd.pousse = mord ? PO.duree * engage ** PO.cote : 0; Gd.pousseCote = Math.sign(vu.mains); Gd.pousseRepos = Gd.pousse + PO.repos;
   }
   if (Gd.pousse > 0 && !plonge) cible = { x: cible.x, y: clamp(Gd.y + Gd.pousseCote * 2, -GARDIEN.angle.borne * FILET.large, GARDIEN.angle.borne * FILET.large) };
   // Entre devant et derrière son filet, il en fait le tour par le côté (le filet ne se traverse pas).
