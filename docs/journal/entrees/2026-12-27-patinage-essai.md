@@ -1,0 +1,1 @@
+**Sur glace : essayer Nouveau au pouce** (`prototypes/patinage/`). Montréal 2007-08 contre Boston 1976-77, commandes du match et sauvegarde séparée. La page d’essai seule charge les 96 angles et les cinq postures articulées. Match vérifié à 390 × 844, du choix des clubs à la pause.
