@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur glace : un seul corps par foulée (27 déc. 2026)
+
+JP voit les types de poussées se mélanger dans Nouveau. Les corrections vont désormais directement dans le jeu principal. La série A assure les 24 appuis, même à pleine vitesse. À vitesse égale, l’agilité du moteur donne des pas plus courts aux plus vifs ; les plus lourds engagent davantage l’épaule. Les proportions, les contacts et la vitesse sur la glace restent indépendants de cette animation. `scripts/check_glace_appuis.mjs` compare les deux extrêmes.
+
 ### Sur glace : le mouvement seul vient de Lisse (26 déc. 2026)
 
 JP : « Reprend pas les proportions et cie, juste mouvement ». Nouveau garde les dessins articulés des cinq postures. `mouvementDeFoulee` lui donne le temps du pas, le retour des pieds sous le corps, le départ et la tenue des virages. `data/glace-foulees.bin` remplace la première planche : dans chaque vue, quatre cycles de 24 temps suivent la même jambe à quatre hauteurs du bâton, puis douze images de glisse. Aucun changement aux commandes, aux collisions ni aux deux autres dessins.

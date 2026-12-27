@@ -193,29 +193,24 @@ async function mesurer(facteur, lisse) {
     const ok = await p.evaluate(async () => {
       const {ouvrirNouveau} = await import('/js/glace-nouveau.js');
       const rendu = await ouvrirNouveau();
-      const joueurs = [5,9,2,3,1].map(vx => ({vx,vy:0,p:{vMax:10},foulee:.25}));
-      const poses = ['patin2','patin3','glisse','protege','patin1'];
-      for (let dir=0;dir<8;dir++) {
-        for (const [j,s] of joueurs.entries()) {
-          const index = rendu.choisir(s,poses[j],dir,true,dir);
-          const temps=index%108;
-          if (Math.floor(index/864)!==j || (temps>=24 && temps<96) || !rendu.contact(index)?.pixels.length) return false;
-        }
+      const s={vx:5,vy:0,p:{vMax:10,main:1},foulee:0,anim:{},pousse:1};
+      const cycle=new Set(), hauteurs=new Set(), vues=new Set();
+      for(let i=0;i<240;i++) {
+        const dir=Math.max(0,(i-60)/24), porte=i>=120;
+        s.cap=dir*Math.PI/4;
+        s.foulee=i/60%1;
+        const k=rendu.choisir(s,'patin1',dir,porte,i/60,false);
+        const a=rendu.angle(k,dir,1,s);
+        if(k>=864 || !rendu.contact(k,a)?.pixels.length || (porte && a.leve!==0))return false;
+        cycle.add(a.cle%25); hauteurs.add(Math.floor(k%108/24)); vues.add(Math.floor(k/108));
       }
-      const cycle = new Set(), hauteurs = new Set(), s = joueurs[4];
-      for (let i=0;i<24;i++) {
-        joueurs[0].foulee=i/24;
-        cycle.add(rendu.choisir(joueurs[0],'patin1',0,true,8+i/30)%108);
-        hauteurs.add(Math.floor(rendu.choisir(s,'patin1',0,false,7+i/60)%108/24));
-      }
-      const retour = Array.from({length:16},(_,i)=>rendu.choisir(joueurs[0],'glisse',0,true,8+(24+i)/30)%108);
-      const cap = dir => Math.floor(rendu.choisir(s,'patin1',dir,true,7.41)/108)%8;
-      return cycle.size===24 && hauteurs.size===4 && retour[0]<24 && retour.at(-1)>=96 &&
-        cap(0)===2 && cap(.55)===2 && cap(.65)===3 &&
-        rendu.choisir(s,'patin1',0,true,7.41)%108 < 24 &&
-        rendu.choisir(s,'chute',0,false,7.42) === -1;
+      s.vx=s.pousse=0;
+      let fin;
+      for(let i=240;i<330;i++)fin=rendu.choisir(s,'repos',0,false,i/60,false);
+      return cycle.size===24 && hauteurs.size===4 && vues.size===8 && fin%108>=96 &&
+        typeof rendu.auSol==='function';
     });
-    exiger('Nouveau : cinq postures dans huit directions, 24 temps, quatre hauteurs et bâton au sol à la prise',ok);
+    exiger('Nouveau : une série dans huit directions, 24 temps, quatre hauteurs et bâton au sol à la prise',ok);
   }
   await ctx.close();
   return { vues, armes, gardien, gab, cout: couts.sort((x, y) => x - y)[2] };

@@ -16,7 +16,7 @@ export const GROUPES = {
   glace: { quand: ['glace'], juges: `check_formation check_physique check_passe check_cycle check_couverture check_encadres
     check_glace_feuille check_effectifs check_camera check_glace_sauvegarde check_glace_lisse check_arena_art check_foule
     check_pantin check_orgue check_doigt check_glace_lumiere check_tele check_officiels check_naturel check_lecons check_arena_props check_cotes100 check_fiche
-    check_glace_des mesure_maniement` },
+    check_glace_des check_glace_appuis mesure_maniement` },
   moteur: { quand: [], juges: `check_graine check_parts LIGUES=1:check_feuilles check_ballottage check_commentaire check_ratings check_traits check_fiches` },
   rogue: { quand: ['rogue'], juges: `GRAINES=2:check_finir check_jambes check_repechage_choix check_dette LIGUES=4:check_gros
     check_chiffres check_dernier check_lancee check_surveillance check_arret
