@@ -138,12 +138,16 @@ export async function ouvrirNouveau() {
     if (!action && !/^(repos|glisse|protege|patin\d|virage[DG]\d|freinage\d|recoit\d)$/.test(pose)) return -1;
     const frein = pose.startsWith('freinage'), recoit = pose.startsWith('recoit');
     const pousse = /^(patin|virage[DG][1-8])/.test(pose) || !!(action && s.pousse>.1);
-    const v = Math.hypot(s.vx,s.vy)/(s.p?.vMax || 9);
+    const vitesseGlace=Math.hypot(s.vx,s.vy);
+    const v = vitesseGlace/(s.p?.vMax || 9);
     const geste = mouvementDeFoulee(s,frein || recoit || action ? 'glisse' : pose,now,porte);
     const protege = frein || pose === 'protege';
     // A : patinage, B : pointe, C : glisse, D : protection, E : départ.
-    let cible = protege ? 3 : !pousse ? (v>.15 || porte ? 0 : 2) : geste.depart || v<.7 ? 4 : v>.82 ? 1 : 3;
     let m = mouvements.get(s);
+    // Même seuil que Lisse, y compris quand le porteur utilise sa propre
+    // pose. La protection n'est jamais une étape du départ en ligne droite.
+    const lancement=geste.depart || vitesseGlace<(m?.cible===4 ? 3.4 : 2.6);
+    let cible = protege ? 3 : !pousse ? (v>.15 || porte ? 0 : 2) : lancement ? 4 : v>.9 ? 1 : 0;
     if (!m || t<m.t || t-m.t>.5) {
       m = {t,now,posture:cible,cible,depuis:t,leve:0,u:pousse ? geste.phase ?? 0 : 0,
         moteur:s.foulee,course:pousse,glisse:0,vue,dir,rotation:0,penche:0,transfert:0,dernier:dir,effort:0};
@@ -161,7 +165,7 @@ export async function ouvrirNouveau() {
     m.rotation+=(vitesse-m.rotation)*(1-Math.exp(-dt*18));
     const pivot=!calme && Math.abs(m.rotation)>(m.pivot ? .65 : 1.25);
     m.pivot=pivot;
-    if (pivot) cible=v>.36 ? 3 : 0;
+    if (pivot && !protege) cible=0;
     else if (action) cible=m.posture;
     if (cible!==m.cible) { m.cible=cible; m.depuis=t; }
     if (pivot || Math.abs(delta)>.22) {m.regard=Math.sign(pivot?m.rotation:delta);m.fin=now+120;}
@@ -177,20 +181,28 @@ export async function ouvrirNouveau() {
     const pas = ((s.foulee ?? 0)-(m.moteur ?? 0)+1)%1;
     m.moteur=s.foulee;
     const depart=actif && !m.course;
-    const stable = depart || t-m.depuis>=(cible===2 ? .65 : pivot ? .07 : .14);
+    const stable = depart || (m.posture===4 && cible===0) || t-m.depuis>=(cible===2 ? .65 : pivot ? .07 : .14);
     // De debout à accroupi, passer par les genoux fléchis. Garder la même
     // échelle et le même appui, même si le joueur repart pendant la transition.
+    const main=s.p?.main ?? s.mainTir ?? s.cote ?? -1;
     function changerPosture() {
       if (!stable || cible===m.posture || t<m.prochain) return;
       const rang=[1,3,0,2,1], de=rang[m.posture],vers=rang[cible];
-      const suivante=Math.abs(vers-de)<=1 ? cible : [2,0,3,1][de+Math.sign(vers-de)];
-      m.flexion={de:m.posture,vers:suivante,debut:t,descend:de<rang[suivante]};
+      const suivante=Math.abs(vers-de)<=1 || (pousse && de>0 && vers>0 && !protege) ? cible : [2,0,3,1][de+Math.sign(vers-de)];
+      // A et E ont le même rang, mais de dos leurs casques sont décalés.
+      // Garder le dessin le plus haut pendant que le torse rejoint l'autre.
+      const vueDepart=Math.round(((main<0 ? 14-m.dir : m.dir+2)%8)*6)%VUES;
+      const sommet=p=>cases[(p*VUES+vueDepart)*APPUIS+Math.floor(m.u%1*24)].y;
+      m.flexion={de:m.posture,vers:suivante,debut:t,descend:sommet(m.posture)<sommet(suivante)};
       m.posture=suivante;
       m.prochain=t+.2;
     }
     if (m.course) {
       const avance=pousse && pas<.5 && !fige ? pas : dt*(geste.cadence ?? 1.3);
+      const precedent=m.u;
       m.u += pivot ? 1.20*Math.max(avance,cadencePivot*dt) : 1.35*avance;
+      // Sortir du départ au prochain changement de pied, sans couper le cycle.
+      if (m.posture===4 && precedent<.5 && m.u>=.5) changerPosture();
       if (m.u>=1-1e-8) {
         m.u=Math.max(0,m.u-1)%1;
         changerPosture();
@@ -205,7 +217,6 @@ export async function ouvrirNouveau() {
     const cap=m.dir*Math.PI/4, phasePoids=2*Math.PI*m.u;
     // De dos, le poids passe sur le genou fléchi pendant que l'autre
     // jambe s'étend. En miroir les deux jambes échangent leur rôle.
-    const main=s.p?.main ?? s.mainTir ?? s.cote ?? -1;
     const appui=Math.sin(phasePoids+.45+.95*Math.max(0,-Math.sin(cap)))*(main<0 ? -1 : 1);
     // Charger le genou avant l'extension, puis laisser filer le patin.
     const effort=pousse ? Math.min(1,.5+.5*(s.pousse ?? 1)) : pivot ? .45 : 0;
@@ -222,10 +233,10 @@ export async function ouvrirNouveau() {
       nom==='charge' ? -.25*k : nom==='harpon' ? .9 :
       nom==='epaule' ? .85 : /^(encaisse|bouscule|fige)$/.test(nom) ? -.75 : 0;
     const feinte=nom==='feinteD' ? 1 : nom==='feinteG' ? -1 : 0;
-    const lateral=carre*.155+feinte*.12+m.effort*.071*appui;
+    const lateral=carre*.155+feinte*.12+m.effort*.024*appui;
     const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)));
     m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
-    m.transfert+=(5*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
+    m.transfert+=(1.2*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
     m.leve = porte || recoit || nom==='harpon' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     const hauteur = Math.round(m.leve*3);
     const phase = Math.floor(m.u*24+1e-8)%24;
