@@ -51,3 +51,12 @@
   .sg-tableau:has(.sg-tirs) { width: 246px; }
   .sg-doigt:not(.sgb-libre) .sg-rond { font-size: var(--t-2); }
 }
+
+.sg-attente {
+  position:absolute; inset:0; z-index:60;
+  display:grid; place-content:center; justify-items:center; gap:16px;
+  padding:24px; text-align:center; font-weight:700;
+  color:#fff; background:#0a0b0eeb;
+}
+.sg-attente p { margin:0; }
+.sg-attente button { min-height:48px; padding:0 24px; border:0; border-radius:var(--r-1); color:#101c31; background:#fff; font-weight:800; }

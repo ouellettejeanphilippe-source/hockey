@@ -1,0 +1,2 @@
+**Essai Sur glace : Nouveau garde les chandails du match quand les joueurs tombent, se relèvent ou célèbrent un but. Les gardiens, les officiels et les bancs passent aussi à Nouveau.**
+`prototypes/patinage/` : 43 poses complémentaires tirées des illustrations HD (`node prototypes/patinage/preparer-gestes.mjs`), 976 rendus avec les appels au dessin Pixels interdits, chargement retardé, panne puis reprise, bagarre et reprise de but.

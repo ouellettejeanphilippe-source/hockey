@@ -23,6 +23,7 @@ function transition(f,id,grilles) {
 
 import { tenueLisse, mouvementDeFoulee } from '../../js/glace-lisse.js';
 import { chandail, motif } from './glace-chandails.js';
+import { ouvrirGestes } from './gestes.js';
 // Quatre hauteurs du bâton sur le même cycle de 24 appuis, puis douze temps de glisse.
 const TEMPS = 4*24+12, POSTURE = 8*TEMPS;
 const VUES=48, APPUIS=25;
@@ -30,7 +31,7 @@ const VUES=48, APPUIS=25;
 const pasDe = i => i>=96 ? 24 : i%24;
 let planches;
 async function ouvrir() {
-  const r = await fetch(new URL('./angles.bin',import.meta.url));
+  const [r,gestes] = await Promise.all([fetch(new URL('./angles.bin',import.meta.url)),ouvrirGestes()]);
   if (!r.ok) throw Error('Planches indisponibles');
   const flux = r.body.pipeThrough(new DecompressionStream('gzip'));
   const octets = new Uint8Array(await new Response(flux).arrayBuffer());
@@ -55,6 +56,7 @@ async function ouvrir() {
   }
   cases.grilles=new Int8Array(octets.buffer,n,760*960);n+=760*960;
   if (n !== octets.length) throw Error('Planches incomplètes');
+  cases.gestes=gestes;
   return cases;
 }
 
@@ -165,8 +167,8 @@ export async function ouvrirNouveau() {
   const cases = await planches, clubs = new WeakMap(), mouvements = new WeakMap(), precedents = new WeakMap();
   function choisir(s,pose,dir,porte,t,calme,now=t*1000,arret=false) {
     let vue = (Math.round(dir)+2)%8;
-    if (s.dessinNeuf != null) return s.dessinNeuf < 0 ? -1 :
-      Math.floor(s.dessinNeuf/POSTURE)*POSTURE+vue*TEMPS+s.dessinNeuf%TEMPS;
+    if (s.dessinNeuf != null && s.dessinNeuf>=0)
+      return Math.floor(s.dessinNeuf/POSTURE)*POSTURE+vue*TEMPS+s.dessinNeuf%TEMPS;
     // Les gestes d'attente gardent le corps et les appuis de repos.
     const attente=/^(ajuste|etire|souffle)(\d)$/.exec(pose);
     if (attente) pose='repos';
@@ -175,7 +177,10 @@ export async function ouvrirNouveau() {
     const place=centre || (arret && vitesseGlace<.35);
     // Garder le corps et les gants du patineur pendant les gestes courts.
     const action=/^(passeRevers|tirRevers|tir|frappe|charge|passe|harpon|epaule|encaisse|bouscule|fige|feinte[DG]|appel|mejTape|mej)(\d*)$/.exec(pose);
-    if (!action && !/^(repos|glisse|protege|patin\d|virage[DG]\d|freinage\d|recoit\d)$/.test(pose)) return -1;
+    // Les gestes sans planche dédiée s'appliquent au même corps après
+    // le choix des appuis. Même une pose future reste dans ce dessin.
+    if (!action && !/^(repos|glisse|protege|patin\d+|virage[DG]\d+|freinage\d+|recoit\d+)$/.test(pose))
+      pose=s.auSol>0 ? 'protege' : vitesseGlace>1.2 ? 'glisse' : 'repos';
     const frein = pose.startsWith('freinage'), recoit = pose.startsWith('recoit');
     const pousse = !place && (/^(patin|virage[DG][1-8])/.test(pose) || !!(action && s.pousse>.1));
     const v = vitesseGlace/(s.p?.vMax || 9);
@@ -373,12 +378,15 @@ export async function ouvrirNouveau() {
   function contact(index,r=angle(index,Math.floor(index/TEMPS)%8-2)) {
     return {px:r.px,py:r.py,pixels:cases[r.cle].pixels};
   }
-  function peindre(cx,index,p,club,numero,sx,sy,virage,r) {
+  function habiller(club) {
     if (!clubs.has(club) || clubs.get(club).motif!==club.motif) {
       const modele=chandail(club);
       clubs.set(club,{modele,motif:club.motif,tons:new Uint32Array(new Uint8Array(palette(club,modele).flat()).buffer),cache:new Map()});
     }
-    const {tons,cache,modele}=clubs.get(club), f=cases[r.cle], sens=r.miroir ? -1 : 1;
+    return clubs.get(club);
+  }
+  function peindre(cx,index,p,club,numero,sx,sy,virage,r) {
+    const {tons,cache,modele}=habiller(club), f=cases[r.cle], sens=r.miroir ? -1 : 1;
     const cle=r.demi*5e7+((r.regard||0)+1)*1e7+(r.cle*101+(f.nx ? numero ?? 100 : 100))*4+(r.miroir ? 2 : 0)+(club.ecusson ? 1 : 0);
     if (!cache.has(cle)) {
       if (cache.size>=240) cache.delete(cache.keys().next().value);
@@ -469,5 +477,5 @@ export async function ouvrirNouveau() {
     corps(!dos);
     cx.restore();
   }
-  return {choisir,peindre,contact,angle};
+  return {choisir,peindre,contact,angle,...cases.gestes(habiller,dossard,insigne)};
 }
