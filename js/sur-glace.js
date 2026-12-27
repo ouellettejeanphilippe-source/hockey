@@ -32,7 +32,7 @@ import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
 import { jauge } from './glace-engagement.js';
-import { motifs,cleTenue,chandail } from './glace-chandails.js';
+import { motifs,cleTenue,chandail,clubEnBlanc } from './glace-chandails.js';
 import { RONDELLE } from './physique.js';
 import { maniement, couler } from './glace-maniement.js';
 import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.js';
@@ -115,29 +115,31 @@ function ton(hex, k) {
 }
 /*
  * LES LOCAUX (JP, 21 déc. 2026 : *toi à domicile par défaut*, une bascule Domicile / Visiteur à l'avant-match) : `locaux`
- * dit qui reçoit, A (toi, d'office) ou B. Le moteur n'en sait rien ; le rendu et le son, si : leurs chandails blancs,
+ * dit qui reçoit, A (toi, d'office) ou B. Le moteur n'en sait rien ; le rendu et le son, si : leurs chandails de couleur,
  * leur écusson au centre, leurs gradins, leur foule qui monte quand ils attaquent, l'orgue à leur but.
  */
 let locaux = 'B';   // avant le premier match, celui des chandails de secours ; chaque match le pose (`habillerLesClubs`)
 const LOCAUX = c => (c && c.domicile === 'eux' ? 'B' : 'A');
 /*
- * Les chandails : les locaux en blanc aux épaules du club, les visiteurs en couleur. La bande
+ * Les chandails : le visiteur porte le blanc pour toutes les saisons. La bande
  * (les épaules, l'ourlet, les bas) et les gants prennent la couleur du club qui tranche sur le chandail : son liseré,
  * sinon son encre (Toronto : un liseré marine sur du marine). Le casque porte la vraie couleur, le pantalon son ombre.
  */
 const tranche = (fond, b) => (b.stripe && Math.abs(clarte(b.stripe) - clarte(fond)) >= 0.2 ? b.stripe : b.ink);
 const enCouleur = b => ({ seconde: b.stripe, bg: b.bg, ink: b.ink, epaule: tranche(b.bg, b), casque: b.bg, pantalon: ton(b.bg, clarte(b.bg) < FONCE ? -0.35 : -0.5), tribune: [b.bg, b.stripe || b.ink] });
 const enBlanc = b => ({ seconde: b.stripe, bg: COULEURS.blanc, ink: COULEURS.encreBlanc, epaule: b.bg, club: b.bg, casque: b.bg, pantalon: ton(b.bg, -0.3), tribune: [b.bg, b.stripe || b.ink] });
-const chandails = (bandA, bandB, loc = 'B') => ({ A: loc === 'A' ? enBlanc(bandA) : enCouleur(bandA), B: loc === 'B' ? enBlanc(bandB) : enCouleur(bandB) });
+const chandails = (bandA, bandB, clair = 'B') => ({ A: clair === 'A' ? enBlanc(bandA) : enCouleur(bandA), B: clair === 'B' ? enBlanc(bandB) : enCouleur(bandB) });
 const CLE = 'cap82_glace';
 // Les planches de 96 pixels et les anciennes poses de secours partagent les teintes du club.
 const sprites = new Map();
 function teintesDe(eq) {
-  const c = couleurs[eq], fonce = clarte(c.bg) < FONCE;
+  const club=couleurs[eq], u=club.uniforme;
+  const c=u ? {...club,bg:u.fond,epaule:u.bande,casque:u.casque,pantalon:u.pantalon} : club;
+  const fonce = clarte(c.bg) < FONCE;
   return {
     k: COULEURS.trait, J: c.bg, j: ton(c.bg, fonce ? 0.4 : 0.3), d: ton(c.bg, -0.3), c: ton(c.bg, -0.6), i: fonce ? ton(c.bg, 0.75) : ton(c.bg, -0.45),
-    T: c.epaule, S: COULEURS.peau, s: COULEURS.peauOmbre, H: c.casque, h: ton(c.casque, fonce || eq === locaux ? 0.6 : 0.35),
-    P: c.pantalon, p: ton(c.pantalon, 0.45), G: c.epaule, K: COULEURS.patin,
+    T: c.epaule, S: COULEURS.peau, s: COULEURS.peauOmbre, H: c.casque, h: ton(c.casque, fonce || c.club ? 0.6 : 0.35),
+    P: c.pantalon, p: ton(c.pantalon, 0.45), G: u?.gant || c.epaule, K: COULEURS.patin,
     B: COULEURS.baton, E: COULEURS.batonOmbre, b: COULEURS.lame, Q: COULEURS.jambiere, q: COULEURS.jambiereOmbre, W: COULEURS.jambiere, o: COULEURS.ombreSprite,
   };
 }
@@ -1032,12 +1034,13 @@ function sansHomonymes(...clubs) {
 /* Les chandails, les écussons et les noms des deux clubs de `choix` ; faux si l'écran s'est fermé entre-temps. */
 async function habillerLesClubs() {
   locaux = LOCAUX(choix);
-  couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison), locaux);
+  couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison), clubEnBlanc(locaux));
   for (const eq of ['A', 'B']) {
     couleurs[eq].code = choix[eq].club;
     couleurs[eq].saison = choix[eq].saison;
     const motif=choix.motifs[cleTenue(couleurs[eq])];
     couleurs[eq].motif=Object.hasOwn(motifs,motif) ? motif : 'auto';
+    couleurs[eq].uniforme=chandail(couleurs[eq]);
   }
   for (const eq of ['A', 'B']) {
     const fichier = ctxJeu.ecusson(choix[eq].club, choix[eq].saison);
@@ -1389,6 +1392,7 @@ function surLaPause(ev) {
   else if (quoi==='motif' && nouveau) {
     const club=couleurs[b.dataset.eq], liste=Object.keys(motifs);
     club.motif=liste[(liste.indexOf(club.motif)+1)%liste.length];
+    club.uniforme=chandail(club);
     choix.motifs[cleTenue(club)]=club.motif;
     ecrire(choix);
     apercuTenue(b);
@@ -2159,6 +2163,7 @@ function montrerLeNom(id, now) {
 const duRevers = s => (s.lat ?? 0) * ((s.p && s.p.main) || -1) < -0.1;   // la rondelle de l'autre côté du corps
 function animer(v, now) {
   const s = v.qui ? etat.patineurs.find(p => p.id === v.qui) : null;
+  if(nouveau && s)nouveau.noterAction(etat,s,v,now);
   if (v.type === 'tir' && s) {   // un tir lâché après une longue charge est un frappé (`TIR_FRAPPE`), sinon un poignet
     const a = s.anim || (s.anim = {});
     a.tir = now; a.frappe = v.charge > TIR_FRAPPE; a.revers = !a.frappe && duRevers(s);
@@ -3450,7 +3455,7 @@ const latVu = (s, now) => (s.lat ?? BATON.lame[1]) + (reprise?.images ? 0 : mani
 const lameVue = (s, now) => lame({ x: s.x, y: s.y, cap: s.cap, av: s.av, lat: latVu(s, now) });
 function poseNouvelle(s,pose,now) {
   const dir = (angleEcran(s.cap)*4/Math.PI+8)%8;
-  const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),etat.t,calme,now,!!(etat.mej || etat.arret));
+  const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),etat.t,calme,now,!!(etat.mej || etat.arret),etat);
   const g = gabaritDe(s), k = cam.k*GROSSEUR.joueur/56;
   const sx=g.sx*k, sy=g.sy*k;
   let pli=0;
@@ -3486,7 +3491,7 @@ function patineur(s, now) {
   if (nouveau) {
     const f=poseNouvelle(s,pose,now), p=ecran(s.x,s.y);
     if(/^(tombe|chute|releve|fete)/.test(pose)) {
-      nouveau.auSol(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,s.ageChute ?? now-(s.anim?.tombe ?? now),etat.instantNeuf ?? now,calme,s.auSol);
+      nouveau.auSol(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,s.ageChute ?? now-(s.anim?.tombe ?? now),etat.instantNeuf ?? now,calme,s.auSol,s.couche);
       return;
     }
     if(/^(boxe|coup)/.test(pose)) {
@@ -3637,7 +3642,7 @@ function gardien(Gd, now) {
     return;
   }
   if(nouveau) {
-    nouveau.gardien(cx,ecran(Gd.x,Gd.y),cam.k*gabaritDe(Gd.allure).sy,couleurs[Gd.equipe],Gd.numero,pose,dir,miroir,etat.instantNeuf ?? now,calme);
+    nouveau.gardien(cx,ecran(Gd.x,Gd.y),cam.k*gabaritDe(Gd.allure).sy,couleurs[Gd.equipe],Gd.numero,pose,dir,miroir,etat.instantNeuf ?? now,calme,Gd.masque);
     return;
   }
   const plus = planchePliee(pose, miroir ? Math.PI - angleEcran(cap) : angleEcran(cap));
@@ -3694,6 +3699,7 @@ function poseDuGardien(Gd, now) {
 function fouleeEnReprise(s,now) {
   const {index,rotation}=poseNouvelle(s,poseDe(s,now),now);
   return {dessinNeuf:index,balancier:rotation.frappe,mainsNeuves:rotation.mains,
+    uneMainNeuve:rotation.uneMain,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,
     pliNeuf:rotation.baisse,leveNeuf:rotation.leve,pencheNeuf:rotation.penche,transfertNeuf:rotation.transfert,
     gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};
 }
@@ -3705,7 +3711,7 @@ function garderImage(now) {
     patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), ageChute: now - (s.anim?.tombe || now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s),
       ...(nouveau && fouleeEnReprise(s,now)),
       ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
-    gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, main: g.p.main, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
+    gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, main: g.p.main, retire: g.retire, masque:g.masque, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
   });
   while (images.length && etat.t - images[0].t > Math.max(REPRISE.duree + REPRISE.attente, RALENTI.frais + RALENTI.avant + RALENTI.attente) + 0.3) images.shift();
 }

@@ -21,11 +21,12 @@ function transition(f,id,grilles) {
   return {...f,w,h,x,y,pixels,remonte:(f.remonte||0)+8};
 }
 
-import { tenueLisse, mouvementDeFoulee } from './glace-lisse.js';
+import { mouvementDeFoulee } from './glace-lisse.js';
 import { chandail, motif } from './glace-chandails.js';
 import { ouvrirGestes } from './glace-poses.js';
 import { BATON, POIGNET } from './physique.js';
 import { planchePliee } from './glace-gestes.js';
+import { noterAction, actionDuJeu } from './glace-actions.js';
 
 // Déplacement des deux mains en pixels de planche, dans le sens du jeu
 // puis de côté. Le dernier nombre est la rotation du manche en radians.
@@ -70,11 +71,11 @@ function fouetter(r) {
   const mx=(f.hx+f.bx)/2-112,my=(f.hy+f.by)/2-140+baisse;
   const depart=Math.atan2(x-mx,y-my);
   if(r.mains) {
-    const [avance,cote,arc]=r.mains;
+    const [avance,cote,arc,haut=0]=r.mains;
     const a=depart+arc*Math.sign(x-mx || 1);
     const ux=Math.sin(a),uy=Math.cos(a);
     const dx=(avance*Math.cos(cap)-cote*Math.sin(cap))*sens;
-    const dy=(avance*Math.sin(cap)+cote*Math.cos(cap))*.58;
+    const dy=(avance*Math.sin(cap)+cote*Math.cos(cap))*.58-haut;
     const l=Math.hypot(x-mx,y-my),d=Math.hypot(f.hx-f.bx,f.hy-f.by)/2;
     return {hx:mx+dx-ux*d,hy:my+dy-uy*d,bx:mx+dx+ux*d,by:my+dy+uy*d,
       x:mx+dx+ux*l,y:my+dy+uy*l,ux,uy,ex:r.dx*2,ey:r.dy*2};
@@ -154,7 +155,7 @@ async function ouvrir() {
   return cases;
 }
 
-function palette(club,modele) {
+function palette(modele) {
   const tons = '000000 100d23 191533 282348 403a5c 143474 234f9c 3470c5 70aae3 b3d9ef f5ffff 730e30 9c122d d31832 ef2638 ff5046 a34935 e39051 ffc481 ffe8ae 88889e 28234a'.split(' ');
   const couleurs = tons.map(t => t.match(/../g).map(c => parseInt(c,16)));
   function tissu(i,hex,teintes) {
@@ -163,13 +164,12 @@ function palette(club,modele) {
       couleurs[i+j] = rgb.map((c,k) => Math.round(c+(part<0 ? couleurs[1][k]-c : 255-c)*Math.abs(part)));
     });
   }
-  const tenue = tenueLisse(club);
-  const marine = club.code === 'MTL' && club.seconde;
-  const fonce = marine || (club.code === 'BOS' ? '#121212' : tenue.pantalon);
   const reflets = [-.24,0,.23,.49];
   const plis=[-.48,-.21,0,.14,.31];
   tissu(11,modele.fond,plis);
-  tissu(5,fonce,reflets);
+  tissu(5,modele.pantalon,reflets);
+  tissu(52,modele.gant,reflets);
+  tissu(56,'#f6f7fb',plis);
   tissu(22,modele.casque,reflets);
   tissu(26,modele.bande,reflets);
   tissu(30,modele.filet,[-.14,0]);
@@ -198,6 +198,21 @@ function dossard(g,f,numero,miroir,modele) {
 // Une seule réduction par écusson de saison. À cette échelle les traits
 // fins se fondent dans les couleurs dominantes de l'écusson.
 const insignes=new WeakMap();
+// Le lettrage doit garder son sens, même quand la planche est retournée
+// pour un gaucher. Les lettres restent droites le long de la diagonale.
+function poitrine(g,club,modele) {
+  const texte=modele.inscription;
+  if(!texte){g.drawImage(insigne(club),-8,-6,16,12);return;}
+  const pas=Math.min(4,28/texte.length);
+  g.font='900 7px Arial';g.textAlign='center';g.textBaseline='middle';
+  g.lineWidth=1.4;g.lineJoin='round';
+  g.strokeStyle=modele.clair?'#ffffff':modele.code==='NYR'?'#ce1126':'#121225';
+  g.fillStyle=modele.clair?modele.numero:'#ffffff';
+  for(let i=0;i<texte.length;i++) {
+    const x=(i-(texte.length-1)/2)*pas,y=Math.round(x*.48);
+    g.strokeText(texte[i],x,y,pas);g.fillText(texte[i],x,y,pas);
+  }
+}
 function insigne(club) {
   if(insignes.has(club.ecusson)) return insignes.get(club.ecusson);
   const c=document.createElement('canvas');
@@ -256,6 +271,71 @@ function degagerLesBras(f,pixels,tons) {
     }
   }
 }
+function appuisDuGeste(m,phase,hanches,pas) {
+  const recul=m.recul,travail=Math.abs(m.croise);
+  if(Math.max(recul,travail,Math.abs(hanches),Math.abs(pas))<.02)return null;
+  const c=Math.sin(phase),arc=Math.sin(2*phase);
+  const croise=travail*Math.max(0,c*Math.sign(m.croise))**2;
+  // Un seul patin décolle. Sur l'autre, la carre reste à sa hauteur.
+  const pied=pas || (croise>.01 ? m.croise : c);
+  return {pied:Math.sign(pied) || 1,croise,
+    lateral:pas+recul*(9*c+4*arc),leve:Math.abs(pas)*.38+croise*6+recul*3*Math.abs(arc),
+    bassin:hanches*7};
+}
+
+// Trouver la séparation des jambières dans la planche une seule fois.
+// Si elles se cachent de profil, elles pivotent ensemble au lieu de
+// couper une lame en deux. Le haut du short reste soudé au chandail.
+function jambesDe(im,pixels) {
+  const w=im.width,haut=100-im.origineY,h=(im.height-2)/2-haut;
+  if(haut<=0 || h<12)return;
+  let milieu=112-im.origineX,ecart=0,n=0;
+  const limites=[];
+  for(let y=0;y<h;y++) {
+    const debut=y*w;
+    let a=0,b=w-1;
+    while(a<w && !pixels[debut+a])a++;
+    while(b>a && !pixels[debut+b])b--;
+    let trou=0;
+    for(let j=a+5;j<b-4;j++) {
+      if(pixels[debut+j])continue;
+      const i=j;
+      while(j<b && !pixels[debut+j])j++;
+      if(j-i>trou && b-j>=4) {trou=j-i;milieu=(i+j)>>1;}
+    }
+    if(trou && y>8){ecart+=b-a;n++;}
+    limites.push(milieu);
+  }
+  const deux=n>=6;
+  const c=document.createElement('canvas');
+  c.width=w;c.height=h*2+2;
+  const g=c.getContext('2d'),image=g.createImageData(w,c.height),dest=new Uint32Array(image.data.buffer);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++) {
+    const ligne=deux && x>=limites[y] ? h+2+y : y;
+    dest[ligne*w+x]=pixels[y*w+x];
+  }
+  g.putImageData(image,0,0);
+  return {c,haut,h,deux,largeur:deux ? Math.min(32,ecart/n-9) : 0};
+}
+
+function dessinerJambes(cx,im,x,r) {
+  const {c,h,deux,largeur}=im.jambes;
+  const {pied,croise,lateral,leve,bassin}=r.jambes;
+  const cote=r.miroir?-1:1;
+  const mobile=pied*cote;
+  function jambe(d,active) {
+    const dx=active ? lateral*cote-d*croise*largeur : 0;
+    const dy=active && deux ? leve : 0;
+    cx.save();
+    cx.translate(x+bassin*.45,-40);
+    cx.transform(1,0,(dx-bassin)/40,1-dy/40,0,0);
+    cx.drawImage(c,0,d>0?h+2:0,c.width,h,0,0,c.width,h);
+    cx.restore();
+  }
+  if(deux)jambe(-mobile,false);
+  jambe(deux?mobile:-1,true);
+}
+
 function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
   const c = document.createElement('canvas');
   c.origineX=f.x;
@@ -274,10 +354,12 @@ function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
     if (!code) continue;
     const ton=code&31;
     let couleur=tons[ton];
-    const gant=(code&32) && ton>=26 && ton<=29 && Math.hypot(f.x+i%f.w-f.bx,f.y+Math.floor(i/f.w)-f.by)<10;
-    if (gant) couleur=tons[ton-21];
+    const x=f.x+i%f.w,y=f.y+Math.floor(i/f.w);
+    const gant=(code&32) && (ton>=26 && ton<=29 || ton>=5 && ton<=8) &&
+      (Math.hypot(x-f.bx,y-f.by)<10 || Math.hypot(x-f.hx,y-f.hy)<10);
+    if (gant) couleur=tons[52+ton-(ton>=26?26:5)];
     else if (ton>=11 && ton<=15 || ton>=26) {
-      const u=f.x+i%f.w-centreX, v=f.y+Math.floor(i/f.w)-centreY-pente*u;
+      const u=x-centreX, v=y-centreY-pente*u;
       if (v>=-18 && v<=17) {
         const ombre=ton<=15 ? ton-11 : ton<30 ? ton-25 : ton-28;
         couleur=tons[motif(modele,u,v,!!(code&32) || Math.abs(u)>18)+ombre];
@@ -290,10 +372,13 @@ function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
     degagerLesBras(f,pixels,tons);
   }
   g.putImageData(im,0,0);
+  // Garder le bas seulement, sans relire le canevas pendant un pivot.
+  c.bas=pixels.slice(Math.max(0,100-f.y)*f.w,f.w*f.h);
   if (Math.abs(vue-24)<=3 && club.ecusson) {
     g.save(); g.translate(112-f.x+(24-vue)*3,36+(f.remonte||0)); g.scale(miroir ? -1 : 1,1);
     g.imageSmoothingEnabled=false;
-    g.drawImage(insigne(club),-9,-7,18,14);
+    if(modele.inscription)poitrine(g,club,modele);
+    else g.drawImage(insigne(club),-9,-7,18,14);
     g.restore();
   }
   if (f.nx && Number.isInteger(numero) && numero>=0 && numero<=99) dossard(g,f,numero,miroir,modele);
@@ -303,7 +388,7 @@ function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
 export async function ouvrirNouveau() {
   planches ||= ouvrir().catch(e => { planches = null; throw e; });
   const cases = await planches, clubs = new WeakMap(), mouvements = new WeakMap(), precedents = new WeakMap();
-  function choisir(s,pose,dir,porte,t,calme,now=t*1000,arret=false) {
+  function choisir(s,pose,dir,porte,t,calme,now=t*1000,arret=false,etat) {
     let vue = (Math.round(dir)+2)%8;
     if (s.dessinNeuf != null && s.dessinNeuf>=0)
       return vue*TEMPS+s.dessinNeuf%TEMPS;
@@ -428,13 +513,28 @@ export async function ouvrirNouveau() {
     const feinte=nom==='feinteD' ? 1 : nom==='feinteG' ? -1 : 0;
     const lateral=carre*(.155+.032*vif)+feinte*.12+m.effort*.024*appui;
     const pliChoc=choc && extra ? extra.rot : 0;
-    const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)+pliChoc+virage*.035*Math.cos(cap)));
+    const jeu=!calme && etat && actionDuJeu(s,gesteEcran,etat,now);
+    const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)+pliChoc+virage*.035*Math.cos(cap)+(jeu?.rotation || 0)));
     if(choc && extra)m.flex+=Math.abs(extra.rot)*12+Math.abs(extra.corps?.[0] || 0)*2;
     m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
     m.transfert+=(1.2*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
-    m.frappe=calme ? 0 : balancier(s,pose,now);
-    m.mains=calme ? null : mainsDuGeste(pose);
-    m.leve = porte || recoit || nom==='harpon' || nom==='frappe' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
+    m.flex+=jeu?.pli || 0;
+    m.frappe=calme ? 0 : jeu?.frappe ?? balancier(s,pose,now);
+    m.mains=calme || jeu?.frappe!=null || m.frappe ? null : jeu && 'mains' in jeu ? jeu.mains : mainsDuGeste(pose);
+    m.uneMain=jeu?.uneMain || 0;
+    m.auSol=!!jeu?.auSol;
+    m.leve = porte || jeu || recoit || nom==='harpon' || nom==='frappe' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
+    // La projection de la vitesse sur le cap distingue le recul de la
+    // glisse. On garde le même cycle, même au milieu d'un changement de sens.
+    const long=s.vx*Math.cos(s.cap)+s.vy*Math.sin(s.cap);
+    const sens=main<0?-1:1;
+    const recul=!calme && pousse && long<-.45;
+    const hanches=pivot ? Math.tanh(m.rotation/6)*sens : 0;
+    const croise=virage && pousse ? virage*sens : 0;
+    const cible=recul ? 1 : 0;
+    m.recul=(m.recul || 0)+(cible-(m.recul || 0))*(1-Math.exp(-dt*17));
+    m.croise=(m.croise || 0)+(croise-(m.croise || 0))*(1-Math.exp(-dt*19));
+    m.jambes=calme ? null : appuisDuGeste(m,phasePoids,hanches,jeu?.pas || 0);
     const hauteur = Math.round(m.leve*3);
     const phase = Math.floor(cycle*24+1e-8)%24;
     const i = calme ? 96 : m.course || hauteur ? hauteur*24+phase : 96+Math.floor(m.glisse);
@@ -494,8 +594,11 @@ export async function ouvrirNouveau() {
     const frappe=m?.frappe ?? s?.balancier ?? 0;
     const r={frappe,demi,prise,regard:(m?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse,assise,appui};
     r.mains=m?.mains ?? s?.mainsNeuves;
+    r.uneMain=m?.uneMain ?? s?.uneMainNeuve ?? 0;
+    r.jambes=m?.jambes ?? s?.jambesNeuves;
+    r.auSol=m?.auSol ?? s?.lameAuSol;
     if(frappe || r.mains)r.tir=fouetter(r);
-    if(r.mains) {
+    if(r.mains && !r.auSol) {
       // Pendant une feinte ou une protection, la rondelle suit la palette.
       const x=(r.tir.x+dx)*(miroir?-1:1),y=r.tir.y+dy;
       r.px=112+transfert+x*Math.cos(penche)-y*Math.sin(penche);
@@ -509,7 +612,7 @@ export async function ouvrirNouveau() {
   function habiller(club) {
     if (!clubs.has(club) || clubs.get(club).motif!==club.motif) {
       const modele=chandail(club);
-      clubs.set(club,{modele,motif:club.motif,tons:new Uint32Array(new Uint8Array(palette(club,modele).flat()).buffer),cache:new Map()});
+      clubs.set(club,{modele,motif:club.motif,tons:new Uint32Array(new Uint8Array(palette(modele).flat()).buffer),cache:new Map()});
     }
     return clubs.get(club);
   }
@@ -541,6 +644,16 @@ export async function ouvrirNouveau() {
     // La palette, le manche et l'ombre ne font jamais partie de l'image mémorisée.
     const joueur=r.joueur;
     function corps(devant) {
+      if(!devant && r.jambes) {
+        const im=cache.get(cle);
+        if(im.bas){im.jambes=jambesDe(im,im.bas);delete im.bas;}
+        if(im.jambes) {
+          const x=im.origineX-112,y=im.origineY-140,haut=im.jambes.haut;
+          dessinerJambes(cx,im,x,r);
+          cx.drawImage(im,0,0,im.width,haut,x,y+r.baisse,im.width,haut);
+          return;
+        }
+      }
       if (r.baisse) {
         const im=cache.get(cle),w=im.width,h=(im.height-2)/2,sy=devant?h+2:0;
         const x=im.origineX-112,y=im.origineY-140;
@@ -593,24 +706,44 @@ export async function ouvrirNouveau() {
     cx.lineCap='round';
     if(r.tir) {
       const {hx,hy,bx,by,x:tx,y:ty,ux,uy,ex,ey}=r.tir;
+      const libreX=bx+r.uneMain*((r.prise.bx-112)*.8-bx);
+      const libreY=by+r.uneMain*(-47+r.baisse-by);
       const encre='#100d23';
       function bras(x0,y0,x1,y1) {
         const x2=x0+.62*(x1-x0),y2=y0+.62*(y1-y0);
         trait(16,encre,x0,y0,x1,y1);
         trait(12,modele.fond,x0,y0,x1,y1);
         trait(2,'#ffffff80',x0,y0-4,x2,y2-4);
-        trait(12,modele.bande,x2,y2,x1,y1);
-        trait(9,modele.filet,x2,y2,x2+.08*(x1-x0),y2+.08*(y1-y0));
+        const rayure=modele.coupe==='triple' ? modele.filet : modele.bande;
+        const bord=modele.coupe==='triple' ? modele.bande : modele.filet;
+        if(modele.manche) {
+          const dx=x1-x0,dy=y1-y0;
+          const couleur={32:modele.fond,37:modele.bande,42:modele.filet,47:modele.epaule,56:'#f6f7fb'};
+          cx.lineCap='butt';
+          // Le poignet tourne avec le bâton. Grouper les pixels de même
+          // couleur garde les filets continus quand le coude pivote.
+          for(let i=0;i<modele.manche.length;) {
+            const ton=modele.manche[i],debut=i++;
+            while(modele.manche[i]===ton)i++;
+            const a=.55+(debut-modele.manche.length/2)*.046,b=.55+(i-modele.manche.length/2)*.046;
+            trait(12,couleur[ton],x0+a*dx,y0+a*dy,x0+b*dx,y0+b*dy);
+          }
+          cx.lineCap='round';
+        } else {
+          trait(12,bord,x2,y2,x1,y1);
+          trait(11,rayure,x2,y2,x2+.18*(x1-x0),y2+.18*(y1-y0));
+        }
       }
       const coude=(x,y,a,b)=>bras((x-112)*.74,(y-140)*.45-43+r.baisse,a,b);
       coude(r.prise.hx,r.prise.hy,hx,hy);
-      coude(r.prise.bx,r.prise.by,bx,by);
-      trait(5,encre,hx-ux*6,hy-uy*6,tx,ty);
-      trait(2.5,'#ffbb72',hx-ux*6,hy-uy*6,tx,ty);
+      coude(r.prise.bx,r.prise.by,libreX,libreY);
+      const bout=6-3*r.uneMain;
+      trait(5,encre,hx-ux*bout,hy-uy*bout,tx,ty);
+      trait(2.5,'#ffbb72',hx-ux*bout,hy-uy*bout,tx,ty);
       trait(7,encre,tx,ty,tx+ex,ty+ey);
       trait(4,'#403a5c',tx,ty,tx+ex,ty+ey);
-      const gant=tenueLisse(club).pantalon;
-      for(const [a,b] of [[hx,hy],[bx,by]]) {
+      const gant=modele.gant;
+      for(const [a,b] of [[hx,hy],[libreX,libreY]]) {
         trait(15,encre,a-2*ux,b-2*uy,a+2*ux,b+2*uy);
         trait(11,gant,a-2*ux,b-2*uy,a+2*ux,b+2*uy);
         trait(2,'#88889e',a-3,b-4,a+2,b-4);
@@ -633,5 +766,5 @@ export async function ouvrirNouveau() {
     corps(!dos);
     cx.restore();
   }
-  return {choisir,peindre,contact,angle,...cases.gestes(habiller,dossard,insigne)};
+  return {choisir,peindre,contact,angle,noterAction,...cases.gestes(habiller,dossard,poitrine)};
 }

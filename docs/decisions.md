@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur glace : le bouton à la chute et les tenues (27 déc. 2026)
+
+JP a choisi de resserrer le plein bonus à ±40 ms, en gardant le même adversaire. La jauge lit `MEJ.plateau`. À sa demande, le visiteur porte le blanc pour toutes les saisons. À Montréal, le rouge domine le torse et les manches du chandail à domicile.
+
 ### Sur glace : un seul corps par foulée (27 déc. 2026)
 
 JP voit les types de poussées se mélanger dans Nouveau. Les corrections vont désormais directement dans le jeu principal. La série A assure les 24 appuis, même à pleine vitesse. À vitesse égale, l’agilité du moteur donne des pas plus courts aux plus vifs ; les plus lourds engagent davantage l’épaule. Les proportions, les contacts et la vitesse sur la glace restent indépendants de cette animation. `scripts/check_glace_appuis.mjs` compare les deux extrêmes.

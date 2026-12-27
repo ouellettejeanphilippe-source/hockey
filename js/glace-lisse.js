@@ -46,6 +46,12 @@ const LU = 4.5, clarte = c => c.reduce((a, v, i) => a + [0.2126, 0.7152, 0.0722]
 export const contraste = (a, b) => { const [x, y] = [clarte(a), clarte(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };   // 1 pareil, 21 noir contre blanc
 const CULOTTE_VIVE = new Set(['NYR', 'COL']);   // leur culotte est de la seconde couleur, même plus pâle que le chandail
 export function tenueLisse(club) {
+  if(club.uniforme) {
+    const {fond,bande,filet,epaule,numero,pantalon,casque,gant}=club.uniforme;
+    const lisible=contraste(rampe(numero)[5],rampe(fond)[5])>=LU;
+    return {numero:lisible ? numero : lum(rvb(fond))>.55 ? NUIT : BLANC,
+      dos:fond,chandail:fond,bas:fond,blanc:bande,lisere:filet,epaule,ecusson:bande,pantalon,casque,gant};
+  }
   const enBlanc = !!club.club, une = club.club || club.bg, dite = club.seconde || club.epaule, deux = dite && loin(une, dite) > 0.22 ? dite : lum(rvb(une)) > 0.6 ? NUIT : BLANC;
   const sombre = lum(rvb(deux)) < 0.2, culotte = sombre || CULOTTE_VIVE.has(club.code) ? deux : club.pantalon;
   const bande = enBlanc ? une : deux, fond = enBlanc ? club.bg : une;
