@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur glace : cinq postures dans un seul dessin (26 déc. 2026)
+
+JP : « pixel, lisse, nouveau », « Les cinq postures sont des variations d'animation qui peuvent cohabiter ». Le choix Nouveau se garde dans l’affiche. Chaque patineur a sa propre phase et change de posture selon sa vitesse relative, sa poussée, sa protection et son virage. `js/glace-nouveau.js` lit les 960 cases de `data/glace-nouveau.bin` (cinq postures, huit vues, 24 temps). Sur les vues planes, le point de contact de la case situe la rondelle portée à l’écran. Le moteur et les collisions gardent leurs coordonnées. Les vues en perspective et les gestes absents de cette planche reprennent Pixels.
+
 Déplacé mot pour mot de CLAUDE.md (section « Règles fermes », S1 à S80) en 1.0. Chaque paragraphe garde son texte ; le titre `###` reprend son accroche en gras. La liste courte des invariants, celle qu'un agent doit suivre, est dans CLAUDE.md.
 
 ## Règles fermes

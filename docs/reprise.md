@@ -4,7 +4,9 @@ Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on
 
 **Presque rien de ce qui suit n'a été joué à la main.** Ce sont des robots, des essais d'écran et des captures. JP essaie sur son Android ; ses impressions passent avant tout chiffre de robot.
 
-## Sur glace au 25 déc. 2026
+## Sur glace au 26 déc. 2026
+
+Pause → Commandes → Dessin des joueurs : Nouveau ajoute les cinq postures au patinage en vue plane. Lisse reste le choix initial. À essayer au téléphone : le changement de posture en virage et la lecture de la palette de dos. Trois angles de la planche sont encore en miroir ; la prise peut changer de côté quand le joueur tourne. Les gestes spécialisés utilisent Pixels.
 
 La PR 761 : la rondelle qui se croit (`check_naturel`), neuf zones de tir, les échecs, la pression, l'arrêt de jeu et ses officiels (`check_officiels`), deux caméras en relief (js/glace-scene.js). Les alignements du premier arrêt, toute l'équipe, prennent jusqu'à 44 % d'un petit écran : JP l'a accepté sur carte. **Attendu, l'essai de JP** : la fluidité des deux caméras sur son téléphone, les échecs, la pression. **Reste** : le corps des joueurs (son propre fil), l'OV et la PR 719 à remesurer sur ce jeu (200 matchs et plus par case), le harpon à Défense 4, 10 et 20.
 
