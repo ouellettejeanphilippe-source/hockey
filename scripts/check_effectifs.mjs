@@ -4,7 +4,8 @@
  *
  *   l'alignement     quatre trios, trois paires, un auxiliaire et des unités par club (5 en avantage, 4 en désavantage) ;
  *   les unités       à chaque mise en jeu en avantage numérique, ceux qui sont sur la glace sont l'unité d'avantage en
- *                    poste (moins ses punis) ; en désavantage, celle du désavantage ;
+ *                    poste (moins ses punis) ; en désavantage, celle du désavantage. Après son propre
+ *                    dégagement refusé, le club garde les joueurs du lancer, même en avantage ;
  *   la relève        un partant de l'IA qui a accordé `RELEVE.buts` buts à moins de `RELEVE.pct` d'arrêts en 1re période
  *                    sort au prochain arrêt : l'auxiliaire est au filet, ses arrêts et ses buts à lui ;
  *   les vraies positions (JP, 23 déc. 2026 : *Joueurs à leurs vraies positions*) : sur tous les clubs-saisons, la part des
@@ -16,7 +17,7 @@
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { shard, SAISONS } from './lib/shards.mjs';
 import { clubDeGlace, habilleUnMatch } from './lib/clubs_glace.mjs';
-import { nouveauMatch, avancer, surGlace, penalisesDe, RELEVE } from '../js/physique.js';
+import { nouveauMatch, avancer, surGlace, droitSurGlace, penalisesDe, RELEVE } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { copieDeJoueur, getPositionPenalty } from '../js/sim.js';
 import { alignementDeGlace } from '../js/cotes-sur-100.js';
@@ -45,14 +46,19 @@ exiger('un club complet : 12 avants en 4 trios, 6 défenseurs en 3 paires, un au
 
 // LES UNITÉS, sur quatre matchs au moins (jusqu'à douze, tant qu'aucune punition n'a donné deux mises en jeu à forces inégales :
 // le 20 déc. 2026, les quatre premiers matchs n'en avaient plus aucune) : chaque mise en jeu jouée à forces inégales
-let vues = 0, fautes = [], paires = 0, croisees = 0;
+let vues = 0, fautes = [], paires = 0, croisees = 0, imposes = 0;
 const tg = { F: [0, 0, 0, 0], D: [0, 0, 0] };
 let g = 0;
 for (; g < 4 || (vues < 2 && g < 12); g++) {
   const e = nouveauMatch({ graine: `effectifs-${g}`, A, B, periode: 120, humain: null, ia: decisionIA });
-  let mej = null, k = 0;
+  let mej = null, k = 0, dernier = null, auLancer = [];
   while (!e.match.fini && k++ < 120 * 60 * 20) {
     avancer(e, {}, DT);
+    const d = e.rondelle.dernier;
+    if (d?.lance && d !== dernier) {
+      dernier = d;
+      auLancer = surGlace(e, d.equipe).map(p => p.id);
+    }
     if (e.mej && e.mej !== mej && !e.match.fusillade && !(e.match.prolongation && !e.match.series)) {
       mej = e.mej;
       for (const eq of ['A', 'B']) {
@@ -63,6 +69,14 @@ for (; g < 4 || (vues < 2 && g < 12); g++) {
         const E = e.equipes[eq], genre = eux > nous ? 'an' : 'dn', boxe = new Set(e.match.penalites.map(p => p.id));
         const unite = E.unites[genre][E.enPoste[genre]].filter(id => !boxe.has(id));
         const sur = surGlace(e, eq).map(s => s.id);
+        if (mej.fautif === eq) {
+          // Comparer aux présences observées dans le match, indépendamment
+          // de la liste que le moteur a conservée pour la remise.
+          imposes++;
+          if (dernier?.equipe !== eq || sur.length !== droitSurGlace(e, eq) || !sur.every(id => auLancer.includes(id)))
+            fautes.push(`${eq} : dégagement refusé, ${auLancer} au lancer, ${sur} à la remise`);
+          continue;
+        }
         vues++;
         if (!unite.every(id => sur.includes(id))) fautes.push(`${eq} ${genre} : ${sur.length} sur la glace, ${unite.filter(id => !sur.includes(id)).length} de l'unité au banc`);
       }
@@ -70,7 +84,7 @@ for (; g < 4 || (vues < 2 && g < 12); g++) {
   }
   for (const p of e.patineurs) tg[p.poste === 'D' ? 'D' : 'F'][p.ligne] += p.stats.tg;
 }
-exiger('à forces inégales, l\'unité spéciale en poste est sur la glace à la mise en jeu', vues > 0 && !fautes.length, `${vues} mises en jeu vues${fautes.length ? ` ; ${fautes.slice(0, 3).join(' ; ')}` : ''}`);
+exiger('à forces inégales, unité spéciale à la remise ou mêmes joueurs après son dégagement refusé', vues > 0 && !fautes.length, `unités : ${vues}, alignements imposés : ${imposes}${fautes.length ? ` ; ${fautes.slice(0, 3).join(' ; ')}` : ''}`);
 exiger('à la mise en jeu, le défenseur de gauche est à gauche, celui de droite à droite', paires > 0 && !croisees, `${croisees} paires croisées sur ${paires}`);
 const part = L => { const t = L.reduce((a, x) => a + x, 0) || 1; return L.map(x => x / t); };
 const pF = part(tg.F), pD = part(tg.D);
