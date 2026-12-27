@@ -2162,6 +2162,7 @@ function animer(v, now) {
   if (v.type === 'tir' && s) {   // un tir lâché après une longue charge est un frappé (`TIR_FRAPPE`), sinon un poignet
     const a = s.anim || (s.anim = {});
     a.tir = now; a.frappe = v.charge > TIR_FRAPPE; a.revers = !a.frappe && duRevers(s);
+    a.forceFrappe = v.charge;
   }
   else if (v.type === 'passe' && s) { const a = s.anim || (s.anim = {}); a.passe = now; a.passeRevers = duRevers(s); }
   else if (v.type === 'mej') { for (const q of etat.patineurs) if (centresVus.includes(q.id)) (q.anim || (q.anim = {})).mej = now; }
@@ -3689,13 +3690,17 @@ function poseDuGardien(Gd, now) {
 
 /* ---------- la reprise d'un but (le lot 4, `REPRISE`) ---------- */
 /* Ce qu'on vient de dessiner, gardé : les patineurs sur la glace (leur pose), les gardiens, la rondelle. */
+function fouleeEnReprise(s,now) {
+  const {index,rotation}=poseNouvelle(s,poseDe(s,now),now);
+  return {dessinNeuf:index,balancier:rotation.frappe,ageLeve:now-(s.anim?.leve ?? now),gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};
+}
 function garderImage(now) {
   const R = rondelleVue(etat.rondelle, now);
   images.push({
     t: etat.t, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: auxBancs(etat.patineurs),
     rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
     patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), ageChute: now - (s.anim?.tombe || now), av: s.av, lat: latVu(s, now), cote: coteDeLame(s),
-      ...(nouveau && { dessinNeuf:poseNouvelle(s,poseDe(s,now),now).index, ageLeve:now-(s.anim?.leve ?? now), gabarit:s.gabarit, virage:s.virage,mainTir:s.p?.main }),
+      ...(nouveau && fouleeEnReprise(s,now)),
       ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
     gardiens: etat.gardiens.map(g => ({ equipe: g.equipe, numero: g.numero, allure: g.allure, sens: g.sens, x: g.x, y: g.y, vx: g.vx, vy: g.vy, main: g.p.main, retire: g.retire, pose: poseDuGardien(g, now), ...(lisse && { lisse: lisse.vuDuGardien(g) }) })),
   });

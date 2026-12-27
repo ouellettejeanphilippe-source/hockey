@@ -95,7 +95,7 @@ docs/                 l'historique et la référence (voir docs/README.md)
 - Zéro code inutile : aucune déclaration morte, aucun `export` ni import de trop, aucune classe CSS sans élément — `check_mort`. Un petit outil qui sert à plusieurs modules va dans `js/util.js`, pas dans une copie de plus.
 - Un chiffre qu'on imprime sans le juger est un chiffre que personne ne relit : chaque script passe par `scripts/verdict.mjs`, qui pose le code de sortie.
 - Un test de fumée qui dépend du tirage n'est pas un test, c'est une loterie.
-- Français québécois, partout.
+- Français québécois, partout. Dans tout le dossier hockey, peu importe le mode, écris à JP sur un ton naturel, familier et direct. Ça vaut aussi en mode code, dans les suivis de travail et quand tu expliques les tests.
 
 ## Les PR et la fusion
 

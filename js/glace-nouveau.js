@@ -24,6 +24,45 @@ function transition(f,id,grilles) {
 import { tenueLisse, mouvementDeFoulee } from './glace-lisse.js';
 import { chandail, motif } from './glace-chandails.js';
 import { ouvrirGestes } from './glace-poses.js';
+import { BATON, POIGNET } from './physique.js';
+
+// Le moteur lâche la rondelle à l'événement tir. Pendant l'armé la rondelle
+// reste à son point de contact sur la glace, même quand la palette monte.
+function balancier(s,pose,now) {
+  const courbe=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+  const recul=q=>courbe((q-POIGNET.a)/.39);
+  if(pose.startsWith('charge'))return -recul((s.charge || 0)/BATON.charge);
+  if(!pose.startsWith('frappe'))return 0;
+  const ms=now-(s.anim?.tir ?? now);
+  const arme=recul(s.anim?.forceFrappe ?? 1);
+  if(ms<60)return -arme*(1-courbe(ms/60));
+  if(ms<163)return courbe((ms-60)/103);
+  return 1-courbe((ms-163)/157);
+}
+
+// Coordonnées dans le dessin avant miroir. Les deux gants et la lame
+// tournent ensemble, autour du milieu des mains.
+function fouetter(r) {
+  const {prise:f,frappe:t,baisse,miroir,cap}=r;
+  const sens=miroir ? -1 : 1, part=Math.abs(t);
+  const x=(r.lameX-112)*sens-r.dx,y=r.lameY-140-r.dy;
+  const mx=(f.hx+f.bx)/2-112,my=(f.hy+f.by)/2-140+baisse;
+  const depart=Math.atan2(x-mx,y-my);
+  const avant=Math.cos(cap)*sens;
+  const cote=Math.abs(avant)<.1 ? Math.sign(Math.sin(cap)) : Math.sign(avant);
+  const angle=depart*(1-part)+cote*t*(t<0 ? 2.38 : 2.08);
+  const ux=Math.sin(angle),uy=Math.cos(angle);
+  const demi=Math.hypot(f.hx-f.bx,f.hy-f.by)/2;
+  // Le raccourci d'une lame pointée en profondeur disparaît quand le
+  // manche se présente de côté, à la hauteur de l'épaule.
+  const repos=Math.hypot(x-mx,y-my);
+  const longueur=repos+part*Math.max(0,45-repos);
+  const cx=mx*(1-part)+cote*t*16,cy=my-part*(t<0 ? 27 : 18);
+  const pivot=depart-angle;
+  return {hx:cx-ux*demi,hy:cy-uy*demi,bx:cx+ux*demi,by:cy+uy*demi,
+    x:cx+ux*longueur,y:cy+uy*longueur,ux,uy,
+    ex:2*(r.dx*Math.cos(pivot)-r.dy*Math.sin(pivot)),ey:2*(r.dx*Math.sin(pivot)+r.dy*Math.cos(pivot))};
+}
 // Même appui vu sous les angles voisins. Au passage du dos au trois
 // quarts, le patin ne doit pas sauter du fond de la glace à l'avant.
 function ajusterAppui(f,sol) {
@@ -145,7 +184,48 @@ function insigne(club) {
   return c;
 }
 
-function teindre(f,tons,numero,club,vue,miroir,modele) {
+// Sous les gants du dessin de repos, retrouver le flanc du chandail et
+// la culotte. Les rangées intactes avant et après le masque donnent le
+// contour ; on reprend ensuite la couleur du tissu voisin.
+function degagerLesBras(f,pixels,tons) {
+  const {w,h}=f;
+  let haut=h,bas=-1;
+  for(let i=0;i<f.pixels.length;i++)if(f.pixels[i]&32) {
+    haut=Math.min(haut,Math.floor(i/w));bas=Math.max(bas,Math.floor(i/w));
+  }
+  if(bas<0)return;
+  const bord=(y,d)=>{
+    let x=d>0 ? 0 : w-1;
+    while(x>=0 && x<w && !pixels[y*w+x])x+=d;
+    return x;
+  };
+  const limite=d=>{
+    const a=bord(haut-1,d),b=bord(bas+1,d);
+    return y=>Math.round(a+(b-a)*(y-haut+1)/(bas-haut+2));
+  };
+  const gauche=limite(1),droite=limite(-1);
+  for(let y=haut;y<=bas;y++) {
+    const g=gauche(y),d=droite(y),ligne=y*w;
+    for(let x=0;x<w;x++) {
+      const i=ligne+x;
+      if(!(f.pixels[i]&32))continue;
+      pixels[i]=0;
+      if(x<g || x>d)continue;
+      const sens=x<(g+d)/2 ? 1 : -1;
+      let j=x;
+      while(j>=g && j<=d && (f.pixels[ligne+j]&32 || !pixels[ligne+j]))j+=sens;
+      pixels[i]=x===g || x===d ? tons[1] : j>=g && j<=d ? pixels[ligne+j] : tons[5];
+    }
+    for(const sens of [-1,1]) {
+      const bord=sens<0 ? g : d;
+      for(let x=bord+sens;x>=0 && x<w;x+=sens) {
+        const i=ligne+x;
+        if(pixels[i] && !pixels[i-w] && !pixels[i+w])pixels[i]=0;
+      }
+    }
+  }
+}
+function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
   const c = document.createElement('canvas');
   c.origineX=f.x;
   c.origineY=f.y;
@@ -174,6 +254,9 @@ function teindre(f,tons,numero,club,vue,miroir,modele) {
     }
     pixels[i]=couleur;
     if (code&32) pixels[i+f.pixels.length+2*f.w]=couleur;
+  }
+  if(arme) {
+    degagerLesBras(f,pixels,tons);
   }
   g.putImageData(im,0,0);
   if (Math.abs(vue-24)<=3 && club.ecusson) {
@@ -308,7 +391,8 @@ export async function ouvrirNouveau() {
     const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)));
     m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
     m.transfert+=(1.2*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
-    m.leve = porte || recoit || nom==='harpon' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
+    m.frappe=calme ? 0 : balancier(s,pose,now);
+    m.leve = porte || recoit || nom==='harpon' || nom==='frappe' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     const hauteur = Math.round(m.leve*3);
     const phase = Math.floor(cycle*24+1e-8)%24;
     const i = calme ? 96 : m.course || hauteur ? hauteur*24+phase : 96+Math.floor(m.glisse);
@@ -365,7 +449,10 @@ export async function ouvrirNouveau() {
     const assise=Math.max(-3,Math.min(3,-appui*Math.sin(penche)*(miroir?-1:1)));
     const contactX=112+transfert+(px-112)*Math.cos(penche)-(py-140)*Math.sin(penche);
     const contactY=140+assise+(px-112)*Math.sin(penche)+(py-140)*Math.cos(penche);
-    return {demi,prise,regard:(m?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse,assise,appui};
+    const frappe=m?.frappe ?? s?.balancier ?? 0;
+    const r={frappe,demi,prise,regard:(m?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse,assise,appui};
+    if(frappe)r.tir=fouetter(r);
+    return r;
   }
   function contact(index,r=angle(index,Math.floor(index/TEMPS)%8-2)) {
     return {px:r.px,py:r.py,pixels:cases[r.cle].pixels};
@@ -379,7 +466,7 @@ export async function ouvrirNouveau() {
   }
   function peindre(cx,index,p,club,numero,sx,sy,virage,r) {
     const {tons,cache,modele}=habiller(club), f=cases[r.cle], sens=r.miroir ? -1 : 1;
-    const cle=r.demi*5e7+((r.regard||0)+1)*1e7+(r.cle*101+(f.nx ? numero ?? 100 : 100))*4+(r.miroir ? 2 : 0)+(club.ecusson ? 1 : 0);
+    const cle=(r.tir ? 1e8 : 0)+r.demi*5e7+((r.regard||0)+1)*1e7+(r.cle*101+(f.nx ? numero ?? 100 : 100))*4+(r.miroir ? 2 : 0)+(club.ecusson ? 1 : 0);
     const niveau=r.demi ? (f.sol+cases[r.cle+(r.vue===47 ? 1-VUES : 1)*APPUIS].sol)/2 : f.sol;
     if (!cache.has(cle)) {
       if (cache.size>=240) cache.delete(cache.keys().next().value);
@@ -392,7 +479,7 @@ export async function ouvrirNouveau() {
         pose={...f,x,y,w,h,pixels,remonte:5};
       }
       if(r.demi)pose=transition(pose,r.cle,cases.grilles);
-      cache.set(cle,teindre(ajusterAppui(pose,niveau),tons,numero,club,r.vue,r.miroir,modele));
+      cache.set(cle,teindre(ajusterAppui(pose,niveau),tons,numero,club,r.vue,r.miroir,modele,r.tir));
     }
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx*sens,sy);
     cx.imageSmoothingEnabled=true;
@@ -415,7 +502,7 @@ export async function ouvrirNouveau() {
         cx.drawImage(im,0,sy,w,taille,x,y+r.baisse,w,taille);
         return;
       }
-      if (!devant && joueur && joueur.dessinNeuf==null) {
+      if (!devant && joueur && joueur.dessinNeuf==null && !r.tir) {
         const im=cache.get(cle),w=im.width,h=(im.height-2)/2;
         const x=im.origineX,y=im.origineY;
         const avant=precedents.get(joueur),phase=index%24;
@@ -455,6 +542,34 @@ export async function ouvrirNouveau() {
       cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke();
     };
     cx.lineCap='round';
+    if(r.tir) {
+      const {hx,hy,bx,by,x:tx,y:ty,ux,uy,ex,ey}=r.tir;
+      const encre='#100d23';
+      function bras(x0,y0,x1,y1) {
+        const x2=x0+.62*(x1-x0),y2=y0+.62*(y1-y0);
+        trait(16,encre,x0,y0,x1,y1);
+        trait(12,modele.fond,x0,y0,x1,y1);
+        trait(2,'#ffffff80',x0,y0-4,x2,y2-4);
+        trait(12,modele.bande,x2,y2,x1,y1);
+        trait(9,modele.filet,x2,y2,x2+.08*(x1-x0),y2+.08*(y1-y0));
+      }
+      const coude=(x,y,a,b)=>bras((x-112)*.74,(y-140)*.45-43+r.baisse,a,b);
+      coude(r.prise.hx,r.prise.hy,hx,hy);
+      coude(r.prise.bx,r.prise.by,bx,by);
+      trait(5,encre,hx-ux*6,hy-uy*6,tx,ty);
+      trait(2.5,'#ffbb72',hx-ux*6,hy-uy*6,tx,ty);
+      trait(7,encre,tx,ty,tx+ex,ty+ey);
+      trait(4,'#403a5c',tx,ty,tx+ex,ty+ey);
+      const gant=tenueLisse(club).pantalon;
+      for(const [a,b] of [[hx,hy],[bx,by]]) {
+        trait(15,encre,a-2*ux,b-2*uy,a+2*ux,b+2*uy);
+        trait(11,gant,a-2*ux,b-2*uy,a+2*ux,b+2*uy);
+        trait(2,'#88889e',a-3,b-4,a+2,b-4);
+      }
+      if(dos)corps(false);
+      cx.restore();
+      return;
+    }
     const hx=r.prise.hx-112,hy=r.prise.hy-140+r.baisse,bx=r.prise.bx-112,by=r.prise.by-140+r.baisse;
     // Pondérer les deux prises par leur distance au talon quand la lame monte.
     const l=Math.hypot(hx-X,hy-Y);
