@@ -9,19 +9,15 @@ import { exiger, informer, verdict } from './verdict.mjs';
 const BASE = process.argv[2] || 'http://localhost:8000', ESSAIS = Number(process.env.ESSAIS || 3), DOSSIER = process.env.DOSSIER || null;
 const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 
-/* Comme un pouce, le robot part un peu avant l'instant qu'il vise : de l'image lue au toucher compté par le moteur, il passe
-   une image ou deux et le protocole de l'appareil (mesuré ici : 83 ms de retard en partant 8 ms avant). */
-const AVANCE = 35;
-
 /* Le robot, dans la page : il lit le canevas après chaque image. */
 const ROBOT = () => {
   globalThis.__sgMesure = [];
-  const L = globalThis.__robot = { mi:false, prevu:null };
+  const L = globalThis.__robot = { mi:false, touche:false };
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = f => raf(t => { f(t); try { lire(); } catch (e) { L.erreur = String(e); } });
   function lire() {
     const c = document.querySelector('.sg-canvas');
-    if (!c || !c.width) return;
+    if (!c || !c.width || L.touche) return;
     const g = c.getContext('2d', { willReadFrequently: true }), W = c.width, H = c.height, d = g.getImageData(0, 0, W, H).data;
     // Au centre de la bande, repérer la cible sombre entourée de vert,
     // puis la rayure blanche entre ses deux traits noirs.
@@ -30,17 +26,23 @@ const ROBOT = () => {
       const i=(y*W+Math.round(x))*4;
       return d[i]===r && d[i+1]===v && d[i+2]===b;
     };
-    for(let y=0;y<H;y+=3)for(let x=0;x<W;x++) {
-      if(!couleur(x,y,18,80,57) || !couleur(x-3*k,y,72,236,152) || !couleur(x+3*k,y,72,236,152))continue;
+    for(let y=0;y<H;y+=4)for(let x=0;x<W;x+=2) {
+      if(!couleur(x,y,72,236,152))continue;
+      // Le curseur cache la cible en la traversant. Lire le bord droit
+      // encore visible et toucher dès que la rayure entre dans le vert.
+      while(x<W && couleur(x,y,72,236,152))x++;
+      if(!couleur(x+2*k,y,99,117,140))continue;
+      if (!L.cible) {
+        for(let a=x-1;a>0 && couleur(a,y,72,236,152);a--) {
+          if(couleur(a-1,y,18,80,57))L.cible=a-k;
+        }
+      }
       for(let u=x;u>4*k;u--) {
         if(!couleur(u,y,255,255,255) || !couleur(u-3*k,y,9,18,37) || !couleur(u+3*k,y,9,18,37))continue;
-        const t=performance.now(), distance=x-u;
-        L.depart ??= {t,distance};
-        const avance=L.depart.distance-distance;
-        if(avance>50*k){
-          L.mi=true;
-          L.prevu=Date.now()+distance*(t-L.depart.t)/avance;
-        }
+        L.mi=true;
+        // Anticiper d'une image le bord du vert : le toucher traverse
+        // le protocole de Chromium avant la prochaine lecture des entrées.
+        if(L.cible && u>=L.cible-1.35*(x-L.cible))L.touche=true;
         return;
       }
     }
@@ -92,14 +94,15 @@ async function serie(nom, { nouveau=false, uneMain = false, lisse = false, couch
     const o = await ouvrir({ couche, lisse, uneMain, nouveau }), { ctx, p, cdp } = o;
     if (plateau == null) plateau = await p.evaluate(async () => (await import('/js/physique.js')).MEJ.plateau);
     await p.evaluate(() => document.querySelector('.sg-rideau [data-rideau]').click());
+    if(!uneMain)await p.waitForSelector('[data-doigt="passe"]',{state:'visible'});
+    const ou = uneMain ? { x: 200, y: 520 } : await p.evaluate(() => { const r = document.querySelector('[data-doigt="passe"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     const fin = Date.now() + 20000;
     let fait = false;
     while (!fait && Date.now() < fin) {
-      const R = await p.evaluate(() => { const L = globalThis.__robot; return { prevu: L.prevu, mi: L.mi, erreur: L.erreur }; });
+      const R = await p.evaluate(() => globalThis.__robot);
       if (R.erreur) { informer('le robot', R.erreur); break; }
       if (captures && DOSSIER && R.mi && !prises.mi) { prises.mi = true; await p.screenshot({ path: `${DOSSIER}/cercle-mi-course.png` }); }
-      if (R.prevu && R.prevu - Date.now() - AVANCE <= 4) {
-        const ou = uneMain ? { x: 200, y: 520 } : await p.evaluate(() => { const r = document.querySelector('[data-doigt="passe"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+      if (R.touche) {
         await toucherA(cdp, ou.x, ou.y);
         if (captures && DOSSIER && !prises.eclat) { await p.waitForTimeout(40); prises.eclat = true; await p.screenshot({ path: `${DOSSIER}/cercle-bon-appui.png` }); }
         for (let q = 0; q < 40; q++) { const f = await derniere(p); if (f && f.mejFin) { appuis.push(f.mejFin); break; } await p.waitForTimeout(25); }
