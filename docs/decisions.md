@@ -2,7 +2,7 @@
 
 ### Sur glace : le bouton à la chute et les tenues (27 déc. 2026)
 
-JP a choisi de resserrer le plein bonus à ±40 ms, en gardant le même adversaire. La jauge lit `MEJ.plateau`. Pour deux clubs de saisons différentes, la saison du club qui reçoit fixe le côté en blanc. Chaque club garde les couleurs de son époque.
+JP a choisi de resserrer le plein bonus à ±40 ms, en gardant le même adversaire. La jauge lit `MEJ.plateau`. À sa demande, le visiteur porte le blanc pour toutes les saisons. À Montréal, le rouge domine le torse et les manches du chandail à domicile.
 
 ### Sur glace : un seul corps par foulée (27 déc. 2026)
 

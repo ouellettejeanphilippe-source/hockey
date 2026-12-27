@@ -699,8 +699,16 @@ export async function ouvrirNouveau() {
         trait(2,'#ffffff80',x0,y0-4,x2,y2-4);
         const rayure=modele.coupe==='triple' ? modele.filet : modele.bande;
         const bord=modele.coupe==='triple' ? modele.bande : modele.filet;
-        trait(12,bord,x2,y2,x1,y1);
-        trait(11,rayure,x2,y2,x2+.18*(x1-x0),y2+.18*(y1-y0));
+        if(modele.code==='MTL' && !modele.clair && modele.coupe==='ceinture') {
+          const dx=x1-x0,dy=y1-y0;
+          cx.lineCap='butt';
+          trait(12,bord,x0+.36*dx,y0+.36*dy,x0+.76*dx,y0+.76*dy);
+          trait(12,rayure,x0+.43*dx,y0+.43*dy,x0+.69*dx,y0+.69*dy);
+          cx.lineCap='round';
+        } else {
+          trait(12,bord,x2,y2,x1,y1);
+          trait(11,rayure,x2,y2,x2+.18*(x1-x0),y2+.18*(y1-y0));
+        }
       }
       const coude=(x,y,a,b)=>bras((x-112)*.74,(y-140)*.45-43+r.baisse,a,b);
       coude(r.prise.hx,r.prise.hy,hx,hy);

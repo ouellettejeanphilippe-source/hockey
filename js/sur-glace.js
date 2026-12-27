@@ -115,13 +115,13 @@ function ton(hex, k) {
 }
 /*
  * LES LOCAUX (JP, 21 déc. 2026 : *toi à domicile par défaut*, une bascule Domicile / Visiteur à l'avant-match) : `locaux`
- * dit qui reçoit, A (toi, d'office) ou B. Le moteur n'en sait rien ; le rendu et le son, si : leurs chandails blancs,
+ * dit qui reçoit, A (toi, d'office) ou B. Le moteur n'en sait rien ; le rendu et le son, si : leurs chandails de couleur,
  * leur écusson au centre, leurs gradins, leur foule qui monte quand ils attaquent, l'orgue à leur but.
  */
 let locaux = 'B';   // avant le premier match, celui des chandails de secours ; chaque match le pose (`habillerLesClubs`)
 const LOCAUX = c => (c && c.domicile === 'eux' ? 'B' : 'A');
 /*
- * Les chandails : la saison des locaux décide qui porte le blanc. La bande
+ * Les chandails : le visiteur porte le blanc pour toutes les saisons. La bande
  * (les épaules, l'ourlet, les bas) et les gants prennent la couleur du club qui tranche sur le chandail : son liseré,
  * sinon son encre (Toronto : un liseré marine sur du marine). Le casque porte la vraie couleur, le pantalon son ombre.
  */
@@ -1034,7 +1034,7 @@ function sansHomonymes(...clubs) {
 /* Les chandails, les écussons et les noms des deux clubs de `choix` ; faux si l'écran s'est fermé entre-temps. */
 async function habillerLesClubs() {
   locaux = LOCAUX(choix);
-  couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison), clubEnBlanc(locaux,choix[locaux].saison));
+  couleurs = chandails(ctxJeu.band(choix.A.club, choix.A.saison), ctxJeu.band(choix.B.club, choix.B.saison), clubEnBlanc(locaux));
   for (const eq of ['A', 'B']) {
     couleurs[eq].code = choix[eq].club;
     couleurs[eq].saison = choix[eq].saison;

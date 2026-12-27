@@ -17,19 +17,30 @@ for(const signe of [-1,1]) {
   assert.ok(partDuBonus(signe*.08)<.8 && partDuBonus(signe*.08)>0);
 }
 assert.equal(partDuBonus(null),0);
-for(const eq of ['A','B'])for(const an of [1969,1970,2002,2003,2025])
-  assert.equal(clubEnBlanc(eq,`${an}-XX`)===eq,an>=1970 && an<2003);
+assert.equal(clubEnBlanc('A'),'B');
+assert.equal(clubEnBlanc('B'),'A');
 function tenue(code,clair,saison='2025-26') {
   const {bg,stripe}=getTeamBand(code,saison);
   return chandail({code,saison,bg,seconde:stripe,club:clair?bg:null});
 }
 for(const code of Object.keys(TEAM_COLORS))for(const an of [1976,1996,2007,2025]) {
   const a=tenue(code,true,an),b=tenue(code,false,an);
+  assert.equal(a.fond,'#f6f7fb',`${code} visiteur ${an}`);
   assert.notEqual(a.fond,b.fond,code);
   for(const u of [a,b])for(const cle of ['fond','bande','filet','epaule','pantalon','casque','gant','numero'])
     assert.match(u[cle],/^#[a-f0-9]{6}$/i,`${code} ${an} ${cle}`);
 }
 assert.equal(motif(tenue('MTL',false),0,0,false),37);
+for(const an of [1976,1993,2007,2025]) {
+  const ch=tenue('MTL',false,an);
+  assert.equal(ch.fond,'#c8102e');
+  assert.equal(ch.bande,'#192168');
+  assert.equal(ch.epaule,ch.fond);
+  for(const manche of [true,false]) {
+    const tons=Array.from({length:35},(_,i)=>motif(ch,0,i-17,manche));
+    assert.ok(tons.filter(t=>t===32).length>=23 && tons.includes(42) && tons.includes(37));
+  }
+}
 assert.equal(tenue('MTL',true).epaule,tenue('MTL',true).fond);
 assert.equal(tenue('NYR',false).pantalon,'#ce1126');
 assert.equal(tenue('BOS',true).epaule,tenue('BOS',false).fond);

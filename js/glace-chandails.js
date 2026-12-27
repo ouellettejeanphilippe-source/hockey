@@ -1,10 +1,7 @@
 // Saison de début, coupe du chandail, puis couleurs qui diffèrent du bandeau du club.
 // Les petits détails sont simplifiés à la taille d'un patineur (nhluniforms.com, par équipe).
 const noir='#111117', or='#ffb81c', blanc='#f6f7fb', marine='#092453';
-export function clubEnBlanc(locaux,saison) {
-  const an=parseInt(saison,10);
-  return an>=1970 && an<2003 ? locaux : locaux==='A' ? 'B' : 'A';
-}
+export const clubEnBlanc=locaux=>locaux==='A' ? 'B' : 'A';
 const coupes={
   MTL:'ceinture', TOR:'double', BOS:'epaules', NYR:'triple', DET:'simple', CHI:'triple',
   EDM:'epaules', CGY:'triple', VAN:'double', QUE:'lys', HFD:'double', MNS:'epaules',
@@ -58,10 +55,9 @@ export function chandail(club) {
   const [,historique,base,accent,bord]=eres[code]?.findLast(e=>an>=e[0]) || [0,coupes[code] || 'double'];
   const auto=!Object.hasOwn(motifs,club.motif) || club.motif==='auto';
   const coupe=auto ? coupeDuClub(code,clair,historique) : club.motif;
-  const couleur=base || club.club || club.bg;
-  const deux=accent || (['TOR','DET'].includes(code) || code==='TBL' && an>=2011 ? blanc : club.seconde || blanc);
-  const jaune=code==='VAN' && an>=1978 && an<=1984;
-  const fond=clair ? jaune ? '#ffcc19' : blanc : couleur;
+  const couleur=code==='MTL' ? '#c8102e' : base || club.club || club.bg;
+  const deux=code==='MTL' ? '#192168' : accent || (['TOR','DET'].includes(code) || code==='TBL' && an>=2011 ? blanc : club.seconde || blanc);
+  const fond=clair ? blanc : couleur;
   const lisereCH=clair && code==='MTL' && coupe==='triple';
   const bande=lisereCH ? deux : clair ? couleur : deux;
   const filet=lisereCH ? couleur : bord || (clair ? deux : blanc);
@@ -90,6 +86,11 @@ export function chandail(club) {
 // Les quatre rampes de cinq tons conservent les plis de l'image d'origine.
 export function motif(modele,u,v,manche) {
   const x=Math.abs(u), {coupe}=modele;
+  if(modele.code==='MTL' && coupe==='ceinture' && !modele.clair) {
+    const d=Math.abs(v-(manche ? 3 : 0));
+    const demi=manche ? 2.5 : 4.5;
+    return d<demi ? 37 : d<demi+1.5 ? 42 : 32;
+  }
   if (coupe==='ceinture') return Math.abs(v)<7 ? 37 : Math.abs(v)<9 ? 42 : 32;
   if (coupe==='chevron') {
     const d=v+x*.83;
