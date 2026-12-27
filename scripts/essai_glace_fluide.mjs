@@ -24,7 +24,7 @@ try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g')
 const BASE = process.argv[2] || 'http://localhost:8000';
 const RALENTIS = (process.env.RALENTI || '1,4,6').split(',').map(Number);
 // Pixels à chaque vitesse, puis Lisse (d'office depuis le 24 déc. 2026) au processeur d'un ordinateur
-const ESSAIS = [...RALENTIS.map(ralenti => ({ ralenti, lisse: false })), { ralenti: 1, lisse: true }];
+const ESSAIS = [...RALENTIS.map(ralenti => ({ ralenti, lisse: false })), { ralenti: 1, lisse: true }, { ralenti: 1, nouveau: true }];
 const LANCEE = 3.2, FENETRE = [1.2, 2.8];   // s : chaque lancée, et sa part à la pointe
 const f = (x, k = 1) => (Number.isFinite(x) ? x.toFixed(k).replace('.', ',') : '-');
 // la saccade : d'une image à l'autre, l'écart d'une vitesse à la moyenne de ses deux voisines, sur la vitesse moyenne (la foulée,
@@ -34,9 +34,9 @@ const cv = a => { if (a.length < 5) return NaN; const m = a.reduce((s, x) => s +
 
 const b = await pw.chromium.launch();
 const resultats = {};
-for (const { ralenti, lisse } of ESSAIS) {
+for (const { ralenti, lisse = false, nouveau = false } of ESSAIS) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript(nouveau => {
     const M = window.__fluide = { images: [], actif: false };
     const raf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = fn => raf(t => {
@@ -58,18 +58,21 @@ for (const { ralenti, lisse } of ESSAIS) {
         // penché tourne autour de ses patins depuis les lots « le mouvement d'abord » : son coin, lu à l'échelle seule, sautait de 300 px)
         const T = this.getTransform(), cx = src.width > 600 ? x : x + w / 2, cy = src.width > 600 ? y : y + h / 2;
         // en lisse, une image est rognée à son encre : son centre bouge avec le bâton et la jambe. Le dessin pose son repère aux patins : on lit ceux-là.
-        const q = src.width <= 600 && this.imageSmoothingEnabled && (T.e || T.f) && !T.b && !T.c && (x < 0 && y < 0) ? { x: T.e, y: T.f } : { x: T.a * cx + T.c * cy + T.e, y: T.b * cx + T.d * cy + T.f };
+        // Nouveau superpose le corps et les gants autour du même appui,
+        // y compris en rotation. Le centre des deux découpes est différent.
+        const appui = src.width <= 600 && this.imageSmoothingEnabled && (T.e || T.f) && (nouveau || !T.b && !T.c) && x < 0 && y < 0;
+        const q = appui ? { x: T.e, y: T.f } : { x: T.a * cx + T.c * cy + T.e, y: T.b * cx + T.d * cy + T.f };
         if (!im.fond && src.width > 600) im.fond = q;
         else if (w > 20 && w < 400) im.sprites.push({ x: q.x, y: q.y, w });
       }
       return di.apply(this, a);
     };
-  });
+  }, nouveau);
   const p = await ctx.newPage();
   const cdp = await ctx.newCDPSession(p);
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
-  await p.evaluate(lisse => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: '94', lisse, lisseDOffice: true })); document.querySelector('[data-menu="glace"]').click(); }, lisse);
+  await p.evaluate(({lisse,nouveau}) => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: '94', lisse, nouveau, lisseDOffice: true })); document.querySelector('[data-menu="glace"]').click(); }, {lisse,nouveau});
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('[data-sg="entrainement"]').click());
@@ -122,8 +125,8 @@ for (const { ralenti, lisse } of ESSAIS) {
   }
   const tri = [...dts].sort((x, y) => x - y), durees = toutes.map(im => im.duree).sort((x, y) => x - y);
   const R = { saccade: saccade(seriesJ), joueur: cv(vJoueur), fond: cv(vFond), pas: tri[Math.floor(tri.length / 2)], ratees: dts.filter(d => d > 25).length / (dts.reduce((s, d) => s + d, 0) / 60000), med: durees[Math.floor(durees.length / 2)], p95: durees[Math.floor(durees.length * 0.95)] };
-  resultats[(lisse ? 'lisse' : '') + ralenti] = R;
-  informer(`${lisse ? 'Lisse' : 'Pixels'}, processeur ×${ralenti} : ton joueur à sa pointe, à l'écran : la saccade d'une image à l'autre ; la variation de sa vitesse`, `${f(R.saccade, 3)} ; ${f(R.joueur, 3)}`);
+  resultats[(nouveau ? 'nouveau' : lisse ? 'lisse' : '') + ralenti] = R;
+  informer(`${nouveau ? 'Nouveau' : lisse ? 'Lisse' : 'Pixels'}, processeur ×${ralenti} : ton joueur à sa pointe, à l'écran : la saccade d'une image à l'autre ; la variation de sa vitesse`, `${f(R.saccade, 3)} ; ${f(R.joueur, 3)}`);
   informer(`. les images : intervalle médian ; ratées par minute`, `${f(R.pas)} ms ; ${f(R.ratees, 0)}`);
   informer(`. le temps d'un rappel (médiane, 95e centile) ; le fil principal (tâches, script), ms par seconde`, `${f(R.med)} ms, ${f(R.p95)} ms ; ${f(md('TaskDuration'), 0)}, ${f(md('ScriptDuration'), 0)}`);
 }
@@ -132,5 +135,6 @@ for (const { ralenti, lisse } of ESSAIS) {
 // des pas de 8 ou de 10 px), 0,068 après (calés au pixel de l'appareil : 9 ou 10 px ; le reste est la foulée et le pixel).
 if (resultats[1]) borne('au processeur ×1, la saccade de ton joueur à sa pointe, d\'une image à l\'autre (0,119 avant le 20 déc. 2026)', resultats[1].saccade, 0, 0.09);
 borne('en Lisse aussi, au processeur ×1 : la saccade de ton joueur à sa pointe', resultats.lisse1.saccade, 0, 0.09);
+borne('en Nouveau, la saccade à pleine vitesse (0,075 quand les patins étaient arrondis au pixel)', resultats.nouveau1.saccade, 0, 0.05);
 await b.close();
 verdict('Sur glace - fluide');

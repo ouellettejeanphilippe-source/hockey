@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur glace : le dégagement hybride (27 déc. 2026)
+
+À la demande de JP, on juge la course aux points de mise en jeu, ou au passage complet de la rondelle si personne n’a atteint les points. L’estimation suit le rebond à la bande, l’élan du joueur et le temps de se relever. À égalité, la défense gagne. Le désavantage et les patineurs à garder se lisent au départ du lancer. Pendant le sifflet, le club adverse peut ramener la direction au neutre et viser un cercle. Sans choix, on garde le côté où la rondelle est passée.
+
 ### Sur glace : le bouton à la chute et les tenues (27 déc. 2026)
 
 JP a choisi de resserrer le plein bonus à ±40 ms, en gardant le même adversaire. La jauge lit `MEJ.plateau`. À sa demande, le visiteur porte le blanc pour toutes les saisons. À Montréal, le rouge domine le torse et les manches du chandail à domicile.

@@ -196,7 +196,16 @@ const CADRER = { 94: c94, large, tele };
  * (La large seulement) ; `deux` : les deux qui se battent ; `zoom` : la part de La 94 multipliée (le cran plus loin) ;
  * `entiere` : toute la glace (la touche de la vue entière, La large).
  */
-export function cadrer(c, G, etat, v, dt, nom, opts = {}) { CADRER[CAMERAS[nom].plan || nom](c, G, etat, v, dt, opts); }
+export function cadrer(c, G, etat, v, dt, nom, opts = {}) {
+  const plan = CADRER[CAMERAS[nom].plan || nom], a = etat.arret;
+  if (a?.genre !== 'degagement' || !a.point || opts.deux) return plan(c, G, etat, v, dt, opts);
+  // Traverser la patinoire pendant le sifflet. La vraie rondelle reste
+  // derrière la ligne. On donne au ressort le temps de finir sa course.
+  const t = Math.min(1, (a.depuis || 0) / ((a.depuis || 0) + a.reste) * 1.25);
+  const f = t * t * (3 - 2 * t), r = etat.rondelle;
+  const cible = { x: r.x + (a.point.x - r.x) * f, y: r.y + (a.point.y - r.y) * f, vx: 0, vy: 0 };
+  plan(c, G, { ...etat, rondelle: cible }, v, dt, { ...opts, toi: null });
+}
 /* La caméra posée sur la rondelle, sans élan : au début d'un match, quand la vue change. */
 export function poser(c, G, etat) {
   const P = etat.rondelle;
