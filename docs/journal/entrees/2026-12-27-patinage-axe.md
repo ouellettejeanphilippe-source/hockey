@@ -1,0 +1,1 @@
+**Essai tactile de Nouveau : accélération en ligne droite.** Le patin libre revient sous les hanches. Le départ reprend les seuils de Lisse (2,6 et 3,4 m/s) et passe à la foulée au changement de pied. Le torse reste penché vers l’avant et se balance moins de côté. La posture de protection est réservée à la protection et au freinage.
