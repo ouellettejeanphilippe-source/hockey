@@ -2232,13 +2232,15 @@ const enReliefIci = () => !!lisse && sceneOfferte();
 const RESERVE = { marge: 8 };
 /*
  * Où les ronds placés ne vont pas : le radar (`carreDuRadar`, au doigt sous le bouton du haut ; ses deux sens, puisqu'il se
- * tourne avec la caméra) et la barre du nom en bas à gauche (`.sg-porteur`, la place d'un long nom). Les mêmes à l'avant-match
+ * tourne avec la caméra) et la barre du nom en bas, centrée sur les écrans couchés courts. Les mêmes à l'avant-match
  * et en jeu : une disposition gardée de l'un vaut dans l'autre.
  */
 function sansBouton(c) {
   const R = 132 + 10 + 3, large = c.w > c.h;
-  return [{ nom: 'le radar', x0: c.w - R, y0: 61, x1: c.w, y1: 64 + 132 + 3 },
-    { nom: 'la barre du nom', x0: 0, y0: c.h - c.sures.bas - (large ? 76 : 52), x1: c.sures.gauche + 8 + 200, y1: c.h }];
+  const centre=large && c.h<=540;
+  const basRadar=Math.min(64+132+3,c.h-c.sures.bas-225+3);
+  return [{ nom: 'le radar', x0: c.w - R - c.sures.droite, y0: 61, x1: c.w, y1: basRadar },
+    { nom: 'la barre du nom', x0: centre ? c.w*.32 : 0, y0: c.h - c.sures.bas - (large ? 76 : 52), x1: centre ? c.w*.68 : c.sures.gauche + 8 + 200, y1: c.h }];
 }
 function poserLesBoutons() { manchePose = appliquerLesBoutons(el, choix.boutons && choix.boutons[orientation(taille.w, taille.h)], sansBouton); bordDuLosange = null; }
 /* L'écran « Placer les boutons » (js/glace-boutons.js), de la pause ou de l'avant-match : le jeu reste figé dessous. */
@@ -4123,8 +4125,8 @@ function dessiner(now) {
   }
   cx.globalAlpha = 1;
   dessinerLesCasquettes(true);
-  nomsSurLaGlace(now);
   cercleDeMej(now);
+  nomsSurLaGlace(now);
   // LE FLASH DU BUT, sur tout l'écran.
   const flashBut = anims.find(a => a.type === 'flash');
   if (flashBut) {
@@ -4237,7 +4239,7 @@ function boite(xs, ys, zs) {
  */
 function nomsSurLaGlace(now) {
   nomsPoses = []; nomsSansPlace = []; obstaclesDesNoms = null;
-  if (!nomsAMontrer.size || etat.arret || etat.mej || eclatMej || enReprise()) return;
+  if (!nomsAMontrer.size || etat.arret || enReprise()) return;
   const { w, h, dpr } = taille, res = reserveDroite(), R = etat.rondelle, r = ecran(R.x, R.y, R.z || 0);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const curseurs = etat.humains.map(eq => etat.patineurs.find(q => q.id === etat.controles[eq])).filter(q => q && q.surGlace).map(q => {
@@ -4253,6 +4255,7 @@ function nomsSurLaGlace(now) {
   obstaclesDesNoms = O;
   O.joueurs = etat.patineurs.filter(q => q.surGlace).map(q => ({ id: q.id, ...silhouette(q) }));
   const pris = [O.rondelle, ...O.filets, ...O.gardiens, ...O.curseurs];
+  if (cercleVu) pris.push(cercleVu);
   const libre = b => !pris.some(o => seCroisent({ x0: b.x0 - 2, y0: b.y0 - 2, x1: b.x1 + 2, y1: b.y1 + 2 }, o)) && !nomsPoses.some(o => seCroisent(b, o));
   cx.textAlign = 'left'; cx.textBaseline = 'middle';
   for (const [id, t0] of [...nomsAMontrer].sort((a, b) => a[1] - b[1])) {

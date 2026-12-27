@@ -6151,7 +6151,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
   .sg-pause .sg-onglet { flex: 1 1 auto; font-size: var(--t-1); letter-spacing: 0; }
 }
 @media (orientation: landscape) and (max-height: 540px) {
-  .sg { --sg-tab: clamp(50px, 14vh, 60px); }
+  .sg { --sg-tab: 58px; }
   .sg-bas :is(.sg-porteur,.sg-vitesse) { align-self: center; max-width: 36%; }
   .sg-tableau:has(.sg-tirs) { flex-wrap: nowrap; width: auto; }
   .sg-tableau:has(.sg-tirs) > :not(.sg-tirs) { height: auto; }
