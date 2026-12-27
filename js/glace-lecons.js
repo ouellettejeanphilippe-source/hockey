@@ -8,7 +8,7 @@
  *   tirer        un tir au filet ; puis le tir sur réception : tu passes à ton coéquipier dans l'enclave et tu tiens Tir
  *                pendant que la passe roule (le jeu te donne celui qui la reçoit, comme NHL 94) : il tire sans la garder
  *   échec        une mise en échec voulue sur le porteur adverse, qui remonte la glace
- *   mise au jeu  ton appui sur le plateau (`MEJ.plateau`), quand le cercle qui se referme touche la rondelle (gagner dépend aussi
+ *   mise au jeu  ton appui sur le plateau (`MEJ.plateau`), quand le curseur est dans le vert (gagner dépend aussi
  *                de la force des centres et du dé : on juge le geste)
  *
  * Une leçon est une scène posée dans un vrai match (js/physique.js `nouveauMatch`, sans IA) : seuls les joueurs de la scène
@@ -25,7 +25,7 @@ export const LECONS = [
   { cle: 'passer', titre: 'Passer', but: 'Passe à ton coéquipier' },
   { cle: 'tirer', titre: 'Tirer', but: 'Un tir au filet', but2: 'Passe, puis tiens Tir' },
   { cle: 'echec', titre: 'La mise en échec', but: 'Fonce et frappe le porteur' },
-  { cle: 'mej', titre: 'La mise au jeu', but: 'Appuie quand le cercle touche la rondelle' },
+  { cle: 'mej', titre: 'La mise au jeu', but: 'Appuie quand le curseur est dans le vert' },
 ];
 const PORTEUR = { vitesse: 4, perdue: 0.8, passe: 4 };   // m/s qu'il ne dépasse pas ; s sans la rondelle, ou m derrière toi, avant que la scène se repose
 const MEJ_LECON = MEJ.plateau;   // s : l'appui à la mise au jeu, au plus à ça de la chute : le plateau du plein bonus (0,1 jusqu'au 24 déc. 2026)
