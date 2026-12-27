@@ -32,6 +32,7 @@ import { decisionIA, STRATEGIES, styleDuClub } from '../../js/glace-ia.js';
 import { grainDeGlace } from '../../js/arena-art.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from '../../js/glace-rondelle.js';
 import { jauge } from './engagement.js';
+import { motifs,cleTenue,chandail } from './glace-chandails.js';
 import { RONDELLE } from '../../js/physique.js';
 import { maniement, couler } from '../../js/glace-maniement.js';
 import { LUMIERE, eclairer, USURE, tracer, ebranlement } from '../../js/glace-lumiere.js';
@@ -177,9 +178,12 @@ let cam = { x: 0, y: 0, k: 20, vx: 0, vy: 0, vp: 0, vq: 0 };
 let G = geometrie('debout', 1);   // la vue de la caméra : la glace debout ou couchée, et son sens (js/glace-camera.js)
 let touche = { haut: 0, bas: 0, gauche: 0, droite: 0, passe: false, tir: false, echec: false, changer: false, recul: false };
 const TACTILE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;   // un écran qu'on touche : le losange, le bâton au repos
-const POUCE = { x: 84, bas: 132 };   // où l'anneau du bâton attend le pouce gauche, en pixels du coin du bas
-let manchePose = null;   // l'anneau placé par toi (js/glace-boutons.js), son centre en px ; null : `POUCE`
-const pouce = () => (manchePose ? { x: manchePose.x, bas: taille.h - manchePose.y } : POUCE);
+let manchePose = null;
+const pouceInitial = (w,h,gauche=0,bas=0) => ({
+  x:gauche+clampN(w*.2,62,104), bas:bas+clampN(h*.16,100,155)
+});
+const pouce = () => manchePose ? { x: manchePose.x, bas: taille.h - manchePose.y } :
+  pouceInitial(taille.w,taille.h,taille.gauche,taille.bas);
 let doigt = null;        // le bâton du doigt : { id, x0, y0, x, y }
 let boutons = { passe: false, tir: false, echec: false, changer: false };
 let flash = { mot: '', reste: 0 };
@@ -308,6 +312,7 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     strategie: 'strategieB' in m && STRATEGIES[m.strategie] ? m.strategie : null,
     strategieB: STRATEGIES[m.strategieB] ? m.strategieB : null,
     lignes: m.lignes && typeof m.lignes === 'object' ? m.lignes : {},
+    motifs: m.motifs && typeof m.motifs==='object' ? m.motifs : {},
     // AU DOIGT : 'deux' (deux doigts, le départ depuis le 24 déc. 2026), 'une' ou 'boutons' ; qui avait choisi les boutons les garde
     mains: MAINS.includes(m.mains) ? m.mains : m.uneMain === false ? 'boutons' : 'deux',
     nouveau: m.nouveau === true, lisse: !m.nouveau && (!m.lisseDOffice || m.lisse !== false), lisseDOffice: true,
@@ -1014,6 +1019,8 @@ async function habillerLesClubs() {
   for (const eq of ['A', 'B']) {
     couleurs[eq].code = choix[eq].club;
     couleurs[eq].saison = choix[eq].saison;
+    const motif=choix.motifs[cleTenue(couleurs[eq])];
+    couleurs[eq].motif=Object.hasOwn(motifs,motif) ? motif : 'auto';
   }
   for (const eq of ['A', 'B']) {
     const fichier = ctxJeu.ecusson(choix[eq].club, choix[eq].saison);
@@ -1237,6 +1244,7 @@ function remplirLaPause() {
       ${panneau('commandes', ongletCommandes())}
     </div>
     <div class="sg-pause-bas"><button type="button" class="btn" data-pause="quitter" data-focus="quitter">Quitter</button><button type="button" class="btn go" data-pause="reprendre" data-focus="reprendre">Reprendre</button></div>`;
+  for(const b of F.querySelectorAll('[data-pause="motif"]')) apercuTenue(b);
   const f = (garde && F.querySelector(`[data-focus="${garde}"]`)) || F.querySelector('[data-pause="reprendre"]');
   if (f) f.focus({ preventScroll: true });
 }
@@ -1313,6 +1321,14 @@ const COMMANDES = {
 };
 const appareil = () => ([...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean) ? 'manette' : TACTILE ? (deuxDoigts() ? 'deuxDoigts' : uneMain() ? 'uneMain' : 'boutons') : 'clavier');
 const MOTS_APPAREIL = { manette: 'À la manette', clavier: 'Au clavier', deuxDoigts: 'Au doigt, à deux doigts', uneMain: 'Au doigt, à une main', boutons: 'Au doigt, aux boutons' };
+function apercuTenue(b) {
+  const club=couleurs[b.dataset.eq], toile=b.querySelector('canvas'), g=toile.getContext('2d');
+  b.querySelector('small').textContent=(club.motif==='auto' ? 'Auto · ' : '')+motifs[chandail(club).coupe];
+  g.clearRect(0,0,toile.width,toile.height);
+  for (const [x,dir] of [[64,6],[192,2]]) {
+    nouveau.peindre(g,96,{x,y:160},club,14,1.4,1.4,0,nouveau.angle(96,dir));
+  }
+}
 function ongletCommandes() {
   const c = nomDeCamera(), a = appareil();
   return `<section class="sg-commandes" aria-label="Les commandes"><h4>${MOTS_APPAREIL[a]}</h4><dl>${COMMANDES[a].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
@@ -1320,6 +1336,7 @@ function ongletCommandes() {
       <button type="button" class="sg-reglage" data-pause="rythme" data-focus="rythme"><span>Rythme : ${RYTHMES[choix.rythme].mot}<small>${RYTHMES[choix.rythme].dit}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin"><span>Dessin des joueurs : ${dessins[dessinChoisi()]}<small>${lisseRate ? 'Pas chargé, dessin Pixels en attendant' : 'Passer à ' + dessins[(dessinChoisi()+1)%3]}</small></span><i aria-hidden="true">⇄</i></button>
+      ${nouveau && etat.match ? ['A','B'].filter(eq=>couleurs[eq].code).map(eq=>`<button type="button" class="sg-reglage sg-motif" data-pause="motif" data-eq="${eq}" data-focus="motif-${eq}"><span>Chandail · ${esc(couleurs[eq].code)}<small aria-live="polite"></small></span><canvas width="256" height="128" aria-hidden="true"></canvas><i aria-hidden="true">⇄</i></button>`).join('') : ''}
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
       <button type="button" class="sg-reglage" data-pause="mains" data-focus="mains" data-mains="${choix.mains}"><span>Au doigt<small>${esc(motDesMains())}</small></span><i aria-hidden="true">⇄</i></button>
       ${TACTILE ? '<button type="button" class="sg-reglage" data-pause="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
@@ -1352,6 +1369,13 @@ function surLaPause(ev) {
   else if (quoi === 'mains') { choix.mains = MAINS[(MAINS.indexOf(choix.mains) + 1) % MAINS.length]; droit = null; second = null; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'rythme') { const o = Object.keys(RYTHMES); choix.rythme = o[(o.indexOf(choix.rythme) + 1) % o.length]; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'placer') placerLesBoutons();
+  else if (quoi==='motif' && nouveau) {
+    const club=couleurs[b.dataset.eq], liste=Object.keys(motifs);
+    club.motif=liste[(liste.indexOf(club.motif)+1)%liste.length];
+    choix.motifs[cleTenue(club)]=club.motif;
+    ecrire(choix);
+    apercuTenue(b);
+  }
   else if (quoi === 'essayer') direLEssai(b);
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'encadres') { choix.encadres = !choix.encadres; ecrire(choix); remplirLaPause(); }
@@ -1459,13 +1483,13 @@ function cercleDeMej(now) {
   cercleVu = null;
   if (Mj && etat.humains.some(eq => Mj.centres[eq])) {
     const eq=etat.humains.find(e=>Mj.centres[e]);
-    cercleVu=jauge(cx,ecran(R.x,R.y),taille.w-reserveDroite(),taille.h,Mj.reste,Mj.appuis[eq],'APPUIE DANS LE VERT');
+    cercleVu=jauge(cx,ecran(R.x,R.y),taille.w-reserveDroite(),taille.h,Mj.reste,Mj.appuis[eq],'APPUIE DANS LE VERT',sousLeTableau());
   }
   if (eclatMej) {
     const u = (now - eclatMej.t0) / ECLAT_MEJ.duree;
     if (u < 0 || u >= 1) eclatMej = null;
     else if (!Mj) {
-      jauge(cx,eclatMej.point,taille.w-reserveDroite(),taille.h,0,eclatMej);
+      jauge(cx,eclatMej.point,taille.w-reserveDroite(),taille.h,0,eclatMej,null,sousLeTableau());
       if (eclatMej.part>0) peindreAnneau(eclatMej.x, eclatMej.y, S * (CERCLE_MEJ.touche + ECLAT_MEJ.ouvre * u), eclatMej.part >= 1 ? COULEURS.blanc : COULEURS.passe, (1 - u) * (0.4 + 0.6 * eclatMej.part), S);
     }
   }
@@ -2161,6 +2185,12 @@ function mesurer() {
   // La glace est DEBOUT partout (JP : *jeu vertical*), comme à la console.
   const dpr = Math.min(2, window.devicePixelRatio || 1);   // en pixels de l'appareil (deux au plus : la vitesse) : l'échelle de la glace peut être exacte, les sprites restent nets
   taille = { w: r.width, h: r.height, dpr, large: r.width > r.height };
+  const barre=el.querySelector('.sg-haut'), bas=el.querySelector('.sg-bas');
+  const b=barre?.getBoundingClientRect();
+  taille.gauche=b?.width ? Math.max(0,b.left-r.left-8) : 0;
+  taille.droite=b?.width ? Math.max(0,r.right-b.right-8) : 0;
+  taille.bas=bas ? Math.max(0,r.bottom-bas.getBoundingClientRect().bottom-8) : 0;
+  taille.radar=b?.width ? b.top-r.top+56 : 64;
   basDuTableau = null;
   poserLesBoutons();
   canvas.width = Math.round(r.width * dpr);
@@ -2198,7 +2228,8 @@ function poserLesBoutons() { manchePose = appliquerLesBoutons(el, choix.boutons 
 function placerLesBoutons() {
   const P = etat && el.querySelector('.sg-pause'), r = el.getBoundingClientRect(), o = orientation(r.width, r.height);
   if (P) P.hidden = true;
-  ouvrirLePlaceur(el, { disposition: choix.boutons[o], manche: { x: POUCE.x, y: r.height - POUCE.bas }, interdits: sansBouton, glace: !etat,
+  const initial=pouceInitial(r.width,r.height,etat ? taille.gauche : 0,etat ? taille.bas : 0);
+  ouvrirLePlaceur(el, { disposition: choix.boutons[o], manche: { x: initial.x, y: r.height - initial.bas }, interdits: sansBouton, glace: !etat,
     garder: D => { choix.boutons = { ...choix.boutons, [o]: D }; ecrire(choix); if (etat) poserLesBoutons(); },
     fini: () => { if (P && pause) { P.hidden = false; remplirLaPause(); } } });
 }
@@ -4177,7 +4208,7 @@ function boite(xs, ys, zs) {
  */
 function nomsSurLaGlace(now) {
   nomsPoses = []; nomsSansPlace = []; obstaclesDesNoms = null;
-  if (!nomsAMontrer.size || etat.arret || enReprise()) return;
+  if (!nomsAMontrer.size || etat.arret || etat.mej || eclatMej || enReprise()) return;
   const { w, h, dpr } = taille, res = reserveDroite(), R = etat.rondelle, r = ecran(R.x, R.y, R.z || 0);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const curseurs = etat.humains.map(eq => etat.patineurs.find(q => q.id === etat.controles[eq])).filter(q => q && q.surGlace).map(q => {
@@ -4248,8 +4279,14 @@ const seCroisent = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 <
 function carreDuRadar() {
   const { w, h } = taille;
   if (champ(cam, G, vue()).long >= L * RADAR_VOIT) return null;
-  const debout = G.axe === 'debout', larg = debout ? 56 : 132, haut = debout ? 132 : 56;
-  const x0 = w - larg - 10, y0 = TACTILE ? (relief && !debout && h > w ? sousLeTableau() + 12 : 64) : h - haut - (taille.large ? 60 : 96);   // au doigt, sous le bouton du haut : le losange tient le bas
+  const debout = G.axe === 'debout';
+  if (TACTILE && (etat.mej || eclatMej) && (w<390 || h<430)) return null;
+  const y=relief && !debout && h>w || w<360 ? sousLeTableau()+12 : taille.radar;
+  const libre=h-y-taille.bas-(auxBoutons() ? 225 : 105);
+  const grand=TACTILE ? Math.min(132,libre*(debout ? 1 : 132/56),w*.34) : 132;
+  if (grand<76) return null;
+  const petit=grand*56/132,larg=debout ? petit : grand,haut=debout ? grand : petit;
+  const x0 = w - larg - 10 - taille.droite, y0 = TACTILE ? y : h - haut - (taille.large ? 60 : 96);
   return { x0, y0, larg, haut, cadre: { x0: x0 - 3, y0: y0 - 3, x1: x0 + larg + 3, y1: y0 + haut + 3 } };
 }
 /*
