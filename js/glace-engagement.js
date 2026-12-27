@@ -28,5 +28,5 @@ export function jauge(cx, point, largeur, hauteur, reste, appui, consigne, haut)
   cx.font=`800 ${longueur>250 ? 15 : 13}px Manrope, sans-serif`;
   cx.fillText(texte,x+longueur/2,y-(court ? 18 : 20),longueur);
   cx.restore();
-  return {x,y,curseur,gauche,droite,reste,x0:x-11,x1:x+longueur+11,y0:y-(court ? 29 : 32),y1:y+(court ? 15 : 19)};
+  return {x,y,curseur,gauche,droite,reste,texte,x0:x-11,x1:x+longueur+11,y0:y-(court ? 29 : 32),y1:y+(court ? 15 : 19)};
 }

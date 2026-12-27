@@ -1506,7 +1506,7 @@ function cercleDeMej(now) {
     const u = (now - eclatMej.t0) / ECLAT_MEJ.duree;
     if (u < 0 || u >= 1) eclatMej = null;
     else if (!Mj) {
-      jauge(cx,eclatMej.point,taille.w-reserveDroite(),taille.h,0,eclatMej,null,sousLeTableau());
+      cercleVu=jauge(cx,eclatMej.point,taille.w-reserveDroite(),taille.h,0,eclatMej,null,sousLeTableau());
       if (eclatMej.part>0) peindreAnneau(eclatMej.x, eclatMej.y, S * (CERCLE_MEJ.touche + ECLAT_MEJ.ouvre * u), eclatMej.part >= 1 ? COULEURS.blanc : COULEURS.passe, (1 - u) * (0.4 + 0.6 * eclatMej.part), S);
     }
   }

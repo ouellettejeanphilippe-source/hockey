@@ -105,6 +105,7 @@ function juger({ images, textes }, bilan) {
   for (const m of images) {
     bilan.n++; bilan.horloge = m.horloge;
     for (const n of m.noms || []) { bilan.permis.add(n.mot); if (n.badge) bilan.permis.add(n.badge); }
+    if (m.cercleMej) bilan.permis.add(m.cercleMej.texte);
     // la foule (JP, 21 et 22 déc. 2026) : au but des locaux, la fête ; à celui des visiteurs, figée
     bilan.canevas = Math.max(bilan.canevas, m.foule.prets);
     if (m.foule.but) { bilan.buts++; if (m.foule.but === m.foule.locaux ? !m.foule.pose.startsWith('fete') : m.foule.pose !== 'figee') bilan.foule.push(`but de ${m.foule.but}, ${m.foule.pose}`); }
@@ -142,7 +143,7 @@ const bilanNeuf = () => ({ canevas: 0, buts: 0, foule: [], textes: new Set(), pe
  */
 function porteur(ou, B) {
   const autres = [...B.textes].filter(t => !B.permis.has(t));
-  exiger(`${ou} : rien d'écrit sur la glace sauf le nom d'une seconde et son badge`, !autres.length, autres.slice(0, 4).join(', '));
+  exiger(`${ou} : seuls le nom d'une seconde, son badge et la jauge de mise en jeu sont écrits`, !autres.length, autres.slice(0, 4).join(', '));
   exiger(`${ou} : le nom du porteur est dans la barre du bas`, B.porteur > 0 && !B.porteurAbsent, `absent de ${B.porteurAbsent} images sur ${B.porteur}`);
   exiger(`${ou} : la barre du porteur ne cache ni le losange ni l'anneau du pouce`, !B.barreCache.length, `${B.barreCache.length} images (${B.barreCache[0] || ''})`);
 }

@@ -84,6 +84,7 @@ function juger({ images, textes }, B) {
     const i = B.n++;
     if (!m.noms) continue;
     for (const n of m.noms) { B.permis.add(n.mot); if (n.badge) B.permis.add(n.badge); }
+    if (m.cercleMej) B.permis.add(m.cercleMej.texte);
     const trou = m.t - B.t; B.t = m.t;
     // ce qui attend son nom : vu, il sort ; trop vieux, il compte comme manqué
     B.attente = B.attente.filter(a => {
@@ -158,7 +159,7 @@ function conclure(ou, B) {
   exiger(`${ou} : près d'un filet aussi, sans faute`, B.pres > 0 && !B.presFautes, `${B.presFautes} fautes sur ${B.pres} images`);
   exiger(`${ou} : aucun nom à l'arrêt de jeu ni pendant la reprise`, B.arrets > 0 && !B.arretNomme, `${B.arretNomme} images sur ${B.arrets}`);
   const autres = [...B.textes].filter(t => !B.permis.has(t));
-  exiger(`${ou} : rien d'autre écrit sur la glace que ces noms et leurs badges`, !autres.length, autres.slice(0, 4).join(', '));
+  exiger(`${ou} : seuls les noms, leurs badges et la jauge de mise en jeu sont écrits`, !autres.length, autres.slice(0, 4).join(', '));
 }
 async function jouer(viewport, camera, ou, duree, prefixe) {
   const t0 = Date.now(), matchs = [], total = () => matchs.map(m => m.B).reduce(ajouter);
