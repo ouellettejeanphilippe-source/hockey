@@ -3342,7 +3342,7 @@ const latVu = (s, now) => (s.lat ?? BATON.lame[1]) + (reprise?.images ? 0 : mani
 const lameVue = (s, now) => lame({ x: s.x, y: s.y, cap: s.cap, av: s.av, lat: latVu(s, now) });
 function poseNouvelle(s,pose,now) {
   const dir = (angleEcran(s.cap)*4/Math.PI+8)%8;
-  const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),etat.t,calme,now);
+  const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),etat.t,calme,now,!!(etat.mej || etat.arret));
   if (index < 0) return null;
   const g = gabaritDe(s), k = cam.k*GROSSEUR.joueur/56;
   const sx=g.sx*k, sy=g.sy*k;

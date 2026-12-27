@@ -1,0 +1,1 @@
+**Essai tactile de Nouveau : avant la mise en jeu et au départ.** Les joueurs de dos posent les deux patins sur la glace. Ils gardent leur silhouette pendant les gestes d’attente et les centres fléchissent avant la chute. En accélération, la poussée est plus vive et le retour du patin plus long à cadence égale.
