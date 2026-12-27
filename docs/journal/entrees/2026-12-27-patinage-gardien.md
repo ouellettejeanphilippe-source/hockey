@@ -1,0 +1,1 @@
+**Essai tactile de Nouveau : le gardien devant les patineurs.** Masque et équipement agrandis de 12 % dans toutes les positions. En papillon, les jambières rentrent aux extrémités pour garder la largeur couverte par le moteur. Vérifié de face, de dos et de profil.

@@ -37,6 +37,7 @@ import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, gliss
 import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from '../../js/glace-gestes.js';
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from '../../js/glace-pantin.js';
 import { patinIllustre, filetIllustre, officielIllustre, reserverPose } from '../../js/glace-illustree.js';
+import { gardienNouveau } from './gardien.js';
 import { VITRE, POSES, POSES_SERIES, horsGlace, placesDeFoule, peindreFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from '../../js/glace-foule.js';
 import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from '../../js/glace-tele.js';
 import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, entracte, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from '../../js/glace-encadres.js';
@@ -3524,7 +3525,8 @@ function gardien(Gd, now) {
   if (!relief) {
     const p = ecran(Gd.x,Gd.y), penche = calme ? null : plus || g?.penche(Gd,t);
     const vie = !calme && pose === 'garde' ? vieDuGeste(Gd,p,true,miroir,VUES[dir]).split(',').map(Number) : null;
-    filetIllustre(cx,Gd,pose,{ p, club: couleurs[Gd.equipe], dir, miroir, k: cam.k, penche, vie });
+    const dessinerGardien=nouveau ? gardienNouveau : filetIllustre;
+    dessinerGardien(cx,Gd,pose,{ p, club: couleurs[Gd.equipe], dir, miroir, k: cam.k, penche, vie });
     return;
   }
   if (plus) { gesteSurGlace(Gd, plus.planche, dir, true, plus); return; }
