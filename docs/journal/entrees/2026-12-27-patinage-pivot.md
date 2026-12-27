@@ -1,0 +1,1 @@
+**Essai tactile de Nouveau : le pivot sur place.** Les patins changent d’appui selon la vitesse de rotation. Les gestes courts gardent le même corps et la flexion se fait sur 180 ms. Vérifié dans `prototypes/patinage/` au doigt, puis sur deux tours de sens opposés à 30, 60 et 120 images/s, des deux mains.
