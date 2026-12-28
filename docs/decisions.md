@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : tous les joueurs de la pochette visibles sur PC (28 déc. 2026)
+
+JP veut pouvoir comparer même les joueurs hors plafond. La carte donne le plus petit dépassement parmi les départs du même groupe, geste de signature compris si les jetons le permettent. Le comparatif reste accessible. Une offre impossible ne mène pas à la signature.
+
 ### Rogue : les trois portes et les départs sur un écran (28 déc. 2026)
 
 JP a choisi « Un écran lié ». Dès 1 200 px, les trois offres restent à gauche pendant qu’on choisit qui sort. Chaque départ indique l’espace après signature. À droite, on compare les deux joueurs, leurs salaires, la case, les partenaires et les comptes du banc. « Voir l’échange » reprend le duo pour confirmation. Seul « Signer » conclut l’échange.

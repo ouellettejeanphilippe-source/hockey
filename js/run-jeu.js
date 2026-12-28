@@ -900,7 +900,7 @@ const GESTES = {
   'garder-carte': v => { if (garderLaCarte(S, Number(v))) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-echange': v => {
     const x = [...(S.R.portes.pochette ? [null] : S.R.portes.clubs)].flatMap(c => (c ? S.clubs.find(k => k.s === c.s && k.t === c.t).pool : S.pochette || [])).find(p => getPlayerKey(p) === v);
-    if (x) Object.assign(V, { ecran: 'echange', arrivant: x, ...(S.R.portes.pochette ? { sortant: null, geste: false } : {}) });
+    if (x) Object.assign(V, { ecran: 'echange', arrivant: x, ...(S.R.portes.pochette && V.largeur !== 'large' ? { sortant: null, geste: false } : {}) });
   },
   sortant: v => { V.sortant = v; },
   // Le geste de ta carte de run à la signature (V35) : le prendre ou le laisser.

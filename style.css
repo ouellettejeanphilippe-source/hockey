@@ -6850,6 +6850,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .pt-portes .rn-cote > :first-child { flex-grow: 1.13; padding-inline: 6px; }
 .pt-portes .rn-pilier { gap: 14px; }
 .pt-portes .rn-etal > button { position: relative; }
+.pt-portes .rn-grille { align-items: start; margin-block: 6px; }
+.pt-portes .rn-grille button > .rn-rg { display: block; text-align: center; }
 .pt-portes .rn-coin { right: 0; top: 0; box-shadow: none; }
 .pt-portes .rn-entete .rn-or { display: none; }
 .pt-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }

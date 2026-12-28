@@ -506,6 +506,20 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     }
     // Une pochette payée, ouverte : Échap ouvre la pause, il n'y renonce pas ; Échap encore, et la pochette est toujours là.
     if (nom === 'la pochette ouverte' && ecran[0] >= 1000) {
+      if (ecran[0] >= 1200) {
+        const lire = () => page.evaluate(() => localStorage.cap82_run), avant = await lire();
+        const joueurs = page.locator('.pt-portes .rn-grille [data-a="voir-joueur"]');
+        const cles = await joueurs.evaluateAll(l => l.map(b => b.dataset.v));
+        let ok = cles.length > 0;
+        for (const k of cles) {
+          await geste(page, 'voir-joueur', k);
+          const bouton = page.locator('[data-a="vers-echange"]');
+          const bloque = await bouton.isDisabled();
+          ok &&= await bouton.getAttribute('data-v') === k && bloque === !!await page.locator('.pt-portes .rn-grille .rn-on > .rn-rg').count();
+          if (bloque) ok &&= (await page.locator('[data-defile="effets"]').innerText()).includes('Dépassement');
+        }
+        exiger(`pochette à ${cle} : tous les joueurs consultables, seules les offres possibles passent`, ok && JSON.parse(avant).portes.joueurs.every(k => cles.includes(k)) && avant === await lire());
+      }
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
       const pause = !!await page.$('#runModal .rn-pauseur');
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);

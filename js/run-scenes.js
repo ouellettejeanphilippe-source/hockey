@@ -202,9 +202,14 @@ function vestiaireVu(S, V, dedans, mot, ici = false) {
   const pages = Math.max(1, Math.ceil(dedans.length / n)), index = dedans.findIndex(x => getPlayerKey(x.p) === V.joueur);
   const page = index < 0 ? (V.page || 0) % pages : Math.floor(index / n), vus = dedans.slice(page * n, (page + 1) * n);
   const choisi = dedans[index] || vus[0] || null;
-  const tuile = x => { const a = apportsHtml(S, x.p); return `<button type="button" class="${choisi === x ? 'rn-on' : ''}" aria-pressed="${choisi === x}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${ici && choisi === x ? ' data-ici' : ''}>${carteJ(x.p)}${a ? `<span class="rn-coin">${a}</span>` : ''}<span class="rn-sousc">${money(prixDe(S, x.p))}</span></button>`; };
+  const tuile = x => {
+    const a = apportsHtml(S, x.p), hors = mot === 'espace' && !x.tient;
+    const minimum = hors ? Math.min(...sortantsPour(S, x.p).map(q => masseApres(S, x.p, q, { geste: true }))) - S.R.plafond : 0;
+    return `<button type="button" class="${choisi === x ? 'rn-on' : ''}" aria-pressed="${choisi === x}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${ici && choisi === x ? ' data-ici' : ''}>${carteJ(x.p)}${a ? `<span class="rn-coin">${a}</span>` : ''}<span class="rn-sousc">${money(prixDe(S, x.p))}</span>${hors ? `<span class="rn-rg">Il manque au moins ${dollars(minimum)}</span>` : ''}</button>`;
+  };
   const autres = pages > 1 ? `<button type="button" class="rn-plie" data-a="page-porte" data-v="${(page + 1) % pages}">${pluriel(dedans.length - vus.length, 'autre')}<br>dans ton<br>${mot}<small>Page ${page + 1} de ${pages}</small></button>` : '';
-  return { choisi, grille: `<div class="rn-grille" style="--n:${DE_FRONT[V.largeur] || 3}">${vus.map(tuile).join('')}${autres}</div>` };
+  const colonnes = mot === 'espace' && large(V) ? 3 : DE_FRONT[V.largeur] || 3;
+  return { choisi, grille: `<div class="rn-grille" style="--n:${colonnes}">${vus.map(tuile).join('')}${autres}</div>` };
 }
 /* Le banc compte tous les signés. Les lignes définitives ne sont rangées qu'au dernier choix. */
 function effetDuChoix(S, p, tour) {
@@ -1246,19 +1251,19 @@ function accordQuIlAllume(S, p) {
   }
   return null;
 }
-/*
- * LA POCHETTE OUVERTE : ses joueurs qui tiennent dans ton espace (`vestiaireVu`), le joueur choisi, ton banc en lignes. Elle a
- * été payée : « Ne rien signer » n'est pas un retour (Échap ouvre la pause, il n'y renonce pas).
- */
+/* La pochette est déjà payée. Échap ouvre la pause ; seule une action explicite la ferme. */
 export function scenePorte(S, V) {
   const P = S.R.portes, mixte = !!P.cartes, signe = mixte && P.signe ? S.trouver(P.signe) : null, gardees = mixte ? P.gardees.length : 0;
-  const tous = signe ? [] : vestiaireDe(S, null), dedans = tous.filter(x => x.tient), hors = tous.filter(x => !x.tient), { choisi, grille } = vestiaireVu(S, V, dedans, 'espace');
-  return `${hud(S)}${comptoir('porte',
-    `<div class="rn-plaque"><div class="rn-nom">Ta pochette<small>${signe ? `Il te reste ${money(espaceDe(S))} d'espace` : `${dedans.length} tien${dedans.length > 1 ? 'nent' : 't'} dans ton espace · ${money(espaceDe(S))}`}</small></div></div>${signe ? `<div class="rn-t rn-centre"><b>${esc(court(signe))}</b> est signé. <span class="rn-gris">Un joueur par pochette.</span></div>` : grille}
-      ${hors[0] ? `<div class="rn-t rn-gris rn-centre">${esc(court(hors[0].p))}, ${money(prixDe(S, hors[0].p))} : hors de ton espace${hors.length > 1 ? `, comme ${pluriel(hors.length - 1, 'autre')}` : ''}.</div>` : ''}${mixte ? cartesDeLaPochette(S, V.J) : ''}`,
-    `${signe ? '' : ficheDuChoix(S, choisi, 'Personne ici ne tient dans ton espace.')}${panneauDuBanc(S)}`)}
-  ${mixte ? bas(bt(signe || gardees ? 'Continuer' : 'Ne rien garder', 'rien-signer', { cls: signe ? 'go' : '', petit: gardees ? `${pluriel(gardees, 'carte')} gardée${gardees > 1 ? 's' : ''}` : 'Aucune carte gardée' }), ...(signe ? [] : [bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi })]))
-    : bas(bt('Ne rien signer', 'rien-signer', { petit: `${P.prix ?? RUN.POCHETTES[P.pochette] ?? 0} jetons perdus` }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
+  const tous = signe ? [] : vestiaireDe(S, null), dedans = tous.filter(x => x.tient), hors = tous.filter(x => !x.tient);
+  const pc = large(V) && tous.length > 0, { choisi, grille } = vestiaireVu(S, V, pc ? [...dedans, ...hors] : dedans, 'espace');
+  const titre = `<div class="rn-plaque"><div class="rn-nom">Ta pochette<small>${signe ? `Il te reste ${money(espaceDe(S))} d'espace` : `${dedans.length} sur ${tous.length} sous le plafond · ${money(espaceDe(S))}`}</small></div></div>`;
+  const avis = !pc && hors.length ? `<div class="rn-t rn-gris rn-centre">${esc(court(hors[0].p))}, ${money(prixDe(S, hors[0].p))} : hors de ton espace${hors.length > 1 ? `, comme ${pluriel(hors.length - 1, 'autre')}` : ''}.</div>` : '';
+  const joueurs = signe ? `<div class="rn-t rn-centre"><b>${esc(court(signe))}</b> est signé. <span class="rn-gris">Un joueur par pochette.</span></div>` : grille + avis;
+  const cartes = mixte ? cartesDeLaPochette(S, V.J) : '', fiche = signe ? '' : ficheDuChoix(S, choisi, 'Personne ici ne tient dans ton espace.');
+  const contenu = pc ? comparaison(S, V, choisi.p, pile(titre, joueurs, fiche, cartes, panneauDuBanc(S)), !choisi.tient) : comptoir('porte', titre + joueurs + cartes, fiche + panneauDuBanc(S));
+  const quitter = mixte ? bt(signe || gardees ? 'Continuer' : 'Ne rien garder', 'rien-signer', { cls: signe ? 'go' : '', petit: gardees ? `${pluriel(gardees, 'carte')} gardée${gardees > 1 ? 's' : ''}` : 'Aucune carte gardée' })
+    : bt('Ne rien signer', 'rien-signer', { petit: `${P.prix ?? RUN.POCHETTES[P.pochette] ?? 0} jetons perdus` });
+  return hud(S) + contenu + bas(quitter, ...(signe ? [] : [bt(choisi && !choisi.tient ? 'Hors plafond' : 'Voir l’échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi?.tient })]));
 }
 /*
  * LES CARTES D'UNE POCHETTE MIXTE (docs/refonte-v35-paquet.md § 3.5) : chacune dit ce qu'elle fait et se touche pour la garder
@@ -1284,11 +1289,12 @@ const statsDuJoueur = p => (p.p === 'G' ? [['Victoires', p.w || 0, x => x], ['% 
 export function sceneEchange(S, V) {
   return comparaison(S, V, V.arrivant);
 }
-function comparaison(S, V, p, offres = '') {
+function comparaison(S, V, p, offres = '', hors = false) {
   const R = S.R, compte = x => Number(R.banc.some(k => apportDe(k, x) > 0));
   const sortants = sortantsPour(S, p).sort((a, b) => compte(a) - compte(b) || getHiddenRatings(a).v - getHiddenRatings(b).v);
   // Le geste de ta carte de run (V35 : le boni de signature, l'adoucissant), payé en jetons s'il est pris.
-  const G = gesteDeSignature(S), geste = !!(G && V.geste && R.jetons >= G.jetons), o = { geste };
+  const G = gesteDeSignature(S), geste = !!(G && (hors || V.geste) && R.jetons >= G.jetons), o = { geste };
+  if (hors) sortants.sort((a, b) => masseApres(S, p, a, o) - masseApres(S, p, b, o));
   const sortant = sortants.find(x => getPlayerKey(x) === V.sortant) || sortants.find(x => masseApres(S, p, x, o) <= R.plafond) || sortants[0];
   const apres = masseApres(S, p, sortant, o), ok = apres <= R.plafond, reste = resteDe(S, sortant, o);
   const A = statsDuJoueur(p), B = statsDuJoueur(sortant);
@@ -1314,7 +1320,7 @@ function comparaison(S, V, p, offres = '') {
     const effets = pile(`<div class="pt-entete"><b>${esc(court(p))} arrive</b><b>${esc(court(sortant))} sort</b></div>`, chiffres, `<div>${jouera}</div>`,
       `<div><b>Ton banc</b><br>${tonBanc || 'Aucun changement'}</div>`,
       `<div>Retenue : ${dollars(reste)}<br>Masse : ${dollars(apres)} / ${dollars(R.plafond)}<br><b class="${ok ? 'rn-vert' : 'rn-rg'}">${ok ? 'Espace' : 'Dépassement'} : ${dollars(Math.abs(R.plafond - apres))}</b></div>`,
-      G ? `<div>${esc(CARTES_DE_RUN[G.cle].nom)} · ${G.jetons} jetons à la confirmation${geste ? ' (activé)' : ' (facultatif)'}</div>` : '');
+      G && (!hors || geste) ? `<div>${esc(CARTES_DE_RUN[G.cle].nom)} · ${G.jetons} jetons ${hors ? 'inclus dans la simulation' : geste ? 'à la confirmation (activé)' : 'à la confirmation (facultatif)'}</div>` : '');
     return milieu(cote(boite('offres', offres), departs, boite('effets', effets)), 'rn-tables pt-portes');
   }
   return `${hud(S, { titre: 'Signer', petit: `À la place ${deNom(esc(court(sortant)))} · ${esc(ou)}`, rang: false })}${comptoir('echange',
