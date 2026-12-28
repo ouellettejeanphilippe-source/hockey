@@ -31,9 +31,9 @@ import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, encercler, soirsAPoser, affichesLibres, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre, ouvrirLeRenfort,
-  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, preparerAuxCartes, poserAuPlan, prixDeLaPochette, garderLaCarte, matchACartes, resDuMatchACartes,
+  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, preparerAuxCartes,  prixDeLaPochette, garderLaCarte, matchACartes, resDuMatchACartes,
 } from '../../js/run.js';
-import { MOMENTS_DU_PLAN, vaAuMoment } from '../../js/combat.js';
+import { MOMENTS_DU_PLAN, poserAuPlan, vaAuMoment } from '../../js/combat.js';
 import { hache } from '../../js/util.js';
 import { COLLECTION } from '../../js/collection.js';
 import { SAISONS, shard } from './shards.mjs';

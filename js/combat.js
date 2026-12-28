@@ -1553,7 +1553,7 @@ const JEUX = {
   vieuxrouteurs: X => { const l = [...X.F, ...X.D].filter(p => { const o = origineDe(p); return o && o.carriere >= 1000; }), n = l.length; if (!n) return nonOfferte('se joue avec un joueur de mille matchs sur la glace');
     return [{ nom: '', condition: { dit: `${n > 1 ? `${n} vétérans` : 'un vétéran'} sur la glace : ${l.map(p => `${X.n(p)} ${origineDe(p).carriere}`).join(', ')}`, ok: true }, texte: `${n > 1 ? 'Ils ont' : 'Il a'} tout vu : ils lancent moins, quatre minutes.`, lecture: [['mille matchs', n], ['sur la glace', l.length]], classe: 'ferme', go: X.moins(Math.max(0.75, 1 - 0.06 * n), 4) }]; },
   /* ---------- la prolongation ---------- */
-  herosobscur: X => { const p = [...X.F, ...X.D].sort((a, b) => (cote20(a) || 0) - (cote20(b) || 0))[0]; if (!ordinaire(p)) return nonOfferte(`se joue quand le moins coté sur la glace n'a pas de badge Or (${X.n(p)} en a un)`);
+  herosobscur: X => { const p = (X.nomme ? (X.D.includes(X.nomme) ? X.D : X.F) : [...X.F, ...X.D]).slice().sort((a, b) => (cote20(a) || 0) - (cote20(b) || 0))[0]; if (!ordinaire(p)) return nonOfferte(`se joue quand le moins coté sur la glace n'a pas de badge Or (${X.n(p)} en a un)`);
     return [{ nom: '', condition: { dit: `${X.n(p)}, le moins coté, sans badge Or`, ok: true }, texte: `Personne ne surveille ${X.n(p)} : il est seul, et c'est très dangereux.`, porteur: p, lecture: X.vsG(p), part: 0.6, classe: 'att', go: X.chance(p, 2.5, 0.6, { seul: true, dit: `Le héros obscur : ${X.n(p)}` }) }]; },
   butenvol: X => { const T = X.D.filter(p => porteBadge(p, 'offensif')).sort((a, b) => (X.tir(b) ?? 0) - (X.tir(a) ?? 0))[0]; if (!T) return nonOfferte('se joue avec un défenseur Offensif sur la glace');
     return [{ nom: '', condition: { dit: `${X.n(T)}, défenseur Offensif, sur la glace`, ok: true }, texte: `${X.n(T)} quitte la ligne bleue et fonce : le but en plein vol, s'il passe.`, porteur: T, lecture: X.vsG(T), part: 0.7, classe: 'att', go: X.chance(T, 2.4, 0.7, { seul: true, dit: `Le but en vol : ${X.n(T)} fonce` }) }]; },
@@ -1632,6 +1632,7 @@ function optionsDeJeu(M, S, carte, genres) {
   if (dechaine) X.moins = (k, min) => (k < 1 ? X.plus(2 - k, min) : Object.assign(() => effet(M, o, fortM(k), min, nom, X.vers), { tirs: true, effets: [{ qui: 'eux', k: fortM(k), min }] }));
   // Une carte qui ne ferait rien ici le dit (`{ raison }`) au lieu d'offrir une option vide.
   // CELUI QUE LE PLAN NOMME tient le rôle que la carte nomme : le tireur, sinon le passeur, sinon le costaud ; un défenseur, le sien.
+  X.nomme = nomme && (F.includes(nomme) || D.includes(nomme)) ? nomme : null;
   let brut = JEUX[carte.cle](X);
   if (nomme && (F.includes(nomme) || D.includes(nomme)) && Array.isArray(brut) && brut[0] && brut[0].porteur && brut[0].porteur !== nomme) {
     const roles = D.includes(nomme) ? [['DJ', 'DT', 'DD']] : [['T', 'B1'], ['P', 'P2'], ['R']], avant = { ...X };

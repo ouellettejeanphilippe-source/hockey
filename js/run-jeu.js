@@ -223,7 +223,6 @@ function fermer() {
   for (const fin of ['pointerup', 'pointercancel']) window.removeEventListener(fin, doigtLeve, true);
   if (racine) racine.remove();
   document.body.classList.remove('run-ouverte');
-  fermerLaCouche();
   racine = plan = S = null; V = {};
   enCompte = null; doigtPose = aRefaire = false;
   applyTeamColors(teinteDAvant);
