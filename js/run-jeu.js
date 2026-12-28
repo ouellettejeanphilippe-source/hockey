@@ -758,9 +758,11 @@ const GESTES = {
     return suivre();
   },
   // le bureau : ses onglets, et à Ce soir ses vues (le quart, « Les deux clubs ») ; quitter la vue du quart, c'est l'avoir lu
-  onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
+  onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, ficheBanc: false, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
-  'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; },
+  'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; V.ficheBanc = false; },
+  'piece-du-plan': v => { V.piecePlan = v; V.ficheBanc = V.largeur === 'etroit'; },
+  'fermer-plan': () => { V.ficheBanc = false; },
   // Alignement › Cartes : une famille se plie et se déplie ; une carte touchée ouvre sa fiche (touchée encore, elle la ferme) ; « + » en met une au paquet, « − » en sort une.
   famille: v => { V.famille = V.famille === v ? null : v; V.carte = null; },
   chiffres: v => { V.chiffres = v === 'tout'; },

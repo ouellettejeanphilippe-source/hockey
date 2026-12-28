@@ -435,13 +435,16 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
       let ok = n === saves.resultat.banc.length && n > 0;
       for (let i = 0; i < n; i++) {
         const piece = pieces.nth(i);
-        await piece.locator('summary').click();
-        const exact = await piece.evaluate(el => {
+        const total = await piece.locator('.rn-gris').first().textContent();
+        const nomPiece = await piece.locator('span:last-child > span:first-child > b').last().textContent();
+        await piece.click();
+        const exact = await page.locator('#runModal .rn-detail-plan').evaluate((el, [total, nomPiece]) => {
           const nombre = t => Number(t.replace(',', '.'));
-          const compte = nombre(el.querySelector('summary .rn-gris').textContent.split(' ')[0]);
-          const apports = [...el.querySelectorAll('div > span > b')].reduce((s, b) => s + nombre(b.textContent), 0);
-          return el.open && el.scrollWidth <= el.clientWidth + 1 && apports === compte;
-        });
+          const compte = nombre(total.split(' ')[0]);
+          const apports = [...el.querySelectorAll(':scope > span > b')].reduce((s, b) => s + nombre(b.textContent), 0);
+          return el.querySelector('h2').textContent === nomPiece && el.scrollWidth <= el.clientWidth + 1 && apports === compte;
+        }, [total, nomPiece]);
+        if (ecran[0] < 700) await geste(page, 'fermer-plan');
         ok = ok && exact;
       }
       exiger(`le plan de match à ${cle} : chaque pièce s’ouvre et les apports donnent son compte exact`, ok, `${n} pièces`);

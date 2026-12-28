@@ -8,6 +8,10 @@ JP a choisi la grille et le face-à-face, puis la version sobre avec les doublon
 
 JP : *hybride* devant les [deux maquettes](maquettes/soir-decisions.html). Au cinquième match de l’essai, l’analyste disait « Ne change rien » après quatre victoires et le tutoriel demandait de reposer Ullmark. L’analyste rapporte maintenant la séquence. Le tutoriel porte son nom et les trois demandes du proprio ont chacune leur compte. Les gardiens se comparent avant de toucher à l’un d’eux. La chance reste celle du début du soir : elle le dit même après un changement de gardien. Le [devis](refonte-soir-hybride.md) garde le face-à-face de A et les objectifs de B.
 
+### Rogue : toutes les fonctions sur PC, tablette et téléphone (28 déc. 2026)
+
+JP : *faire le jeu pour pc et tablette, pis ensuite faire adaptation des menus mobiles différentes, pour avoir les features et pas couper pour des raison de ui*. Dès le banc, on définit les fonctions sur grand écran puis on adapte le parcours du téléphone. Une pièce sélectionnée affiche ses joueurs à côté de la liste dès 700 px ; le téléphone ouvre la même fiche et propose Retour. Les deux parcours lisent les mêmes chiffres.
+
 ### Rogue : le plan de match du banc (28 déc. 2026)
 
 JP : *faire genre plan de match avec les trucs d'avance et ceux a activer?* Il a choisi d'ajouter le jeu de l'adversaire quand on le connaît. Alignement › Banc reprend l'intention déjà révélée à Ce soir et sépare les avantages actifs des pièces à activer. Au match 27 de l'essai, les Cols bleus affichaient 13 alors que les six joueurs donnaient 13,5. Le plan garde les demi-paliers et montre tous les apports au toucher. Les joueurs signés comptent même en réserve. La règle du coach rapporte ses jetons en saison régulière seulement.

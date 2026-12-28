@@ -423,35 +423,47 @@ const CLOCHE_DITE = {
   panne: x => `en panne · ${x.n} m sans but`, surveille: x => `surveillé · ${x.n} %`, dette: x => `doit ${String(Math.round(x.n * 10) / 10).replace('.', ',')} but${x.n >= 2 ? 's' : ''}`, mieux: x => `${court(x.p)} fait mieux`,
 };
 /* Les demi-paliers comptent aussi. Le détail explique le total avec tous les signés. */
-function pieceDuPlan(S, k, n, marche) {
+function pieceDuPlan(S, k, n, marche, retenue) {
   const P = PIECES[k], seuil = seuilSuivant(k, n), chiffre = x => String(x).replace('.', ',');
-  const joueurs = signesDe(S).map(p => [p, apportDe(k, p)]).filter(([, a]) => a > 0).sort((a, b) => b[1] - a[1]);
-  const liste = joueurs.map(([p, a]) => `<span>${esc(p.n)}<b>+${chiffre(a)}</b></span>`).join('');
   const effet = lignesDeLaPiece(k, marche || 1, forceDeLaPiece(S.toi.perso, k))[0];
   const manque = seuil == null ? 'Dernière marche atteinte' : `Encore ${chiffre(seuil - n)} pour la marche ${marche + 1}`;
   const gain = effet ? esc(effet.txt) : '';
-  return `<details class="rn-plan-piece" name="pieces-du-plan"><summary>${carteP(k)}<span>
-    <span><b>${esc(P.nom)}</b><span class="rn-gris">${chiffre(n)}${seuil == null ? ' · max.' : ` / ${seuil}`}</span></span>
-    ${marche ? `<span class="rn-vert">${gain}</span>` : `<span class="rn-gris">Compte ${esc(P.qui)} · il manque ${chiffre(seuil - n)}</span><span class="rn-or">À ${seuil} : ${gain}</span>`}</span></summary>
-    <div>${marche ? `<span>${manque}</span><span class="rn-gris">Compte ${esc(P.qui)}</span>` : ''}${liste || 'Personne chez toi ne compte encore.'}</div></details>`;
+  const compte = `${chiffre(n)}${seuil == null ? ' · max.' : ` / ${seuil}`}`;
+  const impact = marche ? `<span class="rn-vert">${gain}</span>` : `<span class="rn-or">À ${seuil} : ${gain}</span>`;
+  const bouton = `<button type="button" class="rn-plan-piece" data-a="piece-du-plan" data-v="${k}" aria-pressed="${retenue}"${retenue ? ' data-ici' : ''}>${carteP(k)}<span>
+    <span><b>${esc(P.nom)}</b><span class="rn-gris">${compte}</span></span>
+    ${marche ? '' : `<span class="rn-gris">Compte ${esc(P.qui)} · il manque ${chiffre(seuil - n)}</span>`}${impact}</span></button>`;
+  if (!retenue) return { bouton };
+  const joueurs = signesDe(S).map(p => [p, apportDe(k, p)]).filter(([, a]) => a > 0).sort((a, b) => b[1] - a[1]);
+  const liste = joueurs.map(([p, a]) => `<span>${esc(p.n)}<b>+${chiffre(a)}</b></span>`).join('');
+  const fiche = `<section class="rn-detail-plan rn-t" aria-live="polite"><div>${carteP(k)}<div><h2>${esc(P.nom)}</h2>${impact}
+    <div>${compte} · ${manque}</div></div></div><h3>Compte ${esc(P.qui)}</h3>${liste || 'Personne chez toi ne compte encore.'}</section>`;
+  return { bouton, fiche };
 }
 function planDeMatch(S, V) {
   const R = S.R, c = R.soir, coach = COACHS[R.coach.cle], regle = !R.series && REGLES_DU_COACH[R.coach.cle];
   const adv = c || (R.series && clubNo(S, R.series.moi.adv)), leur = c && leurJeuDit(V), actives = [], autres = [];
+  const choix = R.banc.includes(V.piecePlan) ? V.piecePlan : R.banc[0];
+  let detail = '';
   for (const k of R.banc) {
     const n = compteDe(k, signesDe(S)), marche = marcheDe(k, n);
-    (marche ? actives : autres).push(pieceDuPlan(S, k, n, marche));
+    const { bouton, fiche } = pieceDuPlan(S, k, n, marche, k === choix);
+    (marche ? actives : autres).push(bouton);
+    if (fiche) detail = fiche;
   }
   const groupe = (titre, pieces) => pieces.length ? `<section><h3>${titre}</h3>${pieces.join('')}</section>` : '';
   const libres = CASES_DU_BANC - R.banc.length;
-  return milieu(`${vuesDAlignement(R, 'banc')}<div class="rn-plan-match rn-t">
+  const liste = `<div class="rn-plan-match rn-t">
     <header><div class="rn-gris">Plan de match${c ? ` · ${c.visiteur ? 'Chez eux' : 'Chez toi'}` : R.series ? ` · ${RONDES[R.series.ronde]}` : ''}</div>
     ${adv ? `${logo(adv.t, 46, adv)}<h2>Contre ${esc(leClub(adv.t))}</h2>` : ''}
     ${leur ? `<div>Leur jeu : ${leur}</div>` : ''}
     <div class="rn-gris">${esc(R.coach.n || coach.nom)}${R.coach.n ? ` · ${esc(coach.nom)}` : ''}${regle ? ` · +${regle.jetons} jetons pour ${esc(regle.dit)}` : ''}</div></header>
     ${groupe('Tes avantages ce soir', actives)}${groupe('À activer', autres)}
     ${libres ? rien(`${pluriel(libres, 'case')} libre${libres > 1 ? 's' : ''} : un rival battu, une élite, le marché du quart.`) : ''}
-    ${sousLeBanc(R)}${inviteDe(['banc'], V.carnet || []) ? inviteHtml(S, 'banc') : ''}</div>`, 'rn-lecture', 'banc');
+    ${sousLeBanc(R)}${inviteDe(['banc'], V.carnet || []) ? inviteHtml(S, 'banc') : ''}</div>`;
+  const plan = boite('banc', liste), fiche = boite(`apports-${choix}`, detail);
+  if (etroit(V) && V.ficheBanc && detail) return milieu(fiche, 'rn-tables') + bas(bt('Retour au plan de match', 'fermer-plan'));
+  return milieu(vuesDAlignement(R, 'banc') + (etroit(V) || !detail ? plan : cote(plan, fiche)), 'rn-tables rn-banc-plan');
 }
 /* Les trois vues d'Alignement ; la troisième, dans la run aux cartes seulement. */
 const vuesDAlignement = (R, seg) => segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc'], ...(R.cartes ? [['paquet', 'Cartes']] : [])]);
