@@ -280,6 +280,21 @@ const meta = { present: [] };
     await mesurer(page, nom);
     if (nom === 'l\'Album') meta.present.push(['l\'Album montre six vraies cartes, la plus belle d\'abord, et dit ses gravures', await page.$$eval('#runModal .rn-album .carton', l => l.length) === 6 && !await page.$('#runModal .rn-album .rn-vide') && /Le Chapeau|La Coupe|Le bourreau|Quarante buts|Dix buts/.test(await page.textContent('#runModal .rn-panneau.rn-on'))]);
   }
+  const pc = await ouvrir(null, RICHE, CARTABLE, [1440, 900]);
+  await geste(pc, 'club'); await geste(pc, 'page', 'album');
+  await pc.waitForSelector('.ab-fiche .carton');
+  const gravures = await pc.locator('.ab-fiche .rn-pied b').count();
+  await geste(pc, 'album-page', '1');
+  await pc.waitForSelector('.ab-fiche .carton');
+  const nom = await pc.locator('.ab-fiche .rn-h').textContent();
+  await geste(pc, 'album-page', '-1');
+  await pc.locator('[data-filtre=nom]').fill(nom.toLowerCase());
+  const retrouve = await pc.locator('.ab-fiche .rn-h').textContent() === nom;
+  await pc.locator('[data-filtre=nom]').fill('');
+  await pc.locator('[data-filtre=ed]').selectOption('legendaire');
+  exiger('Album PC : cinq gravures, recherche hors page puis filtre par édition', gravures === 5 && retrouve && await pc.locator('.rn-album button').count() === 1);
+  await mesurer(pc, 'Album filtré sur PC', { garde: false });
+  await pc.close();
   // Le Club se ferme sur le départ, là d'où on venait.
   await geste(page, 'fermer-club');
   meta.present.push(['le Club se ferme sur le départ', !!await page.$('#runModal [data-a="prendre-coach"]')]);

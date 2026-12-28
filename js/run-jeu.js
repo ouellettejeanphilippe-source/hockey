@@ -126,7 +126,7 @@ const hauteurDe = () => (MOTS_DE_HAUTEUR.find(([, q]) => window.matchMedia(q).ma
 const surLaLargeur = () => {
   if (!plan || (largeurDe() === V.largeur && hauteurDe() === V.hauteur)) return;
   V.page = 0;
-  if (V.club && V.club.album) { V.club.album.page = 0; V.club.album.vue = null; }
+  if (V.club && V.club.album) Object.assign(V.club.album, { page: 0, vue: null, filtres: {} });
   rendre();
   if (V.ecran === 'club' && V.club && V.club.page === 'album') chargerLaPageDeLAlbum();
 };
@@ -150,7 +150,11 @@ function montrer(html, { rouge = false, page = null } = {}) {
   }
   const pause = plan.querySelector('.rn-pauseur');
   for (const el of plan.children) el.inert = !!pause && el !== pause;
-  if (document.body.classList.contains('nav-clavier')) {
+  const champ = tenu?.dataset.filtre && plan.querySelector(`[data-filtre="${tenu.dataset.filtre}"]`);
+  if (champ && !pause) {
+    champ.focus({ preventScroll: true });
+    if (champ.type === 'search') champ.setSelectionRange(tenu.selectionStart, tenu.selectionEnd);
+  } else if (document.body.classList.contains('nav-clavier')) {
     const ou = pause || plan, memeBouton = geste && [...ou.querySelectorAll(`[data-a="${geste[0]}"]`)].find(b => !b.disabled && (b.dataset.v || '') === (geste[1] || ''));
     // Dans cet ordre : « Reprendre » sous la pause ; là où la scène pose le focus (une porte, une pièce : jamais « Passer ») ; le bouton qui avance ; sinon le premier du bas.
     const cible = memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici]') || ou.querySelector('.rn-bas :is(.go, .rn-combat):not(:disabled)') || ou.querySelector('.rn-bas .rn-bt:not(:disabled)');
@@ -245,6 +249,13 @@ export async function ouvrirRun(c = {}) {
   document.body.classList.add('run-ouverte');
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).addEventListener('change', surLaLargeur);
   document.addEventListener('click', nomDuDirect);
+  racine.addEventListener('input', e => {
+    const cle = e.target.dataset.filtre, A = V.club?.album;
+    if (!cle || !A || e.isComposing) return;
+    A.filtres[cle] = e.target.value;
+    A.page = 0; A.vue = null;
+    chargerLaPageDeLAlbum(); rendre();
+  });
   racine.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && racine.contains(b) && performance.now() - dechireeAu > 600) geste(b.dataset.a, b.dataset.v); });
   // Un doigt posé : la scène ne se refait pas sous lui (`refaireQuandLibre`) ; levé, son toucher d'abord, puis la scène.
   // Posé sur une pochette scellée, il la déchire en glissant.
@@ -332,22 +343,30 @@ function versLeClub(retour) {
     if (V.ecran === 'club') rendre();
   }).catch(() => {});
 }
-/*
- * L'ALBUM (tranche 5b) : le cartable à plat, et les joueurs des saisons que la page montre — six cartes, six saisons au
- * plus, jamais les cinquante-cinq. Une saison pas encore chargée laisse sa tuile vide le temps d'arriver.
- */
+/* Le nom et la position vivent dans la saison. Seule une recherche sur ces champs dépasse la page visible. */
 function ouvrirLAlbum() {
-  V.club.album = { ...albumDuCartable(), seg: 'joueurs', page: 0, vue: null, joueurs: new Map() };
+  V.club.album = { ...albumDuCartable(), seg: 'joueurs', page: 0, vue: null, joueurs: new Map(), filtres: {} };
   chargerLaPageDeLAlbum();
 }
 async function chargerLaPageDeLAlbum() {
   const A = V.club && V.club.album;
   if (!A || A.seg === 'coachs') return;
-  const ici = listeDeLAlbum(A).slice(A.page * tuilesDe(V), (A.page + 1) * tuilesDe(V)).filter(x => !A.joueurs.has(x.k));
+  const recherche = A.filtres.nom || A.filtres.position;
+  const liste = recherche ? listeDeLAlbum(A, true) : listeDeLAlbum(A).slice(A.page * tuilesDe(V), (A.page + 1) * tuilesDe(V));
+  const ici = liste.filter(x => !A.joueurs.has(x.k));
   if (!ici.length) return;
-  await Promise.all([...new Set(ici.map(x => x.saison))].filter(s => !SHARDS.has(s) && state.index.seasons.includes(s)).map(async s => { SHARDS.set(s, await getShard(s)); })).catch(() => {});
-  for (const x of ici) A.joueurs.set(x.k, ((shardCharge(x.saison) || {}).players || []).find(p => getPlayerKey(p) === x.k) || null);
-  if (V.club && V.club.album === A && V.ecran === 'club' && V.club.page === 'album') rendre();
+  const saisons = [...new Set(ici.map(x => x.saison))], requete = {};
+  A.requete = requete;
+  for (let i = 0; i < saisons.length && V.club?.album === A && A.requete === requete; i += LOT) {
+    await Promise.allSettled(saisons.slice(i, i + LOT).map(async s => {
+      if (!SHARDS.has(s) && state.index.seasons.includes(s)) SHARDS.set(s, await getShard(s));
+      const index = new Map((shardCharge(s)?.players || []).map(p => [getPlayerKey(p), p]));
+      for (const x of ici) if (x.saison === s) A.joueurs.set(x.k, index.get(x.k) || null);
+    }));
+  }
+  if (A.requete !== requete) return;
+  A.requete = null;
+  if (V.club?.album === A && V.ecran === 'club' && V.club.page === 'album') rendre();
 }
 function relireLeClub() { const meta = lireMeta(); Object.assign(V.club, { meta, rang: rangDePrestige(meta), nom: nomDuClub(), rayons: rayonsDuClub(meta) }); }
 function fermerLeClub() {
@@ -696,7 +715,7 @@ const GESTES = {
   club: () => { versLeClub(S ? 'fin' : 'depart'); },
   'fermer-club': () => { fermerLeClub(); },
   page: v => { V.club.page = v; if (v === 'album') ouvrirLAlbum(); },
-  'album-seg': v => { Object.assign(V.club.album, { seg: v, page: 0, vue: null }); chargerLaPageDeLAlbum(); },
+  'album-seg': v => { Object.assign(V.club.album, { seg: v, page: 0, vue: null, filtres: {} }); chargerLaPageDeLAlbum(); },
   'album-page': v => { const A = V.club.album; A.page = Math.max(0, Math.min(Math.ceil(listeDeLAlbum(A).length / tuilesDe(V)) - 1, A.page + Number(v))); A.vue = null; chargerLaPageDeLAlbum(); },
   'voir-carte': v => { V.club.album.vue = v; },
   'voir-voie': v => { V.club.voie = v; },

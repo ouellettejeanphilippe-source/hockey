@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : cartes et fiche dans l’Album (28 déc. 2026)
+
+JP a choisi la grille avec la carte agrandie à droite. Sur PC, la recherche par nom ignore les accents et la casse. Elle porte sur la collection entière, avec les filtres de club, de position et d’édition. La fiche affiche toutes les gravures et conserve le verrou quand il est débloqué.
+
 ### Rogue : consulter chaque duel des séries (28 déc. 2026)
 
 JP a choisi « Chaque duel ». Sur PC, le tableau ouvre ta série et ses feuilles de match. Sélectionner une autre série montre les victoires et compare les deux clubs sur leur saison régulière. Le bouton « Ce soir » garde le nom de ton véritable adversaire.
