@@ -8,3 +8,4 @@
 - **La Recrue de Sur table se juge dans les deux sens** (JP, sur carte : *Test plus juste, limite à 60*) : `check_table` donnait plus souvent le fort à l'IA Pro, et passait de 84 à 78 sur 100 par hasard pour une borne de 80. Chaque duel se joue maintenant des deux côtés, la borne est à 60. Le jeu n'a pas changé.
 - **Bogue corrigé : un gros match simulé oubliait la fatigue de l'adversaire.** L'écran disait « leur dos-à-dos », le match à cartes le jouait, mais le match simulé remettait leurs jambes à 100. `simulerGrosMatch` garde maintenant les jambes que la run leur a posées. Vu par `check_plan` ; le bogue était déjà dans main (graine 3).
 - **`check_repart`** essaie trois graines au plus : au premier quart de la graine 7, le robot ne gagne plus rien à garder, et le juge n'avait plus rien à juger.
+- **Le tableau des séries** : un club au nom long (« Predators 2017-18 » à 360 px) poussait le septième point hors de la carte. Le nom passe à la ligne.

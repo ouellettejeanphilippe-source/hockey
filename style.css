@@ -6869,9 +6869,10 @@ button.rn-carte-p { cursor: pointer; }
 .rn-cellules div { padding: 10px 8px; border: 1px solid var(--filet); border-radius: var(--r-2); background: color-mix(in srgb, var(--fond-1) 82%, transparent); text-align: center; }
 .rn-cellules b { display: block; font: 800 var(--t-6)/1 var(--display); }
 .rn-cellules small { display: block; margin-top: 4px; font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-2); }
-.rn-ronde { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 2px solid var(--filet); border-radius: var(--r-2); background: color-mix(in srgb, var(--fond-1) 82%, transparent); }
+.rn-ronde { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border: 2px solid var(--filet); border-radius: var(--r-2); background: color-mix(in srgb, var(--fond-1) 82%, transparent); }
 .rn-ronde img, .rn-ronde > svg { width: 44px; height: 44px; }
-.rn-ronde b { font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; white-space: nowrap; }
+/* Un nom long passe à la ligne : les sept points restent dans la carte. */
+.rn-ronde b { font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; text-wrap: balance; }
 .rn-ronde b small { display: block; margin-top: 3px; font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
 .rn-ronde.rn-on { border-color: var(--blanc); background: color-mix(in srgb, var(--fond-3) 45%, var(--fond-1)); }
 /* L'arbre des seize, en large : quatre rondes de front, chaque série une boîte de deux lignes, la tienne allumée. */
@@ -6892,8 +6893,8 @@ button.rn-carte-p { cursor: pointer; }
 .rn-duo img, .rn-duo svg { width: 18px; height: 18px; flex: none; }
 .rn-duo .rn-gagne, .rn-duo .rn-moi { color: var(--encre); }
 .rn-duo.rn-attend { border-style: dashed; }
-.rn-pts { display: flex; gap: 5px; }
-.rn-pts i { width: 14px; height: 14px; border-radius: 50%; background: color-mix(in srgb, var(--blanc) 11%, transparent); }
+.rn-pts { display: flex; gap: 4px; }
+.rn-pts i { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--blanc) 11%, transparent); }
 .rn-pts .rn-g { background: var(--bon); }
 .rn-pts .rn-p { background: var(--mauvais); }
 .rn-recap { display: grid; grid-template-columns: 62px 1fr auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); font: 700 var(--t-3)/1 var(--display); }
