@@ -29,7 +29,7 @@ const ouverte = (R, m, adv, marge = 0.9) => adv.every(o => {
 
 /* ---------- avec toi ---------- */
 function avecToi(humain) {
-  let relais = 0, enclave = 0, essais = 0;
+  let relais = 0, enclave = 0, tenue = 0, essais = 0;
   const places = [];   // où sont les quatre autres au bout de chaque montée
   for (let g = 0; g < 40; g++) {
     const e = match(`cycle-toi-${g}`, humain);
@@ -43,18 +43,19 @@ function avecToi(humain) {
     [toi, ...F, ...D].forEach((m, i) => { const d = hyp(a * LIGNE_BUT - m.x, m.y) || 1, k = i ? 2 : 3; poser(B[i], (m.x + (a * LIGNE_BUT - m.x) / d * k) * a, m.y - m.y / d * k); });
     if (humain) e.controles.A = toi.id;
     const l = lame(toi); Object.assign(e.rondelle, { x: l.x, y: l.y, vx: 0, vy: 0, porteur: toi.id });
-    let r = 0, s = 0;
+    let r = 0;
     // il remonte la bande, à la moitié du bâton
     for (let k = 0; k < 150 && e.rondelle.porteur === toi.id && toi.x * a > BLEUE + 1; k++) {
       avancer(e, { [toi.id]: { x: -a * 0.5, y: 0 } }, DT);
+      tenue++;
       const R = e.rondelle, adv = surGlace(e, 'B'), mates = surGlace(e, 'A').filter(m => m !== toi && m.poste !== 'D');
       if (mates.some(m => Math.sign(m.y) === c && Math.abs(m.y) > 5 && m.x * a > toi.x * a && hyp(m.x - toi.x, m.y - toi.y) < 10 && hyp(m.x - toi.x, m.y - toi.y) > 2.5 && ouverte(R, m, adv))) r++;
-      if (mates.some(m => Math.abs(m.y) < 5 && hyp(a * LIGNE_BUT - m.x, m.y) < 11)) s++;
+      if (mates.some(m => Math.abs(m.y) < 5 && hyp(a * LIGNE_BUT - m.x, m.y) < 11)) enclave++;
     }
     places.push([...F, ...D].map(m => [m.x, m.y]));
-    essais++; if (r >= 20) relais++; if (s >= 60) enclave++;
+    essais++; if (r >= 20) relais++;
   }
-  return { relais, enclave, essais, places };
+  return { relais, enclave: enclave / tenue, essais, places };
 }
 
 /* ---------- l'ordinateur ---------- */
@@ -104,7 +105,9 @@ if (isMainThread) {
   const parts = Array.from({ length: FILS }, (_, fil) => new Promise((ok, non) => new Worker(new URL(import.meta.url), { workerData: fil }).once('message', ok).once('error', non)));
   const toi = avecToi('A'), ordi = avecToi(null);
   borne('tu remontes la bande : un coéquipier descend derrière toi, la passe ouverte un tiers de seconde au moins', toi.relais / toi.essais, 0.6, 1, ` sur ${toi.essais} montées`);
-  borne('… et un autre tient l\'enclave', toi.enclave / toi.essais, 0.7, 1, ` sur ${toi.essais} montées`);
+  // la part du temps où tu l'as (JP, 28 déc. 2026, sur carte : « Oui, et j'exige 90 % du temps ») : compté en montées d'une seconde, un vol
+  // de rondelle passait pour un coéquipier absent
+  borne('… et tant que tu l\'as, un autre tient l\'enclave (86 % du temps avant)', toi.enclave, 0.9, 1);
   // UNE SEULE IA (JP, 27 déc. 2026 : *l'ia de l'équipe joueur et équipe ordi pareils*) : le même porteur, tenu par toi ou par l'ordinateur
   const ecarts = toi.places.flatMap((p, g) => p.map((m, i) => hyp(m[0] - ordi.places[g][i][0], m[1] - ordi.places[g][i][1]))).sort((x, y) => x - y);
   borne('… que tu le tiennes ou que l\'ordinateur le tienne, ses quatre coéquipiers vont à la même place : l\'écart, médiane', ecarts[ecarts.length >> 1], 0, 1.5, ' m');
