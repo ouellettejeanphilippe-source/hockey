@@ -1359,6 +1359,8 @@ body.menu-ouvert { overflow: hidden; }
 .spin-top::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px; background: var(--team-stripe); }
 .spin-watermark { position: absolute; right: -34px; top: 50%; transform: translateY(-50%); opacity: 0.12; pointer-events: none; }
 .spin-logo { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.spin-logo.club { grid-template: 100% / 100%; padding: 3px; border-radius: 50%; background: var(--blanc); }
+.spin-logo.club > * { max-width: 100%; max-height: 100%; filter: none; }
 /* L'écusson du club tiré roule en entrant, comme un dé qui tombe : la roulette a tourné. */
 .spin-card .spin-logo { animation: de-roule var(--t-lent) var(--e-ressort) both; }
 @media (prefers-reduced-motion: reduce) { .spin-card .spin-logo { animation: none; } }
@@ -1428,7 +1430,6 @@ a.spin-club:hover { background: var(--fond-2); }
   .spin-top { padding: var(--esp-2) var(--esp-3) var(--esp-2) calc(var(--esp-3) + 10px); gap: var(--esp-2); }
   .spin-top::before { width: 10px; }
   .spin-logo { width: 32px; height: 32px; }
-  .spin-logo > :is(img, .team-logo-inline) { max-width: 100%; max-height: 100%; }
   .spin-name { margin-top: 2px; font-size: var(--t-5); }
   .spin-full, .spin-instruction { display: none; }
   .spin-ext { width: 40px; height: 40px; }
@@ -4078,7 +4079,6 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .live-eq.b { background: var(--b-duel); grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "buts band" "buts nom"; }
 .live-eq-band { grid-area: band; display: flex; align-items: center; gap: var(--esp-2); min-width: 0; padding: var(--esp-2) var(--esp-3) 0; font: 800 var(--t-4)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
 .live-eq-band > span { overflow: hidden; text-overflow: ellipsis; }
-.live-eq-band .team-logo-img, .live-eq-band .team-logo-inline { flex: none; }
 .live-eq.b .live-eq-band { flex-direction: row-reverse; }
 @media (max-width: 519.98px) { .live-eq-band { gap: var(--esp-1); padding-inline: var(--esp-2); font-size: var(--t-3); } }
 .live-eq-nom { grid-area: nom; align-self: start; margin-bottom: var(--esp-3); padding: var(--esp-1) var(--esp-3) 0; font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.04em; color: var(--eq-ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -4161,6 +4161,10 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .live-but-ligne:last-child { border-bottom: 0; }
 /* UN BUT PORTE LES COULEURS DU CLUB QUI MARQUE, partout (JP) : le fond, l'encre et le liseré de son bandeau (js/logos.js).
    Sur une couleur de club, l'encre reste pleine : pâlie, le quart des clubs passe sous 4,5 de contraste (check_css). */
+/* Sur le fond noir des tableaux, un filet blanc autour de chaque écusson : Tampa Bay et Toronto y disparaissaient. Sans poids, tout ce qui règle déjà un écusson passe devant. */
+:where(.team-logo-img, .team-logo-inline) { filter: drop-shadow(0 0 0.5px var(--blanc)) drop-shadow(0 0 0.5px var(--blanc)); }
+/* UN ÉCUSSON SUR LA COULEUR DE SON CLUB est sur un rond blanc : celui de Tampa Bay, de Toronto ou de Hartford disparaissait, bleu sur bleu. */
+:is(.live-eq-band, .live-banniere, .but-eq, .som-ligne-eq, .hub-eq-entete-band, .hub-sr-band, .eq-carte-band, .eq-tete) :is(.team-logo-img, .team-logo-inline) { flex: none; border-radius: 50%; margin-inline: 2px; background: var(--blanc); box-shadow: 0 0 0 2px var(--blanc); filter: none; }
 .but-eq { background: var(--eq-band); color: var(--eq-ink); box-shadow: inset 4px 0 0 var(--eq-stripe); }
 .but-eq :is(b, small, .lien-joueur, .live-tps, .live-but-mot, .live-xe, .live-micro, .live-cause, .live-score, .som-tps, .som-xe, .som-aides, .som-recit, .som-cause, .som-pt, .som-sit, .exh-t, .exh-pt, .exh-an) { color: inherit; }
 .live-but-ligne .team-logo-img, .live-but-ligne .team-logo-inline { flex: none; align-self: center; }
