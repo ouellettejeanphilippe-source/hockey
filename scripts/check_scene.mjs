@@ -543,6 +543,20 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
       if (nom === 'les trois portes' && ecran[0] >= 1000) { await p2.keyboard.press('Enter'); await p2.waitForTimeout(200); E[cle].focus = await p2.evaluate(() => (document.activeElement && document.activeElement.dataset.a) || ''); }
       await mesurer(p2, nom, { garde: false });
       E[cle][nom] = await lire(p2);
+      if (nom === 'les trois portes' && ecran[0] >= 1200) {
+        const sauvegarde = () => p2.evaluate(() => localStorage.cap82_run);
+        const avant = await sauvegarde(), offres = p2.locator('.pt-portes [data-a="voir-joueur"]');
+        const offre = await offres.last().getAttribute('data-v');
+        await geste(p2, 'voir-joueur', offre);
+        const depart = await p2.locator('.pt-portes [data-a="sortant"][aria-pressed=false]').first().getAttribute('data-v');
+        await geste(p2, 'sortant', depart);
+        const effets = await p2.locator('[data-defile="effets"]').innerText();
+        await geste(p2, 'vers-echange', offre);
+        const confirme = await p2.locator('[data-a="signer"]').getAttribute('data-v') === depart;
+        await geste(p2, 'fermer-echange');
+        const retenu = await p2.locator('.pt-portes [data-a="sortant"][aria-pressed=true]').getAttribute('data-v');
+        exiger(`portes à ${cle} : le duo et les effets restent au retour, sans signature`, confirme && retenu === depart && await p2.locator('[data-defile="effets"]').innerText() === effets && await sauvegarde() === avant);
+      }
       if (nom === 'le marché' && ecran[0] >= 1200) {
         const lireRun = () => p2.evaluate(() => JSON.parse(localStorage.getItem('cap82_run')));
         const avant = await lireRun(), piece = avant.marche.pieces[0];

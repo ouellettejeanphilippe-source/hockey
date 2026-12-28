@@ -6420,7 +6420,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
-.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
 .al-bureau .al-case { border-radius: var(--r-0); }
 .al-bureau .al-case.al-presse { box-shadow: none; }
@@ -6682,7 +6682,20 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-somm .ent-carte { flex-basis: 100%; }
 .rn-resultat-pc { gap: 16px; padding-inline: 12px; font-variant-numeric: tabular-nums; }
 .rn-resultat-pc > :first-child { flex: 0 0 33%; }
-:is(.rn-resultat-pc,.mc-bureau,.mq-marche) .rn-boite { border: 0; background: transparent; border-radius: 0; }
+:is(.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes) .rn-boite { border: 0; background: transparent; border-radius: 0; }
+.pt-portes .rn-cote { gap: 22px; padding: 10px 12px; font: 500 var(--t-2)/1.45 var(--corps); font-variant-numeric: tabular-nums; }
+.pt-portes .rn-cote > :first-child { flex-grow: 1.13; padding-inline: 6px; }
+.pt-portes .rn-pilier { gap: 14px; }
+.pt-portes .rn-etal > button { position: relative; }
+.pt-portes .rn-coin { right: 0; top: 0; box-shadow: none; }
+.pt-portes .rn-entete .rn-or { display: none; }
+.pt-entete { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pt-entete b { font-size: var(--t-3); }
+.pt-portes .rn-panneau { background: transparent; border: 0; padding-inline: 0; }
+.pt-portes .rn-cmp { font: 600 var(--t-2)/1.4 var(--corps); border-block: 1px solid var(--filet); border-radius: 0; }
+.rn-racine .pt-portes [data-a=sortant] { display: grid; grid-template-columns: 44px 1fr auto; gap: 5px; align-items: center; width: 100%; min-height: 44px; padding: 5px 8px; border-bottom: 1px solid var(--filet); text-align: left; font: inherit; color: var(--encre); }
+.pt-portes [data-a=sortant]:hover { background: var(--fond-2); }
+.pt-portes [data-a=sortant][aria-pressed=true] { background: var(--fond-3); box-shadow: inset 3px 0 var(--bon); }
 .mq-marche .rn-cote { gap: 28px; padding: 12px 20px; }
 .mq-marche .rn-banc { max-width: 360px; }
 .mq-marche .rn-pilier { gap: 12px; }

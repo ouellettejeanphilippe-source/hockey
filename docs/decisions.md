@@ -1,13 +1,8 @@
 # Décisions et règles fermes — l'historique complet
 
-### Rogue · bêta : un plan de match, choisi avant (28 déc. 2026)
+### Rogue : les trois portes et les départs sur un écran (28 déc. 2026)
 
-JP : *le card game, ça devrait être de build des cartes ou sélectionner les « cartes du match » en amont, car c'est pas compréhensible pour le joueur in the game*. Mesuré ce jour-là : 8,8 arrêts par match, 9,4 options à lire à chacun, 11,7 cartes jouées. Trois maquettes, il prend *un plan de match* ; sur carte, *les 10 moments tout de suite* ; en mots, choisir le joueur doit *être un moyen de privilégier un joueur*. Le devis : `docs/refonte-v43-plan-de-match.md`.
-
-- **Défait, par ce choix** : *tout se pige* et la main gardée (14 déc.), le budget par arrêt (14 déc.) et sa montée (19 déc.), qui saute (15 déc.), les deux touchers de l'arrêt (V36), la carte qui revient sur le paquet et le match réglé (17 déc.), le paquet de vingt, la reprise au même arrêt.
-- **La chance affichée mentait** : sur 240 buts annoncés, 115 entraient, parce que le banc d'en face joue sa carte lui aussi. Le chiffre compte maintenant sa réponse (`K_REPONSE`) : il est à peu près deux fois plus petit, et vrai.
-- **Un joueur nommé qui ne sautait jamais** en avantage ou en désavantage (0 fois sur 94) : il prend maintenant une place.
-- **Choix de Claude, à faire juger par JP** : une maudite prend un moment au hasard ; Le vidéo, L'éclaireur et trois entraîneurs montrent une partie de leur plan au lieu de préciser leurs cotes ; l'élan ne paie plus de point.
+JP a choisi « Un écran lié ». Dès 1 200 px, les trois offres restent à gauche pendant qu’on choisit qui sort. Chaque départ indique l’espace après signature. À droite, on compare les deux joueurs, leurs salaires, la case, les partenaires et les comptes du banc. « Voir l’échange » reprend le duo pour confirmation. Seul « Signer » conclut l’échange.
 
 ### Rogue : prévoir les deux achats du marché (28 déc. 2026)
 
@@ -32,6 +27,15 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 ### Rogue : comparer avant de repêcher (28 déc. 2026)
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
+
+### Rogue · bêta : un plan de match, choisi avant (28 déc. 2026)
+
+JP : *le card game, ça devrait être de build des cartes ou sélectionner les « cartes du match » en amont, car c'est pas compréhensible pour le joueur in the game*. Mesuré ce jour-là : 8,8 arrêts par match, 9,4 options à lire à chacun, 11,7 cartes jouées. Trois maquettes, il prend *un plan de match* ; sur carte, *les 10 moments tout de suite* ; en mots, choisir le joueur doit *être un moyen de privilégier un joueur*. Le devis : `docs/refonte-v43-plan-de-match.md`.
+
+- **Défait, par ce choix** : *tout se pige* et la main gardée (14 déc.), le budget par arrêt (14 déc.) et sa montée (19 déc.), qui saute (15 déc.), les deux touchers de l'arrêt (V36), la carte qui revient sur le paquet et le match réglé (17 déc.), le paquet de vingt, la reprise au même arrêt.
+- **La chance affichée mentait** : sur 240 buts annoncés, 115 entraient, parce que le banc d'en face joue sa carte lui aussi. Le chiffre compte maintenant sa réponse (`K_REPONSE`) : il est à peu près deux fois plus petit, et vrai.
+- **Un joueur nommé qui ne sautait jamais** en avantage ou en désavantage (0 fois sur 94) : il prend maintenant une place.
+- **Choix de Claude, à faire juger par JP** : une maudite prend un moment au hasard ; Le vidéo, L'éclaireur et trois entraîneurs montrent une partie de leur plan au lieu de préciser leurs cotes ; l'élan ne paie plus de point.
 
 ### Rogue : choisir son gardien en voyant les deux (28 déc. 2026)
 

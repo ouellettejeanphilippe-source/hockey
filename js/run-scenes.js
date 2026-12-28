@@ -631,7 +631,6 @@ function contratsDuClub(S, V) {
   const ou = s => (s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role);
   if (large(V) && js.length) {
     const remplace = V.contrats === 'sorties', espace = espaceDe(S);
-    const dollars = n => `${n.toLocaleString('fr-CA', { maximumFractionDigits: 2 })} $`;
     const lignes = js.map(p => {
       const s = cas(p), k = getPlayerKey(p), salaire = prixDe(S, p), reste = resteDe(S, p);
       const disponible = espaceDe({ ...S, roster: { ...S.roster, [s.i]: null } }) - reste;
@@ -1188,20 +1187,18 @@ export function sceneResultat(S, V) {
 /* ---------- les portes, la porte ouverte, l'échange ---------- */
 /* Le match gagné qui ouvre la scène : son pointage, ce qu'on a battu, ce que ça donne. Les portes et la pièce gagnée le disent du même bloc. */
 const verdict = (S, donne) => { const a = S.R.apres; return a && a.gf != null ? `<section class="rn-panneau rn-verdict"><b class="rn-titre rn-vert">${a.gf}-${a.ga}</b><div class="rn-t"><b>${{ rival: 'Le rival est battu', elite: 'L\'élite est battue', affiche: 'L\'affiche est gagnée' }[a.sorte] || 'Gagné'}</b><br><span class="rn-gris">${donne}</span></div></section>` : ''; };
-/*
- * TROIS JOUEURS, après un gros match gagné : le pic de la run (JP, 26 nov. 2026 : *trois joueurs au lieu de trois clubs*).
- * Ce qu'on te tend : le match gagné, puis un joueur par vestiaire (celui du club battu en est), tiré selon la rareté parmi
- * ceux qui tiennent dans ton espace. Ton côté : le joueur choisi, ton plafond, ton banc. On en signe un (par l'échange), ou
- * aucun. Au clavier, on arrive sur un joueur, jamais sur « Passer ».
- */
+const dollars = n => `${n.toLocaleString('fr-CA', { maximumFractionDigits: 2 })} $`;
+/* Le premier joueur admissible de chaque vestiaire. Entrée vise une offre, jamais « Passer ». */
 export function scenePortes(S, V) {
   const R = S.R, P = R.portes, a = R.apres, relance = prixDeLaRelance(S);
   const offres = P.clubs.map(c => ({ c, x: vestiaireDe(S, c).find(y => y.tient) || null })), choisi = (offres.find(o => o.x && getPlayerKey(o.x.p) === V.joueur) || offres.find(o => o.x) || {}).x || null;
   const tuile = ({ c, x }) => (x ? `<button type="button" class="${choisi === x ? 'rn-on' : ''}" aria-pressed="${choisi === x}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${choisi === x ? ' data-ici' : ''}>${carteJ(x.p)}${apportsHtml(S, x.p) ? `<span class="rn-coin">${apportsHtml(S, x.p)}</span>` : ''}<span class="rn-prix">${money(prixDe(S, x.p))}</span><p>${logo(c.t, 18, c)} ${esc(clubCourt(c))}${P.affronte === `${c.s}:${c.t}` ? '<br><span class="rn-rg">Le club battu</span>' : ''}</p></button>`
     : `<div><span class="rn-c rn-vide"></span><p>${logo(c.t, 18, c)} ${esc(clubCourt(c))}<br>Personne ne tient dans ton espace</p></div>`);
-  return `${hud(S)}${comptoir('portes',
-    `${verdict(S, a && a.sorte === 'rival' ? 'Des vestiaires du haut de l\'échelle.' : `Des vestiaires à la hauteur ${esc(avecArticle('de', surnom(a ? a.t : '')))}.`)}${ligneDeMission(S) || chapeau('Trois joueurs, un par vestiaire', 'Tu en signes un, ou aucun', 'rn-centre')}<div class="rn-etal">${offres.map(tuile).join('')}</div>${panneauDuSiecle(S)}`,
-    `${ficheDuChoix(S, choisi, 'Aucun des trois ne tient dans ton espace.')}${inviteDe(['portes'], V.carnet || []) ? inviteHtml(S, 'portes') : `${panneauDuPlafond(S)}${panneauDuBanc(S)}`}`)}
+  const gain = verdict(S, a && a.sorte === 'rival' ? 'Des vestiaires du haut de l\'échelle.' : `Des vestiaires à la hauteur ${esc(avecArticle('de', surnom(a ? a.t : '')))}.`);
+  const cartes = `${gain}${ligneDeMission(S) || chapeau('Trois joueurs, un par vestiaire', 'Tu en signes un, ou aucun', 'rn-centre')}<div class="rn-etal">${offres.map(tuile).join('')}</div>${panneauDuSiecle(S)}`;
+  const fiche = ficheDuChoix(S, choisi, 'Aucun des trois ne tient dans ton espace.'), aide = inviteDe(['portes'], V.carnet || []) ? inviteHtml(S, 'portes') : '';
+  const contenu = large(V) && choisi ? comparaison(S, V, choisi.p, pile(cartes, fiche, aide || panneauDuBanc(S))) : comptoir('portes', cartes, fiche + (aide || panneauDuPlafond(S) + panneauDuBanc(S)));
+  return `${hud(S)}${contenu}
   ${bas(bt('Passer', 'passer', { petit: `+${RUN.PASSER} jetons` }), bt('Relancer', 'relancer', { petit: relance === 0 ? `Gratuite · reste ${R.relances}` : relance == null ? 'Plus ce soir' : relance > R.jetons ? `Il te manque ${relance - R.jetons}` : `${relance} jetons`, off: relance == null || relance > R.jetons }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
 }
 /* L'échange du siècle (V35), quand ta carte de run le permet ce soir : qui sort pour qui, la caisse, d'un toucher. */
@@ -1261,7 +1258,10 @@ const statsDuJoueur = p => (p.p === 'G' ? [['Victoires', p.w || 0, x => x], ['% 
  * pour qu'on ne signe jamais sans l'avoir à l'écran.
  */
 export function sceneEchange(S, V) {
-  const R = S.R, p = V.arrivant, compte = x => (R.banc.some(k => apportDe(k, x) > 0) ? 1 : 0);
+  return comparaison(S, V, V.arrivant);
+}
+function comparaison(S, V, p, offres = '') {
+  const R = S.R, compte = x => Number(R.banc.some(k => apportDe(k, x) > 0));
   const sortants = sortantsPour(S, p).sort((a, b) => compte(a) - compte(b) || getHiddenRatings(a).v - getHiddenRatings(b).v);
   // Le geste de ta carte de run (V35 : le boni de signature, l'adoucissant), payé en jetons s'il est pris.
   const G = gesteDeSignature(S), geste = !!(G && V.geste && R.jetons >= G.jetons), o = { geste };
@@ -1275,10 +1275,24 @@ export function sceneEchange(S, V) {
   // Ton banc, avant et après : chaque pièce dont le compte bouge, sa marche d'après en points (une marche perdue en rouge).
   const tonBanc = R.banc.map(k => {
     const { n, marche } = etatPiece(S, k), m = n - apportDe(k, sortant) + apportDe(k, p), suite = marcheDe(k, m);
-    return m === n ? '' : `<span class="${suite < marche ? 'rn-rg' : suite > marche ? 'rn-vert' : ''}">${PIECES[k].ico} ${compteDuBanc(n)} › ${compteDuBanc(m)} ${points(suite)}</span>`;
-  }).filter(Boolean).join(' · ');
+    const nom = offres ? esc(PIECES[k].nom) : PIECES[k].ico;
+    return m === n ? '' : `<span class="${suite < marche ? 'rn-rg' : suite > marche ? 'rn-vert' : ''}">${nom} ${compteDuBanc(n)} › ${compteDuBanc(m)} ${points(suite)}</span>`;
+  }).filter(Boolean).join(offres ? '<br>' : ' · ');
+  const salaire = offres ? dollars : money, entree = prixDe(S, p), sortie = prixDe(S, sortant);
   const chiffres = `<section class="rn-panneau rn-cmp">${A.map(([nom, a, dire], i) => `<span${a > B[i][1] ? ' class="rn-mieux"' : ''}>${dire(a)}</span><em>${nom}</em><span${B[i][1] > a ? ' class="rn-mieux"' : ''}>${dire(B[i][1])}</span>`).join('')}
-    <span${prixDe(S, p) < prixDe(S, sortant) ? ' class="rn-mieux"' : ''}>${money(prixDe(S, p))}</span><em>Salaire</em><span${prixDe(S, sortant) < prixDe(S, p) ? ' class="rn-mieux"' : ''}>${money(prixDe(S, sortant))}</span></section>`;
+    <span${entree < sortie ? ' class="rn-mieux"' : ''}>${salaire(entree)}</span><em>Salaire</em><span${sortie < entree ? ' class="rn-mieux"' : ''}>${salaire(sortie)}</span></section>`;
+  if (offres) {
+    const lignes = sortants.map(x => {
+      const espace = R.plafond - masseApres(S, p, x, o);
+      return `<button type="button" data-a="sortant" data-v="${esc(getPlayerKey(x))}" aria-pressed="${x === sortant}"><span>${esc(positionLabel(x))}</span><b>${esc(x.n)}${compte(x) ? ' <span class="rn-vert">●</span>' : ''}</b><span class="${espace < 0 ? 'rn-rg' : ''}">${dollars(espace)}</span></button>`;
+    });
+    const departs = pile('<div class="pt-entete"><b>Qui sort</b><span>Espace après signature</span></div>', boite('departs', lignes.join('')), '<div class="rn-gris"><span class="rn-vert">●</span> Ton banc le compte</div>');
+    const effets = pile(`<div class="pt-entete"><b>${esc(court(p))} arrive</b><b>${esc(court(sortant))} sort</b></div>`, chiffres, `<div>${jouera}</div>`,
+      `<div><b>Ton banc</b><br>${tonBanc || 'Aucun changement'}</div>`,
+      `<div>Retenue : ${dollars(reste)}<br>Masse : ${dollars(apres)} / ${dollars(R.plafond)}<br><b class="${ok ? 'rn-vert' : 'rn-rg'}">${ok ? 'Espace' : 'Dépassement'} : ${dollars(Math.abs(R.plafond - apres))}</b></div>`,
+      G ? `<div>${esc(CARTES_DE_RUN[G.cle].nom)} · ${G.jetons} jetons à la confirmation${geste ? ' (activé)' : ' (facultatif)'}</div>` : '');
+    return milieu(cote(boite('offres', offres), departs, boite('effets', effets)), 'rn-tables pt-portes');
+  }
   return `${hud(S, { titre: 'Signer', petit: `À la place ${deNom(esc(court(sortant)))} · ${esc(ou)}`, rang: false })}${comptoir('echange',
     // En large, le comparatif tient entre les deux cartes ; sinon dessous.
     large(V) ? `<div class="rn-face rn-entre">${lui('Il arrive', 'rn-vert', p)}${chiffres}${lui('Il sort', 'rn-rg', sortant)}</div>`
