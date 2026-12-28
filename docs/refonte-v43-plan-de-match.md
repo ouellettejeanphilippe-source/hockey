@@ -30,10 +30,13 @@ Ce choix renverse, exprès, ce qu'il avait tranché les 14 et 15 déc. : *tout s
 
 JP, 28 déc. 2026 : *Pour le joueur choisi, je dirais que ça peut être un moyen de privilégier un joueur, mais est-ce qu'il devrait pas avoir cartes pour un match et ceux de séquences et cie aussi ?* Chaque carte arrive avec son meilleur porteur ; toucher son nom en nomme un autre parmi ceux qui peuvent la jouer. Son trio ou sa paire saute avec lui, et c'est lui qui a la chance. Le chiffre se refait sur lui : privilégier un gars moins fort se voit, et se paie. Blessé ou parti, la carte revient au meilleur.
 
-### À trancher par JP (cartes posées le 28 déc.)
+### À trancher par JP (carte posée le 28 déc.)
 
 - **Les cartes de séquence** : une place à part, sur un joueur ou un trio, pour quelques matchs, avec son retour (la dette de `DETTE`, js/sim.js, déjà là pour La séquence de sa vie, Le trio de l'heure et Le substitut, une fois par saison). Recommandé : une à la fois.
-- **Les maudites** : plus de pige à bloquer. Recommandé : à chaque match, une maudite prend un de tes dix moments, au hasard, montré avant le match.
+
+### Les maudites (choix du coordinateur, pas de JP ; à lui montrer avec le vrai écran)
+
+Plus de pige à bloquer : à chaque match, chaque maudite prend un de tes dix moments, au hasard, et le plan le montre avant le match. Le pacte en fait entrer une, l'aumônier en sort une.
 
 ### Pas fait, et dit
 
@@ -45,7 +48,7 @@ Aucune carte ne change d'effet. La chance affichée est celle que le moteur tire
 
 ## 5. Les cas limites
 
-Le porteur d'une carte est blessé ou parti : la carte trouve le suivant, ou dit « personne chez toi ». Les maudites : voir « À trancher ». Une run sauvée avec un paquet : ses cartes sont toutes gardées, le plan se remplit de la meilleure par moment. Un match à cartes commencé avant la mise à jour : le soir se rejoue du début. Quitter en plein direct : le match est déjà compté, on retombe à son résultat, comme au Rogue ordinaire. Les clés de sauvegarde ne bougent pas.
+Le porteur d'une carte est blessé ou parti : la carte trouve le suivant, ou dit « personne chez toi ». Un moment pris par une maudite ne joue aucune carte ce soir-là ; la tienne y revient au match suivant. Une run sauvée avec un paquet : ses cartes sont toutes gardées, le plan se remplit de la meilleure par moment. Un match à cartes commencé avant la mise à jour : le soir se rejoue du début. Quitter en plein direct : le match est déjà compté, on retombe à son résultat, comme au Rogue ordinaire. Les clés de sauvegarde ne bougent pas.
 
 ## 6. Ce qu'il touche
 

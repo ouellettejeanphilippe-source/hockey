@@ -31,9 +31,9 @@ import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, encercler, soirsAPoser, affichesLibres, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre, ouvrirLeRenfort,
-  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, entamerLeMatch, paquetDuMatch, prixDeLaPochette, garderLaCarte, placesDeRun, matchACartes, noterLeGeste, resDuMatchACartes,
+  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, preparerAuxCartes, poserAuPlan, prixDeLaPochette, garderLaCarte, matchACartes, resDuMatchACartes,
 } from '../../js/run.js';
-import { avancer, choixDuRobot } from '../../js/combat.js';
+import { MOMENTS_DU_PLAN, vaAuMoment } from '../../js/combat.js';
 import { hache } from '../../js/util.js';
 import { COLLECTION } from '../../js/collection.js';
 import { SAISONS, shard } from './shards.mjs';
@@ -129,7 +129,7 @@ function choisirAuxPortes(S, robot) {
 function reglerLesPortes(S, robot, espion) {
   espion('portes', S);
   // Une pochette mixte (la bêta) : les habiles gardent chaque carte, tant que leur paquet a de la place.
-  if (S.R.portes.cartes && habile(robot)) S.R.portes.cartes.forEach((c, i) => { if (c.cle && placesDeRun(S.R) < COLLECTION.PAQUET_MAX) garderLaCarte(S, i); });
+  if (S.R.portes.cartes && habile(robot)) S.R.portes.cartes.forEach((c, i) => { if (c.cle) garderLaCarte(S, i); });
   let c = choisirAuxPortes(S, robot);
   while (habile(robot) && (!c || c.note < NOTE_FAIBLE)) {
     const prix = prixDeLaRelance(S);
@@ -191,28 +191,14 @@ function poserDAvance(S, robot) {
   for (const m of choisis.slice(0, affichesLibres(R))) encercler(S, m.k, true);
 }
 /*
- * UN MATCH À CARTES DE LA BÊTA (V35), joué au doigt par les fonctions de l'écran : entamé, rejoué de `R.enCours`, chaque carte
- * choisie à son arrêt (`choisir(M, k)` rend la clé d'une option ; par défaut, au hasard de la graine), gardée à mesure, puis
- * compté au sifflet. `arret(S, M)` est appelé à chaque arrêt, avant le choix (check_reprise y coupe la séance).
+ * LE MATCH À CARTES D'UN ROBOT : le plan de la run, d'office (le même que l'écran propose), joué d'un trait. « premier » et le
+ * chiffre posent une carte au hasard de la graine à chaque moment, avec le premier porteur venu : ce que vaut un plan mal bâti.
  */
-// Tourner la page compte pour un seul choix (V36, tranche 4 : une page par carte qui attend son moment ; il prend la plus vieille, comme le robot du match).
-export const auHasard = graine => (M, k) => { const o = M.attente.m[M.humain].options.filter((y, i, l) => y.sorte !== 'geste' || l.findIndex(z => z.sorte === 'geste') === i); return o[Math.floor(hache(graine, 'carte', k) * o.length)].cle; };
-/* Le robot qui lit (celui de l'adversaire, `choixDuRobot`), sur ses propres dés : les habiles jouent leurs cartes comme lui. */
-export const enLisant = graine => { let n = 0; return M => choixDuRobot(M, () => hache(graine, 'lu', n++)); };
-export function jouerAuxCartes(S, { choisir = auHasard(S.R.graine), arret = null } = {}) {
-  // Le paquet de la run (le lot de départ, plus ses achats) et ses charges d'adjoint, comme l'écran ; avant le 12 déc. 2026, les
-  // robots jouaient sans paquet, et avant le 18 déc. sans les charges, les maudites ni les comptes (ils vivaient à la collection).
-  entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {});
-  let M = matchACartes(S);
-  for (let k = 0; !M.fini && k < 200; k++) {
-    if (arret) M = arret(S, M) || M;
-    if (M.fini) break;
-    const v = choisir(M, k);
-    noterLeGeste(S, M, { carte: v });
-    avancer(M, v);
-  }
-  return resDuMatchACartes(S, M);
+export function planAuHasard(S, graine) {
+  const M = preparerAuxCartes(S), miennes = M[M.humain].paquet.map(x => x.cle);
+  Object.keys(MOMENTS_DU_PLAN).forEach((k, i) => { const l = miennes.filter(cle => vaAuMoment(cle, k)); if (l.length) poserAuPlan(S, k, l[Math.floor(hache(graine, 'plan', i) * l.length)], null, 2); });
 }
+export const jouerAuxCartes = S => resDuMatchACartes(S, matchACartes(S));
 function jouer(S, robot, espion, beta = false) {
   const c = S.R.soir;
   if (veutLAffiche(S, robot)) poserLAffiche(S, true);
@@ -222,8 +208,9 @@ function jouer(S, robot, espion, beta = false) {
     mettreLEnjeu(S, p >= CHANCE_ENJEU);
   }
   if (robot === 'malin' || robot === 'temoin') choisirSonGardien(S);
-  // Les habiles lisent leurs cartes ; « premier » et le chiffre jouent au hasard de la graine (avant le 12 déc. 2026, tous au hasard).
-  const res = beta && estUnDuel(c) ? jouerAuxCartes(S, habile(robot) ? { choisir: enLisant(`${S.R.graine}:${S.R.matchs.length}`) } : {}) : jouerLeMatch(S);
+  // Les habiles jouent le plan d'office ; « premier » et le chiffre, un plan au hasard de la graine.
+  if (beta && estUnDuel(c) && !habile(robot)) planAuHasard(S, `${S.R.graine}:${S.R.matchs.length}`);
+  const res = beta && estUnDuel(c) ? jouerAuxCartes(S) : jouerLeMatch(S);
   conclure(S, res);
   espion('match', S, res);
 }
