@@ -19,7 +19,7 @@
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { exiger, informer, verdict } from './verdict.mjs';
+import { borne, exiger, informer, verdict } from './verdict.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -28,6 +28,7 @@ const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] || null;
 if (DOSSIER) mkdirSync(DOSSIER, { recursive: true });
 const b = await pw.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+let copies = 0;
 const erreurs = [], DEBOUT = { width: 390, height: 844 }, COUCHE = { width: 844, height: 390 };
 
 /*
@@ -36,7 +37,14 @@ const erreurs = [], DEBOUT = { width: 390, height: 844 }, COUCHE = { width: 844,
  */
 async function auBut({ ecran = DEBOUT, eq = 'B', deja = 0, qui = '', inconnu = false, sansPhotos = false, calme = false, passeurs = [], clubs = { A: { saison: '1992-93', club: 'SJS' }, B: { saison: '1976-77', club: 'MTL' } }, uneMain = false, lisse = false, prolongation = false }) {
   const ctx = await b.newContext({ viewport: ecran, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block', reducedMotion: calme ? 'reduce' : 'no-preference' });
-  await ctx.addInitScript(() => { globalThis.__sgMesure = []; });
+  await ctx.exposeBinding('__copies', (_, n) => { copies = Math.max(copies, n); });
+  await ctx.addInitScript(() => {
+    globalThis.__sgMesure = [];
+    // la planche de la foule (50 cases de 20 px) : combien de fois elle est recopiée dans une même image
+    let n = 0, pire = 0; const put = CanvasRenderingContext2D.prototype.putImageData, raf = requestAnimationFrame.bind(window);
+    CanvasRenderingContext2D.prototype.putImageData = function (...a) { if (this.canvas.width === 1000 && this.canvas.height > 1000 && ++n > pire) globalThis.__copies(pire = n); return put.apply(this, a); };
+    window.requestAnimationFrame = fn => raf(t => { n = 0; fn(t); });
+  });
   if (sansPhotos) await ctx.route(/img\/(mugs|faces|actions)\//, r => r.abort());
   const p = await ctx.newPage();
   p.on('pageerror', e => erreurs.push(String(e)));
@@ -250,5 +258,7 @@ for (const [ou, o, quand, ici, ms] of [
   await ctx.close();
 }
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 2).join(' | '));
+// Sur un téléphone, une copie par spectateur figeait l'image une demi-seconde (JP, 28 déc. 2026 : *sur glace à des freeze*).
+borne('la foule recopiée dans une même image', copies, 1, 3);
 await b.close();
 verdict('Le but à la télé (Sur glace, au doigt)');
