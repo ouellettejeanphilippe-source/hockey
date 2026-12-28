@@ -2675,25 +2675,31 @@ function fondDeGlace() {
   arena = { cle, c, w, h, places, habit: habitDeFoule({ locaux: couleurs[locaux].tribune, visiteurs: couleurs[locaux === 'A' ? 'B' : 'A'].tribune, series }), planche: null };
   return arena;
 }
-/* Le dessin d'un partisan dans une pose, sur la planche de ce match : une case par dessin, faite à la première demande. */
-const CASES = { cols: 40, rangs: 36 };
+/* Le dessin d'un partisan dans une pose, sur la planche de ce match : une case par dessin, faite à la première demande. Les cases neuves se
+   peignent en mémoire et vont au canevas d'un seul coup : une à la fois, un but figeait l'image trois secondes sur un téléphone. */
+const CASES = { cols: 50, rangs: 48 };
 function caseDe(f, q, pose) {
   const d = f.habit(q, pose);
-  if (!f.planche || (!f.planche.ou.has(d.cle) && f.planche.ou.size >= CASES.cols * CASES.rangs)) {
+  if (!f.planche || (!f.planche.ou.has(d.cle) && f.planche.ou.size >= CASES.cols * CASES.rangs)) {   // pleine : on repart à neuf
     const c = document.createElement('canvas'); c.width = CASES.cols * PARTISAN.l; c.height = CASES.rangs * PARTISAN.h;
-    f.planche = { c, g: c.getContext('2d'), ou: new Map() };
+    f.planche = { c, im: new ImageData(c.width, c.height), ou: new Map(), neuves: null };
   }
-  const { g, c, ou } = f.planche;
+  const { im, c, ou } = f.planche;
   if (!ou.has(d.cle)) {
-    const k = ou.size, im = new ImageData(PARTISAN.l, PARTISAN.h), x = k % CASES.cols * PARTISAN.l, y = Math.floor(k / CASES.cols) * PARTISAN.h;
-    d.peindre(im.data, PARTISAN.l, PARTISAN.h, 0, 0); g.putImageData(im, x, y); ou.set(d.cle, [x, y]);
+    const k = ou.size, x = k % CASES.cols * PARTISAN.l, y = Math.floor(k / CASES.cols) * PARTISAN.h;
+    d.peindre(im.data, im.width, im.height, x, y); ou.set(d.cle, [x, y]); f.planche.neuves ??= y;
   }
   const [sx, sy] = ou.get(d.cle);
   return { im: c, sx, sy, haut: d.haut };
 }
+function poserLesCases({ planche: p }) {
+  if (p?.neuves == null) return;
+  p.c.getContext('2d').putImageData(p.im, 0, 0, 0, p.neuves, p.c.width, p.c.height - p.neuves); p.neuves = null;
+}
 /* Un partisan sur `g`, `r` pixels d'écran par pixel de dessin ; `coupe` : combien de ses rangées, du haut. */
 function asseoir(g, f, q, pose, r, x0, y0, coupe = PARTISAN.h) {
-  const { im, sx, sy, haut } = caseDe(f, q, pose), x = Math.round(x0 + q.px * r), y = Math.round(y0 + (q.py - haut) * r);
+  const { im, sx, sy, haut } = caseDe(f, q, pose); poserLesCases(f);
+  const x = Math.round(x0 + q.px * r), y = Math.round(y0 + (q.py - haut) * r);
   g.drawImage(im, sx, sy, PARTISAN.l, coupe, x, y, Math.round(x0 + (q.px + PARTISAN.l) * r) - x, Math.round(y0 + (q.py - haut + coupe) * r) - y);
 }
 /* Filets en pixels indexés, deux vues. La bouche et les poteaux ont pour ancre la ligne physique. */
@@ -2723,7 +2729,7 @@ function glaceALEchelle(pose) {
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     g.drawImage(f.c, 0, 0, w, h);
     if (usure && usure.cle === G.cle) g.drawImage(usure.c, 0, 0, w, h);
-    for (const q of f.places) caseDe(f, q, pose);   // les dessins d'abord : une planche qu'on peint et copie tour à tour se recopie au complet chaque fois
+    for (const q of f.places) caseDe(f, q, pose);   // les dessins d'abord, la planche ensuite, d'un coup
     for (const q of f.places) asseoir(g, f, q, pose, r, 0, 0);
     prets.set(pose, c);
   }

@@ -87,6 +87,7 @@ export const auBanc = (x, y, h) => h < VITRE.vitre + 2.1 && ((y > W / 2 && Math.
 /* Où l'on est autour de l'aréna, en tours : 0 au bout droit, ±0,25 au milieu d'un côté. */
 const pourtour = (x, y) => Math.atan2(y / W, x / L) / (2 * Math.PI);
 
+const GENS = 28;     // des visages différents : assez pour qu'on n'en voie pas deux pareils côte à côte
 const VIF = 0.25;   // la part des partisans qui ne tiennent pas en place
 
 /* LES PLACES : une par siège, rang par rang, du fond de l'écran vers l'avant (celui de devant passe par-dessus). `G` : la vue de la caméra. */
@@ -141,11 +142,11 @@ export function habitDeFoule({ locaux, visiteurs, series = false }) {
   const tissu = (creme ? BLANC : pale).map(v => v * 0.85), ourlet = (creme ? pale : fonce).map(v => v * 0.85);
   return (q, pose) => {
     const { haut, geste, serviette = 0, tourne = false } = gesteDe(q, pose, series), k = q.seconde ? 1 : 0, neutre = Math.floor(q.ton * NEUTRES.length);
-    const tete = Math.floor(q.sorte * TETES), peau = Math.floor(q.sorte * 97 % 1 * PEAUX.length), cheveux = Math.floor(q.sorte * 31 % 1 * CHEVEUX.length), miroir = q.miroir !== tourne;
-    const habit = q.camp === 'neutres' ? `n${neutre}` : q.camp[0] + k, rang = Math.min(q.j, 3);
+    const qui = Math.floor(q.sorte * GENS), tete = qui % TETES, peau = qui * 3 % PEAUX.length, cheveux = qui * 2 % CHEVEUX.length, miroir = q.miroir !== tourne;
+    const habit = q.camp === 'neutres' ? `n${neutre}` : q.camp[0] + k, rang = Math.min(q.j, 2);
     return { haut, cle: `${q.vue}${geste}${tete}${peau}${cheveux}${habit}${rang}${miroir ? 'm' : ''}${serviette}`, peindre(data, w, h, x0, y0) {
       const club = q.camp === 'visiteurs' ? eux : nous, d = partisan(q.vue, geste, tete);
-      const T = teintes({ chandail: q.camp === 'neutres' ? NEUTRES[neutre] : club[k], seconde: q.camp === 'neutres' ? NEUTRES[(neutre + 2) % 4] : club[1 - k], siege, peau, cheveux }, OMBRE * (1.06 - 0.11 * rang));
+      const T = teintes({ chandail: q.camp === 'neutres' ? NEUTRES[neutre] : club[k], seconde: q.camp === 'neutres' ? NEUTRES[(neutre + 2) % 4] : club[1 - k], siege, peau, cheveux }, OMBRE * (1.06 - 0.14 * rang));
       const pixel = (x, y, c) => {
         const i = x0 + (miroir ? PARTISAN.l - 1 - x : x), j = y0 + y;
         if (i < 0 || j < 0 || i >= w || j >= h) return;
