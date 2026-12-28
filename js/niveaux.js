@@ -180,8 +180,10 @@ function saisonDe(joueurs) {
     return 1;
   };
   const cote = (p, aux_points = false) => {
-    if (!regulier(p)) return null;
     const g = groupeDuJoueur(p);
+    // Qui a trop peu joué pour un niveau a quand même sa cote, à son rythme (JP, 28 déc. 2026, sur carte) : ses points par match tels
+    // quels, les buts évités d'un gardien ramenés aux matchs d'un régulier. Sans elle, l'Alignement montrait un tiret et le comptait pour 0.
+    if (!regulier(p)) return surVingt(seuils[g], mesureDuNiveau(p, joueurs) * (g === 'G' ? minG / Math.max(1, p.gp || 0) : 1));
     const a = surVingt(seuils[g], mesureDuNiveau(p, joueurs)), d = seuilsDef[g] && !aux_points ? surVingt(seuilsDef[g], defDe(p)) : null;
     return Math.max(a ?? 1, d ?? 1);
   };
@@ -223,5 +225,5 @@ export const joueursHorsNiveau = joueurs => saisonDe(joueurs).horsNiveau;
 /* Ses cotes sur 20 (`AXES` : six pour un patineur, trois pour un gardien) dans SA saison, ou null (un joueur sans lecture).
    Sans liste, la saison est celle des joueurs enregistrés (`joueursDeLaSaison`, js/sim.js) : Sur table lit ainsi (V25 A2). */
 export const axes20 = (p, joueurs = joueursDeLaSaison(p && p.s)) => (p && joueurs ? saisonDe(joueurs).axes(p) : null);
-/* La cote sur 20 d'un joueur dans SA saison (1 à 20), ou null s'il n'est pas un régulier. Un appui à lire après le niveau, jamais un tri. */
+/* La cote sur 20 d'un joueur dans SA saison (1 à 20) ; sous le seuil d'un régulier, à son rythme (son niveau, lui, reste à −1). Un appui à lire après le niveau, jamais un tri. */
 export const cote20 = (p, joueurs = joueursDeLaSaison(p && p.s), auxPointsSeulement = false) => (p && joueurs ? saisonDe(joueurs).cote(p, auxPointsSeulement) : null);

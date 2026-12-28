@@ -19,7 +19,7 @@ import { exiger, informer, verdict } from './verdict.mjs';
 
 const DIR = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'data', 'seasons');
 const BANDES = [[1, 8], [9, 12], [13, 16], [17, 19], [20, 20]];
-let n = 0, hors = 0, sansCote = 0, sansNiveau = 0;
+let n = 0, hors = 0, sansCote = 0, sansNiveau = 0, muets = 0;
 const parEpoque = {}, desordre = [];
 let gretzky = null;
 for (const f of fs.readdirSync(DIR).filter(x => x.endsWith('.json')).sort()) {
@@ -28,7 +28,8 @@ for (const f of fs.readdirSync(DIR).filter(x => x.endsWith('.json')).sort()) {
   const lignes = [];
   for (const p of J) {
     const k = niveauDe(p, J), c = cote20(p, J);
-    if (k < 0) { if (c != null) sansNiveau++; continue; }
+    // Trop peu de matchs pour un niveau : sa cote se lit à son rythme (JP, 28 déc. 2026, sur carte).
+    if (k < 0) { sansNiveau++; if (!(c >= 1 && c <= 20)) muets++; continue; }
     if (c == null) { sansCote++; continue; }
     n++;
     // La cote est le meilleur des points et de la défense : elle est au moins la bande de son niveau, rarement plus haute.
@@ -45,7 +46,8 @@ for (const f of fs.readdirSync(DIR).filter(x => x.endsWith('.json')).sort()) {
 }
 informer('joueurs avec cote', `${n}`);
 exiger('chaque cote tombe dans la tranche de son niveau', n > 1000 && hors === 0, `${hors} hors tranche sur ${n}`);
-exiger('un régulier a toujours une cote, un joueur sans niveau n\'en a pas', sansCote === 0 && sansNiveau === 0, `${sansCote} sans cote, ${sansNiveau} cotés sans niveau`);
+exiger('un régulier a toujours une cote', sansCote === 0, `${sansCote} sans cote`);
+exiger('qui a trop peu joué pour un niveau a la sienne aussi, à son rythme', sansNiveau > 1000 && muets === 0, `${muets} sans cote sur ${sansNiveau}`);
 exiger('la cote monte avec la mesure, à son poste', desordre.length === 0, desordre.slice(0, 3).join(' · ') || 'toutes les saisons');
 const parts = Object.entries(parEpoque).filter(([, v]) => v.n > 300).map(([e, v]) => [e, v.haut / v.n]);
 const min = Math.min(...parts.map(x => x[1])), max = Math.max(...parts.map(x => x[1]));

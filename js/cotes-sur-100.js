@@ -36,7 +36,7 @@
  * Pur : les joueurs d'une saison (le tableau du shard) et ses stats d'équipe entrent, des nombres sortent ; le même
  * module sert l'écran (js/sur-glace.js), le moteur de Sur glace (les paramètres de chaque joueur) et le juge.
  */
-import { axes20, cote20 } from './niveaux.js';
+import { axes20, cote20, niveauDe } from './niveaux.js';
 import { getTraits } from './traits.js';
 import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN } from './sim.js';
 import { auBonPoste } from './impact.js';
@@ -51,7 +51,7 @@ export function lireLeJoueur(p, tous) {
   const ax = axes20(p, tous) || {};
   const traits = getTraits(p) || [];
   return {
-    cote: cote20(p, tous) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10,
+    cote: (niveauDe(p, tous) >= 0 && cote20(p, tous)) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10,
     avantage: ax.avantage || 10, desavantage: ax.desavantage || 10, poidsLb: p.wgt || null,
     // LE TRAIT VITESSE : js/traits.js rend { cle, niveau } ; on le cherchait sous `key` jusqu'au 20 déc. 2026, et il n'avait jamais
     // joué à Sur glace (trouvé par l'agent des menus). La cote VIT dit ce qu'il joue.
