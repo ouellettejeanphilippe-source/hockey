@@ -456,14 +456,18 @@ function entrer() {
  */
 function preparerLeSoir() {
   const c = S.R.soir;
+  lireLeurJeu();
+  if (!c.chance) compterLaChance();
+  if (S.R.cartes) preparerLesNiveaux(c);
+}
+function lireLeurJeu() {
+  const c = S.R.soir;
   V.intention = V.leurJeu = null;
-  if (enDuel(c)) {
+  if (c && enDuel(c)) {
     const adv = S.clubs.find(x => x.s === c.s && x.t === c.t).team;
     V.intention = intentionCeSoir(S);
     V.leurJeu = avecHasardIsole('run-leur-jeu', () => leurJeuEnStats(S.toi, adv, V.intention));
   }
-  if (!c.chance) compterLaChance();
-  if (S.R.cartes) preparerLesNiveaux(c);
 }
 /*
  * L'ÉCHELLE DE CHAQUE SAISON DES DEUX CLUBS (js/niveaux.js), poste par poste, bâtie pendant qu'on lit Ce soir, une à la fois : le match à cartes la lit
@@ -723,10 +727,19 @@ const GESTES = {
     return suivre();
   },
   // le bureau : ses onglets, et à Ce soir ses vues (le quart, « Les deux clubs ») ; quitter la vue du quart, c'est l'avoir lu
-  onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
+  onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, ficheBanc: false, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
-  'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; },
+  'seg-a': v => { Object.assign(V, { segA: v, carte: null, ficheBanc: false, ranger: false, sequence: false }); },
+  'piece-du-plan': v => { V.piecePlan = v; V.ficheBanc = V.largeur === 'etroit'; },
+  'fermer-plan': () => { V.ficheBanc = false; },
   chiffres: v => { V.chiffres = v === 'tout'; },
+  'tri-effectif': v => {
+    const i = Number(v);
+    V.sensEffectif = V.triEffectif === i ? -V.sensEffectif : i < 2 ? 1 : -1;
+    V.triEffectif = i;
+  },
+  examiner: v => { Object.assign(V, { observe: getPlayerKey(S.roster[v]), tenu: Number(v), vise: null, refus: null, bouge: null, sequence: false, ranger: false }); },
+  apport: v => { Object.assign(V, { segA: 'banc', piecePlan: v, ficheBanc: false }); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
@@ -744,25 +757,36 @@ const GESTES = {
   'fermer-match-vu': () => { V.ecran = null; },
   fiche: v => { ouvrirLaFiche(v); return false; },
   'vers-banc': () => { Object.assign(V, { onglet: 'alignement', segA: 'banc', vue: null }); },
+  'viser-lignes': v => {
+    if (!S.roster[v] || S.roster[v] !== V.intention?.cible) return;
+    GESTES.onglet('alignement'); GESTES['seg-a']('lignes'); GESTES.chiffres(''); GESTES.examiner(v);
+  },
   // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).
   case: v => {
     const i = Number(v);
-    V.refus = null; V.bouge = null; V.carte = null; V.sequence = false;
-    if (V.tenu == null) V.tenu = i; else if (V.tenu === i) { V.tenu = null; V.vise = null; } else if (V.vise === i) V.vise = null; else if (siTenu(S, V.tenu, i)) V.vise = i;
-    // Une case où il ne joue pas : le bandeau dit pourquoi.
-    else { V.refus = i; jouerSon('refus'); }
+    if (V.tenu == null) return GESTES.examiner(v);
+    Object.assign(V, { refus: null, bouge: null, carte: null, sequence: false, ranger: false });
+    if (V.tenu === i) GESTES.lacher();
+    else if (V.vise === i) V.vise = null;
+    else if (siTenu(S, V.tenu, i)) V.vise = i;
+    else { V.vise = null; V.refus = i; jouerSon('refus'); }
   },
   lacher: () => { V.tenu = null; V.vise = null; V.refus = null; V.sequence = false; },
   // La séquence de sa vie : le premier toucher l'arme, le second la pose sur celui que tu tiens (une fois dans la run).
   sequence: () => { if (!V.sequence) { V.sequence = true; return; } V.sequence = false; if (V.tenu != null && poserLaSequence(S, V.tenu)) { jouerSon('valide'); garder(); V.tenu = null; } else jouerSon('refus'); },
   // « Ranger au mieux » refait toutes tes lignes : le premier toucher l'arme, le second le fait.
-  ranger: () => { if (V.ranger) { jouerSon(rangerAuMieux(S) ? 'valide' : 'refus'); garder(); V.ranger = false; } else V.ranger = true; V.tenu = null; V.vise = null; V.refus = null; V.bouge = null; },
+  ranger: () => {
+    if (V.ranger) { jouerSon(rangerAuMieux(S) ? 'valide' : 'refus'); garder(); lireLeurJeu(); }
+    V.ranger = !V.ranger; V.bouge = null; GESTES.lacher();
+  },
   echanger: () => {
     // L'échange bouge ces deux cases et rien d'autre : elles restent allumées, et « Défaire » les remet.
-    if (V.tenu != null && V.vise != null && echangerDeuxCases(S, V.tenu, V.vise)) { jouerSon('valide'); garder(); V.bouge = [V.tenu, V.vise]; } else jouerSon('refus');
-    V.tenu = null; V.vise = null; V.refus = null;
+    if (V.tenu != null && V.vise != null && echangerDeuxCases(S, V.tenu, V.vise)) {
+      jouerSon('valide'); garder(); lireLeurJeu(); V.bouge = [V.tenu, V.vise];
+    } else jouerSon('refus');
+    GESTES.lacher();
   },
-  defaire: () => { if (V.bouge && echangerDeuxCases(S, V.bouge[0], V.bouge[1])) { jouerSon('tap'); garder(); } V.bouge = null; },
+  defaire: () => { if (V.bouge && echangerDeuxCases(S, ...V.bouge)) { jouerSon('tap'); garder(); lireLeurJeu(); } V.bouge = null; },
   etal: () => { V.ecran = 'etal'; },
   'fermer-etal': () => { V.ecran = null; },
   pochette: v => { ouvrirLaPochette(v); return false; },
