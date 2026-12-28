@@ -6,19 +6,20 @@
  *   node scripts/check_foule.mjs      (quelques secondes ; dans tout.mjs)
  */
 import { readFileSync } from 'node:fs';
-import { POSES, POSES_SERIES, ECART, FLASHS, VITRE, horsGlace, placesDeFoule, peindreFoule, chandailsDesVisiteurs, ecartDeCouleur, etatDeFoule, autreTemps, agite, finSerree, flashDePhoto } from '../js/glace-foule.js';
-import { GRADINS, PIXEL, geometrie } from '../js/glace-camera.js';
+import { POSES, POSES_SERIES, ECART, FLASHS, VITRE, TOUR, horsGlace, ouSurLeTour, placesDeFoule, habitDeFoule, chandailsDesVisiteurs, ecartDeCouleur, etatDeFoule, autreTemps, agite, finSerree, flashDePhoto } from '../js/glace-foule.js';
+import { PIXEL, auSol, enLong, geometrie, travers } from '../js/glace-camera.js';
+import { PARTISAN } from '../js/glace-partisans.js';
 import { L, W } from '../js/physique.js';
 import { getTeamBand } from '../js/logos.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 
-const n = Math.round(1 / PIXEL), nx = 2 * Math.ceil((L / 2 + GRADINS) * n), ny = 2 * Math.ceil((W / 2 + GRADINS) * n);
+const n = 2 / PIXEL;   // le grain de l'aréna, comme à l'écran (js/sur-glace.js, `FIN`)
 const CLUBS = ['MTL', 'DET', 'SJS', 'TOR', 'BOS', 'NYR', 'EDM', 'CGY', 'CHI', 'COL', 'VAN', 'PHI', 'PIT', 'LAK', 'STL', 'BUF', 'WSH', 'NJD', 'DAL', 'TBL'];
 const tribune = c => { const b = getTeamBand(c); return [b.bg, b.stripe || b.ink]; };
 
 /* ---------- qui est là, dans les deux axes et les deux sens ---------- */
 for (const axe of ['debout', 'couchee']) for (const sens of [1, -1]) {
-  const P = placesDeFoule({ G: geometrie(axe, sens), n, nx, ny }), part = c => P.filter(q => q.camp === c).length / P.length, ou = `${axe} ${sens}`;
+  const P = placesDeFoule(geometrie(axe, sens)), part = c => P.filter(q => q.camp === c).length / P.length, ou = `${axe} ${sens}`;
   exiger(`${ou} : environ 80 % de la foule est aux locaux`, part('locaux') >= 0.76 && part('locaux') <= 0.85, part('locaux').toFixed(3));
   exiger(`${ou} : leur seconde couleur s'y voit, moins que la première`, (s => s > 0.2 && s < 0.45)(P.filter(q => q.camp === 'locaux' && q.seconde).length / P.filter(q => q.camp === 'locaux').length));
   exiger(`${ou} : quelques neutres`, part('neutres') > 0.03 && part('neutres') < 0.13, part('neutres').toFixed(3));
@@ -27,6 +28,12 @@ for (const axe of ['debout', 'couchee']) for (const sens of [1, -1]) {
   const dedans = P.filter(q => q.x >= Math.min(...x) && q.x <= Math.max(...x) && q.y >= Math.min(...y) && q.y <= Math.max(...y));
   exiger(`${ou} : les visiteurs tiennent une seule poche`, part('visiteurs') > 0.06 && part('visiteurs') < 0.17 && Math.max(...x) - Math.min(...x) < L / 3 && Math.max(...y) - Math.min(...y) < W / 2 && V.length / dedans.length > 0.7,
     `${V.length} places, ${(100 * V.length / dedans.length).toFixed(0)} % de leur coin`);
+}
+
+{ // le tour de l'aréna : continu, une seule fois autour, et les annonces de la bande le suivent
+  const pas = 0.05; let saut = 0, s0 = ouSurLeTour(L / 2, 0.001);
+  for (let a = pas; a < 2 * Math.PI; a += pas / 20) { const k = Math.min(L / 2 / Math.abs(Math.cos(a) || 1e-9), W / 2 / Math.abs(Math.sin(a) || 1e-9)), s = ouSurLeTour(Math.cos(a) * k, Math.sin(a) * k), e = Math.abs(s - s0); saut = Math.max(saut, Math.min(e, TOUR - e)); s0 = s; }
+  exiger('le tour de l\'aréna se suit sans saut', saut < 4.5, saut.toFixed(2));
 }
 
 /* ---------- lisible quand les deux clubs se ressemblent : tous contre tous ---------- */
@@ -43,7 +50,7 @@ const match = (o = {}) => ({ periode: 1, duree: 180, reste: 120, pointage: { A: 
 const pose = o => etatDeFoule({ locaux: 'A', t: 0, ...o });
 exiger('le jeu ordinaire : assise', pose({ match: match() }) === 'assise');
 { // chacun à son heure : quelques-uns à la fois, jamais tous, et plus à l'arrêt
-  const vifs = placesDeFoule({ G: geometrie('debout', 1), n, nx, ny }).filter(q => q.vif), part = (t, arret) => vifs.filter(q => agite(q, t, arret)).length / vifs.length;
+  const vifs = placesDeFoule(geometrie('debout', 1)).filter(q => q.vif), part = (t, arret) => vifs.filter(q => agite(q, t, arret)).length / vifs.length;
   const jeu = [0, 1000, 5000, 9000].map(t => part(t)), arret = [0, 1000, 5000, 9000].map(t => part(t, true));
   exiger('en jeu, de 20 à 40 % de ceux qui ne tiennent pas en place bougent ; plus à l\'arrêt', jeu.every(v => v > 0.2 && v < 0.4) && arret.every((v, i) => v > jeu[i]), `${jeu.map(v => v.toFixed(2)).join(' ')} ; ${arret.map(v => v.toFixed(2)).join(' ')}`);
   const debuts = new Set(); for (let t = 0; t < 640; t += 20) vifs.forEach((q, i) => { if (agite(q, t) !== agite(q, t + 20)) debuts.add(t); });
@@ -61,15 +68,19 @@ const toutes = [false, true].map(series => { const vues = new Set(); for (const 
 exiger('chaque pose demandée est peinte d\'avance', [...toutes[0]].every(p => POSES.includes(p)) && [...toutes[1]].every(p => POSES_SERIES.includes(p)));
 
 /* ---------- ce que chaque pose change aux pixels ---------- */
-const G = geometrie('debout', 1), places = placesDeFoule({ G, n, nx, ny }), FOND = 26;
-const peint = (p, a = 'MTL', b = 'SJS', series = true) => { const d = new Uint8ClampedArray(nx * ny * 4).fill(FOND); peindreFoule(d, places, p, { G, nx, ny, n, series, locaux: tribune(a), visiteurs: tribune(b) }); return d; };
+const G = geometrie('debout', 1), places = placesDeFoule(G), FOND = 26, w = 2 * Math.ceil(G.demiTravers * n), h = 2 * Math.ceil((G.pMax - G.pMin) * n / 2);
+const peint = (p, a = 'MTL', b = 'SJS', series = true) => {
+  const d = new Uint8ClampedArray(w * h * 4).fill(FOND), habit = habitDeFoule({ series, locaux: tribune(a), visiteurs: tribune(b) });
+  for (const q of places) { const f = habit(q, p); f.peindre(d, w, h, Math.round(travers(G, q.x, q.y) * n + w / 2) - PARTISAN.l / 2, Math.round((G.pMax - enLong(G, q.x, q.y) * G.cos - q.z * G.sin) * n) - PARTISAN.h - f.haut); }
+  return d;
+};
 const difference = (d, e) => { let k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] !== e[i] || d[i + 1] !== e[i + 1] || d[i + 2] !== e[i + 2]) k++; return k; };
 const images = Object.fromEntries(POSES_SERIES.map(p => [p, peint(p)]));
 for (const p of POSES_SERIES) if (p !== 'assise') exiger(`${p} : ça se voit`, difference(images.assise, images[p]) > 800, `${difference(images.assise, images[p])} pixels`);
 exiger('les serviettes ne se peignent pas hors des séries', difference(peint('fete0', 'MTL', 'SJS', false), images.fete0) > 100);
 // jamais sur la glace ni sur la bande : la peinture reste derrière la vitre
 let dehors = 0;
-for (const d of Object.values(images)) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = (i + 0.5 - nx / 2) / n, y = (j + 0.5 - ny / 2) / n; if (horsGlace(x, y) < VITRE.vitre && d[(j * nx + i) * 4] !== FOND) dehors++; }
+for (const d of Object.values(images)) for (let r = 0; r < h; r++) for (let j = 0; j < w; j++) { if (d[(r * w + j) * 4] === FOND) continue; const q = auSol(G, (j + 0.5 - w / 2) / n, (G.pMax - (r + 0.5) / n) / G.cos); if (horsGlace(q.x, q.y) < VITRE.vitre) dehors++; }
 exiger('la foule ne déborde jamais sur la glace, la bande ni la vitre', !dehors, `${dehors} pixels`);
 // jamais plus voyante que les joueurs : la clarté moyenne reste loin sous celle de la glace (≈ 240) où ils se découpent
 const clartes = CLUBS.map(c => { const d = peint('fete0', c, c === 'MTL' ? 'SJS' : 'MTL'); let s = 0, k = 0; for (let i = 0; i < d.length; i += 4) if (d[i] !== FOND || d[i + 1] !== FOND) { s += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; k++; } return [c, s / k]; }).sort((a, b) => b[1] - a[1]);

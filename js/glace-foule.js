@@ -6,17 +6,17 @@
  * quelques neutres. Ce qu'elle fait (`etatDeFoule`) ne lit que ce que le match sait déjà : rien n'entre dans le moteur, et le
  * hasard d'ici est `hache`, jamais un dé du match. Chaque pose est une image rendue d'avance ; l'écran en choisit une.
  */
-import { ATLAS_FOULE, paletteDeFoule } from './arena-art.js';
 import { L, W, COIN } from './physique.js';
-import { HAUT, auSol, enLong, leve, travers } from './glace-camera.js';
+import { HAUT, enLong, leve, travers } from './glace-camera.js';
+import { PARTISAN, TETES, PEAUX, CHEVEUX, partisan, teintes } from './glace-partisans.js';
 import { hache } from './util.js';
 
 export const VITRE = { plinthe: 0.14, bande: 0.43, lisse: 0.57, vitre: 0.85 };   // de la glace vers les gradins, m
-const CASE = { large: 10, profond: 13 };   // un partisan, en pixels de sprite
-const RANGS = 0.62 * 6.6;                  // jusqu'où vont les rangs, m derrière la vitre
+/* Les rangs, m derrière la vitre (le premier, d'un rang à l'autre ; un siège ; `pres` : de combien ils reculent au bout de près) ; une allée tous les `ecart` m du tour, au plus près. */
+export const RANGS = { premier: 0.55, creux: 0.8, nombre: 5, siege: 0.6, pres: 1.1 }, ALLEES = { ecart: 9, large: 1 };
 /* Hors de la poche : les neutres, le reste est aux locaux (`seconde` : la part d'entre eux dans la seconde couleur). La poche :
    un arc autour d'un coin (`centre`, `demi` : en tours du pourtour), où presque tout le monde est aux visiteurs. */
-const PARTS = { vide: 0.05, neutres: 0.09, seconde: 0.32, poche: { centre: -0.125, demi: 0.03, visiteurs: 0.92 } };
+const PARTS = { vide: 0.05, neutres: 0.09, seconde: 0.32, poche: { centre: -0.125, demi: 0.034, visiteurs: 0.92 } };
 /* Jamais plus voyante que les joueurs : tout ce qui est assis dans l'ombre de l'aréna perd cette part de sa clarté. */
 const OMBRE = 0.8;
 const NEUTRES = [[44, 49, 64], [74, 79, 92], [122, 116, 102], [150, 143, 130]];
@@ -48,42 +48,65 @@ export function chandailsDesVisiteurs([loc], [principale, seconde]) {
   if (!bons.length) bons.push([...choix].sort((a, b) => loin(b) - loin(a))[0]);
   return [bons[0], bons[1] || bons[0]];
 }
-/* La palette d'un partisan : son chandail en quatre tons, la peau et les cheveux du dessin, et le siège — bleu marine sur les
-   planches — à la couleur de l'aréna. */
-function palette(chandail, siege) {
-  const c = rvb(chandail), p = paletteDeFoule([mele(c, [0, 0, 0], 0.62), mele(c, [0, 0, 0], 0.32), c, mele(c, [255, 255, 255], 0.2)]);
-  for (const k in p) {
-    const [r, , b] = p[k];
-    if (!'0123'.includes(k) && b > r + 14) p[k] = mele(siege, [0, 0, 0], 1 - Math.min(1, b / 90));   // un bleu du siège : la même clarté, sa teinte
-    p[k] = p[k].map(v => v * OMBRE);
+/*
+ * LE TOUR DE L'ARÉNA, en mètres le long de la bande : du milieu du bout droit (x > 0), par les coins, jusqu'au même point. `ouSurLeTour` :
+ * où l'on est sur le tour ; `auTour` : le point à `h` m de la bande à cet endroit.
+ */
+const DX = L / 2 - COIN, DY = W / 2 - COIN, ARC = COIN * Math.PI / 2;
+export const TOUR = 4 * (DX + DY + ARC);
+export function ouSurLeTour(x, y) {
+  const coin = (cx, cy, de) => COIN * ((Math.atan2(y - cy, x - cx) - de + 4 * Math.PI) % (2 * Math.PI));
+  if (Math.abs(y) <= DY && x > 0) return (y + TOUR) % TOUR;
+  if (Math.abs(x) <= DX && y > 0) return DY + ARC + DX - x;
+  if (Math.abs(y) <= DY) return 2 * DX + 2 * DY + 2 * ARC - y;
+  if (Math.abs(x) <= DX) return 3 * DY + 3 * ARC + 3 * DX + x;
+  if (x > 0 && y > 0) return DY + coin(DX, DY, 0);
+  if (y > 0) return DY + ARC + 2 * DX + coin(-DX, DY, Math.PI / 2);
+  if (x < 0) return 3 * DY + 2 * ARC + 2 * DX + coin(-DX, -DY, Math.PI);
+  return 3 * DY + 3 * ARC + 4 * DX + coin(DX, -DY, 1.5 * Math.PI);
+}
+function auTour(s, h) {
+  const bouts = [[2 * DY, DX, 0, 1], [2 * DX, DY, 1, 1], [2 * DY, DX, 0, -1], [2 * DX, DY, 1, -1]];
+  let q = (s + DY) % TOUR;
+  for (let k = 0; k < 4; k++) {
+    const [droit, , axe, sg] = bouts[k];
+    if (q < droit) return axe ? { x: sg * (DX - q), y: sg * (W / 2 + h), nx: 0, ny: sg, coin: false } : { x: sg * (L / 2 + h), y: sg * (q - DY), nx: sg, ny: 0, coin: false };
+    q -= droit;
+    if (q < ARC) { const a = k * Math.PI / 2 + q / COIN, nx = Math.cos(a), ny = Math.sin(a); return { x: DX * (k === 0 || k === 3 ? 1 : -1) + nx * (COIN + h), y: DY * (k < 2 ? 1 : -1) + ny * (COIN + h), nx, ny, coin: true }; }
+    q -= ARC;
   }
-  return p;
+  return auTour(0, h);
+}
+/* Dans une allée ? Les gradins y montent en escalier, personne n'y est assis. */
+export function dansLAllee(s) {
+  const pas = TOUR / Math.round(TOUR / ALLEES.ecart), q = (s + pas / 2) % pas;
+  return q < ALLEES.large / 2 || q > pas - ALLEES.large / 2;
 }
 /* Le banc et le cachot, devant les gradins d'un côté : personne n'y est assis. */
-const auBanc = (x, y, h) => h < VITRE.vitre + 2.1 && ((y > W / 2 && Math.abs(x) < 14.5) || (y < -W / 2 && Math.abs(x) < 5.5));
+export const auBanc = (x, y, h) => h < VITRE.vitre + 2.1 && ((y > W / 2 && Math.abs(x) < 14.5) || (y < -W / 2 && Math.abs(x) < 5.5));
 /* Où l'on est autour de l'aréna, en tours : 0 au bout droit, ±0,25 au milieu d'un côté. */
 const pourtour = (x, y) => Math.atan2(y / W, x / L) / (2 * Math.PI);
 
+const GENS = 28;     // des visages différents : assez pour qu'on n'en voie pas deux pareils côte à côte
 const VIF = 0.25;   // la part des partisans qui ne tiennent pas en place
 
-/*
- * LES PLACES : une case par partisan, du fond de l'écran vers l'avant (celui de devant passe par-dessus). `G` : la vue de la
- * caméra ; `n` : les pixels par mètre ; (nx, ny) : l'image de la glace vue de haut.
- */
-export function placesDeFoule({ G, n, nx, ny }) {
-  const debout = G.axe === 'debout', { large, profond } = CASE, di = debout ? profond : large, dj = debout ? large : profond, places = [];
-  for (let j = 0; j + dj <= ny; j += dj) for (let i = 0; i + di <= nx; i += di) {
-    const x = (i + di / 2 - nx / 2) / n, y = (j + dj / 2 - ny / 2) / n, h = horsGlace(x, y);
-    // la demi-diagonale garde le dessin entier derrière la vitre
-    if (h < VITRE.vitre + Math.hypot(large, profond) / (2 * n) || h > VITRE.vitre + RANGS || auBanc(x, y, h)) continue;
+/* LES PLACES : une par siège, rang par rang, du fond de l'écran vers l'avant (celui de devant passe par-dessus). `G` : la vue de la caméra. */
+export function placesDeFoule(G) {
+  const places = [], P = PARTS.poche;
+  for (let j = 0; j < RANGS.nombre; j++) for (let s = 0, i = 0; s < TOUR - RANGS.siege / 2; i++) {
+    const h0 = VITRE.vitre + RANGS.premier + j * RANGS.creux, { nx, ny, coin } = auTour(s, h0), ici = s;
+    s += RANGS.siege * (coin ? COIN / (COIN + h0) : 1);
+    // au bout de près, tout est aplati : son dessin monte vers la vitre, il s'assoit d'autant plus loin
+    const pres = Math.max(0, -enLong(G, nx, ny)), h = h0 + RANGS.pres * pres, { x, y } = auTour(ici, h), long = enLong(G, x, y);
+    if (dansLAllee(ici) || auBanc(x, y, h)) continue;
     const r = hache(i, j);
     if (r < PARTS.vide) continue;
-    const u = (r - PARTS.vide) / (1 - PARTS.vide), t = hache(j, i), P = PARTS.poche;
+    const u = (r - PARTS.vide) / (1 - PARTS.vide), t = hache(j, i), bout = enLong(G, nx, ny);
     const camp = Math.abs(pourtour(x, y) - P.centre) < P.demi && u < P.visiteurs ? 'visiteurs' : u > 1 - PARTS.neutres ? 'neutres' : 'locaux';
     // aux bouts de l'écran, on les voit de face (au fond) ou de dos (de près) ; sur les côtés, de profil, tournés vers la glace
-    const bout = (Math.abs(x) - (L / 2 - COIN) > Math.abs(y) - (W / 2 - COIN)) === debout;
-    places.push({ i, j, x, y, h, z: (HAUT.gradins + (h - VITRE.vitre) * HAUT.pente) * leve(G, enLong(G, x, y)), camp, ton: t, seconde: t < PARTS.seconde,
-      vue: bout ? (enLong(G, x, y) > 0 ? 'face' : 'dos') : 'profil', miroir: !bout && travers(G, x, y) > 0, geste: hache(j + 11, i) < 0.35 ? 1 : 0, sorte: hache(i + 7, j), pair: hache(i, j, 'pas') < 0.5 ? 0 : 1, vif: hache(i, j, 'vif') < VIF });
+    places.push({ i, j, x, y, h, z: (HAUT.gradins + (h - VITRE.vitre) * HAUT.pente) * leve(G, long), camp, ton: t, seconde: t < PARTS.seconde,
+      vue: bout > 0.75 ? 'face' : bout < -0.75 ? 'dos' : 'profil', miroir: Math.abs(bout) <= 0.75 && travers(G, x, y) > 0, geste: hache(j + 11, i) < 0.35 ? 1 : 0,
+      sorte: hache(i + 7, j), pair: hache(i, j, 'pas') < 0.5 ? 0 : 1, vif: hache(i, j, 'vif') < VIF });
   }
   return places.sort((a, b) => enLong(G, b.x, b.y) - enLong(G, a.x, a.y));
 }
@@ -97,54 +120,42 @@ export function placesDeFoule({ G, n, nx, ny }) {
  */
 export const POSES = ['assise', 'vive', 'fete0', 'fete1', 'figee', 'tendue'];
 export const POSES_SERIES = [...POSES, 'serviettes0', 'serviettes1'];
-const DEBOUT = 3;   // px : ce qu'une personne debout gagne sur une assise
 function gesteDe(q, pose, series) {
-  const temps = pose.endsWith('1') ? 1 : 0, chez = q.camp === 'locaux', serviette = series && chez && q.ton > 0.5;
-  if (pose === 'assise') return { haut: 0, geste: q.geste };
-  if (pose === 'vive') return q.vif ? { haut: 1, geste: q.geste, tourne: true } : { haut: 0, geste: q.geste };
-  if (pose === 'figee') return q.camp === 'visiteurs' ? { haut: DEBOUT, geste: 1 } : { haut: 0, geste: 0 };
-  if (pose === 'tendue') return chez && q.sorte < 0.6 ? { haut: DEBOUT, geste: 0 } : { haut: 0, geste: 0 };
-  if (pose.startsWith('serviettes')) return { haut: serviette ? 1 : 0, geste: q.geste, serviette: serviette && (q.pair ^ temps ? 1 : -1) };
-  return q.camp === 'visiteurs' ? { haut: 0, geste: 0 } : { haut: DEBOUT - (q.pair ^ temps), geste: 1, serviette: serviette && (q.pair ^ temps ? 1 : -1) };
+  const temps = pose.endsWith('1') ? 1 : 0, chez = q.camp === 'locaux', serviette = series && chez && q.ton > 0.5, assis = q.geste ? 'mains' : 'assis';
+  if (pose === 'assise') return { haut: 0, geste: assis };
+  if (pose === 'vive') return q.vif ? { haut: 1, geste: q.geste ? 'assis' : 'mains', tourne: q.vue !== 'profil' } : { haut: 0, geste: assis };
+  if (pose === 'figee') return q.camp === 'visiteurs' ? { haut: 0, geste: 'bras' } : { haut: 0, geste: 'assis' };
+  if (pose === 'tendue') return chez && q.sorte < 0.6 ? { haut: 0, geste: 'debout' } : { haut: 0, geste: 'assis' };
+  if (pose.startsWith('serviettes')) return serviette ? { haut: 0, geste: 'bras', serviette: q.pair ^ temps ? 1 : -1 } : { haut: 0, geste: assis };
+  if (q.camp === 'visiteurs') return { haut: 0, geste: 'assis' };
+  return { haut: q.pair ^ temps ? 2 : 0, geste: q.pair ^ temps || q.sorte < 0.6 ? 'bras' : 'debout', serviette: serviette && (q.pair ^ temps ? 1 : -1) };
 }
 
 /*
- * PEINDRE UNE POSE dans `data` (les pixels RVBA de la glace vue de haut). `locaux`, `visiteurs` : [couleur, seconde] des clubs.
+ * CE QU'IL FAUT PEINDRE d'un partisan, dans la pose du moment : { cle : ce dessin-là, déjà fait ou non ; haut : px au-dessus de son siège ;
+ * peindre(data, w, h, x0, y0) : ses pixels, au grain de la glace, le coin du dessin à (x0, y0) }. `locaux`, `visiteurs` : [couleur, seconde].
  */
-export function peindreFoule(data, places, pose, { G, nx, ny, n, locaux, visiteurs, series = false }) {
-  const { large, profond } = CASE, debout = G.axe === 'debout', di = debout ? profond : large, dj = debout ? large : profond;
-  const siege = mele(rvb(locaux[0]), [30, 32, 40], 0.45), pal = new Map();
-  const de = c => { const k = String(c); if (!pal.has(k)) pal.set(k, palette(c, siege)); return pal.get(k); };
-  const eux = chandailsDesVisiteurs(locaux, visiteurs);
+export function habitDeFoule({ locaux, visiteurs, series = false }) {
+  const siege = mele(rvb(locaux[0]), [30, 32, 40], 0.45), eux = chandailsDesVisiteurs(locaux, visiteurs), nous = locaux.map(rvb);
   // la serviette : la plus claire des deux couleurs du club ; un club tout en foncé la prend crème, ourlée de sa couleur
-  const clair = c => { const [r, g, b] = rvb(c); return 0.3 * r + 0.59 * g + 0.11 * b; };
-  const [pale, fonce] = [...locaux].sort((a, b) => clair(b) - clair(a)).map(rvb), creme = clair(pale) < 120;
+  const clair = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b, [pale, fonce] = [...nous].sort((a, b) => clair(b) - clair(a)), creme = clair(pale) < 120;
   const tissu = (creme ? BLANC : pale).map(v => v * 0.85), ourlet = (creme ? pale : fonce).map(v => v * 0.85);
-  // un pixel de la case (a : vers le bas de l'écran, b : vers la droite) ; ce qui dépasse en haut reste dans les gradins
-  const point = (q, a, b, c) => {
-    const p = auSol(G, b - (large - 1) / 2, (profond - 1) / 2 - a), i = Math.round(q.i + (di - 1) / 2 + p.x), j = Math.round(q.j + (dj - 1) / 2 + p.y);
-    if (i < 0 || j < 0 || i >= nx || j >= ny) return;
-    if (a < 0) { const x = (i + 0.5 - nx / 2) / n, y = (j + 0.5 - ny / 2) / n, h = horsGlace(x, y); if (h < VITRE.vitre + 1 / n || auBanc(x, y, h)) return; }
-    const o = (j * nx + i) * 4;
-    data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2];
+  return (q, pose) => {
+    const { haut, geste, serviette = 0, tourne = false } = gesteDe(q, pose, series), k = q.seconde ? 1 : 0, neutre = Math.floor(q.ton * NEUTRES.length);
+    const qui = Math.floor(q.sorte * GENS), tete = qui % TETES, peau = qui * 3 % PEAUX.length, cheveux = qui * 2 % CHEVEUX.length, miroir = q.miroir !== tourne;
+    const habit = q.camp === 'neutres' ? `n${neutre}` : q.camp[0] + k, rang = Math.min(q.j, 2);
+    return { haut, cle: `${q.vue}${geste}${tete}${peau}${cheveux}${habit}${rang}${miroir ? 'm' : ''}${serviette}`, peindre(data, w, h, x0, y0) {
+      const club = q.camp === 'visiteurs' ? eux : nous, d = partisan(q.vue, geste, tete);
+      const T = teintes({ chandail: q.camp === 'neutres' ? NEUTRES[neutre] : club[k], seconde: q.camp === 'neutres' ? NEUTRES[(neutre + 2) % 4] : club[1 - k], siege, peau, cheveux }, OMBRE * (1.06 - 0.14 * rang));
+      const pixel = (x, y, c) => {
+        const i = x0 + (miroir ? PARTISAN.l - 1 - x : x), j = y0 + y;
+        if (i < 0 || j < 0 || i >= w || j >= h) return;
+        const o = (j * w + i) * 4; data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2]; data[o + 3] = 255;
+      };
+      for (let y = 0; y < PARTISAN.h; y++) for (let x = 0; x < PARTISAN.l; x++) { const c = T[d[y * PARTISAN.l + x]]; if (c) pixel(x, y, c); }
+      if (serviette) for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) if ((x || y) && (x < 5 || y < 5)) pixel((serviette > 0 ? 14 : 0) + x, y + (x + 1 >> 2), y > 4 || x === (serviette > 0 ? 5 : 0) ? ourlet : tissu);
+    } };
   };
-  const serviettes = [];
-  for (const q of places) {
-    const { haut, geste, serviette, tourne = false } = gesteDe(q, pose, series), groupe = ATLAS_FOULE[q.vue][geste], sprite = groupe[Math.floor(q.sorte * groupe.length)];
-    const p = de(q.camp === 'locaux' ? locaux[q.seconde ? 1 : 0] : q.camp === 'visiteurs' ? eux[q.seconde ? 1 : 0] : NEUTRES[Math.floor(q.ton * NEUTRES.length)]);
-    for (let a = 0; a < profond + haut; a++) for (let b = 0; b < large; b++) {
-      const jambes = a >= profond, c = p[sprite[Math.min(a, profond - 1)][q.miroir !== tourne ? large - 1 - b : b]];
-      point(q, a - haut, b, jambes ? c.map(v => v * 0.5) : c);
-    }
-    if (serviette) serviettes.push([q, haut, serviette]);
-  }
-  // les serviettes par-dessus tout le monde : au bout du bras, d'un côté puis de l'autre
-  for (const [q, haut, sens] of serviettes) {
-    for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) {
-      if ((a === 0 && b === 0) || (a === 3 && b === 3)) continue;
-      point(q, a - haut - 2, (sens > 0 ? 6 : 0) + b, a === 3 || b === (sens > 0 ? 3 : 0) ? ourlet : tissu);
-    }
-  }
 }
 
 /* La fin d'un match serré : un but d'écart au plus, au bout de la 3e (son dernier quart, de 30 à 60 s), en prolongation ou aux

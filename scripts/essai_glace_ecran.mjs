@@ -35,7 +35,9 @@ async function ouvrir(viewport, camera) {
     // tout texte écrit sur la glace (le canevas) : seuls les noms d'une seconde y ont droit (`essai_glace_nom` juge leur place)
     globalThis.__textes = [];
     const ft = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { globalThis.__textes.push(String(t)); return ft.call(this, t, ...r); };
+    // les annonces de la bande (JP, 28 déc. 2026, sur carte : « Pousser, avec le texte ») : ces mots-là seulement, et seulement sur leur panneau, hors de la page
+    const ANNONCE = /^(CAP 82-0|SUR GLACE|82-0|82 MATCHS|SHARKS DE SAN JOSE|CANADIENS DE MONTR[EÉ]AL)$/;
+    CanvasRenderingContext2D.prototype.fillText = function (t, ...r) { if (this.canvas.isConnected || !ANNONCE.test(t)) globalThis.__textes.push(String(t)); return ft.call(this, t, ...r); };
   });
   const p = await ctx.newPage();
   p.on('pageerror', e => erreurs.push(String(e)));

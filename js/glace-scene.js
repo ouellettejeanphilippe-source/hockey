@@ -4,9 +4,8 @@
  * quelques centaines de triangles, peinte par la carte graphique : la glace du match, la bande et ses annonces, deux balcons de foule.
  * Les joueurs se dessinent par-dessus, à la même caméra (`surLePlan`). Sans WebGL 2, ces deux caméras ne s'offrent pas.
  */
-import { ATLAS_FOULE, paletteDeFoule } from './arena-art.js';
 import { mele, rvb } from './glace-foule.js';
-import { BAS, HAUT, NOIR, NEUTRES, RANG, rampe, annonces } from './glace-arene.js';
+import { BAS, HAUT, NOIR, RANG, annonces, habitsDe, partisansDeLoin } from './glace-arene.js';
 import { L, W, COIN } from './physique.js';
 import { hache } from './util.js';
 
@@ -19,7 +18,7 @@ export const sceneOfferte = () => (offerte ??= (() => { try { return !!document.
 const SOMMETS = `#version 300 es
 in vec3 p;in vec3 t;uniform vec3 o, u, v, f;uniform vec2 k;out vec3 uv;out float loin;void main() { vec3 q = p - o;float d = dot(q, f);loin = d;uv = t;gl_Position = vec4(dot(q, u) * k.x, dot(q, v) * k.y, d * 1.002 - 0.4, d);}`;
 const COULEUR = `#version 300 es
-precision mediump float;in vec3 uv;in float loin;uniform sampler2D glace, foule, murs;out vec4 c;void main() { c = uv.z < 0.5 ? texture(glace, uv.xy) : uv.z < 1.5 ? texture(foule, uv.xy) * vec4(vec3(clamp(1.0 - uv.y / 46.0, 0.3, 0.85) * clamp((loin - 6.0) / 24.0, 0.18, 1.0)), 1.0) : texture(murs, uv.xy);}`;
+precision mediump float;in vec3 uv;in float loin;uniform sampler2D glace, foule, murs;out vec4 c;void main() { c = uv.z < 0.5 ? texture(glace, uv.xy) : uv.z < 1.5 ? texture(foule, uv.xy, -1.4) * vec4(vec3(clamp(1.0 - uv.y / 46.0, 0.3, 0.85) * clamp((loin - 6.0) / 24.0, 0.18, 1.0)), 1.0) : texture(murs, uv.xy, -0.7);}`;
 
 /* Le tour de la glace, un point tous les mètres : { x, y, nx, ny : la normale vers les gradins, s : le chemin fait }. */
 function tour() {
@@ -47,23 +46,27 @@ function relief() {
   bande(HAUT.de, HAUT.z0, HAUT.a, HAUT.z1, rangs(BAS), rangs(BAS) + rangs(HAUT), 1, places);
   return new Float32Array(d);
 }
-/* Le carreau de foule : les mêmes partisans que le plan large (js/arena-art.js). */
+/* Le carreau de foule : les mêmes partisans que le plan large (js/glace-partisans.js). */
 function carreauDeFoule({ locaux, eux }) {
-  const { places, rangs, l, h } = TUILE, w = places * l, im = new ImageData(w, rangs * h), pal = [...locaux, ...eux, ...NEUTRES].map(c => paletteDeFoule(rampe(c))), vide = mele(rvb(locaux[0]), NOIR, 0.8);
+  const { places, rangs, l, h } = TUILE, w = places * l, im = new ImageData(w, rangs * h), vide = mele(rvb(locaux[0]), NOIR, 0.8), dessin = partisansDeLoin(habitsDe(locaux, eux), mele(rvb(locaux[0]), NOIR, 0.7));
   for (let r = 0; r < rangs; r++) for (let i = 0; i < places; i++) {
-    const g = hache(i, r), P = g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3), t = ATLAS_FOULE.face[(i + r) & 1], s = g < 0.05 || i % 24 === 0 ? null : t[Math.floor(hache(r, i) * t.length)];
+    const g = hache(i, r), P = g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3), assis = g >= 0.05 && i % 24 !== 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) {
-      const c = (s && pal[P][s[Math.min(s.length - 1, Math.floor((h - 1 - y) / h * s.length))][Math.floor(x / l * s[0].length)]]) || vide, k = ((r * h + y) * w + i * l + x) * 4;
+      const c = (assis && dessin(P, hache(r, i), (i + r) & 1 ? 'mains' : 'assis', 'face', x / l, (h - 1 - y) / h)) || vide, k = ((r * h + y) * w + i * l + x) * 4;
       im.data[k] = c[0]; im.data[k + 1] = c[1]; im.data[k + 2] = c[2]; im.data[k + 3] = 255;
     }
   }
   return im;
 }
+const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 /* Les murs, de haut en bas : la bande et ses annonces, le dessus doré, l'allée, la façade du balcon. */
 function carreauDesMurs({ locaux }) {
-  const cv = new OffscreenCanvas(704, 64), g = cv.getContext('2d'), loc = rvb(locaux[0]), css = c => `rgb(${c.map(Math.round)})`, pubs = annonces(locaux);
+  const cv = new OffscreenCanvas(704 * 4, 64 * 4), g = cv.getContext('2d'), loc = rvb(locaux[0]), css = c => `rgb(${c.map(Math.round)})`, pubs = annonces(locaux);
+  g.scale(4, 4); g.textAlign = 'center'; g.font = '800 9px "Barlow Condensed", sans-serif';
   g.fillStyle = '#f0f3f6'; g.fillRect(0, 0, 704, 16);
-  for (let i = 0; i < 11; i++) { g.fillStyle = css(pubs[i % pubs.length]); g.fillRect(i * 64 + 7, 4, 50, 8); }
+  for (let i = 0; i < 11; i++) { g.fillStyle = css(pubs[i % pubs.length]); g.fillRect(i * 64 + 7, 4, 50, 8);
+    g.fillStyle = lum(pubs[i % pubs.length]) > 140 ? '#14161f' : '#f0f3f6'; g.fillText(['CAP 82-0', 'SUR GLACE', '82 MATCHS'][i % 3], i * 64 + 32, 11.2, 46);
+  }
   g.fillStyle = '#e2b13c'; g.fillRect(0, 0, 704, 2); g.fillRect(0, 14, 704, 6);
   g.fillStyle = css(mele(loc, NOIR, 0.7)); g.fillRect(0, 20, 704, 12);
   g.fillStyle = css(mele(loc, NOIR, 0.3)); g.fillRect(0, 32, 704, 32);
