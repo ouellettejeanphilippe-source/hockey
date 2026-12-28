@@ -1153,19 +1153,12 @@ export function duelsDuSoirHtml(M) {
 /* Le galon du soir (js/run.js `galonsDuSoir`) : « 🎩 Le Chapeau, Lafleur », et « +1 » s'il y en a d'autres. */
 const galonsDuSoirHtml = a => { const l = a.galons || [], g = l[0]; return g ? `<span class="rn-or">${LEGENDES[g.type].ico} ${esc(LEGENDES[g.type].nom)}, ${esc(court(g))}${l.length > 1 ? ` +${l.length - 1}` : ''}</span>` : ''; };
 const gainsDuMatch = a => [a.pts ? `<span class="rn-vert">+${a.pts} point${a.pts > 1 ? 's' : ''}</span>` : '', a.jetons + a.prime > 0 ? `<span class="rn-or">+${pluriel(a.jetons + a.prime, 'jeton')}</span>` : a.jetons < 0 ? `<span class="rn-rg">${a.jetons} jeton${a.jetons < -1 ? 's' : ''}</span>` : '', galonsDuSoirHtml(a) || (a.etoile ? `${esc(court(a.etoile))} ${pluriel(a.etoile.buts, 'but')}` : '')].filter(Boolean).join(' · ');
-/*
- * LE RÉSULTAT EST LE SOMMAIRE DU MATCH (JP, 25 nov. 2026 : *je m'ennuie de l'ancien moteur de match, avec stats super
- * détaillées*) : celui du jeu (js/bilan.js `sommaireHtml`), le même qu'aux séries du 82-0. D'un trait, il fait dix écrans :
- * il se range en trois vues, une intention chacune, dans un cadre qui défile (JP, 4 déc. 2026 : « Récit » fondu au Sommaire,
- * qui montraient tous deux les buts).
- *   « Sommaire »  ce qu'on vient chercher : qui a gagné et le pointage ; la manchette et la clé du match ; ce que le match
- *                 t'a donné et ton rang, hier et ce soir (c'est lui que le proprio lit) ; les pièces de ton banc qui ont
- *                 joué ; les trois étoiles ; les buts ; puis les autres pointages du soir, pour que la ligue existe.
- *   « Chiffres »  le match compté : les tirs par période, l'avantage numérique ; la glace et ses tirs ; les gardiens ; les
- *                 punitions et les coups, période par période.
- *   « Feuille »   ce que chaque patineur des deux clubs a fait ce soir : TG, B, A, PTS, +/−, T, MÉ, BL, PUN (elle glisse de côté).
- * Un seul bouton : la suite.
- */
+/* Le même sommaire pour le soir et les archives. Les trois onglets restent sur les petits écrans. */
+function partiesDuMatch(S, V, M, serie, fiche = null, cible = null) {
+  const vise = large(V) && cible && getPlayerKey(cible);
+  const lien = (p, t, html) => nomQuiOuvre(p, vise && getPlayerKey(p) === vise ? `${html}<small class="rn-cible-match">Visé</small>` : html);
+  return sommaireHtml({ f: M.f, A: M.A, B: M.B, premierClub: large(V) ? S.toi : M.A, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche, lien, court: true }).parts;
+}
 const VUES_DU_RESULTAT = [['sommaire', 'Sommaire'], ['chiffres', 'Chiffres'], ['feuille', 'Feuille']];
 /* Une vue du sommaire d'un match (`sommaireHtml`, js/bilan.js). Sous « Sommaire », les périodes ne montrent que leurs buts (sans `som-plus`) ; sous « Chiffres », que leurs punitions et leurs coups (`som-seuls`). */
 const som = (html, cls = ' som-plus') => `<div class="som-racine${cls}">${html}</div>`;
@@ -1183,15 +1176,10 @@ function vuesDuMatch(P, V, geste, choix, tete, soir = '', fin = '') {
 }
 /* Ce qui fait d'une ligne de match une ligne qui rouvre sa feuille de match : rien, pour un match d'avant les archives. */
 const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.b.vieux ? { a: 'match-vu', v: k } : {}; };
-/*
- * UN MATCH PASSÉ, ROUVERT (JP, 25 nov. 2026 : *la feuille de match, partout*) : les trois vues du résultat, lues de sa
- * feuille de match gardée. Elle ne garde ni chaque lancer ni chaque coup : le sommaire sans les faits saillants ; les chiffres, sans la carte des tirs ni les
- * coups d'épaule. Ouvert
- * de Mon club et de la cédule ; « Retour » y ramène.
- */
+/* Les archives de Mon club et de la cédule ne gardent ni chaque tir ni chaque coup. */
 export function sceneMatchVu(S, V) {
   const k = V.matchVu, m = S.R.matchs[k], M = matchPasse(S, k), serie = m.sorte === 'serie';
-  const P = sommaireHtml({ f: M.f, A: M.A, B: M.B, premierClub: large(V) ? S.toi : M.A, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts;
+  const P = partiesDuMatch(S, V, M, serie);
   const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? esc(aLaVille(m.t)) : `contre ${esc(leClub(m.t))}`}</div>`;
   return `${hud(S)}${onglets(S, V, true)}${milieu(vuesDuMatch(P, V, 'seg-m', V.segM, tete), 'rn-tables')}${bas(bt('Retour', 'fermer-match-vu'))}`;
 }
@@ -1212,8 +1200,7 @@ export function sceneResultat(S, V) {
   // Tes cartes de ce soir (la bêta) : chacune dit ce qu'elle a donné, un but en vert, rien en gris ; celles qui ont marqué d'abord.
   const cartes = a.cartes && a.cartes.length ? `<div class="rn-k">Tes cartes ce soir</div><div class="rn-t">${a.cartes.map(d => ({ d, b: bilanDeLaCarte(d) })).sort((x, y) => y.b.marque - x.b.marque || x.b.rien - y.b.rien).map(({ d, b }) => `<b>${esc((CARTES_JEU[d.cle] || { nom: d.cle }).nom)}</b>${d.n > 1 ? ` ×${d.n}` : ''} <span class="${b.marque ? 'rn-vert' : 'rn-gris'}">· ${esc(b.texte)}</span>`).join('<br>')}</div>` : '';
   const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}${cartes}</div>`;
-  const lien = (p, t, html) => nomQuiOuvre(p, large(V) && V.cibleDuSoir && getPlayerKey(p) === getPlayerKey(V.cibleDuSoir) ? `${html}<small class="rn-cible-match">Visé</small>` : html);
-  const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, premierClub: large(V) ? S.toi : M.A, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien, court: true }).parts : null;
+  const P = M && partiesDuMatch(S, V, M, serie, serie ? null : { v: F[0], d: F[1], pr: F[2] }, V.cibleDuSoir);
   const verdict = laUne(M, `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? esc(aLaVille(a.t)) : `contre ${esc(leClub(a.t))}`}</div>`);
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';
   // Une run gardée avant le 25 nov. 2026 n'a pas la feuille de son dernier match : le pointage et le soir, sans le sommaire.
