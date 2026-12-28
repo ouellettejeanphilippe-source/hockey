@@ -1,5 +1,25 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : prévoir les deux achats du marché (28 déc. 2026)
+
+JP a choisi *Aperçu lié*. Une pièce sélectionnée reclasse les montées selon le banc projeté. La ligne bleue passe de 7,5 à 8 avec Klingberg. Le marché montre les trois tirs par match, le prix des deux achats et le solde avant de prendre la pièce ou de monter le joueur. Chacun des deux boutons paie sa part.
+
+### Rogue : les contrats et les remplacements liés (28 déc. 2026)
+
+JP a choisi *A et B liées*. Dans Masse sur PC, les contrats s’ouvrent en premier. Le joueur reste sélectionné quand on passe aux remplacements. Le calcul retire sa case sur une copie de l’effectif et applique la retenue. Il indique l’espace après le départ. À la signature, les effets liés au joueur qui entre sont recalculés.
+
+### Rogue : les buts puis la feuille (28 déc. 2026)
+
+JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
+
+### Rogue : le joueur visé à Ce soir (28 déc. 2026)
+
+JP a choisi *A avec fiche ciblée*. Quand le Lightning suit Boschman, le gérant voit ses accords et sa contribution aux Cols bleus juste sous l’intention de Tampa. « Essayer un échange » ouvre sa case dans le plan. En séries, le bouton ouvre sa fiche. Les objectifs restent sous la photo et le banc à droite sur PC.
+
+### Rogue : le plan et l’effectif liés (28 déc. 2026)
+
+JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de match](refonte-rogue-pc.md), le gérant retrouve sa sélection après un tri ou une visite au banc. Un échange entre Boschman et Granlund déplace trois accords du deuxième trio au premier. Le comparatif les regroupe et vérifie les quatre trios, puisque la dernière paire en accompagne deux. Un refus annule la destination précédente.
+
 ### Rogue : comparer avant de repêcher (28 déc. 2026)
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
@@ -7,6 +27,14 @@ JP a choisi la grille et le face-à-face, puis la version sobre avec les doublon
 ### Rogue : choisir son gardien en voyant les deux (28 déc. 2026)
 
 JP : *hybride* devant les [deux maquettes](maquettes/soir-decisions.html). Au cinquième match de l’essai, l’analyste disait « Ne change rien » après quatre victoires et le tutoriel demandait de reposer Ullmark. L’analyste rapporte maintenant la séquence. Le tutoriel porte son nom et les trois demandes du proprio ont chacune leur compte. Les gardiens se comparent avant de toucher à l’un d’eux. La chance reste celle du début du soir : elle le dit même après un changement de gardien. Le [devis](refonte-soir-hybride.md) garde le face-à-face de A et les objectifs de B.
+
+### Rogue : toutes les fonctions sur PC, tablette et téléphone (28 déc. 2026)
+
+JP : *faire le jeu pour pc et tablette, pis ensuite faire adaptation des menus mobiles différentes, pour avoir les features et pas couper pour des raison de ui*. Dès le banc, on définit les fonctions sur grand écran puis on adapte le parcours du téléphone. Une pièce sélectionnée affiche ses joueurs à côté de la liste dès 700 px ; le téléphone ouvre la même fiche et propose Retour. Les deux parcours lisent les mêmes chiffres.
+
+### Rogue : le plan de match du banc (28 déc. 2026)
+
+JP : *faire genre plan de match avec les trucs d'avance et ceux a activer?* Il a choisi d'ajouter le jeu de l'adversaire quand on le connaît. Alignement › Banc reprend l'intention déjà révélée à Ce soir et sépare les avantages actifs des pièces à activer. Au match 27 de l'essai, les Cols bleus affichaient 13 alors que les six joueurs donnaient 13,5. Le plan garde les demi-paliers et montre tous les apports au toucher. Les joueurs signés comptent même en réserve. La règle du coach rapporte ses jetons en saison régulière seulement.
 
 ### Rogue : le coup d'œil, et chacun à sa position (28 déc. 2026)
 

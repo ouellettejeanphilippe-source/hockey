@@ -95,6 +95,13 @@
   /* La lumière et l'ombre pures : un reflet sur un bouton, une ombre dedans, l'impression. */
   --blanc: #fff;
   --noir-pur: #000;
+  --ardoise: #101419;
+  --ardoise-fiche: #171e26;
+  --ardoise-case: #1b232d;
+  --ardoise-active: #324151;
+  --ardoise-filet: #303b47;
+  --menthe: #81dbb4;
+  --abricot: #ffbd79;
   /* Les paliers d'un badge (refonte 1) : le métal, sans emoji (🥉🥈🥇💎 nomment les packs). Quatre teintes qu'on
      ne confond pas sur une icône de 14 px (oct., JP : *or pis bronze sont trop similaires, surtout page alignement*) :
      le bronze, un cuivre foncé ; l'or, un jaune franc — pas l'or du sens (#d7b171, tout près du bronze), que les
@@ -6481,7 +6488,29 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-panneau:not(.rn-sans) > .rn-tetiere { padding: 0; }
 .rn-tetiere i { font: 400 var(--t-5)/1 var(--corps); font-style: normal; color: var(--encre-3); }
 /* Le Banc de l'Alignement : ton coach, puis une pièce par ligne. */
-.rn-lebanc-liste { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+.rn-plan-match { width: min(100%, 640px); margin-inline: auto; font-variant-numeric: tabular-nums; }
+.rn-plan-match header { padding-bottom: 8px; border-bottom: 1px solid var(--filet); }
+.rn-plan-match header img { float: right; margin-left: 8px; }
+.rn-plan-match h2 { margin: 2px 0 4px; font: 700 var(--t-4)/1.3 var(--corps); }
+.rn-plan-match h3 { margin: 12px 0 2px; font: 700 var(--t-3)/1.3 var(--corps); }
+.rn-plan-match > :is(.rn-invite,.rn-panneau) { margin-top: 8px; }
+.rn-plan-match .rn-invite { border: none; background: transparent; padding-inline: 0; }
+.rn-plan-match .rn-invite > b { font: 600 var(--t-2) var(--corps); text-transform: none; letter-spacing: 0; color: var(--encre-2); }
+.rn-plan-match .rn-invite button { background: var(--fond-3); color: var(--encre); }
+.rn-banc-plan .rn-boite { padding: 10px; background: transparent; border: none; }
+.rn-racine .rn-plan-piece { width: 100%; display: grid; grid-template-columns: 36px 1fr; gap: 12px; padding: 8px 4px; align-items: center; text-align: left; border-bottom: 1px solid var(--filet); }
+.rn-plan-piece > span:last-child { display: grid; gap: 2px; }
+.rn-plan-piece > span:last-child > span:first-child,.rn-detail-plan > span { display: flex; justify-content: space-between; gap: 8px; }
+.rn-plan-piece .rn-gris:last-child::after { content: ' ›'; }
+.rn-detail-plan { max-width: 600px; margin-inline: auto; padding: 12px; font-variant-numeric: tabular-nums; }
+.rn-detail-plan > div { display: grid; grid-template-columns: 90px 1fr; gap: 16px; align-items: center; }
+.rn-detail-plan h2 { margin: 0 0 8px; font: 700 var(--t-4)/1.2 var(--corps); }
+.rn-detail-plan h3 { margin: 20px 0 8px; font: 600 var(--t-3)/1.3 var(--corps); }
+.rn-detail-plan > span { border-top: 1px solid var(--filet); padding-block: 7px; }
+@media (min-width: 700px) {
+  .rn-racine .rn-plan-piece[aria-pressed=true] { box-shadow: inset 3px 0 var(--club-vif); background: var(--fond-2); padding-left: 10px; }
+  .rn-banc-plan .rn-boite + .rn-boite { border-left: 1px solid var(--filet); }
+}
 .rn-piece-ligne { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center; padding: 8px 10px; }
 .rn-tab { font: 600 var(--t-2)/1 var(--display); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 .rn-l, .rn-racine button.rn-l { display: grid; grid-template-columns: var(--cols); gap: 6px; align-items: center; width: 100%; min-height: 30px; padding: 0 8px; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 6%, transparent); font: inherit; text-transform: inherit; letter-spacing: inherit; color: var(--encre); }
@@ -6555,6 +6584,53 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
+.al-bureau .al-case { border-radius: var(--r-0); }
+.al-bureau .al-case.al-presse { box-shadow: none; }
+.al-bureau .al-case.rn-on { background: color-mix(in srgb, var(--or) 14%, var(--ardoise)); box-shadow: inset 3px 0 var(--or); }
+.al-bureau .al-jambes { height: 2px; opacity: .55; }
+.al-bureau .al-mot,.al-bureau .al-pts,.al-bureau .al-unite h5,.al-bureau .al-portrait h3 { font-family: var(--corps); text-transform: none; letter-spacing: 0; }
+.al-bureau .al-unite em { color: var(--encre-2); font-weight: 500; }
+.al-bureau .al-portrait .rn-face { grid-template-columns: 1fr 1fr; }
+.al-bureau .al-portrait .rn-tenu .rn-face > button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
+.al-bureau .rn-face .rn-vis { position: relative; flex: 0 0 36px; width: 36px; height: 36px; }
+.al-bureau .al-portrait .rn-face > button > b,.al-bureau .rn-cmp em { font: 600 var(--t-2)/1.25 var(--corps); text-transform: none; letter-spacing: 0; }
+.al-bureau .al-portrait .rn-cmp { grid-area: 2 / 1 / 3 / -1; grid-template-columns: 1fr 45% 1fr; }
+.al-menu,.al-contexte,.al-pieces { display: flex; gap: 10px; align-items: center; }
+.al-menu .rn-seg { flex: 0 0 30%; }
+.al-menu .al-tete { flex: 1; }
+.al-contexte { justify-content: space-between; padding: 4px 12px; color: var(--or); }
+.al-contexte > span { color: var(--encre-2); }
+.al-pieces { align-items: stretch; }
+.rn-racine .al-pieces button { flex: 1; min-height: 48px; background: var(--fond-1); border-left: 2px solid var(--filet); padding: 4px 10px; font: 500 var(--t-2)/1.4 var(--corps); text-align: left; }
+.al-bureau .rn-cote > :last-child { flex: 0 0 32%; }
+.al-bureau .rn-cote > :first-child { flex: 1 1 0; }
+.al-glace { display: grid; grid-template-rows: minmax(0, min-content) minmax(0, 1fr); gap: 4px; overflow-y: auto; }
+.al-glace .rn-boite { border: none; background: transparent; }
+.al-glace .al-unite { display: grid; grid-template-columns: 88px minmax(0,1fr); gap: 8px; padding: 2px 0; }
+.al-glace .al-unite h5 { flex-direction: column; justify-content: center; margin: 0; gap: 3px; }
+.al-glace .al-unite em { white-space: normal; }
+.rn-racine .al-glace .al-joueur { grid-template: "v n p" auto "v m c" auto / 44px minmax(0,1fr) auto; column-gap: 8px; padding: 5px 10px 6px 4px; }
+.al-glace .al-joueur .rn-vis { width: 44px; height: 44px; }
+.al-glace .al-joueur > b { font-size: var(--t-4); justify-self: end; }
+.al-glace .al-nom { font: 700 var(--t-2)/1.3 var(--corps); }
+.al-bureau .al-partenaire { background: color-mix(in srgb, var(--bon) 16%, var(--fond-1)); box-shadow: inset 3px 0 var(--bon); }
+.al-bureau .al-observe { box-shadow: inset 3px 0 var(--or); }
+.al-portrait { padding: 12px; font-variant-numeric: tabular-nums; }
+.rn-racine .al-portrait > button,.al-portrait > div { display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; padding: 6px; text-align: left; }
+.rn-racine .al-portrait > button { min-height: 44px; border-bottom: 1px solid var(--filet); }
+.rn-racine .al-portrait > .al-identite { justify-content: start; gap: 14px; padding-bottom: 12px; }
+.al-identite b { font: 700 var(--t-5)/1.3 var(--display); }
+.al-identite .rn-vis { width: 64px; height: 64px; }
+.al-portrait .rn-tenu { margin: 4px 0; padding: 4px; }
+.al-portrait h3 { margin: 16px 6px 4px; font-size: var(--t-3); }
+.rn-racine .al-effectif .rn-l { gap: 1px; font-family: var(--corps); font-size: var(--t-1); font-weight: 500; }
+.rn-racine .al-effectif .rn-tete > span:first-child button { text-align: left; }
+.rn-racine .al-menu button { font: 600 var(--t-2) var(--corps); }
+.rn-racine .al-menu .rn-seg button.rn-on { background: var(--fond-3); color: var(--encre); }
+.al-effectif .rn-tete { letter-spacing: 0; }
+.rn-racine .al-effectif .rn-tete button { font-size: var(--t-1); text-transform: none; }
 /* Après un échange : ce qui a bougé, et « Défaire » à droite. */
 .rn-bouge { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; }
 .rn-racine .rn-bouge .rn-bt { flex: none; width: auto; height: 44px; padding-inline: 16px; }
@@ -6593,7 +6669,30 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* CE SOIR (V34, docs/refonte-v34.md ; JP, 7 déc. 2026 : *l'accueil est le match*). De haut en bas, ce que tu décides : le proprio, l'affrontement et ta chance, les
    nouvelles du matin, devant le filet, ce que tu fais du match, les pochettes, la porte de « Les deux clubs », ton banc. Dès deux colonnes, « Les deux clubs » est
    ouvert à côté ; en large, trois colonnes : toi (bornée à 400 px, ses boutons ne s'étirent pas), les clubs, les joueurs. */
-.rn-c-soir:has(> :nth-child(3)) { grid-auto-columns: auto; grid-template-columns: minmax(0, 400px) minmax(0, 1fr) minmax(0, 1fr); }
+.rn-c-soir:has(> :nth-child(3)) { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px; padding: 16px 20px 0; }
+.rn-c-soir .rn-col { gap: 4px; font-variant-numeric: tabular-nums; }
+.rn-c-soir .rn-col > :is(.rn-panneau,.rn-proprio,.rn-nouv,.rn-geste,.rn-filet,.rn-mission) { background: transparent; border: 0; border-radius: 0; padding: 8px 4px; border-bottom: 1px solid var(--filet); }
+.rn-c-soir .rn-nouv > i { grid-column: -2; }
+.rn-c-soir .rn-col > .rn-duel-soir { background: var(--fond-1); padding: 8px 4px; }
+.rn-c-soir .rn-col :is(.rn-k,.rn-proprio em,.rn-lignes span,.rn-fl b,.rn-mesure span,.rn-tetiere,.rn-mission b,.rn-geste b) { text-transform: none; letter-spacing: 0; font: 500 var(--t-2)/1.4 var(--corps); }
+.rn-c-soir .rn-col :is(.rn-k,.rn-tetiere,.rn-proprio em) { font-weight: 750; color: var(--encre); margin-bottom: 4px; }
+.rn-c-soir .rn-col .rn-fl { min-height: 32px; grid-template-columns: minmax(116px,28%) minmax(0,1fr) auto; }
+.rn-c-soir .rn-col .rn-fl:has(small) { padding-block: 4px; }
+.rn-c-soir .rn-col .rn-mesure { min-height: 28px; }
+.rn-c-soir .rn-col .rn-affront { max-height: 310px; }
+.rn-c-soir .rn-mesure b { font: 700 var(--t-3) var(--corps); }
+.rn-c-soir .rn-leurs { grid-template-columns: minmax(0,1fr) 23%; }
+.rn-c-soir .rn-leurs > .rn-c { grid-area: 1 / 2; width: 100%; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-fl:has(small) { padding-block: 2px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-pieces > div { padding-block: 1px; }
+.rn-c-soir .rn-lignes > div { min-height: 24px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-lignes { gap: 2px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-lignes > div { min-height: 20px; }
+.rn-racine .rn-vise { display: grid; grid-template-columns: 54px minmax(0,1fr); width: 100%; align-items: center; gap: 5px 12px; text-align: left; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--filet); font: 500 var(--t-2)/1.5 var(--corps); }
+.rn-vise .rn-vis { width: 54px; height: 54px; }
+.rn-vise > span:nth-child(n+3) { grid-column: 1 / -1; }
+.rn-vise b { font-size: var(--t-3); }
+.rn-racine .rn-vise:hover { background: var(--fond-2); }
 /* Au téléphone, l'accueil serre son rythme : un soir ordinaire, un duel, un matin d'une nouvelle tiennent sans défiler à 390 × 844. */
 .rn-accueil { gap: 8px; padding-bottom: 8px; }
 /* La clé de l'analyste tient en deux lignes à l'accueil : la porte l'ouvre en entier (« Les deux clubs »), et un matin d'une nouvelle ne défile pas pour une clé longue. */
@@ -6685,7 +6784,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
    à droite de l'affiche, ce qu'il t'en reste. Le rival ne se décide pas : sa marque, en rouge. */
 .rn-geste, .rn-racine button.rn-geste { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 12px; border: 2px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 6%, transparent); text-align: left; color: var(--encre); }
 .rn-racine .rn-geste.rn-on { border-style: solid; border-color: var(--or); background: color-mix(in srgb, var(--or) 16%, transparent); }
-.rn-racine .rn-geste.rn-fixe { border: 1px solid color-mix(in srgb, var(--mauvais) 60%, transparent); background: color-mix(in srgb, var(--mauvais) 8%, transparent); }
+.rn-racine .rn-accueil .rn-geste.rn-fixe { border: 1px solid color-mix(in srgb, var(--mauvais) 60%, transparent); background: color-mix(in srgb, var(--mauvais) 8%, transparent); }
 .rn-racine .rn-geste:disabled { border-color: var(--filet); background: none; opacity: 0.6; }
 .rn-geste > i { flex: none; width: 30px; font: 800 var(--t-5)/1 var(--display); text-align: center; color: var(--or); }
 .rn-geste > .rn-rond { height: 30px; border: 3px solid var(--or); border-radius: 50%; }
@@ -6746,6 +6845,48 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* Ton banc du soir garde la taille de ses cartes, et un carton du sommaire prend sa boîte entière (au bilan du 82-0, ils vont deux ou trois de front). */
 .rn-soir .rn-banc { max-width: 362px; }
 .rn-somm .ent-carte { flex-basis: 100%; }
+.rn-resultat-pc { gap: 16px; padding-inline: 12px; font-variant-numeric: tabular-nums; }
+.rn-resultat-pc > :first-child { flex: 0 0 33%; }
+:is(.rn-resultat-pc,.mc-bureau,.mq-marche) .rn-boite { border: 0; background: transparent; border-radius: 0; }
+.mq-marche .rn-cote { gap: 28px; padding: 12px 20px; }
+.mq-marche .rn-banc { max-width: 360px; }
+.mq-marche .rn-pilier { gap: 12px; }
+.mq-marche .mq-titre { display: grid; gap: 4px; font: 500 var(--t-2)/1.4 var(--corps); }
+.mq-titre b { font-size: var(--t-4); }
+.rn-racine .mq-liste button { display: grid; grid-template-columns: 36px 34% 1fr; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px; border-bottom: 1px solid var(--filet); font: 500 var(--t-2)/1.4 var(--corps); text-align: left; color: var(--encre-2); }
+.mq-liste .rn-vis { width: 36px; height: 36px; }
+.mq-liste b { color: var(--encre); }
+.rn-racine .mq-liste button:hover { background: var(--fond-2); }
+.rn-racine .mq-liste button[aria-pressed=true] { background: var(--fond-3); }
+.mc-bureau .rn-cote { gap: 24px; padding: 8px 12px; }
+.mc-bureau .rn-cote > :last-child { flex: 0 0 32%; font: 500 var(--t-2)/1.5 var(--corps); font-variant-numeric: tabular-nums; }
+.mc-bureau section { padding: 12px; margin-bottom: 12px; }
+.mc-bureau h3 { margin: 0 0 12px; font-size: var(--t-4); }
+.mc-bureau .rn-entete { min-height: 36px; border-bottom: 1px solid var(--filet); }
+.mc-fiche { background: var(--fond-1); }
+.mc-fiche > button:first-child { display: flex; align-items: center; gap: 12px; text-align: left; margin-bottom: 8px; }
+.mc-fiche .rn-vis { width: 52px; height: 52px; }
+.mc-fiche p { color: var(--encre-2); margin-block: 12px; }
+.rn-racine .mc-bureau .rn-l { font: 500 var(--t-2)/1.3 var(--corps); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; gap: 4px; }
+.rn-racine .mc-bureau .rn-l[aria-pressed=true] { background: var(--fond-3); }
+.rn-resultat-pc .rn-somm { padding-inline: 4px; }
+.rn-resultat-pc .som-per-head { margin-inline: 0; padding-inline: 8px; }
+.rn-resultat-pc .rn-une { margin-inline: 0; height: clamp(120px,18vh,180px); }
+.rn-resultat-pc .ent-carte { background: var(--fond-1); box-shadow: none; border: none; padding: 12px; }
+.rn-resultat-pc :is(.rn-k,.rn-cellules small,.som-per-head,.som-tirs,.som-feuille-club) { font: 650 var(--t-2)/1.4 var(--corps); text-transform: none; letter-spacing: 0; }
+.rn-resultat-pc .som-feuille > .som-per-head { display: none; }
+.rn-resultat-pc .som-feuille-table :is(td,.lien-joueur,.fname,.lname) { font: 600 var(--t-2)/1.3 var(--corps); text-transform: none; letter-spacing: 0; }
+.rn-resultat-pc .som-feuille-table :is(.fname,.lname) { display: inline; }
+.rn-resultat-pc .som-feuille-table tr:hover td { background: var(--fond-3); }
+.rn-resultat-pc .rn-soir .rn-banc { max-width: 230px; }
+.rn-resultat-pc .rn-cellules > div { background: transparent; border: 0; }
+.rn-resultat-pc .ent-carte h4 { text-transform: none; font: 700 var(--t-3)/1.25 var(--corps); }
+.rn-resultat-pc .ent-kicker { color: var(--encre-2); text-transform: none; letter-spacing: 0; }
+.rn-racine :is(.rn-resultat-pc,.mc-bureau) .rn-seg button { background: transparent; font: 600 var(--t-2)/1.3 var(--corps); border-radius: 0; border-bottom: 2px solid var(--filet); }
+.rn-racine :is(.rn-resultat-pc,.mc-bureau) .rn-seg button.rn-on { color: var(--or); border-color: currentColor; }
+.rn-cible-match { display: none; }
+.som-feuille-table .rn-cible-match { display: inline; margin-left: 8px; color: var(--bon); font: 600 var(--t-1) var(--corps); }
+.rn-resultat-pc .som-feuille-table tr:has(.rn-cible-match) td { background: color-mix(in srgb, var(--bon) 14%, var(--fond-1)); }
 .rn-ailleurs > div { display: grid; grid-template-columns: 1fr 52px 1fr; gap: 6px; align-items: center; min-height: 26px; font: 600 var(--t-2)/1 var(--display); }
 .rn-ailleurs b { text-align: center; }
 .rn-ailleurs span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

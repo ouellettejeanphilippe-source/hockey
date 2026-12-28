@@ -2540,45 +2540,52 @@ export const paquetDuMatch = R => [...Object.entries(R.maudites || {}).flatMap((
   ...Object.entries(paquetDe(R)).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...((R.comptes || {})[cle] ? { compte: R.comptes[cle] } : {}) })))];
 
 /* ---------- l'alignement ---------- */
-/*
- * Échanger deux cases de ton alignement, si chacun convient à la case de l'autre. RIEN D'AUTRE NE BOUGE (JP, 5 déc. 2026 :
- * *tes trios restent où tu les mets* ; défait « l'ordre n'est pas un choix », qui reclassait les trios par force après
- * chaque échange) : le rang d'un trio est à toi, la marque « trop haut pour lui » dit quand il cloche.
- */
+/* La même projection pour le refus, les accords et la confirmation. Aucune mutation avant confirmation. */
+function permutation(S, i, j) {
+  const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), p = S.roster[i], q = S.roster[j];
+  if (!a || !b || i === j || (!p && !q)) return {};
+  if (p && !fits(p, b)) return { refus: { p, groupe: b.group } };
+  if (q && !fits(q, a)) return { refus: { p: q, groupe: a.group } };
+  const roster = { ...S.roster, [i]: q, [j]: p };
+  return masseDe({ ...S, roster }) > S.R.plafond ? { refus: { p: a.scratch ? p : q, plafond: true } } : { roster };
+}
+export const refusDe = (S, i, j) => permutation(S, i, j).refus || null;
 export function echangerDeuxCases(S, i, j) {
-  const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
-  if (!a || !b || i === j || (pa && !fits(pa, b)) || (pb && !fits(pb, a))) return false;
-  S.roster[i] = pb; S.roster[j] = pa;
-  if (masseDe(S) > S.R.plafond) { S.roster[i] = pa; S.roster[j] = pb; return false; }
+  const { roster } = permutation(S, i, j);
+  if (!roster) return false;
+  S.roster[i] = roster[i]; S.roster[j] = roster[j];
   rebatir(S);
   figer(S);
   return true;
 }
-/* Les accords d'une ligne (`u` : le trio, et la paire qui joue derrière lui), les plus forts d'abord. */
-export const accordsDe = (S, u) => accordsDeLigne(S.roster, u);
-/*
- * CE QU'UNE CARTE TENUE ALLUMERAIT à la case `j` : les accords de cette ligne si le joueur de la case `i` y était (et l'autre
- * à sa place), moins ceux qu'elle a déjà. Rend { plus, moins }, ou null si l'échange ne tient pas.
- */
-export function siTenu(S, i, j) {
-  const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
-  if (!a || !b || i === j || !pa || !fits(pa, b) || (pb && !fits(pb, a)) || refusDe(S, i, j)) return null;
-  const essai = { ...S.roster, [i]: pb, [j]: pa };
-  const noms = (r, s) => (s.scratch || s.group === 'G' ? [] : accordsDeLigne(r, s.group === 'F' ? s.unit : Math.min(2, s.unit)).map(x => x.aff));
-  const avantB = noms(S.roster, b), apresB = noms(essai, b), avantA = noms(S.roster, a), apresA = noms(essai, a), sans = (l, m) => l.filter(x => !m.some(y => y.cle === x.cle));
-  return { plus: sans(apresB, avantB), moins: sans(avantA, apresA) };
+/* Une entrée par trio avec sa paire et ses remplaçants, les accords les plus forts en premier. */
+export function accordsDe(S, roster = S.roster) {
+  const habilles = S.toi ? activeLineup({ ...S.toi, roster }) : roster;
+  return [0, 1, 2, 3].map(u => accordsDeLigne(habilles, u));
 }
-/* Pourquoi le joueur tenu ne peut pas viser cette case : { p (celui qui n'y joue pas), groupe (de la case refusée) }, ou rien. */
-export function refusDe(S, i, j) {
-  const a = CASES.find(s => s.i === i), b = CASES.find(s => s.i === j), pa = S.roster[i], pb = S.roster[j];
-  if (!a || !b || !pa || i === j) return null;
-  if (!fits(pa, b)) return { p: pa, groupe: b.group };
-  if (pb && !fits(pb, a)) return { p: pb, groupe: a.group };
-  // Le club-école : remonter un réserviste demande l'espace.
-  S.roster[i] = pb; S.roster[j] = pa;
-  const deborde = masseDe(S) > S.R.plafond;
-  S.roster[i] = pa; S.roster[j] = pb;
-  return deborde ? { p: a.scratch ? pa : pb, plafond: true } : null;
+// Un réserviste peut remplacer un blessé ailleurs et la troisième paire sert deux trios.
+// Comparer les quatre lignes, dans les deux sens, sans toucher à l'alignement.
+export function siTenu(S, i, j) {
+  const { roster } = permutation(S, i, j);
+  if (!roster || !S.roster[i]) return null;
+  const depart = accordsDe(S), arrivee = accordsDe(S, roster);
+  const plus = [], moins = [], deplaces = [], modifies = [];
+  for (let u = 0; u < 4; u++) {
+    const avant = depart[u], apres = arrivee[u];
+    for (const x of avant) {
+      const y = apres.find(t => t.aff === x.aff);
+      if (!y) moins.push({ ...x.aff, u });
+      else if (x.a !== y.a || x.b !== y.b) modifies.push({ ...x.aff, u, a: y.a, b: y.b });
+    }
+    for (const x of apres) if (!avant.some(t => t.aff === x.aff)) plus.push({ ...x.aff, u });
+  }
+  for (const x of [...plus]) {
+    const k = moins.findIndex(y => y.cle === x.cle);
+    if (k < 0) continue;
+    deplaces.push({ ...x, de: moins.splice(k, 1)[0].u });
+    plus.splice(plus.indexOf(x), 1);
+  }
+  return { plus, moins, deplaces, modifies };
 }
 
 /* ---------- le ballottage, seulement s'il le faut (§ 3.6 ; JP, 16 nov. 2026) ---------- */
