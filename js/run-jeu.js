@@ -441,10 +441,10 @@ function ouvrirUnPeu(a, v) {
   return false;
 }
 /* Entrer dans la phase où la run en est : ce que sa scène demande (le soir à préparer, la fin). */
-function entrer() {
+function entrer(vue = {}) {
   const R = S.R;
   clearTimeout(minuterie);
-  V = {};
+  V = vue;
   if (R.soir && (R.phase === 'bureau' || R.phase === 'feuille')) preparerLeSoir();
   if (R.phase === 'fin') finDeLaRun();
   rendre();
@@ -533,7 +533,7 @@ function lancerLeMatch() {
   garder();
   const M = dernierMatch(S), calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (calme) return apresLeMatch(res);
-  V = { ecran: 'direct' };
+  V = { ecran: 'direct', intention: V.intention };
   rendre();
   diffuserMatch({ feuille: M.f, A: M.A, B: M.B, ...affiche, graine: `direct:${R.graine}:${R.matchs.length}`, avant: M.avant, ctx: CTX_DU_DIRECT, tireurs: true, aSurveiller: duelsDuSoirHtml(M),
     pauses: res.duel ? [20, 40] : null, sansSortie: res.duel, passeFerme: !res.duel, onTermine: () => { if (S === seance) apresLeMatch(res); } });
@@ -544,7 +544,7 @@ const envoi = (...clubs) => coupDEnvoi(clubs.map(T => ({ vif: T.isPlayer ? coule
 function apresLeMatch(res) {
   clearTimeout(minuterie);
   jouerSon(res.gagne ? 'recompense' : 'arriere');
-  entrer();
+  entrer({ cibleDuSoir: V.intention?.cible });
   if (res.gagne && res.duel) pic(plan);
 }
 
@@ -568,7 +568,7 @@ const gestesPlan = gestesDuPlan(() => V, () => matchDuSoir(), (k, cle, qui) => {
 /* Le pays et la carrière des joueurs (V35) sont lus par des cartes : chargés avant de montrer le plan. */
 function ouvrirLePlan() {
   const seance = S;
-  chargerOrigines().then(() => { if (S !== seance || V.ecran === 'direct') return; V = { ecran: 'plan' }; rendre(); });
+  chargerOrigines().then(() => { if (S !== seance || V.ecran === 'direct') return; V = { ecran: 'plan', intention: V.intention }; rendre(); });
 }
 function lancerAuxCartes() {
   const R = S.R, seance = S, affiche = afficheDuDirect(S), M = matchACartes(S), res = resDuMatchACartes(S, M), graine = `direct:${R.graine}:cartes:${R.matchs.length}`;
@@ -576,7 +576,7 @@ function lancerAuxCartes() {
   conclure(S, res);
   graverAuCartable(S.R.galons, S.R.graine);
   garder();
-  V = { ecran: 'direct' };
+  V = { ecran: 'direct', intention: V.intention };
   rendre();
   const plan = suivreLePlan(M, { mug: headshotHtml, vif: c => couleurVive(M[c].T.tag, M[c].T) });
   diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, graine, ctx: CTX_DU_DIRECT, sansSortie: res.duel, passeFerme: !res.duel,
@@ -759,6 +759,12 @@ const GESTES = {
   'vers-banc': () => { Object.assign(V, { onglet: 'alignement', segA: 'banc', vue: null }); },
   'viser-lignes': v => {
     if (!S.roster[v] || S.roster[v] !== V.intention?.cible) return;
+    GESTES['contrat-lignes'](v);
+  },
+  contrat: v => { V.contrat = v; },
+  contrats: v => { V.contrats = v; },
+  'contrat-lignes': v => {
+    if (!S.roster[v]) return;
     GESTES.onglet('alignement'); GESTES['seg-a']('lignes'); GESTES.chiffres(''); GESTES.examiner(v);
   },
   // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).
@@ -842,7 +848,7 @@ const GESTES = {
     return false;
   },
   'jouer-plan': () => { if (V.ecran === 'plan') lancerAuxCartes(); return false; },
-  'quitter-plan': () => { V = {}; },
+  'quitter-plan': () => { entrer(); return false; },
   ...gestesPlan,
   // l'ouverture d'une pochette ou d'une récompense : déchirer, retourner, tout retourner, puis la suite
   'ouvrir-dechirer': v => ouvrirUnPeu('ouvrir-dechirer', v),
@@ -886,6 +892,7 @@ const GESTES = {
     apresLeBilan(S); return suivre();
   },
   // La carte à monter : la première touche prend celui qui avance le plus ton banc, les suivantes passent au suivant.
+  'choix-montee': v => { V.montee = v; },
   'voir-montee': () => { const c = aMonter(S); if (!c.length) return; V.montee = getPlayerKey(c[(Math.max(0, c.findIndex(x => getPlayerKey(x.p) === V.montee)) + 1) % c.length].p); },
   'monter-au-marche': v => { const p = joueurDe(v); if (p && monterAuMarche(S, p)) { jouerSon('recompense'); V.montee = null; garder(); } else jouerSon('refus'); },
   'acheter-piece': v => { if (acheterLaPiece(S, v, V.sort || null)) { jouerSon('recompense'); V.piece = null; V.sort = null; garder(); } else jouerSon('refus'); },

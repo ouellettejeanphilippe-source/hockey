@@ -10,11 +10,19 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 
 ## 3. Les règles du jeu
 
+Marché : sur PC, sélectionner une offre projette son effet sur les montées. À banc plein, il faut désigner la pièce qui sort. La projection classe les candidats en tenant compte des marches franchies. Les jetons restent intacts jusqu’à la confirmation de chaque achat.
+
+Masse : les contrats et les remplacements gardent le même joueur. Le nom ouvre sa fiche, le bouton retrouve sa case dans les lignes. Quand la retenue et le montant libéré sont égaux partout, seul le montant libéré est en colonne. La retenue reste sur la fiche.
+
+Résultat et matchs passés : JP a choisi « A puis B ». Sur PC, le bilan reste à gauche. Les étoiles et les buts occupent le centre, les chiffres la droite. « Feuille » donne ces deux colonnes aux patineurs, ceux du gérant en premier. Le joueur annoncé avant le match porte la mention « Visé » pendant la consultation du résultat. Cette mention reste dans la vue, sans ajout aux archives. Les matchs passés gardent les données dont ils disposent.
+
 Ce soir : JP a choisi « A avec fiche ciblée ». Les objectifs restent sous la photo. Le comparatif descend quand une intention vise un joueur. Le raccourci prépare sa case dans le plan sans modifier les lignes. En séries, depuis la feuille qui ne porte pas les onglets, son nom ouvre la fiche. Le banc reste dans la colonne des joueurs sur PC.
 
 Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression et l’apport du joueur choisi. L’intention adverse se lit quand elle est connue. La fiche de droite reste ouverte quand le gérant passe à l’effectif, trie ou revient aux trios. Un joueur tenu puis un autre préparent un échange. Les partenaires de la ligne sont repérables sur les deux vues. La fiche indique les accords de départ et d’arrivée. Échanger confirme ; Défaire annule. Le banc donne le détail de chaque pièce et ses contributeurs.
 
 ## 4. Les chiffres
+
+Au match 18, 89 225 000 $ de contrats et 5 475 000 $ de retenues laissent 800 000 $ sous un plafond de 95 500 000 $. Le départ de Boschman libère 3 262 500 $. Espace après son départ : 4 062 500 $, avant la signature et tout geste payé en jetons.
 
 La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 pour Boschman). Les accords viennent de chaque unité. Les pièces comptent tous les signés : 13,5 sur 15 dont 4 pour Boschman, même en réserve. Le gain, en stats par match, vient des effets de la marche avec la maîtrise du coach. À la troisième marche, le compte reste visible.
 
@@ -24,9 +32,15 @@ Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refu
 
 ## 6. Ce qu’il touche
 
+`js/bilan.js` accepte le club à montrer en premier sur la feuille des patineurs. Le compte des buts et le tableau gardent leur ordre.
+
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`pageMasse` et la séparation des contrats en deux moitiés sur PC cèdent la place au tableau et à la fiche du joueur choisi.
+
+`vueDuSommaire` laisse la place aux colonnes du résultat et à la feuille qui en occupe deux.
 
 `quiCompte` et `.rn-lebanc-liste` cèdent la place au plan détaillé avec la totalité des apports. `pageAlignement` et `bandeauDuTenu` cèdent leur place aux deux vues liées et au comparatif commun. `leurJeuHtml` et `pageCeSoir` cèdent la place à la lecture de l’adversaire reliée aux lignes. Les cartes du jeu, le geste de confirmation, les refus et le rangement restent pour éviter toute signature ou permutation accidentelle.
 
