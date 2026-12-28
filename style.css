@@ -6461,7 +6461,24 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-panneau:not(.rn-sans) > .rn-tetiere { padding: 0; }
 .rn-tetiere i { font: 400 var(--t-5)/1 var(--corps); font-style: normal; color: var(--encre-3); }
 /* Le Banc de l'Alignement : ton coach, puis une pièce par ligne. */
-.rn-lebanc-liste { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
+.rn-plan-match { width: min(100%, 640px); margin-inline: auto; font-variant-numeric: tabular-nums; }
+.rn-plan-match header { padding-bottom: 8px; border-bottom: 1px solid var(--filet); }
+.rn-plan-match header img { float: right; margin-left: 8px; }
+.rn-plan-match h2 { margin: 2px 0 4px; font: 700 var(--t-4)/1.3 var(--corps); }
+.rn-plan-match h3 { margin: 12px 0 2px; font: 700 var(--t-3)/1.3 var(--corps); }
+.rn-plan-match > :is(.rn-invite,.rn-panneau) { margin-top: 8px; }
+.rn-plan-match .rn-invite { border: none; background: transparent; padding-inline: 0; }
+.rn-plan-match .rn-invite > b { font: 600 var(--t-2) var(--corps); text-transform: none; letter-spacing: 0; color: var(--encre-2); }
+.rn-plan-match .rn-invite button { background: var(--fond-3); color: var(--encre); }
+.rn-plan-piece { border-bottom: 1px solid var(--filet); }
+.rn-plan-piece summary { display: grid; grid-template-columns: 36px 1fr; gap: 12px; padding: 8px 2px; align-items: center; cursor: pointer; list-style: none; }
+.rn-plan-piece summary::-webkit-details-marker { display: none; }
+.rn-plan-piece summary > span:last-child { display: grid; gap: 2px; }
+.rn-plan-piece summary > span:last-child > span:first-child,.rn-plan-piece > div > span { display: flex; justify-content: space-between; gap: 8px; }
+.rn-plan-piece summary .rn-gris:last-child::after { content: ' ›'; }
+.rn-plan-piece[open] summary .rn-gris:last-child::after { content: ' ⌄'; }
+.rn-plan-piece > div { display: grid; gap: 4px; padding: 4px 4px 12px; }
+.rn-plan-piece summary:focus-visible { outline: 2px solid var(--club-vif); outline-offset: -2px; }
 .rn-piece-ligne { display: grid; grid-template-columns: 62px 1fr; gap: 12px; align-items: center; padding: 8px 10px; }
 .rn-tab { font: 600 var(--t-2)/1 var(--display); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 .rn-l, .rn-racine button.rn-l { display: grid; grid-template-columns: var(--cols); gap: 6px; align-items: center; width: 100%; min-height: 30px; padding: 0 8px; border-bottom: 1px solid color-mix(in srgb, var(--blanc) 6%, transparent); font: inherit; text-transform: inherit; letter-spacing: inherit; color: var(--encre); }

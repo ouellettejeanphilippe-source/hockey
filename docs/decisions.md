@@ -8,6 +8,10 @@ JP a choisi la grille et le face-à-face, puis la version sobre avec les doublon
 
 JP : *hybride* devant les [deux maquettes](maquettes/soir-decisions.html). Au cinquième match de l’essai, l’analyste disait « Ne change rien » après quatre victoires et le tutoriel demandait de reposer Ullmark. L’analyste rapporte maintenant la séquence. Le tutoriel porte son nom et les trois demandes du proprio ont chacune leur compte. Les gardiens se comparent avant de toucher à l’un d’eux. La chance reste celle du début du soir : elle le dit même après un changement de gardien. Le [devis](refonte-soir-hybride.md) garde le face-à-face de A et les objectifs de B.
 
+### Rogue : le plan de match du banc (28 déc. 2026)
+
+JP : *faire genre plan de match avec les trucs d'avance et ceux a activer?* Il a choisi d'ajouter le jeu de l'adversaire quand on le connaît. Alignement › Banc reprend l'intention déjà révélée à Ce soir et sépare les avantages actifs des pièces à activer. Au match 27 de l'essai, les Cols bleus affichaient 13 alors que les six joueurs donnaient 13,5. Le plan garde les demi-paliers et montre tous les apports au toucher. Les joueurs signés comptent même en réserve. La règle du coach rapporte ses jetons en saison régulière seulement.
+
 ### Rogue : le coup d'œil, et chacun à sa position (28 déc. 2026)
 
 JP, le jour même des écrans allégés : *je veux coup d'œil plus facile, pas perte d'info*. La leçon : alléger un écran, c'est mieux ranger, jamais retirer. L'Alignement montre des tuiles par trio, et un onglet garde tous les chiffres ; la page des cartes passe d'une table de vingt cartes à quatre familles (choisie pliée, sur maquettes ; écartée : tout ouvert au téléphone). Devis : docs/refonte-v37-coup-d-oeil.md.

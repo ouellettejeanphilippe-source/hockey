@@ -429,6 +429,23 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     if (!ok) { fautes.ecrans.push(`${nom} à ${cle} : un geste manque (${gestes.map(x => x[0]).join(', ')})`); continue; }
     await mesurer(page, nom, { garde: false });
     E[cle][nom] = await lire(page);
+    if (nom === 'le banc') {
+      const pieces = page.locator('#runModal .rn-plan-piece');
+      const n = await pieces.count();
+      let ok = n === saves.resultat.banc.length && n > 0;
+      for (let i = 0; i < n; i++) {
+        const piece = pieces.nth(i);
+        await piece.locator('summary').click();
+        const exact = await piece.evaluate(el => {
+          const nombre = t => Number(t.replace(',', '.'));
+          const compte = nombre(el.querySelector('summary .rn-gris').textContent.split(' ')[0]);
+          const apports = [...el.querySelectorAll('div > span > b')].reduce((s, b) => s + nombre(b.textContent), 0);
+          return el.open && el.scrollWidth <= el.clientWidth + 1 && apports === compte;
+        });
+        ok = ok && exact;
+      }
+      exiger(`le plan de match à ${cle} : chaque pièce s’ouvre et les apports donnent son compte exact`, ok, `${n} pièces`);
+    }
     // Une pochette payée, ouverte : Échap ouvre la pause, il n'y renonce pas ; Échap encore, et la pochette est toujours là.
     if (nom === 'la pochette ouverte' && ecran[0] >= 1000) {
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
