@@ -44,13 +44,14 @@ import { avecArticle, deNom, estElide, esc, money, pct3, ord, ordF, ord as rangT
 import {
   RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   COMPOSITION, EFFECTIF, budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, atelierDe, placesDeRun, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, sequencePour, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, nombreDeCartes, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
-  porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, budgetDuQuart, seriesPerdues,
+  porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, seriesPerdues,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
-import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU, REGLE } from './combat.js';
-import { faceDeJeu, usageDeLaFace, USAGES, bilanDeLaCarte } from './carte-jeu.js';
+import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
+import { planHtml, choixHtml } from './plan.js';
+import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
 
 /* ---------- les petites briques ---------- */
 const ROMAINS = ['I', 'II', 'III', 'IV'];
@@ -300,19 +301,15 @@ const retour = droite => `<div class="rn-retour"><button type="button" data-a="v
  */
 /*
  * CE QUART (la revue jouée, 21 déc. 2026 : la ligue montait sans que rien ne le dise) : le cran de la ligue (`cranDeLaLigue`), « monte »
- * en entrant dans un quart ; à la bêta, ton budget de cartes (RUN.BUDGET_DU_QUART : ses points et ses cartes pigées à chaque arrêt,
- * un point de plus, une carte de plus) ; puis ce qui vient. Un seul panneau, pour que la vue tienne sans défiler à 390 × 844 ; La saison, qui n'a
- * pas de budget, n'a pas la place d'un panneau : son cran va à l'en-tête de la vue (`cranDuQuart`).
+ * en entrant dans un quart ; puis ce qui vient. À la bêta, un panneau ; La saison n'en a pas la place : son cran va à l'en-tête de la
+ * vue (`cranDuQuart`).
  */
 const cranDuQuart = R => { const n = R.quart.n, ici = cranDeLaLigue(R), avant = n ? cranDeLaLigue(R, n - 1) : null; return `<span class="rn-cran" title="${esc(`La ligue au cran ${ici.e} : ${ici.dit}`)}">cran ${ici.e}${avant && ici.e > avant.e ? ' ↑' : ''}</span>`; };
 function ceQuartHtml(R) {
   const n = R.quart.n, ici = cranDeLaLigue(R), avant = n ? cranDeLaLigue(R, n - 1) : null, apres = cranDeLaLigue(R, n + 1), fin = cranDeLaLigue(R, RUN.QUARTS.length + 1);
   const ligue = `<b>${avant && ici.e > avant.e ? 'La ligue monte au cran' : 'La ligue au cran'} ${ici.e}</b> : ${ici.dit}.`;
   const suite = n + 1 < RUN.QUARTS.length ? `Au quart ${ROMAINS[n + 1]}, cran ${apres.e}.` : `En séries, cran ${apres.e}${fin.e > apres.e ? `, puis ${fin.e} dès la ${RUN.RONDE_QUI_MONTE + 1}e ronde` : ''}.`;
-  if (!R.cartes) return '';
-  const B = RUN.BUDGET_DU_QUART, bi = budgetDuQuart(R), k = B.findIndex((x, i) => i > n && x > bi), monte = n && bi > B[n - 1], pige = REGLE.PIGE + bi - REGLE.BUDGET;
-  const budget = `<b>${monte ? 'Ton budget passe à' : 'Ton budget :'} ${pluriel(bi, 'point')}</b>, ${pige} pigées par arrêt.`;
-  return `<section class="rn-panneau"><div class="rn-k">Ce quart</div><div class="rn-t">${ligue} ${budget} <span class="rn-gris">${suite}${k >= 0 ? ` Budget ${B[k]} au quart ${ROMAINS[k]}.` : ''}</span></div></section>`;
+  return R.cartes ? `<section class="rn-panneau"><div class="rn-k">Ce quart</div><div class="rn-t">${ligue} <span class="rn-gris">${suite}</span></div></section>` : '';
 }
 function vueDuQuart(S) {
   const R = S.R, Q = R.quart, c = R.soir, rival = clubNo(S, Q.rival), kRival = Number(Object.keys(Q.gros).find(k => Q.gros[k] === 'rival')), mRival = matchNo(S, kRival), jeu = jeuDe(S, rival), I = INTENTIONS[jeu.dominante];
@@ -485,41 +482,20 @@ function planDeMatch(S, V) {
 /* Les trois vues d'Alignement ; la troisième, dans la run aux cartes seulement. */
 const vuesDAlignement = (R, seg) => segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc'], ...(R.cartes ? [['paquet', 'Cartes']] : [])]);
 /*
- * ALIGNEMENT › CARTES : TON PAQUET PAR FAMILLE (JP, 28 déc. 2026, sur maquettes : *trop de cartes et pas assez clair la gestion*).
- * En tête, combien il en porte et ce que ça permet. Dessous, une boîte par famille : pliée, ses cartes par leur nom ; ouverte
- * d'un toucher, une rangée par carte, ce qu'elle fait, « − » et « + ». Dès deux colonnes, tout est ouvert. Une carte touchée
- * ouvre sa fiche : sa face, qui la porte chez toi, quand elle se joue. Le banc et ses charges sont à Alignement › Banc.
+ * TON PLAN DE MATCH (docs/refonte-v43-plan-de-match.md ; JP, 28 déc. 2026, sur maquettes), à deux portes : « Au match » l'ouvre juste avant
+ * de jouer, et Alignement › Cartes le garde sous la main. `M` : le match de ce soir, prêt et pas joué ; `V.vu`, le moment ouvert.
  */
-const FAMILLES_DU_PAQUET = [['att', 'Attaque'], ['def', 'Défense'], ['rob', 'Robustesse'], ['jeu', "Jeu d'équipe"], ['maudite', 'Maudites']];
-function pagePaquet(S, V) {
-  const R = S.R, max = COL_JEU.PAQUET_MAX, places = placesDeRun(R), libres = max - places, vue = V.carte || '';
-  const maudites = Object.entries(R.maudites || {}).filter(([, n]) => n > 0).map(([cle, n]) => ({ cle, n, reste: true }));
-  const toutes = [...maudites, ...atelierDe(R)].filter(x => CARTES_JEU[x.cle])
-    .sort((a, b) => !a.n - !b.n || (CARTES_JEU[a.cle].niveau || 1) - (CARTES_JEU[b.cle].niveau || 1) || CARTES_JEU[a.cle].nom.localeCompare(CARTES_JEU[b.cle].nom, 'fr'));
-  const geste = (x, a, signe, mot, off) => `<button type="button" class="pq-geste" data-a="${a}" data-v="${esc(x.cle)}" aria-label="${mot} : ${esc(CARTES_JEU[x.cle].nom)}"${off ? ' disabled' : ''}>${signe}</button>`;
-  const rangee = x => {
-    const C = CARTES_JEU[x.cle], id = `c:${x.cle}`;
-    return `<div class="pq-rang${x.n ? '' : ' pq-hors'}"><button type="button" class="pq-carte" data-a="voir-jeu" data-v="${esc(id)}" aria-pressed="${vue === id}"${vue === id ? ' data-ici' : ''}><i>${C.ico}</i><span><b>${esc(C.nom)}</b><small>${esc(C.texte)}</small></span></button>${x.reste ? `<small class="rn-gris">×${x.n} · elle y reste</small>`
-      : `${geste(x, 'paquet-moins', '−', 'En sortir une', !x.n)}<b>${x.n}</b>${geste(x, 'paquet-plus', '+', 'En mettre une', x.n >= x.max || !libres)}`}</div>`;
-  };
-  const famille = ([f, mot]) => {
-    const L = toutes.filter(x => CARTES_JEU[x.cle].famille === f), n = L.reduce((a, x) => a + x.n, 0), hors = L.filter(x => !x.n).length, ouverte = !etroit(V) || V.famille === f;
-    if (!L.length) return '';
-    const compte = `<b>${mot}</b><span>${pluriel(n, 'carte')}${hors ? ` · ${hors} en réserve` : ''}</span>`;
-    if (!etroit(V)) return `<section class="pq-famille fam-${f}"><div class="pq-tete">${compte}</div>${L.map(rangee).join('')}</section>`;
-    const noms = ouverte ? '' : `<span class="pq-noms">${L.map(x => `<span${x.n ? '' : ' class="pq-hors"'}><i>${CARTES_JEU[x.cle].ico}</i>${esc(CARTES_JEU[x.cle].nom)}${x.n > 1 ? ` <b>×${x.n}</b>` : ''}</span>`).join('')}</span>`;
-    return `<section class="pq-famille fam-${f}"><button type="button" class="pq-ouvrir" data-a="famille" data-v="${f}" aria-expanded="${ouverte}"><span class="pq-tete">${compte}<i>${ouverte ? '⌃' : '⌄'}</i></span>${noms}</button>${ouverte ? L.map(rangee).join('') : ''}</section>`;
-  };
-  const x = toutes.find(y => `c:${y.cle}` === vue), C = x && CARTES_JEU[x.cle], chez = x && !x.reste ? porteurChezToi(S, x.cle) : null;
-  const faits = !x ? [] : [['Usage', USAGES[usageDeLaFace({ cle: x.cle, sorte: 'carte' })]], ['Niveau', '◆'.repeat(C.niveau || 1)], ...(chez ? [['Chez toi', chez.texte]] : []), ['Se joue', C.quand], ['Au paquet', x.reste ? `${x.n} · elle y reste` : `${x.n} / ${x.max}`]];
-  const fiche = x ? `<div class="fj"><div class="fj-t"><h4>${C.ico} ${esc(C.nom)}</h4><button type="button" class="rn-x" data-a="voir-jeu" data-v="${esc(vue)}" aria-label="Fermer la fiche">✕</button></div><div class="fj-corps"><div>${faceDeJeu({ cle: x.cle, sorte: 'carte' })}</div><div><p class="fj-tx">${esc(C.texte)}</p>
-      <dl class="fj-faits">${faits.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></div></div>` : '';
-  return milieu(`${vuesDAlignement(R, 'paquet')}
-    <div class="rn-boite pq" data-defile="paquet"><div class="pq-compte"><b>${places}<small> / ${max}</small></b><span><strong>${libres ? `${pluriel(libres, 'place')} libre${libres > 1 ? 's' : ''}` : 'Ton paquet est plein'}</strong><small>${libres ? 'Au match, tu piges là-dedans à chaque arrêt.' : 'Sors une carte pour en mettre une autre.'}</small></span></div>
-      <div class="pq-jauge"><i style="width:${Math.min(100, (100 * places) / max)}%"></i></div>
-      <div class="pq-familles">${FAMILLES_DU_PAQUET.map(famille).join('')}</div></div>${fiche}`, 'rn-tables', 'paquet-page');
+const choixDuPlan = (M, V) => (V.vu ? choixHtml(M, V.vu, headshotHtml) : '');
+export function scenePlan(S, V, M) {
+  const c = S.R.soir, h = M.humain, eux = M[h === 'A' ? 'B' : 'A'];
+  return `<header class="pm-tete"><button type="button" data-a="quitter-plan" aria-label="Retour à Ce soir">‹</button><span><b>Ce soir · contre ${esc(leClub(eux.tag))}</b><small>Une carte par moment. Elle part toute seule.</small></span>${logo(eux.tag, 38, c.s)}</header>
+    ${milieu(planHtml(M, headshotHtml), 'pm-milieu', 'plan')}
+    ${bas(bt(estDuel(c) ? 'Au combat' : 'Jouer le match', 'jouer-plan', { cls: estDuel(c) ? 'rn-combat' : 'go', petit: 'Le plan reste pour les prochains matchs' }))}${choixDuPlan(M, V)}`;
 }
-/* Ce qui joue sans se piger, sous ton banc : tes charges d'adjoint, ta règle de saison, ta carte de run et tes bonis. */
+function pagePlan(S, V) {
+  return `${milieu(`${vuesDAlignement(S.R, 'paquet')}${V.plan ? `<div class="rn-k">Ton plan de match · ${pluriel(nombreDeCartes(S.R), 'carte')} à toi</div>${planHtml(V.plan, headshotHtml)}` : rien('Ton plan de match se prépare…')}`, 'pm-milieu', 'plan')}${V.plan ? choixDuPlan(V.plan, V) : ''}`;
+}
+/* Ce qui joue sans se poser au plan, sous ton banc : tes charges d'adjoint, ta règle de saison, ta carte de run et tes bonis. */
 function sousLeBanc(R) {
   const charges = Object.entries(R.charges || {}).filter(([cle, n]) => n > 0 && ADJOINTS_JEU[cle]), regle = R.regles.saison ? regleDeSaison(R) : null, run = R.cartes && carteDeRun(R) ? CARTES_DE_RUN[carteDeRun(R)] : null;
   const dits = [regle ? `${regle.ico} <b>${esc(regle.nom)}</b> · la saison` : '', run ? `${run.ico} <b>${esc(run.nom)}</b> · ta run` : '', ...Object.entries(R.bonus || {}).filter(([, n]) => n > 0).map(([cle, n]) => `<span class="rn-vert">${esc(BONUS_JEU[cle].nom)} ×${n}</span>`)].filter(Boolean);
@@ -575,7 +551,7 @@ function portraitDuPlan(S, V, p, liens) {
 }
 function alignementDuSoir(S, V) {
   const R = S.R, seg = V.segA || 'lignes';
-  if (seg === 'paquet' && R.cartes && V.J) return pagePaquet(S, V);
+  if (seg === 'paquet' && R.cartes) return pagePlan(S, V);
   if (seg === 'banc') return planDeMatch(S, V);
   const tenu = V.tenu, pc = large(V), cases = SLOTS.filter(s => S.roster[s.i]);
   const joueurs = cases.map(s => S.roster[s.i]);
@@ -747,12 +723,14 @@ function tableauLigue(S, V, adversaire) {
   });
   return boite('classement', tableau('clamp(156px, 60vw - 58px, 180px) 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', ...titres], rangs, pc ? 'rn-large rn-tri' : 'rn-large'));
 }
-function faceAuClub(S, i, matchs, detail = false) {
-  const R = S.R, F = R.ligue.fiches, nous = chiffresDuClub(F[0]), eux = chiffresDuClub(F[i]);
+function chiffresFaceAFace(S, a, i, score = '') {
+  const F = S.R.ligue.fiches, nous = chiffresDuClub(F[a]), eux = chiffresDuClub(F[i]);
   const nom = j => `<b>${logoNo(S, j)} ${nomDuClubNo(S, j)}</b>`;
   const stats = COLONNES_LIGUE.slice(4).map(([k, , mot]) => `<span>${nous[k]}</span><span>${mot}${['bp', 'bc'].includes(k) ? ' par match' : ['an', 'dn'].includes(k) ? ' (%)' : ''}</span><span>${eux[k]}</span>`).join('');
-  return boite('adversaire', pile(`<div class="lg-face">${nom(0)}<span></span>${nom(i)}<b>${rangTxt(rangDe(S))}</b><span>Rang</span><b>${rangTxt(rangDe(S, i))}</b><span>${ficheMot(F[0])}</span><span>Fiche</span><span>${ficheMot(F[i])}</span>${stats}</div>`,
-    detail ? '' : bt(`Voir les joueurs · ${nomDuClubNo(S, i)}`, 'club-vu', { v: i }), matchs));
+  return `<div class="lg-face">${nom(a)}<span></span>${nom(i)}${score}<b>${rangTxt(rangDe(S, a))}</b><span>Rang</span><b>${rangTxt(rangDe(S, i))}</b><span>${ficheMot(F[a])}</span><span>Fiche</span><span>${ficheMot(F[i])}</span>${stats}</div>`;
+}
+function faceAuClub(S, i, matchs, detail = false) {
+  return boite('adversaire', pile(chiffresFaceAFace(S, 0, i), detail ? '' : bt(`Voir les joueurs · ${nomDuClubNo(S, i)}`, 'club-vu', { v: i }), matchs));
 }
 function pageLigue(S, V) {
   const R = S.R, seg = V.segL || 'classement', vide = rien('Personne n\'a encore joué : la saison commence ce soir.');
@@ -1051,9 +1029,9 @@ function nouvelles(S) {
   if (!R.series && R.phase === 'bureau' && seriesPerdues(S)) lignes.push(l('rn-n-trou', 'voir-finir', '', 'Le proprio', '<b>Les séries sont hors d\'atteinte</b>', 'Finir la saison'));
   // Le destin (V35) : sa tuile de ce matin, dite par sa voix ; elle mène à la cédule.
   if (tuile) { const T = DESTIN.TUILES[tuile.cle]; lignes.push(l('rn-n-trou', 'onglet', 'ligue', esc(T.voix), `${T.ico} <b>${esc(T.nom)}</b> · ${esc(T.texte(avecArticle('le', clubCourt(tuile))))}`)); }
-  // L'ÉPURATION (V36, § 3.8) : la run rouverte dit une fois ce que ses cartes parties sont devenues ; elle mène au paquet.
+  // L'ÉPURATION (V36, § 3.8) : la run rouverte dit une fois ce que ses cartes parties sont devenues ; elle mène à ton plan.
   const cv = R.conversion;
-  if (cv && (cv.n || cv.parties)) lignes.push(l('rn-n-bon', 'vers-paquet', '', 'Ton paquet', `${cv.n ? `${pluriel(cv.n, 'carte')} ${cv.n > 1 ? 'sont devenues' : 'est devenue'} <b>${cv.devenues.slice(0, 3).map(k => esc(CARTES_JEU[k].nom)).join(', ')}${cv.devenues.length > 3 ? '…' : ''}</b>` : ''}${cv.n && cv.parties ? ' · ' : ''}${cv.parties ? `${cv.parties > 1 ? `${cv.parties} cartes mortes ont` : 'une carte morte a'} quitté la banque` : ''}`));
+  if (cv && (cv.n || cv.parties)) lignes.push(l('rn-n-bon', 'vers-paquet', '', 'Tes cartes', `${cv.n ? `${pluriel(cv.n, 'carte')} ${cv.n > 1 ? 'sont devenues' : 'est devenue'} <b>${cv.devenues.slice(0, 3).map(k => esc(CARTES_JEU[k].nom)).join(', ')}${cv.devenues.length > 3 ? '…' : ''}</b>` : ''}${cv.n && cv.parties ? ' · ' : ''}${cv.parties ? `${cv.parties > 1 ? `${cv.parties} cartes mortes ont` : 'une carte morte a'} quitté la banque` : ''}`));
   if (h) lignes.push(l('rn-n-hist', 'ouvrir-histoire', '', 'Histoire', `${esc(sceneDe(h.cle, h.f).de.nom)}, au sujet ${estElide(court(h.joueur)) ? 'd\'' : 'de '}<b>${esc(court(h.joueur))}</b>`));
   if (x) { const p = S.roster[x.trou.i], m = p && S.toi.injured.get(p); lignes.push(l('rn-n-trou', 'ballottage', '', 'Infirmerie', `${p ? `${esc(court(p))}${m ? `, ${pluriel(m, 'match')}` : ''} · ` : ''}<b>personne ne peut tenir sa case</b>`, 'Réclamer')); }
   const place = 4 - lignes.length - (retours.length ? 1 : 0), dits = blesses.length > place ? blesses.slice(0, Math.max(0, place - 1)) : blesses;
@@ -1108,7 +1086,7 @@ const VUES_DES_CLUBS = [['clubs', 'Les clubs'], ['surveiller', 'À surveiller']]
 /*
  * CE SOIR (V34, docs/refonte-v34.md ; JP, 7 déc. 2026 : *l'accueil est le match* ; 28 déc. : *trop d'information différentes en même temps*). Au
  * téléphone : l'affrontement et ta chance, les comptes du proprio, les nouvelles du matin, tes gardiens, ce que tu fais du
- * match ; « Au match » sous le pouce, avec ce qu'il paie. Les pochettes sont à tes jetons et à la Masse, le banc et le paquet à l'Alignement, l'analyste à
+ * match ; « Au match » sous le pouce, avec ce qu'il paie. Les pochettes sont à tes jetons et à la Masse, le banc et ton plan à l'Alignement, l'analyste à
  * « Leurs lignes » ; un soir de duel, leur jeu garde sa porte. DÈS DEUX COLONNES, « Les deux clubs » est déjà ouvert à côté ; en large, TOI · LES CLUBS · LES JOUEURS.
  */
 function accueilDuSoir(S, V) {
@@ -1119,7 +1097,7 @@ function accueilDuSoir(S, V) {
   // LA BÊTA (V35, § 3.3) : un soir ordinaire au choix, « Simuler » (le match d'aujourd'hui) ou « Au match » aux cartes ; un gros match, aux cartes seulement.
   const filet = choixDuFilet(S), avec = filet.nom && !trou && !serie ? ` avec ${filet.nom}` : '';
   const jouer = R.cartes && !duel
-    ? [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · environ 9 arrêts') })]
+    ? [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('avec ton plan de match') })]
     : [bt((duel ? 'Au combat' : 'Au match') + avec, R.cartes ? 'jouer-cartes' : 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: petit(paie) })];
   const pied = bas(...(serie ? [bt('Le tableau', 'retour-tableau')] : []), ...jouer);
   const fc = R.cartes && ficheAuxCartes(R);
@@ -1287,16 +1265,16 @@ export function scenePorte(S, V) {
 }
 /*
  * LES CARTES D'UNE POCHETTE MIXTE (docs/refonte-v35-paquet.md § 3.5) : chacune dit ce qu'elle fait et se touche pour la garder
- * ou la laisser ; gardée, elle dit où elle va (au paquet, ou à l'atelier s'il est plein). Une charge d'adjoint va à ton banc.
+ * ou la laisser ; gardée, elle est à toi jusqu'à la fin de la run, et peut se poser à ton plan. Une charge d'adjoint va à ton banc.
  */
 function cartesDeLaPochette(S, J) {
   const P = S.R.portes;
   const une = (c, i) => {
     if (c.adjoint) { const A = ADJOINTS_JEU[c.adjoint]; return `<div class="rn-carte-p rn-on"><span class="rn-entete"><b>${A.ico} ${esc(A.nom)}</b><span class="rn-gris">Adjoint</span></span><span class="rn-t">${esc(A.texte)}</span><em class="rn-vert">Une charge, à ton banc</em></div>`; }
     const C = CARTES_JEU[c.cle], g = P.gardees.includes(i), q = porteurChezToi(S, c.cle);
-    return `<button type="button" class="rn-carte-p${g ? ' rn-on' : ''}" aria-pressed="${g}" data-a="garder-carte" data-v="${i}"><span class="rn-entete"><b>${C.ico} ${esc(C.nom)}</b><span class="rn-or">${'◆'.repeat(C.niveau || 1)}</span></span><span class="rn-t">${esc(C.texte)}</span>${q ? `<span class="rn-t ${q.personne ? 'rn-gris' : 'rn-vert'}">Chez toi : ${esc(q.texte)}</span>` : ''}<em class="${g ? 'rn-vert' : 'rn-gris'}">${g ? (c.auPaquet ? 'Gardée · au paquet' : 'Gardée · à l\'atelier, ton paquet est plein') : 'Touche pour la garder'}</em></button>`;
+    return `<button type="button" class="rn-carte-p${g ? ' rn-on' : ''}" aria-pressed="${g}" data-a="garder-carte" data-v="${i}"><span class="rn-entete"><b>${C.ico} ${esc(C.nom)}</b><span class="rn-or">${'◆'.repeat(C.niveau || 1)}</span></span><span class="rn-t">${esc(C.texte)}</span>${q ? `<span class="rn-t ${q.personne ? 'rn-gris' : 'rn-vert'}">Chez toi : ${esc(q.texte)}</span>` : ''}<em class="${g ? 'rn-vert' : 'rn-gris'}">${g ? 'Gardée · à toi' : 'Touche pour la garder'}</em></button>`;
   };
-  return `<div class="rn-k rn-entete"><span>Ses cartes</span><span>Paquet : ${placesDeRun(S.R)} / ${COL_JEU.PAQUET_MAX}</span></div><div class="rn-cartes-p" data-defile="cartes-p">${P.cartes.map(une).join('')}</div>`;
+  return `<div class="rn-k rn-entete"><span>Ses cartes</span><span>${pluriel(nombreDeCartes(S.R), 'carte')} à toi</span></div><div class="rn-cartes-p" data-defile="cartes-p">${P.cartes.map(une).join('')}</div>`;
 }
 const statsDuJoueur = p => (p.p === 'G' ? [['Victoires', p.w || 0, x => x], ['% d\'arrêts', p.sv || 0, pct3], ['Matchs', p.gp || 0, x => x]]
   : [['Points / match', (p.pt ?? (p.g || 0) + (p.a || 0)) / Math.max(1, p.gp), x => x.toFixed(2).replace('.', ',')], ['Tirs / match', (p.sh || 0) / Math.max(1, p.gp), x => x.toFixed(1).replace('.', ',')], ['% au tir', p.sh ? (100 * (p.g || 0)) / p.sh : 0, x => `${x.toFixed(1).replace('.', ',')} %`]]);
@@ -1487,7 +1465,7 @@ export function sceneOuverture(S, V) {
  * « Simuler » sans un geste, et ce que ça veut dire pour le proprio, les jetons, les affiches, les histoires, les portes.
  */
 export function sceneFinir(S) {
-  const R = S.R, reste = RUN.LIGUE.MATCHS - R.matchs.length, cartes = R.cartes ? ' Un gros match se joue aux cartes, laissé au coach à chaque arrêt.' : '';
+  const R = S.R, reste = RUN.LIGUE.MATCHS - R.matchs.length, cartes = R.cartes ? ' Un gros match se joue aux cartes, avec ton plan de match.' : '';
   return `${hud(S, { titre: 'Finir la saison', petit: '' })}${comptoir('finir',
     `<section class="rn-panneau"><div class="rn-t"><b>Les séries sont hors d'atteinte.</b><br><span class="rn-gris">Seize clubs ont déjà plus de points que tu ne peux en faire en gagnant ${pluriel(reste, 'match')}.</span></div></section>`,
     `<section class="rn-panneau"><div class="rn-t">Chaque soir qui reste se joue comme si tu touchais ${R.cartes ? '« Simuler »' : '« Au match » (« Au combat » un gros match)'}, sans un geste.${cartes}</div><div class="rn-t rn-gris rn-pied">Le proprio fait ses bilans : un cœur peut tomber, et un congédiement finit la run. Les jetons s'accumulent, tes affiches posées se jouent. Les histoires tombent sans réponse ; les portes, les pièces et le marché ne prennent rien.</div></section>`)}
@@ -1528,10 +1506,7 @@ export function sceneHistoire(S, V) {
 
 /* ---------- les séries : les vraies, seize clubs, quatre rondes ---------- */
 const pointsDeSerie = (w, l) => `<div class="rn-pts">${Array.from({ length: 7 }, (_, i) => `<i class="${i < w ? 'rn-g' : i < w + l ? 'rn-p' : ''}"></i>`).join('')}</div>`;
-/*
- * LE TABLEAU DES SÉRIES, le premier onglet du bureau quand la saison est finie. Ta série d'abord, grosse (c'est le prochain
- * match) ; puis les autres séries de la ronde, en lignes (qui tu croiseras) ; puis tes rondes gagnées.
- */
+/* Le tableau reste consultable sans changer l’adversaire de « Ce soir ». */
 function pageSeries(S, V) {
   const R = S.R, X = R.series, M = X.moi, adv = clubNo(S, M.adv), ronde = X.rondes[X.ronde], tete = i => X.tetes.indexOf(i) + 1;
   const autres = ronde.filter(x => x.a !== 0 && x.b !== 0).map(x => ligne([`${tete(x.a)}`, `${logoNo(S, x.a)} ${nomDuClubNo(S, x.a)}`, `<b>${x.w}-${x.l}</b>`, `${logoNo(S, x.b)} ${nomDuClubNo(S, x.b)}`, `${tete(x.b)}`]));
@@ -1539,14 +1514,21 @@ function pageSeries(S, V) {
     <div class="rn-ronde rn-on">${logo(adv.t, 44, adv)}<b>${esc(clubMot(adv))}<small>${tete(M.adv)}e contre toi, ${tete(0)}e · ${M.w}-${M.l}</small></b>${pointsDeSerie(M.w, M.l)}</div>
     ${X.faites.length ? `<div class="rn-t rn-gris">Déjà battus : ${X.faites.map(f => `${esc(surnom(f.t))} ${f.w}-${f.l}`).join(' · ')}</div>` : ''}`;
   const lesAutres = autres.length ? `<section class="rn-panneau rn-sans">${tableau('22px 1fr 34px 1fr 22px', ['', 'Les autres séries', '', '', ''], autres, 'rn-series')}</section>` : '';
-  const pied = bas(bt('Ce soir', 'match-de-serie', { cls: 'rn-combat', petit: `Match ${M.w + M.l + 1} de la série` }));
+  const pied = bas(bt('Ce soir', 'match-de-serie', { cls: 'rn-combat', petit: `Match ${M.w + M.l + 1} ${large(V) ? `· ${nomDuClubNo(S, M.adv)}` : 'de la série'}` }));
   // Ta série d'abord (c'est le prochain match), puis les autres séries de la ronde : côte à côte dès qu'il y a la place.
   if (!large(V)) return `${etroit(V) ? milieu(`${maSerie}${lesAutres}`, 'rn-lecture', 'series') : milieu(`${colonne('serie', maSerie)}${colonne('autres', lesAutres)}`, 'rn-colonnes')}${pied}`;
-  // EN LARGE, L'ARBRE DES SEIZE (JP, 26 nov. 2026) : les quatre rondes de front, ta route allumée — on voit qui on croisera deux rondes plus loin.
+  const [r, k] = (V.duelSerie || '').split(':').map(Number), choisi = X.rondes[r]?.[k], duel = choisi || ronde.find(x => !x.a || !x.b);
+  const mienne = !duel.a || !duel.b, adversaire = duel.a || duel.b;
+  const score = `<strong>${duel.w}</strong><span>Victoires</span><strong>${duel.l}</strong>`;
+  const rencontres = mienne ? R.matchs.flatMap((m, j) => m.sorte === 'serie' && m.i === adversaire ? [{ m, j }] : []) : [];
+  const feuilles = rencontres.map(({ m, j }, n) => ligne([`Match ${n + 1}`, m.visiteur ? 'Chez eux' : 'Chez toi', `<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}${m.ot ? ' P' : ''}</b>`], quiRouvre(S, j)));
+  const detail = colonne('serie', `<b>${RONDES[choisi ? r : X.ronde]} · quatre victoires pour passer</b>`, chiffresFaceAFace(S, duel.a, duel.b, score),
+    feuilles.length ? tableau('1fr 90px 64px', ['Tes matchs', 'Lieu', 'Résultat'], feuilles) : '',
+    mienne && adversaire === M.adv ? '' : bt(`Ta série · ${nomDuClubNo(S, M.adv)} ${M.w}–${M.l}`, 'duel-serie', { v: '' }));
   const club = (i, n, gagne) => `<span class="${i === 0 ? 'rn-moi' : ''}${gagne ? ' rn-gagne' : ''}"><i>${tete(i)}</i>${logoNo(S, i)} ${nomDuClubNo(S, i)}<b>${n}</b></span>`;
-  const serie = x => (x ? `<div class="rn-duo${x.a === 0 || x.b === 0 ? ' rn-on' : ''}">${club(x.a, x.w, x.w >= RUN.SERIE)}${club(x.b, x.l, x.l >= RUN.SERIE)}</div>` : '<div class="rn-duo rn-attend"><span></span><span></span></div>');
-  const arbre = `<section class="rn-arbre" aria-label="Le tableau des séries">${RONDES.map((nom, r) => `<div><div class="rn-k">${nom}</div><div class="rn-branche">${Array.from({ length: 8 >> r }, (_, k) => serie((X.rondes[r] || [])[k])).join('')}</div></div>`).join('')}</section>`;
-  return `${milieu(`${colonne('serie', maSerie)}${colonne('arbre', arbre)}`, 'rn-colonnes rn-c-series')}${pied}`;
+  const serie = (x, cle) => x ? `<button type="button" class="rn-duo" aria-pressed="${x === duel}" data-a="duel-serie" data-v="${cle}">${club(x.a, x.w, x.w >= RUN.SERIE)}${club(x.b, x.l, x.l >= RUN.SERIE)}</button>` : '<div class="rn-duo rn-attend"><span></span><span></span></div>';
+  const arbre = `<section class="rn-arbre" aria-label="Le tableau des séries">${RONDES.map((nom, r) => `<div><div class="rn-k">${nom}</div><div class="rn-branche">${Array.from({ length: 8 >> r }, (_, k) => serie(X.rondes[r]?.[k], `${r}:${k}`)).join('')}</div></div>`).join('')}</section>`;
+  return `${milieu(detail + colonne('arbre', arbre), 'rn-colonnes rn-c-series')}${pied}`;
 }
 /* ---------- la fin, la pause ---------- */
 const CAUSES = { congedie: 'Congédié', saison: 'Hors des séries', serie: 'Éliminé en séries', coupe: 'La Coupe', quitte: 'Run quittée' };
@@ -1647,32 +1629,43 @@ function pageTonClub(C) {
     `<div class="${R.cle === 'club' ? 'rn-clubs' : 'rn-couleurs'}">${R.objets.map(tuile).join('')}</div>`,
     bas(bt('Retour', 'fermer-club'), action)];
 }
-/*
- * L'Album (tranche 5b) : ton cartable, les plus belles cartes d'abord — autant que l'écran en tient (JP, 25 nov. 2026 ;
- * `tuilesDe`), qu'on feuillette du bas ; celle qu'on touche dit son édition, ses copies et ce qui est gravé dessus. `A`
- * (`C.album`) : l'album à plat (js/cartable.js `albumDuCartable`), le segment, la page, la carte vue, et les joueurs des
- * saisons déjà chargées (`A.joueurs` : la clé → le joueur).
- */
-export const listeDeLAlbum = A => (A.seg === 'coachs' ? A.coachs : A.seg === 'gravees' ? A.cartes.filter(x => x.legendes.length) : A.cartes);
+/* Les filtres précèdent la pagination et gardent l'ordre du cartable. */
+const nomAlbum = s => (s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+export function listeDeLAlbum(A, sansJoueur = false) {
+  const f = A.filtres || {}, nom = nomAlbum(f.nom);
+  if (A.seg === 'coachs') return A.coachs.filter(x => nomAlbum(x.n).includes(nom));
+  return A.cartes.filter(x => {
+    if ((A.seg === 'gravees' && !x.legendes.length) || (f.club && x.club !== f.club) || (f.ed && x.ed !== f.ed)) return false;
+    if (sansJoueur || (!nom && !f.position)) return true;
+    const p = A.joueurs.get(x.k);
+    return p && nomAlbum(p.n).includes(nom) && (!f.position || positionLabel(p).split('/').includes(f.position));
+  });
+}
+function filtresAlbum(A) {
+  const f = A.filtres, choix = (k, titre, valeurs, mot = v => v) => `<select aria-label="${titre}" data-filtre="${k}"><option value="">${titre}</option>${valeurs.map(v => `<option value="${esc(v)}"${f[k] === v ? ' selected' : ''}>${esc(mot(v))}</option>`).join('')}</select>`;
+  const clubs = [...new Set(A.cartes.map(x => x.club))].sort();
+  return `<div class="ab-filtres"><input type="search" aria-label="Nom" data-filtre="nom" placeholder="Chercher un nom" value="${esc(f.nom)}">${A.seg === 'coachs' ? '' : choix('club', 'Tous les clubs', clubs) + choix('position', 'Position', ['C', 'AG', 'AD', 'DG', 'DD', 'G']) + choix('ed', 'Édition', EDITIONS, v => NOM_VARIANTE[v])}</div>`;
+}
 function pageAlbum(C, V) {
   const A = C.album, liste = listeDeLAlbum(A), parPage = tuilesDe(V), pages = Math.max(1, Math.ceil(liste.length / parPage)), page = Math.min(A.page, pages - 1);
   const ici = liste.slice(page * parPage, (page + 1) * parPage), id = x => x.k || x.id, vue = ici.find(x => id(x) === A.vue) || ici[0];
-  const tuile = x => { const p = x.k && A.joueurs.get(x.k); return `<button type="button" class="${x === vue ? 'rn-on' : ''}" aria-pressed="${x === vue}" data-a="voir-carte" data-v="${esc(id(x))}" aria-label="${esc(x.k ? (p ? p.n : x.k) : x.n)}">${
-    x.k ? (p ? `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: x.ed })}</span>` : '<span class="rn-c rn-vide"></span>') : `<span class="rn-c">${carteDuCoachHtml(x)}</span>`}${x.k && x.legendes.length ? `<span class="rn-tag">${x.legendes.length} 🏵</span>` : ''}</button>`; };
-  // Verrouiller (V33) : la carte touchée, imposée à coup sûr à la prochaine run, autant que la marche achetée.
+  const pc = large(V), carte = (x, p = A.joueurs.get(x.k)) => x.k ? (p ? `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: x.ed })}</span>` : '<span class="rn-c rn-vide"></span>') : `<span class="rn-c">${carteDuCoachHtml(x)}</span>`;
+  const tuile = x => `<button type="button" class="${x === vue ? 'rn-on' : ''}" aria-pressed="${x === vue}" data-a="voir-carte" data-v="${esc(id(x))}" aria-label="${esc(x.k ? A.joueurs.get(x.k)?.n || x.k : x.n)}">${carte(x)}${x.k && x.legendes.length ? `<span class="rn-tag">${x.legendes.length} 🏵</span>` : ''}</button>`;
   const max = marcheDeLAmelioration(C.meta, 'verrou'), verrous = verrousDe(C.meta);
   const verrou = k => (!max ? '' : `<div class="rn-pied">${bt(verrous.includes(k) ? 'Déverrouiller' : verrous.length >= max ? `${max} de ${max} verrouillées` : 'Verrouiller', 'verrou', { v: k, petit: `${verrous.length} de ${max} verrous`, off: !verrous.includes(k) && verrous.length >= max })}</div>`);
-  const gravures = l => l.slice(-3).reverse().map(g => `${LEGENDES[g.type].ico} <b>${esc(LEGENDES[g.type].nom)}</b> · ${esc(LEGENDES[g.type].recit(g))}`).join('<br>') + (l.length > 3 ? `<br><span class="rn-gris">et ${l.length - 3} de plus</span>` : '');
-  const detail = !vue ? '' : vue.k ? (() => { const p = A.joueurs.get(vue.k); return `<div class="rn-entete"><b class="rn-h">${esc(p ? p.n : '…')}</b><span class="rn-puce rn-o">${esc(NOM_VARIANTE[vue.ed])}${vue.n > 1 ? ` · ${vue.n} copies` : ''}</span></div>
-      <div class="rn-t rn-gris">${esc(clubMot({ t: vue.club, s: vue.saison }))}</div>${verrou(vue.k)}<div class="rn-t rn-pied">${vue.legendes.length ? gravures(vue.legendes) : '<span class="rn-gris">Rien de gravé encore : un chapeau, un jeu blanc, dix buts dans une run s\'y graveront.</span>'}</div>`; })()
-    : `<div class="rn-entete"><b class="rn-h">${esc(vue.n)}</b><span class="rn-puce rn-o">${vue.r || 1} run${(vue.r || 1) > 1 ? 's' : ''}</span></div>
-      <div class="rn-t rn-gris">${esc(clubMot({ t: vue.tag, s: vue.saison }))}${vue.fiche ? ` · ${esc(vue.fiche)}` : ''}</div><div class="rn-t rn-pied">${COACHS[vue.cle].ico} <b>${esc(COACHS[vue.cle].nom)}</b> · ${esc(motDuRang(vue.cle, vue.rang))}</div>`;
+  const gravures = l => l.slice(pc ? 0 : -3).reverse().map(g => `${LEGENDES[g.type].ico} <b>${esc(LEGENDES[g.type].nom)}</b> · ${esc(LEGENDES[g.type].recit(g))}`).join('<br>') + (!pc && l.length > 3 ? `<br><span class="rn-gris">et ${l.length - 3} de plus</span>` : '');
+  const detail = x => {
+    const nom = x.k ? A.joueurs.get(x.k)?.n || '…' : x.n, club = clubMot({ t: x.club || x.tag, s: x.saison });
+    const quantite = x.k ? esc(NOM_VARIANTE[x.ed]) + (x.n > 1 ? ` · ${x.n} copies` : '') : pluriel(x.r || 1, 'run');
+    const texte = !x.k ? `${COACHS[x.cle].ico} <b>${esc(COACHS[x.cle].nom)}</b> · ${esc(motDuRang(x.cle, x.rang))}` : x.legendes.length ? gravures(x.legendes) : '<span class="rn-gris">Rien de gravé encore : un chapeau, un jeu blanc, dix buts dans une run s\'y graveront.</span>';
+    return `<div class="rn-entete"><b class="rn-h">${esc(nom)}</b><span class="rn-puce rn-o">${quantite}</span></div><div class="rn-t rn-gris">${esc(club)}${x.fiche ? ` · ${esc(x.fiche)}` : ''}</div>${x.k ? verrou(x.k) : ''}<div class="rn-t rn-pied">${texte}</div>`;
+  };
   const segs = [['joueurs', `Joueurs · ${A.cartes.length}`], ['gravees', `Gravées · ${A.cartes.filter(x => x.legendes.length).length}`], ['coachs', `Entraîneurs · ${A.coachs.length}`]];
   const vide = A.seg === 'gravees' ? 'Aucune carte gravée encore. Un chapeau, un jeu blanc, dix buts dans une run se gravent sur la carte du joueur.' : A.seg === 'coachs' ? 'Aucun entraîneur encore : celui d\'une run entre ici.' : 'Ton album est vide. Un joueur de ton effectif y entre, à la fin de la run.';
   return [`<div class="rn-k">${A.cartes.length} carte${A.cartes.length > 1 ? 's' : ''} de ${A.clubs} club${A.clubs > 1 ? 's' : ''}-saison${A.clubs > 1 ? 's' : ''} · ${A.galons} galon${A.galons > 1 ? 's' : ''}</div>
-    <div class="rn-seg">${segs.map(([k, mot]) => `<button type="button" class="${A.seg === k ? 'rn-on' : ''}" aria-pressed="${A.seg === k}" data-a="album-seg" data-v="${k}">${mot}</button>`).join('')}</div>
-    ${ici.length ? `<div class="rn-grille rn-album" style="--n:${DE_FRONT[V.largeur] || 3}">${ici.map(tuile).join('')}</div>` : `<section class="rn-panneau"><div class="rn-t rn-gris">${vide}</div></section>`}`,
-    ici.length ? `<section class="rn-panneau rn-on">${detail}</section>` : '',
+    ${segment('album-seg', A.seg, segs)}${pc ? filtresAlbum(A) : ''}
+    ${ici.length ? `<div class="rn-grille rn-album" style="--n:${DE_FRONT[V.largeur] || 3}">${ici.map(tuile).join('')}</div>` : `<section class="rn-panneau"><div class="rn-t rn-gris">${A.requete ? 'Recherche en cours…' : Object.values(A.filtres).some(Boolean) ? 'Aucun résultat avec ces filtres.' : vide}</div></section>`}`,
+    vue ? `<section class="${pc ? 'ab-fiche' : 'rn-panneau rn-on'}">${pc ? carte(vue) : ''}${detail(vue)}</section>` : '',
     bas(bt('Retour', 'fermer-club'), bt('‹', 'album-page', { v: '-1', off: page <= 0, dit: 'Page précédente' }), bt(`${page + 1} / ${pages} ›`, 'album-page', { v: '1', cls: 'go', off: page >= pages - 1, dit: `Page suivante, tu es à la ${page + 1} sur ${pages}` }))];
 }
 /* Palmarès : tes runs, l'échelle du prestige (le rang d'après dit ce qui manque), tes exigences, la trace du solde. */

@@ -10,8 +10,8 @@ export const GROUPES = {
     check_glace check_prolongation check_cotes check_incidents check_speciales check_fils check_histoires check_metiers
     check_au_mieux check_identite check_atelier check_pronostic check_totaux check_profil check_sauvegardes check_choix check_vie
     check_blessures check_impact check_causes check_positions check_empreinte check_familles check_gestes check_elites check_run
-    check_meta check_packs check_synchro check_garde check_reprise check_jeux check_repart check_brouillard check_cible
-    check_series_pas check_banque check_saison_unique mesure_main check_accords check_revue_jouee check_palmares check_dire_plus
+    check_meta check_packs check_synchro check_garde check_plan check_jeux check_repart check_cible
+    check_series_pas check_banque check_saison_unique check_accords check_revue_jouee check_palmares check_dire_plus
     check_chance_dite` },
   glace: { quand: ['glace'], juges: `check_formation check_physique check_passe check_cycle check_couverture check_encadres
     check_glace_feuille check_effectifs check_camera check_glace_sauvegarde check_glace_lisse check_arena_art check_foule
@@ -19,12 +19,12 @@ export const GROUPES = {
     check_glace_des check_glace_appuis mesure_maniement` },
   moteur: { quand: [], juges: `check_graine check_parts LIGUES=1:check_feuilles check_ballottage check_commentaire check_ratings check_traits check_fiches` },
   rogue: { quand: ['rogue'], juges: `GRAINES=2:check_finir check_jambes check_repechage_choix check_dette LIGUES=4:check_gros
-    check_chiffres check_dernier check_lancee check_surveillance check_arret
+    check_chiffres check_lancee check_surveillance
     check_retours check_moments_si MESURE=0:N=20:check_pouvoirs check_suivis check_duel` },
   table: { quand: ['table'], juges: `check_table check_tournoi check_fil check_tour MATCHS=80:check_regles check_rondelle_vue
     check_longueur` },
   navigateur: { quand: ['glace', 'table', 'rogue', 'ecran'], page: true, parts: [`check_actions smoke check_hauteur essai_820
-    essai_arret essai_glisser check_dos essai_synchro essai_hors_reseau essai_ecrans essai_parties`] },
+    essai_plan essai_synchro essai_hors_reseau essai_ecrans essai_parties`] },
   'glace-ecran': { quand: ['glace', 'ecran'], page: true, parts: [
     'essai_glace_ecran essai_glace_encadres essai_glace_ecussons essai_glace_grosseur essai_glace_gestes essai_sons_glace',
     'essai_glace_nom essai_glace_but essai_glace_boutons',
