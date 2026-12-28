@@ -4348,6 +4348,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
   .live-eq-band { padding-inline: var(--esp-1); }
   .tb-nom { letter-spacing: 0; }
   .rn-large .rn-l, .rn-racine .rn-large button.rn-l { gap: 4px; }
+  .rn-racine .rn-large .rn-l > :first-child { padding-left: 4px; gap: 2px; }
 }
 /* À 320 px, le sigle des clubs ne se lisait plus (« M… ») : le pointage et l'horloge lui laissent sa place. */
 @media (max-width: 339.98px) {
@@ -6711,6 +6712,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* « Les deux clubs » : le comparatif, une mesure par rangée — ta valeur et son rang à gauche, le mot au centre, leur rang et leur valeur à droite ; le meilleur des
    deux en vert. Puis leur alignement AU COMPLET (quatre trios, trois paires, le gardien ; un nom ne se coupe pas, il passe à la ligne), la ligne de leur vedette en or. */
 .rn-mesure { display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; align-items: center; min-height: 28px; border-top: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); }
+@media (min-width: 1000px) and (min-height: 800px) { .rn-mesure { min-height: 36px; } }   /* à l'ordinateur, la place y est : le comparatif respire, même le soir où l'analyste n'a qu'une clé */
 .rn-mesure b { display: flex; align-items: baseline; gap: 6px; font: 700 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-2); }
 .rn-mesure b:last-child { justify-content: flex-end; }
 .rn-mesure b.rn-vert { color: var(--bon); }
