@@ -241,7 +241,7 @@ export function cartesDeSaison({ you, teams, rang, ctx }) {
  * s'il gagne, une autre s'il blanchit. Un blanchissage de 30 arrêts vaut donc
  * autant qu'un tour du chapeau, ce qui est à peu près le consensus.
  */
-function troisEtoiles(f, A, B) {
+export function troisEtoiles(f, A, B) {
   const score = new Map();
   const pose = (p, t, pts, ligne) => {
     if (!p) return;

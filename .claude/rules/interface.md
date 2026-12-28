@@ -34,7 +34,16 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Un seul jeu, trois affiches** : La saison (le Rogue, la bêta à côté de son bouton), Le 82-0, Un match et ses façons en pastilles (Sur glace, Sur table, À cartes, Simulé) ; un mode neuf entre dans une affiche, jamais en lien de plus sous elles (`lesAffiches`, `FACONS`, js/menu.js) — smoke.
 - **Le titre tient en un écran** : le nom, le rail, ses points, le pied ; le bouton doré de l'affiche qu'on a devant soi est à l'écran sans défiler, et une affiche sans partie ne s'invente pas d'état — smoke.
 - **Le rail glisse de côté au téléphone** (« jamais un glissement de côté » y est défaite, par la maquette choisie) et s'arrête sur chaque affiche ; dès 900 px, les trois se voient d'un coup. On arrive devant l'affiche de la partie en cours.
-- **L'image d'une affiche vient du jeu** : une photo de match sous la couleur de ton club, les visages qu'on repêche, Sur glace en pixels ; jamais une image empruntée d'ailleurs.
+- **L'image d'une affiche vient du jeu, en pleine couleur** (28 déc. 2026) : une photo de match, le mur de ceux qu'on repêche, et pour « Un match » l'image de la façon qu'on tient (Sur glace en pixels, le plateau, les cartes, une photo) ; jamais une image empruntée d'ailleurs, jamais un voile de couleur qui l'éteint — essai_ecrans (le mur couvre son affiche).
+
+## Le mouvement et les photos (28 déc. 2026)
+
+JP : *améliorer les animations encore et sprites, joueurs, environnements, tout le visuel, les menus* ; la même nuit : *trop d'informations différentes en même temps*. Une photo ou un geste embellit ce qui est là ; il n'ajoute aucun texte.
+
+- **Un mouvement ne retient rien** : l'écran d'après est déjà dessous et se touche ; ce qui vole passe par-dessus sans prendre le doigt (`pointer-events: none`), dure une seconde au plus, et n'existe pas en mouvement réduit (js/mouvement.js, js/menu.js `envoler`).
+- **Un écran refait ne rejoue rien** : l'entrée se joue à une page neuve seulement (`entrerEnScene`, appelée par `montrer`).
+- **Le face-à-face** (`faceAFaceHtml`, js/actions.js) : le meilleur pointeur de chaque club, en photo, à Ce soir, à l'exhibition et au match à cartes. À Ce soir il prend la place que le soir laisse libre, jamais plus : rien ne défile pour lui — `check_scene`.
+- **Un club sur sa couleur** : au coup d'envoi (`coupDEnvoi`), l'écusson est sur un rond blanc ; bleu sur bleu, il disparaissait.
 
 ## Le Rogue : le bureau en tableaux, le match en scènes
 

@@ -190,3 +190,87 @@ export function pic(el) {
   document.body.appendChild(p);
   setTimeout(() => p.remove(), ECLAT_MS);
 }
+
+/*
+ * D'UNE PAGE À L'AUTRE (JP, 28 déc. 2026 : *améliorer les animations encore*) : la page neuve glisse du côté d'où elle vient
+ * (`sens` : 1 la droite, −1 la gauche, 0 sur place), et les deux joueurs d'un face-à-face entrent chacun par sa bande. Une
+ * page refaite sans changer ne rejoue rien : l'appelant ne le demande qu'à une page neuve.
+ */
+export function entrerEnScene(racine, sens = 0) {
+  if (reduit()) return;
+  const milieu = racine.querySelector('.rn-milieu');
+  if (milieu && sens) milieu.animate([{ opacity: 0, transform: `translateX(${sens * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  const une = racine.querySelector('.rn-une img');
+  if (une) une.animate([{ opacity: 0, transform: 'scale(1.14)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+  racine.querySelectorAll('.face-a-face img').forEach((x, i) => x.animate([{ opacity: 0, transform: `translateX(${i % 2 ? 60 : -60}px) scale(1.12)` }, { opacity: 1, transform: 'none' }], { duration: 640, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }));
+}
+/*
+ * LE COUP D'ENVOI : les couleurs des deux clubs prennent l'écran, coupées en diagonale, leurs écussons frappent, puis les deux
+ * moitiés s'ouvrent sur le match. Une seconde, sans rien retenir : le match est déjà dessous et aucun toucher n'est pris.
+ * `cotes` : deux { vif, ecusson } (l'écusson en HTML), dans l'ordre où l'écran les met.
+ */
+export function coupDEnvoi(cotes) {
+  if (reduit()) return;
+  const e = document.createElement('div');
+  e.className = 'coup-d-envoi';
+  e.setAttribute('aria-hidden', 'true');
+  e.innerHTML = cotes.map(c => `<div style="--vif:${c.vif}"><span>${c.ecusson}</span></div>`).join('');
+  document.body.append(e);
+  const fin = [...e.children].map((x, i) => {
+    const s = i ? 1 : -1;
+    x.firstElementChild.animate([{ opacity: 0, transform: 'scale(1.9)' }, { opacity: 1, transform: 'scale(0.94)', offset: 0.7 }, { opacity: 1, transform: 'none' }], { duration: 300, delay: i * 90, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'backwards' });
+    return x.animate([{ transform: 'none' }, { transform: `translate(${s * 104}%, ${s * 12}%)` }], { duration: 460, delay: 640, easing: 'cubic-bezier(0.7, 0, 0.3, 1)', fill: 'forwards' }).finished;
+  });
+  Promise.all(fin).then(() => e.remove());
+}
+/*
+ * LA CARTE JOUÉE VA SUR LA GLACE : une copie de chaque carte choisie monte de ta main jusqu'à la patinoire et s'y fond. Prise
+ * avant que la feuille se refasse, elle part de l'appel rendu, une fois la feuille refaite ; le match est déjà reparti dessous
+ * et aucun toucher n'est pris.
+ */
+export function lancerLesCartes() {
+  // Les juges jouent l'arrêt sans navigateur : pas d'écran, pas de vol.
+  const page = typeof document === 'undefined' ? null : document;
+  const couche = page?.getElementById('cartesModal'), glace = page?.querySelector('#liveModal .gl-cadre');
+  if (!couche || !glace || reduit()) return () => {};
+  const g = glace.getBoundingClientRect(), vols = [...couche.querySelectorAll('.cj-carte.choisie')].map(x => ({ r: x.getBoundingClientRect(), c: x.cloneNode(true) })).filter(v => v.r.width && g.width);
+  return () => vols.forEach(({ r, c }, i) => {
+    c.classList.add('cj-vole');
+    c.inert = true;
+    c.removeAttribute('data-a');
+    c.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    couche.append(c);
+    const dx = g.left + g.width / 2 - r.left - r.width / 2, dy = g.top + g.height / 2 - r.top - r.height / 2, sens = i % 2 ? 1 : -1;
+    c.animate([
+      { transform: 'none', opacity: 1 },
+      { transform: `translate(${dx * 0.7}px, ${dy * 0.8}px) scale(0.9) rotate(${sens * 7}deg)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.28)`, opacity: 0 },
+    ], { duration: 620, delay: i * 90, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'both' }).finished.then(() => c.remove());
+  });
+}
+/* TA MAIN SE DISTRIBUE, à un arrêt neuf : chaque carte monte à sa place, l'une après l'autre. */
+export function distribuer(racine) {
+  if (reduit()) return;
+  racine.querySelectorAll('.cj-carte').forEach((c, i) => c.animate([{ opacity: 0, transform: `translate(${-14 * i}px, 70px) rotate(4deg)` }, { opacity: 1, transform: 'none' }], { duration: 340, delay: Math.min(i, 6) * 55, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)', fill: 'backwards' }));
+}
+/* LA LUMIÈRE DU BUT : derrière la glace, la salle s'allume trois fois à la couleur du club qui marque, puis s'éteint. Rien ne passe devant le jeu. */
+export function allumerLeBut(zone, cote) {
+  if (reduit()) return;
+  const e = document.createElement('i');
+  e.className = `lumiere-du-but ${cote === 'A' ? 'a' : 'b'}`;
+  zone.prepend(e);
+  e.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 0.35, offset: 0.3 }, { opacity: 1, offset: 0.4 }, { opacity: 0.35, offset: 0.62 }, { opacity: 0.9, offset: 0.72 }, { opacity: 0 }], { duration: 1900, easing: 'ease-in-out' }).finished.then(() => e.remove());
+}
+/*
+ * LA ROULETTE ROULE : par-dessus le bandeau du vestiaire sorti, une bobine de clubs défile, ralentit, et s'arrête sur lui.
+ * `bandes` : [{ bg, ink, html }], les clubs qui passent. Le vrai bandeau est déjà dessous : qui n'attend pas signe tout de suite.
+ */
+export function rouler(bandeau, bandes) {
+  if (reduit() || !bandeau) return;
+  const h = bandeau.clientHeight, e = document.createElement('div');
+  e.className = 'bobine';
+  e.setAttribute('aria-hidden', 'true');
+  e.innerHTML = `<div>${bandes.map(b => `<span style="height:${h}px;background:${b.bg};color:${b.ink}">${b.html}</span>`).join('')}</div>`;
+  bandeau.append(e);
+  e.firstElementChild.animate([{ transform: 'none' }, { transform: `translateY(${-h * bandes.length}px)` }], { duration: 900, easing: 'cubic-bezier(0.12, 0.7, 0.15, 1)', fill: 'forwards' }).finished.then(() => e.remove());
+}

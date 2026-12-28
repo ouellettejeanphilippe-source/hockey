@@ -15,6 +15,7 @@
 import { badgesDe } from './sim.js';
 import { cote20 } from './niveaux.js';
 import { estD } from './util.js';
+import { lancerLesCartes } from './mouvement.js';
 import { avancer, brasserAuMatch, sauterAuMatch, nomCourt, jambesDe, jambesDUnite, enduranceDe, identiteDe, nomUnite, brassageLegal, attaqueDe, defenseDe, carteDuBadge, nomDuBadge,
   axeDe, auCachot, fourchette, brouillardDit, apercuDeCarte, usageDe, prixDe, CARTES, FAMILLE, REGLE, PHASES, pigeDe } from './combat.js';
 import { faceDeJeu, dosLisible, ajusterLesDos, USAGES } from './carte-jeu.js';
@@ -547,9 +548,10 @@ export const GESTES_DE_L_ARRET = {
     if (X.noter) X.noter({ carte: v });
     avancer(M, v);
     E.feuille = null;
+    const envoler = lancerLesCartes();
     if (E.glace) { E.glace.apercu(null); E.glace.situer(''); }
     if (X.apres) X.apres();
-    X.rendre(); relancer();
+    X.rendre(); envoler(); relancer();
     return true;
   },
   /* UN TOUCHER CHOISIT, UN SECOND JOUE (V36 ; la maquette AC) : touchée, la carte se soulève et la glace montre ce qu'elle ferait ; retouchée, elle se joue. Une

@@ -177,11 +177,14 @@ function patinoireSvg(debout = false) {
   const l = (x1, y1, x2, y2, cls) => `<line class="${cls}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   return `<svg class="gl-svg" viewBox="${debout ? `0 0 ${LARGEUR} ${LONGUEUR}` : `0 0 ${LONGUEUR} ${LARGEUR}`}" role="img" aria-label="La patinoire : chaque tir, là où il s'est posé (emplacement illustratif)" preserveAspectRatio="xMidYMid meet">
     <g${debout ? ` transform="translate(0 ${LONGUEUR}) rotate(-90)"` : ''}>
-    <rect class="gl-glace" x="0.5" y="0.5" width="${LONGUEUR - 1}" height="${LARGEUR - 1}" rx="28" ry="28"/>
+    <defs><radialGradient id="glLumiere" cx="50%" cy="42%" r="70%"><stop offset="0" class="gl-clair"/><stop offset="1" class="gl-ombre"/></radialGradient></defs>
+    <rect class="gl-glace" x="1" y="1" width="${LONGUEUR - 2}" height="${LARGEUR - 2}" rx="27.5" ry="27.5" fill="url(#glLumiere)"/>
+    <path class="gl-trace-lame" d="M34 20 q22 14 48 6 M120 66 q26 -18 52 -8 M62 70 q14 -22 40 -22 M140 14 q-10 16 8 30 M22 52 q10 12 30 12"/>
+    <rect class="gl-plinthe" x="2.3" y="2.3" width="${LONGUEUR - 4.6}" height="${LARGEUR - 4.6}" rx="26.3" ry="26.3"/>
     ${l(100, 1, 100, LARGEUR - 1, 'gl-rouge')}${l(75, 1, 75, LARGEUR - 1, 'gl-bleue')}${l(125, 1, 125, LARGEUR - 1, 'gl-bleue')}
     ${l(11, 6, 11, LARGEUR - 6, 'gl-but')}${l(189, 6, 189, LARGEUR - 6, 'gl-but')}
     <circle class="gl-cercle gl-rouge" cx="100" cy="${MILIEU}" r="15"/>
-    ${CERCLES.map(([x, y]) => `<circle class="gl-cercle" cx="${x}" cy="${y}" r="15"/>`).join('')}
+    ${CERCLES.map(([x, y]) => `<circle class="gl-cercle" cx="${x}" cy="${y}" r="15"/><circle class="gl-point" cx="${x}" cy="${y}" r="1.4"/>`).join('')}
     <path class="gl-creux" d="M189 ${MILIEU - 6} a6 6 0 0 0 0 12 z"/><path class="gl-creux" d="M11 ${MILIEU - 6} a6 6 0 0 1 0 12 z"/>
     <rect class="gl-filet" x="189" y="${MILIEU - 3}" width="3" height="6"/><rect class="gl-filet" x="8" y="${MILIEU - 3}" width="3" height="6"/>
     <g class="gl-tirs"></g>

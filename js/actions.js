@@ -51,11 +51,24 @@ let surLeWeb = false;        // les fichiers img/actions/ répondent
  * une, par `actionSrc` — la même que sur sa carte, img/actions. Jamais la LNH depuis la page (le smoke
  * le refuse). Rend son adresse, ou null.
  */
-export function photoDeFond(joueurs) {
-  if (!liste) return null;
+const enPhoto = joueurs => {
   const pts = p => (p.pt ?? ((p.g || 0) + (p.a || 0))) || 0;
-  const p = joueurs.filter(x => x && (liste.has(Number(x.id)) || deSaison(x.id, x.s, x.t))).sort((a, b) => pts(b) - pts(a))[0];
-  return p ? actionSrc(p.id, p.s, p.t) : null;
+  return liste ? joueurs.filter(x => x && actionSrc(x.id, x.s, x.t)).sort((a, b) => pts(b) - pts(a))[0] || null : null;
+};
+export function photoDeFond(joueurs) {
+  const p = enPhoto(joueurs);
+  return p && actionSrc(p.id, p.s, p.t);
+}
+/*
+ * LE FACE-À-FACE (JP, 28 déc. 2026 : *améliorer… tout le visuel*) : le meilleur pointeur de chaque club, en photo, de part et
+ * d'autre d'une diagonale, sous la lumière de son club. `cotes` : deux { joueurs, vif } ; un club sans photo garde sa couleur.
+ * C'est un décor : il ne dit rien qui ne soit déjà écrit à côté, un lecteur d'écran le passe.
+ */
+export function faceAFaceHtml(cotes) {
+  return `<div class="face-a-face" aria-hidden="true">${cotes.map(({ joueurs, vif }) => {
+    const p = enPhoto(joueurs), c = p && cadreAction(p.id, p.s, p.t);
+    return `<span style="--vif:${vif}">${p ? `<img src="${actionSrc(p.id, p.s, p.t)}" alt="" decoding="sync"${c ? ` style="object-position:${Math.round(100 * c[0])}% ${Math.round(100 * c[1])}%"` : ''}>` : ''}</span>`;
+  }).join('')}</div>`;
 }
 
 /*

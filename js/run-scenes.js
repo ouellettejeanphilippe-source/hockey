@@ -31,8 +31,10 @@ import { NIVEAUX, nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './ni
 import { PRIX_PIECE } from './actes.js';
 import { lignesDeLaPiece, motsDeStats } from './impact.js';
 import { cartonDe, varsEquipe } from './repechage.js';
-import { carteHtml, carteDePiece, pochetteHtml, dosDeJeu, dosDeCarton, serieDe } from './cartes.js';
-import { getTeamBand, getTeamLogoHtml } from './logos.js';
+import { carteHtml, carteDePiece, pochetteHtml, dosDeJeu, dosDeCarton, serieDe, photoAction, photoCouchee, cadrePhoto, cadrePhotoCouchee } from './cartes.js';
+import { troisEtoiles } from './entracte.js';
+import { getTeamBand, getTeamLogoHtml, couleurVive } from './logos.js';
+import { faceAFaceHtml } from './actions.js';
 import { NOM_VARIANTE, EDITIONS } from './rarete.js';
 import { PACKS_TOUS } from './packs.js';
 import { ouvertureHtml, ouvertureFinie, carteDeLaPochette } from './ouverture.js';
@@ -789,7 +791,8 @@ function affrontement(S, V) {
   const dos = serie ? '' : c.dos && c.leurDos ? ' · dos-à-dos pour les deux clubs' : c.dos ? ' · ton dos-à-dos' : c.leurDos ? ' · ils ont joué hier' : '';
   const marque = { rival: 'Le rival · ', elite: '◆ L\'élite · ', affiche: 'Une affiche · ' }[c.sorte] || '';
   const club = (t, nom, sous, porte) => { const dedans = `${logo(t, 52, t === 'YOU' ? null : c)}<b>${nom}</b><small>${sous}</small>`; return porte ? `<button type="button" data-a="${porte[0]}" data-v="${porte[1]}">${dedans}<span>${porte[2]} ›</span></button>` : `<div>${dedans}</div>`; };
-  return `<section class="rn-affront"><div class="rn-k">${marque}${c.visiteur ? 'Chez eux' : 'Chez toi'}${dos}</div>
+  const lui = S.clubs.find(x => x.s === c.s && x.t === c.t), photos = faceAFaceHtml([{ joueurs: Object.values(S.roster).filter(p => p && !S.toi.injured.has(p)), vif: 'var(--club-vif)' }, { joueurs: lui.pool, vif: couleurVive(c.t, c.s) }]);
+  return `<section class="rn-affront">${photos}<div class="rn-k">${marque}${c.visiteur ? 'Chez eux' : 'Chez toi'}${dos}</div>
     <div class="rn-vs">${club('YOU', 'Ton club', ficheMot(F[0]), serie ? null : ['onglet', 'alignement', 'Tes lignes'])}
       <div class="rn-chance" role="img" aria-label="${pc == null ? 'Ta chance se calcule' : `Ta chance : ${pc} %${fc ? ', simulée sans les cartes' : ''}`}, la ligue au cran ${cran.e}"><b>${pc == null ? '…' : pc}<span>%</span></b><small>Ta chance</small></div>
       ${club(c.t, esc(surnom(c.t)), `${esc(`${c.s.slice(2, 4)}-${c.s.slice(5)}`)} · ${serie ? '' : `${rangTxt(rangDe(S, c.i))} · `}${ficheMot(F[c.i])}`, etroit(V) ? ['vue', 'clubs', 'Leurs lignes'] : serie ? null : ['club-vu', c.i, 'Leur page'])}</div></section>`;
@@ -970,6 +973,13 @@ export function sceneMatchVu(S, V) {
   const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? esc(aLaVille(m.t)) : `contre ${esc(leClub(m.t))}`}</div>`;
   return `${hud(S)}${onglets(S, V, true)}${milieu(vuesDuMatch(P, V, 'seg-m', V.segM, tete), 'rn-tables')}${bas(bt('Retour', 'fermer-match-vu'))}`;
 }
+/* LA UNE DU MATCH (28 déc. 2026) : la première étoile qui a sa photo, sous le verdict, comme la une d'un journal. Sans photo, le verdict seul. */
+function laUne(M, verdict) {
+  const e = M && troisEtoiles(M.f, M.A, M.B).find(x => photoAction(x.p));
+  if (!e) return verdict;
+  const large = photoCouchee(e.p), c = large ? cadrePhotoCouchee(e.p) : cadrePhoto(e.p);
+  return `<div class="rn-une"><img src="${large || photoAction(e.p)}" alt="" decoding="sync"${c ? ` style="object-position:${Math.round(100 * c[0])}% ${Math.round(100 * c[1])}%"` : ''}>${verdict}</div>`;
+}
 export function sceneResultat(S, V) {
   const R = S.R, a = R.apres, serie = a.sorte === 'serie', X = R.series, M = dernierMatch(S), F = R.ligue.fiches[0];
   const autres = (a.autres || []).slice(0, 10).map(m => `<div><span>${logoNo(S, m.a, 16)} ${nomDuClubNo(S, m.a)}</span><b>${m.gfA}-${m.gfB}${m.ot ? ' P' : ''}</b><span>${nomDuClubNo(S, m.b)} ${logoNo(S, m.b, 16)}</span></div>`).join('');
@@ -981,7 +991,7 @@ export function sceneResultat(S, V) {
   const cartes = a.cartes && a.cartes.length ? `<div class="rn-k">Tes cartes ce soir</div><div class="rn-t">${a.cartes.map(d => ({ d, b: bilanDeLaCarte(d) })).sort((x, y) => y.b.marque - x.b.marque || x.b.rien - y.b.rien).map(({ d, b }) => `<b>${esc((CARTES_JEU[d.cle] || { nom: d.cle }).nom)}</b>${d.n > 1 ? ` ×${d.n}` : ''} <span class="${b.marque ? 'rn-vert' : 'rn-gris'}">· ${esc(b.texte)}</span>`).join('<br>')}</div>` : '';
   const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}${cartes}</div>`;
   const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts : null;
-  const verdict = `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? esc(aLaVille(a.t)) : `contre ${esc(leClub(a.t))}`}</div>`;
+  const verdict = laUne(M, `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? esc(aLaVille(a.t)) : `contre ${esc(leClub(a.t))}`}</div>`);
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';
   // Une run gardée avant le 25 nov. 2026 n'a pas la feuille de son dernier match : le pointage et le soir, sans le sommaire.
   const corps = P ? vuesDuMatch(P, V, 'seg-r', V.segR, verdict, soir, ailleurs) : boite('vue', `<div class="rn-somm">${verdict}<div class="rn-titre">${a.gf} · ${a.ga}</div>${soir}${ailleurs}</div>`);

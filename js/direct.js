@@ -28,6 +28,7 @@ import { tempsRestant, NOM_PERIODE, profil, motDeBlessure } from './recit.js';
 import { commentateur, nomDeMicro } from './commentaire.js';
 import { causeDuBut } from './causes.js';
 import { jouerSon } from './sons.js';
+import { allumerLeBut } from './mouvement.js';
 import { ord, ordF, cap, nom, varsEquipe, generateur, poser, adverse as autre, nomCourt, phraseDeClubs } from './util.js';
 import { creerGlace } from './glace.js';
 
@@ -549,6 +550,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       // Le visage du marqueur dans la bannière : c'est lui qu'on célèbre.
       ban.innerHTML = `${ctx.mug ? `<span class="live-visage">${ctx.mug(b.marqueur)}</span>` : ''}<span class="live-ban-txt"><span>${b.gagnant ? 'BUT GAGNANT' : 'BUT'}${b.an ? ' · AN' : b.dn ? ' · DN' : ''}</span><b>${ctx.esc(nom(b.marqueur))}</b></span>`;
       (zoneGlace && zoneGlace.offsetParent ? zoneGlace : board).appendChild(ban);
+      if (zoneGlace) allumerLeBut(zoneGlace, e.cote);
       // Ton but, ou un but en fin de match, se savoure plus longtemps.
       const p = equipe(e.cote).isPlayer || b.instant >= 56 ? 2200 : PAUSE_BUT;
       ban.style.animationDuration = `${p / 1000 + 0.2}s`;

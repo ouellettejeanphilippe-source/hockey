@@ -39,6 +39,7 @@ const VISAGES = 'cap82img-visages-320';
 const FICHIERS = [
   './', 'index.html', 'style.css', 'site.webmanifest', 'favicon.svg',
   'icon-180.png', 'icon-192.png', 'icon-512.png',
+  'img/actions/8475167.webp', 'img/affiches/table.webp',   // les bannières de « Nouvelle partie » (style.css)
   // Le graphe de modules AU COMPLET : ils sont importés statiquement, donc un
   // seul qui manque casse le premier `import` et la page ne démarre pas.
   // `scripts/check_coquille.mjs` le vérifie, il ne se relit pas.

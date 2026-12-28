@@ -14,6 +14,7 @@ import { niveauDe, niveauParDefense, axes20, AXES, groupeDuJoueur, ETOILE, NIVEA
 import { anneeDeCarte, brillante, gemmeJoueur, serieDe, cartonHtml, photoAction, cadrePhoto, photoCouchee, cadrePhotoCouchee, tirageLimite } from './cartes.js';
 import { getTeamBand, fondEquipe, couleurVive, getTeamLogoHtml, ecussonDe, teamSeasonUrl } from './logos.js';
 import { scoreIdentite, IDENTITES } from './identites.js';
+import { rouler } from './mouvement.js';
 import { codeDeFranchise, saisonsDeFranchise, FRANCHISES } from './franchises.js';
 import { $, DEFUNCT, G, MIN_SAL, MODE, SEUIL_IDENTITE, TEAMFULL, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, agesAvailable, applyTeamColors, candidats, capLeft, chiffreCle, capUsed, caseCourante, displayStats, enRepechage, epoqueDuTirage, formatName, franchiseDuTirage, headshotHtml, ico, identite, isPicked, majNavbar, maxForPick, nextNeed, openSlots, poserEchelle, positionClass, positionLabel, render, roleTag, saisonDeFranchise, saveGame, saveOpts, scoreDeLaMain, scoreDuVestiaire, signes, slotsLeft, toast, totalCases, vestiaire, zoneEcart, zoneTag, fragileTag, plafondDeJauge } from './game.js';
 import { ballottageVu } from './banc.js';
@@ -385,6 +386,7 @@ async function vestiaireAuHasard(deja) {
  * une case et qui tient dans le budget du choix — vingt essais sur ce
  * critère, puis sous le plafond restant, puis plaçable.
  */
+let aRouler = null;   // un vestiaire neuf vient de sortir : son bandeau le montre rouler, une fois ; les clubs, ou les années du même club
 export async function nextSpin(newSeason = true, newTeam = true) {
   G.loading = true;
   G.selectedSlot = null;
@@ -422,6 +424,7 @@ export async function nextSpin(newSeason = true, newTeam = true) {
       if (!pool.some(p => !isPicked(p) && openSlots(p).length)) continue;
 
       G.tirage = [{ season, team, pool }];
+      aRouler = newTeam || !cur ? 'clubs' : 'annees';
       break;
     }
     G.loading = false;
@@ -625,6 +628,17 @@ export function renderSpin() {
   $('rrS').onclick = () => reroll('season', true, false);
   $('rrT').onclick = () => reroll('team', false, true);
   $('rrP').onclick = () => reroll('pass', true, true);
+  if (aRouler) rouler(host.querySelector('.spin-top'), bandesDeLaRoulette(v, aRouler));
+  aRouler = null;
+}
+/* Ce qui défile avant le vestiaire sorti : huit clubs, ou huit années du même. Un décor : il se tire du vestiaire lui-même, jamais au hasard du jeu. */
+function bandesDeLaRoulette(v, quoi) {
+  const liste = quoi === 'annees' ? state.index.seasons : Object.keys(TEAMFULL).filter(t => t !== v.team && t !== 'YOU');
+  const depart = [...`${v.season}${v.team}`].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return Array.from({ length: 8 }, (_, k) => liste[(depart + k * 11) % liste.length]).map(x => {
+    const [t, s] = quoi === 'annees' ? [v.team, x] : [x, null], { bg, ink } = getTeamBand(t, s);
+    return { bg, ink, html: `${getTeamLogoHtml(t, 32, s)}${esc(s || TEAMFULL[t])}` };
+  });
 }
 
 /*
