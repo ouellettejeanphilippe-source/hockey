@@ -6857,10 +6857,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .mc-fiche p { color: var(--encre-2); margin-block: 12px; }
 .rn-racine .mc-bureau .rn-l { font: 500 var(--t-2)/1.3 var(--corps); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; gap: 4px; }
 .rn-racine .mc-bureau .rn-l[aria-pressed=true] { background: var(--fond-3); }
-@media (pointer: fine) {
-  .rn-racine .mc-bureau .rn-l { min-height: 29px; padding-block: 4px; }
-}
 .rn-resultat-pc .rn-somm { padding-inline: 4px; }
+.rn-resultat-pc .som-per-head { margin-inline: 0; padding-inline: 8px; }
 .rn-resultat-pc .rn-une { margin-inline: 0; height: clamp(120px,18vh,180px); }
 .rn-resultat-pc .ent-carte { background: var(--fond-1); box-shadow: none; border: none; padding: 12px; }
 .rn-resultat-pc :is(.rn-k,.rn-cellules small,.som-per-head,.som-tirs,.som-feuille-club) { font: 650 var(--t-2)/1.4 var(--corps); text-transform: none; letter-spacing: 0; }
