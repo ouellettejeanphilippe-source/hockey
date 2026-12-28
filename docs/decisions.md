@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : classement et adversaire (28 déc. 2026)
+
+JP a choisi le classement triable avec le prochain adversaire à droite. Sélectionner un autre club montre ses chiffres face aux tiens et vos rencontres. Le rang officiel reste devant le nom pendant le tri. « Pts » rétablit l’ordre officiel et la ligne des séries. La cédule complète et les meneurs restent à un clic.
+
 ### Rogue : tous les joueurs de la pochette visibles sur PC (28 déc. 2026)
 
 JP veut pouvoir comparer même les joueurs hors plafond. La carte donne le plus petit dépassement parmi les départs du même groupe, geste de signature compris si les jetons le permettent. Le comparatif reste accessible. Une offre impossible ne mène pas à la signature.
