@@ -405,7 +405,7 @@ const PARCOURS = [['le résultat, la feuille', [['seg-r', 'feuille']]], ['Ce soi
   ['la page d\'un club', [['seg-l', 'classement'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mes matchs', [['seg-c', 'matchs', true]]], ['un match passé', [['match-vu', '0']]],
   ['la pause', [['fermer-match-vu'], ['onglet', 'bureau'], ['pause']]], ['les pochettes', [['reprendre'], ['etal']]], ['la pochette ouverte', [['pochette']]], ['Ce soir, la pochette réglée', [['rien-signer']]], ...DU_SOIR];
 /* Ce qui s'ouvre du soir (V31, tranche 2) : [la sauvegarde, [la scène, ses gestes]…] ; une histoire et le ballottage, si une saison en garde une. */
-const OUVERTS = [['portes', [['les trois portes', []], ['l\'échange', [['vers-echange']]]]], ['piece', [['la pièce gagnée', [['continuer']]]]],
+const OUVERTS = [['serie', [['le tableau des séries', [['continuer']]]]], ['portes', [['les trois portes', []], ['l\'échange', [['vers-echange']]]]], ['piece', [['la pièce gagnée', [['continuer']]]]],
   ['histoire', [['une histoire', [['ouvrir-histoire']]]]], ['ballottage', [['le ballottage', []]]], ['trou', [['Ce soir, un trou', []], ['le ballottage, de sa ligne rouge', [['ballottage']]]]],
   // La saison (tranche 3) : le repêchage d'un club imposé, la vue du quart qui s'ouvre d'elle-même, le bilan et son marché, la fin et le Club.
   ['pieces', [['le repêchage', []]]], ['quart', [['la vue du quart, d\'elle-même', []]]], ['bilan', [['le bilan', []], ['le marché', [['apres-bilan']]]]], ['fin', [['la fin', []], ['le Club', [['club']]]]]];
@@ -570,6 +570,16 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
       if (nom === 'les trois portes' && ecran[0] >= 1000) { await p2.keyboard.press('Enter'); await p2.waitForTimeout(200); E[cle].focus = await p2.evaluate(() => (document.activeElement && document.activeElement.dataset.a) || ''); }
       await mesurer(p2, nom, { garde: false });
       E[cle][nom] = await lire(p2);
+      if (nom === 'le tableau des séries' && ecran[0] >= 1200) {
+        const selection = p2.locator('.rn-duo[aria-pressed=true]'), moi = await selection.getAttribute('data-v');
+        const autre = await p2.locator('.rn-duo[aria-pressed=false]').first().getAttribute('data-v');
+        const bas = () => p2.locator('[data-a="match-de-serie"]').innerText(), avant = await bas();
+        await geste(p2, 'duel-serie', autre);
+        const stable = await selection.getAttribute('data-v') === autre && avant === await bas();
+        await geste(p2, 'duel-serie', moi);
+        const fiche = await geste(p2, 'match-vu') && await geste(p2, 'fermer-match-vu');
+        exiger(`Séries à ${cle} : consulter un autre duel, retrouver sa série et rouvrir un match`, stable && fiche && await selection.getAttribute('data-v') === moi);
+      }
       if (nom === 'les trois portes' && ecran[0] >= 1200) {
         const sauvegarde = () => p2.evaluate(() => localStorage.cap82_run);
         const avant = await sauvegarde(), offres = p2.locator('.pt-portes [data-a="voir-joueur"]');

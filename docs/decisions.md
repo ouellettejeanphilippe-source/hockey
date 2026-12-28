@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : consulter chaque duel des séries (28 déc. 2026)
+
+JP a choisi « Chaque duel ». Sur PC, le tableau ouvre ta série et ses feuilles de match. Sélectionner une autre série montre les victoires et compare les deux clubs sur leur saison régulière. Le bouton « Ce soir » garde le nom de ton véritable adversaire.
+
 ### Rogue : classement et adversaire (28 déc. 2026)
 
 JP a choisi le classement triable avec le prochain adversaire à droite. Sélectionner un autre club montre ses chiffres face aux tiens et vos rencontres. Le rang officiel reste devant le nom pendant le tri. « Pts » rétablit l’ordre officiel et la ligne des séries. La cédule complète et les meneurs restent à un clic.
