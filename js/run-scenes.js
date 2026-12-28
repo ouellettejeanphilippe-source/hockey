@@ -747,12 +747,14 @@ function tableauLigue(S, V, adversaire) {
   });
   return boite('classement', tableau('clamp(156px, 60vw - 58px, 180px) 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', ...titres], rangs, pc ? 'rn-large rn-tri' : 'rn-large'));
 }
-function faceAuClub(S, i, matchs, detail = false) {
-  const R = S.R, F = R.ligue.fiches, nous = chiffresDuClub(F[0]), eux = chiffresDuClub(F[i]);
+function chiffresFaceAFace(S, a, i, score = '') {
+  const F = S.R.ligue.fiches, nous = chiffresDuClub(F[a]), eux = chiffresDuClub(F[i]);
   const nom = j => `<b>${logoNo(S, j)} ${nomDuClubNo(S, j)}</b>`;
   const stats = COLONNES_LIGUE.slice(4).map(([k, , mot]) => `<span>${nous[k]}</span><span>${mot}${['bp', 'bc'].includes(k) ? ' par match' : ['an', 'dn'].includes(k) ? ' (%)' : ''}</span><span>${eux[k]}</span>`).join('');
-  return boite('adversaire', pile(`<div class="lg-face">${nom(0)}<span></span>${nom(i)}<b>${rangTxt(rangDe(S))}</b><span>Rang</span><b>${rangTxt(rangDe(S, i))}</b><span>${ficheMot(F[0])}</span><span>Fiche</span><span>${ficheMot(F[i])}</span>${stats}</div>`,
-    detail ? '' : bt(`Voir les joueurs · ${nomDuClubNo(S, i)}`, 'club-vu', { v: i }), matchs));
+  return `<div class="lg-face">${nom(a)}<span></span>${nom(i)}${score}<b>${rangTxt(rangDe(S, a))}</b><span>Rang</span><b>${rangTxt(rangDe(S, i))}</b><span>${ficheMot(F[a])}</span><span>Fiche</span><span>${ficheMot(F[i])}</span>${stats}</div>`;
+}
+function faceAuClub(S, i, matchs, detail = false) {
+  return boite('adversaire', pile(chiffresFaceAFace(S, 0, i), detail ? '' : bt(`Voir les joueurs · ${nomDuClubNo(S, i)}`, 'club-vu', { v: i }), matchs));
 }
 function pageLigue(S, V) {
   const R = S.R, seg = V.segL || 'classement', vide = rien('Personne n\'a encore joué : la saison commence ce soir.');
@@ -1528,10 +1530,7 @@ export function sceneHistoire(S, V) {
 
 /* ---------- les séries : les vraies, seize clubs, quatre rondes ---------- */
 const pointsDeSerie = (w, l) => `<div class="rn-pts">${Array.from({ length: 7 }, (_, i) => `<i class="${i < w ? 'rn-g' : i < w + l ? 'rn-p' : ''}"></i>`).join('')}</div>`;
-/*
- * LE TABLEAU DES SÉRIES, le premier onglet du bureau quand la saison est finie. Ta série d'abord, grosse (c'est le prochain
- * match) ; puis les autres séries de la ronde, en lignes (qui tu croiseras) ; puis tes rondes gagnées.
- */
+/* Le tableau reste consultable sans changer l’adversaire de « Ce soir ». */
 function pageSeries(S, V) {
   const R = S.R, X = R.series, M = X.moi, adv = clubNo(S, M.adv), ronde = X.rondes[X.ronde], tete = i => X.tetes.indexOf(i) + 1;
   const autres = ronde.filter(x => x.a !== 0 && x.b !== 0).map(x => ligne([`${tete(x.a)}`, `${logoNo(S, x.a)} ${nomDuClubNo(S, x.a)}`, `<b>${x.w}-${x.l}</b>`, `${logoNo(S, x.b)} ${nomDuClubNo(S, x.b)}`, `${tete(x.b)}`]));
@@ -1539,14 +1538,21 @@ function pageSeries(S, V) {
     <div class="rn-ronde rn-on">${logo(adv.t, 44, adv)}<b>${esc(clubMot(adv))}<small>${tete(M.adv)}e contre toi, ${tete(0)}e · ${M.w}-${M.l}</small></b>${pointsDeSerie(M.w, M.l)}</div>
     ${X.faites.length ? `<div class="rn-t rn-gris">Déjà battus : ${X.faites.map(f => `${esc(surnom(f.t))} ${f.w}-${f.l}`).join(' · ')}</div>` : ''}`;
   const lesAutres = autres.length ? `<section class="rn-panneau rn-sans">${tableau('22px 1fr 34px 1fr 22px', ['', 'Les autres séries', '', '', ''], autres, 'rn-series')}</section>` : '';
-  const pied = bas(bt('Ce soir', 'match-de-serie', { cls: 'rn-combat', petit: `Match ${M.w + M.l + 1} de la série` }));
+  const pied = bas(bt('Ce soir', 'match-de-serie', { cls: 'rn-combat', petit: `Match ${M.w + M.l + 1} ${large(V) ? `· ${nomDuClubNo(S, M.adv)}` : 'de la série'}` }));
   // Ta série d'abord (c'est le prochain match), puis les autres séries de la ronde : côte à côte dès qu'il y a la place.
   if (!large(V)) return `${etroit(V) ? milieu(`${maSerie}${lesAutres}`, 'rn-lecture', 'series') : milieu(`${colonne('serie', maSerie)}${colonne('autres', lesAutres)}`, 'rn-colonnes')}${pied}`;
-  // EN LARGE, L'ARBRE DES SEIZE (JP, 26 nov. 2026) : les quatre rondes de front, ta route allumée — on voit qui on croisera deux rondes plus loin.
+  const [r, k] = (V.duelSerie || '').split(':').map(Number), choisi = X.rondes[r]?.[k], duel = choisi || ronde.find(x => !x.a || !x.b);
+  const mienne = !duel.a || !duel.b, adversaire = duel.a || duel.b;
+  const score = `<strong>${duel.w}</strong><span>Victoires</span><strong>${duel.l}</strong>`;
+  const rencontres = mienne ? R.matchs.flatMap((m, j) => m.sorte === 'serie' && m.i === adversaire ? [{ m, j }] : []) : [];
+  const feuilles = rencontres.map(({ m, j }, n) => ligne([`Match ${n + 1}`, m.visiteur ? 'Chez eux' : 'Chez toi', `<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}${m.ot ? ' P' : ''}</b>`], quiRouvre(S, j)));
+  const detail = colonne('serie', `<b>${RONDES[choisi ? r : X.ronde]} · quatre victoires pour passer</b>`, chiffresFaceAFace(S, duel.a, duel.b, score),
+    feuilles.length ? tableau('1fr 90px 64px', ['Tes matchs', 'Lieu', 'Résultat'], feuilles) : '',
+    mienne && adversaire === M.adv ? '' : bt(`Ta série · ${nomDuClubNo(S, M.adv)} ${M.w}–${M.l}`, 'duel-serie', { v: '' }));
   const club = (i, n, gagne) => `<span class="${i === 0 ? 'rn-moi' : ''}${gagne ? ' rn-gagne' : ''}"><i>${tete(i)}</i>${logoNo(S, i)} ${nomDuClubNo(S, i)}<b>${n}</b></span>`;
-  const serie = x => (x ? `<div class="rn-duo${x.a === 0 || x.b === 0 ? ' rn-on' : ''}">${club(x.a, x.w, x.w >= RUN.SERIE)}${club(x.b, x.l, x.l >= RUN.SERIE)}</div>` : '<div class="rn-duo rn-attend"><span></span><span></span></div>');
-  const arbre = `<section class="rn-arbre" aria-label="Le tableau des séries">${RONDES.map((nom, r) => `<div><div class="rn-k">${nom}</div><div class="rn-branche">${Array.from({ length: 8 >> r }, (_, k) => serie((X.rondes[r] || [])[k])).join('')}</div></div>`).join('')}</section>`;
-  return `${milieu(`${colonne('serie', maSerie)}${colonne('arbre', arbre)}`, 'rn-colonnes rn-c-series')}${pied}`;
+  const serie = (x, cle) => x ? `<button type="button" class="rn-duo" aria-pressed="${x === duel}" data-a="duel-serie" data-v="${cle}">${club(x.a, x.w, x.w >= RUN.SERIE)}${club(x.b, x.l, x.l >= RUN.SERIE)}</button>` : '<div class="rn-duo rn-attend"><span></span><span></span></div>';
+  const arbre = `<section class="rn-arbre" aria-label="Le tableau des séries">${RONDES.map((nom, r) => `<div><div class="rn-k">${nom}</div><div class="rn-branche">${Array.from({ length: 8 >> r }, (_, k) => serie(X.rondes[r]?.[k], `${r}:${k}`)).join('')}</div></div>`).join('')}</section>`;
+  return `${milieu(detail + colonne('arbre', arbre), 'rn-colonnes rn-c-series')}${pied}`;
 }
 /* ---------- la fin, la pause ---------- */
 const CAUSES = { congedie: 'Congédié', saison: 'Hors des séries', serie: 'Éliminé en séries', coupe: 'La Coupe', quitte: 'Run quittée' };

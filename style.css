@@ -6583,7 +6583,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
-.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue,.rn-c-series) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
 .al-bureau .al-case { border-radius: var(--r-0); }
 .al-bureau .al-case.al-presse { box-shadow: none; }
@@ -7026,12 +7026,16 @@ button.rn-carte-p { cursor: pointer; }
 .rn-ronde b small { display: block; margin-top: 3px; font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
 .rn-ronde.rn-on { border-color: var(--blanc); background: color-mix(in srgb, var(--fond-3) 45%, var(--fond-1)); }
 /* L'arbre des seize, en large : quatre rondes de front, chaque série une boîte de deux lignes, la tienne allumée. */
-.rn-c-series { grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); }
+.rn-c-series { grid-auto-columns: auto; grid-template-columns: minmax(330px, 1fr) minmax(0, 2.3fr); gap: 20px; }
+.rn-c-series .lg-face { grid-template-columns: 1fr 1.15fr 1fr; }
+.rn-c-series .lg-face strong { color: var(--bon); font-size: var(--t-5); }
 .rn-arbre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; min-height: 100%; }
 .rn-arbre > div { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
 .rn-branche { display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
 .rn-duo { display: grid; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); font: 700 var(--t-2)/1 var(--display); }
-.rn-duo.rn-on { border-color: var(--blanc); }
+.rn-racine button.rn-duo { padding: 0; width: 100%; text-align: left; }
+.rn-racine button.rn-duo:hover { background: var(--fond-2); }
+.rn-racine button.rn-duo[aria-pressed=true] { background: var(--fond-3); border-color: var(--bon); }
 .rn-duo > span { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px; color: var(--encre-2); white-space: nowrap; overflow: hidden; }
 .rn-duo > span + span { border-top: 1px solid var(--filet); }
 .rn-duo i { width: 16px; font-style: normal; font-size: var(--t-1); color: var(--encre-3); }

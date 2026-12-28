@@ -896,6 +896,7 @@ const GESTES = {
   'ouvrir-suite': () => { V.ouverture = null; },
   continuer: () => { continuer(S); return suivre(); },
   'match-de-serie': () => { allerAuMatchDeSerie(S); return suivre(); },
+  'duel-serie': v => { V.duelSerie = v; },
   // les portes, l'échange
   'rien-signer': () => { apresLesPortes(S); return suivre(); },
   // Une carte de la pochette mixte (V35) : la garder ou la laisser.
