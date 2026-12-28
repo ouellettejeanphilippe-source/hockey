@@ -18,7 +18,7 @@ export const sceneOfferte = () => (offerte ??= (() => { try { return !!document.
 const SOMMETS = `#version 300 es
 in vec3 p;in vec3 t;uniform vec3 o, u, v, f;uniform vec2 k;out vec3 uv;out float loin;void main() { vec3 q = p - o;float d = dot(q, f);loin = d;uv = t;gl_Position = vec4(dot(q, u) * k.x, dot(q, v) * k.y, d * 1.002 - 0.4, d);}`;
 const COULEUR = `#version 300 es
-precision mediump float;in vec3 uv;in float loin;uniform sampler2D glace, foule, murs;out vec4 c;void main() { c = uv.z < 0.5 ? texture(glace, uv.xy) : uv.z < 1.5 ? texture(foule, uv.xy) * vec4(vec3(clamp(1.0 - uv.y / 46.0, 0.3, 0.85) * clamp((loin - 6.0) / 24.0, 0.18, 1.0)), 1.0) : texture(murs, uv.xy);}`;
+precision mediump float;in vec3 uv;in float loin;uniform sampler2D glace, foule, murs;out vec4 c;void main() { c = uv.z < 0.5 ? texture(glace, uv.xy) : uv.z < 1.5 ? texture(foule, uv.xy, -1.4) * vec4(vec3(clamp(1.0 - uv.y / 46.0, 0.3, 0.85) * clamp((loin - 6.0) / 24.0, 0.18, 1.0)), 1.0) : texture(murs, uv.xy, -0.7);}`;
 
 /* Le tour de la glace, un point tous les mètres : { x, y, nx, ny : la normale vers les gradins, s : le chemin fait }. */
 function tour() {
@@ -58,11 +58,15 @@ function carreauDeFoule({ locaux, eux }) {
   }
   return im;
 }
+const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 /* Les murs, de haut en bas : la bande et ses annonces, le dessus doré, l'allée, la façade du balcon. */
 function carreauDesMurs({ locaux }) {
-  const cv = new OffscreenCanvas(704, 64), g = cv.getContext('2d'), loc = rvb(locaux[0]), css = c => `rgb(${c.map(Math.round)})`, pubs = annonces(locaux);
+  const cv = new OffscreenCanvas(704 * 4, 64 * 4), g = cv.getContext('2d'), loc = rvb(locaux[0]), css = c => `rgb(${c.map(Math.round)})`, pubs = annonces(locaux);
+  g.scale(4, 4); g.textAlign = 'center'; g.font = '800 9px "Barlow Condensed", sans-serif';
   g.fillStyle = '#f0f3f6'; g.fillRect(0, 0, 704, 16);
-  for (let i = 0; i < 11; i++) { g.fillStyle = css(pubs[i % pubs.length]); g.fillRect(i * 64 + 7, 4, 50, 8); }
+  for (let i = 0; i < 11; i++) { g.fillStyle = css(pubs[i % pubs.length]); g.fillRect(i * 64 + 7, 4, 50, 8);
+    g.fillStyle = lum(pubs[i % pubs.length]) > 140 ? '#14161f' : '#f0f3f6'; g.fillText(['CAP 82-0', 'SUR GLACE', '82 MATCHS'][i % 3], i * 64 + 32, 11.2, 46);
+  }
   g.fillStyle = '#e2b13c'; g.fillRect(0, 0, 704, 2); g.fillRect(0, 14, 704, 6);
   g.fillStyle = css(mele(loc, NOIR, 0.7)); g.fillRect(0, 20, 704, 12);
   g.fillStyle = css(mele(loc, NOIR, 0.3)); g.fillRect(0, 32, 704, 32);
