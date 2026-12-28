@@ -647,12 +647,15 @@ if (saves.resultat) {
   await page.close();
 }
 /* LA BÊTA À CARTES : la pochette ouverte et le plan de match disent qui porte une carte chez toi. */
-const beta = { pochette: null, plan: null };
+const beta = { pochette: null, plan: null, sequence: null };
 {
   let R0 = null; const ASSEZ = new Error('assez');
   try { await jouerLaRun('malin', 7, { beta: true, espion: (m, S) => { if (m === 'soir' && S.R.matchs.length >= 3) { R0 = copie(figer(S)); throw ASSEZ; } } }); } catch (e) { if (e !== ASSEZ) throw e; }
   if (R0) {
     R0.jetons = Math.max(R0.jetons || 0, 150);
+    // Le robot lance ses séquences : la place se juge libre.
+    for (const j of R0.joueurs) delete j.dt;
+    delete R0.sequence;
     const page = await browser.newPage({ viewport: { width: LARGEUR, height: HAUTEUR }, deviceScaleFactor: Number(process.env.NETTETE) || 1, hasTouch: true, reducedMotion: 'reduce' });
     page.on('pageerror', e => erreurs.push(e.message));
     await page.goto(BASE, { waitUntil: 'networkidle' });
@@ -678,7 +681,14 @@ const beta = { pochette: null, plan: null };
         await page.setViewportSize({ width: LARGEUR, height: HAUTEUR }); await page.waitForTimeout(300);
         await geste(page, 'plan-moment', 'p1');
         beta.plan = await page.evaluate(() => { const f = document.querySelector('#runModal .pm-feuille'), c = f && [...f.querySelectorAll('.pm-choix > .pm-carte')]; if (!f) return null;
-          return { moments: document.querySelectorAll('#runModal .pm-rang').length, cartes: c.length, chez: !!f.querySelector('.pm-carte .pm-vis'), deborde: c.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.dataset.v) }; });
+          return { moments: document.querySelectorAll('#runModal .pm-plan:not(.pm-sequence) .pm-rang').length, cartes: c.length, chez: !!f.querySelector('.pm-carte .pm-vis'), deborde: c.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.dataset.v) }; });
+        // La séquence, sous les dix moments : ses trois cartes, un porteur, « Lancer », et la place dit qui est en feu.
+        await page.locator('#runModal .pm-x').click(); await page.waitForTimeout(450);
+        if (beta.plan && await geste(page, 'sequence-ouvrir')) {
+          beta.sequence = await page.evaluate(() => { const f = document.querySelector('#runModal .pm-feuille'); return f && { cartes: f.querySelectorAll('.pm-choix > .pm-carte').length, coupe: [...f.querySelectorAll('.pm-carte')].some(x => x.scrollWidth > x.clientWidth + 1) }; });
+          await geste(page, 'plan-garder');
+          if (beta.sequence) beta.sequence.court = await page.evaluate(() => (document.querySelector('#runModal .pm-sequence .pm-carte small') || {}).textContent || '');
+        }
       }
     }
     await page.close();
@@ -687,6 +697,7 @@ const beta = { pochette: null, plan: null };
 await browser.close();
 exiger('la bêta : la pochette ouverte dit sous chaque carte qui la porte chez toi, et rien n\'en dépasse', !!beta.pochette && beta.pochette.n >= 1 && beta.pochette.chez === beta.pochette.n && !beta.pochette.deborde.length,
   beta.pochette ? `${beta.pochette.chez} cartes sur ${beta.pochette.n} le disent${beta.pochette.deborde.length ? ` ; dépassent : ${beta.pochette.deborde.join(', ')}` : ''}` : 'la pochette bêta ne s\'est pas ouverte');
+exiger('la bêta : une séquence se choisit parmi trois et se lance, la place dit qui est en feu', !!beta.sequence && beta.sequence.cartes === 3 && !beta.sequence.coupe && /en feu/.test(beta.sequence.court), beta.sequence ? `${beta.sequence.cartes} cartes ; « ${beta.sequence.court} »` : 'la séquence ne s\'est pas ouverte');
 exiger('la bêta : au plus petit téléphone, le plan défile jusqu\'à sa dernière rangée', beta.bout === true, beta.bout ? 'à 360 × 640' : 'le bas du plan ne se rejoint pas');
 exiger('la bêta : le plan montre ses dix moments, et un moment touché ses cartes et leur porteur, sans rien couper', !!beta.plan && beta.plan.moments === 10 && beta.plan.cartes >= 1 && beta.plan.chez && !beta.plan.deborde.length,
   beta.plan ? `${beta.plan.moments} moments, ${beta.plan.cartes} cartes au premier${beta.plan.deborde.length ? ` ; dépassent : ${beta.plan.deborde.join(', ')}` : ''}` : 'le plan ne s\'est pas ouvert');

@@ -21,7 +21,7 @@
  * au bureau, 'ballottage', 'soir' juste avant le match, 'match', 'portes', 'relance', 'signe', 'montee', 'pochette', 'histoire',
  * 'bilan', 'fin').
  */
-import { SLOTS, getHiddenRatings, jambesGardien } from '../../js/sim.js';
+import { getPlayerKey, SLOTS, getHiddenRatings, jambesGardien } from '../../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../../js/niveaux.js';
 import { PIECES, MARCHES, CASES_DU_BANC, PIECE_DU_COACH, apportDe, compteDe } from '../../js/pieces.js';
 import { PRIX_PIECE } from '../../js/actes.js';
@@ -31,7 +31,7 @@ import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, encercler, soirsAPoser, affichesLibres, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre, ouvrirLeRenfort,
-  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, preparerAuxCartes,  prixDeLaPochette, garderLaCarte, matchACartes, resDuMatchACartes,
+  allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, preparerAuxCartes, SEQUENCES, sequencesPour, sequenceEnCours, poserLaSequence, prixDeLaPochette, garderLaCarte, matchACartes, resDuMatchACartes,
 } from '../../js/run.js';
 import { MOMENTS_DU_PLAN, poserAuPlan, vaAuMoment } from '../../js/combat.js';
 import { hache } from '../../js/util.js';
@@ -198,6 +198,12 @@ export function planAuHasard(S, graine) {
   const M = preparerAuxCartes(S), miennes = M[M.humain].paquet.map(x => x.cle);
   Object.keys(MOMENTS_DU_PLAN).forEach((k, i) => { const l = miennes.filter(cle => vaAuMoment(cle, k)); if (l.length) poserAuPlan(S, k, l[Math.floor(hache(graine, 'plan', i) * l.length)], null, 2); });
 }
+/* La place de séquence libre, celle qui donne le plus de buts en tout (un départ de gardien vaut trois buts accordés). */
+function lancerUneSequence(S) {
+  if (sequenceEnCours(S)) return;
+  const x = Object.keys(SEQUENCES).map(cle => sequencesPour(S, cle)[0]).filter(Boolean).map(y => ({ ...y, v: y.gain * y.matchs * (y.cle === 'substitut' ? 3 : 1) })).sort((a, b) => b.v - a.v)[0];
+  if (x) poserLaSequence(S, x.cle, getPlayerKey(x.p));
+}
 export const jouerAuxCartes = S => resDuMatchACartes(S, matchACartes(S));
 function jouer(S, robot, espion, beta = false) {
   const c = S.R.soir;
@@ -210,6 +216,7 @@ function jouer(S, robot, espion, beta = false) {
   if (robot === 'malin' || robot === 'temoin') choisirSonGardien(S);
   // Les habiles jouent le plan d'office ; « premier » et le chiffre, un plan au hasard de la graine.
   if (beta && estUnDuel(c) && !habile(robot)) planAuHasard(S, `${S.R.graine}:${S.R.matchs.length}`);
+  if (beta && habile(robot) && !process.env.SANS_SEQUENCE) lancerUneSequence(S);
   const res = beta && estUnDuel(c) ? jouerAuxCartes(S) : jouerLeMatch(S);
   conclure(S, res);
   espion('match', S, res);

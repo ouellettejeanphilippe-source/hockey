@@ -5889,9 +5889,11 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 .rn-milieu.pm-milieu { overflow: hidden auto; }
 .pm-plan { display: grid; gap: 6px; max-width: 760px; margin: 0 auto; padding: var(--esp-2) var(--esp-3); list-style: none; }
 .pm-rang { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: var(--esp-2); }
+.pm-sequence { margin-top: calc(-1 * var(--esp-1)); }
 .pm-quand b { display: block; font: 800 var(--t-3)/1.1 var(--display); color: var(--encre); }
 .pm-quand small { display: block; margin-top: 2px; font: 600 var(--t-1)/1.15 var(--display); color: var(--encre-3); }
 .pm-carte { width: 100%; min-width: 0; min-height: 54px; display: flex; align-items: center; gap: var(--esp-2); padding: 5px var(--esp-3) 5px var(--esp-2); border-left: 8px solid var(--bande, var(--carte-base)); border-radius: var(--r-1); background: linear-gradient(var(--carte-dos), var(--carte-dos-2)); color: var(--carte-encre); text-align: left; }
+@media (min-width: 1000px) and (max-height: 820px) { .pm-rang .pm-carte { min-height: 50px; padding-block: 3px; } }
 .pm-nom { flex: 1; min-width: 0; }
 .pm-nom b { display: block; font: 800 var(--t-4)/1.05 var(--display); }
 .pm-nom small { display: block; font: 600 var(--t-2)/1.15 var(--display); color: var(--carte-encre-2); }

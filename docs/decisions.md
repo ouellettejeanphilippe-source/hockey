@@ -20,6 +20,13 @@ JP veut pouvoir comparer même les joueurs hors plafond. La carte donne le plus 
 
 JP a choisi « Un écran lié ». Dès 1 200 px, les trois offres restent à gauche pendant qu’on choisit qui sort. Chaque départ indique l’espace après signature. À droite, on compare les deux joueurs, leurs salaires, la case, les partenaires et les comptes du banc. « Voir l’échange » reprend le duo pour confirmation. Seul « Signer » conclut l’échange.
 
+### Rogue · bêta : une séquence à la fois (28 déc. 2026)
+
+JP, en mots : *est-ce qu'il devrait pas avoir cartes pour un match et ceux de séquences et cie aussi?* ; sur carte : *Oui, une séquence à la fois*. Sous les dix moments, une place pour une carte de plusieurs matchs : un patineur, un trio ou un gardien part en feu, puis rend ce qu'il a pris d'avance.
+
+- **Défait, par ce choix** : La séquence de sa vie, Le trio de l'heure et Le substitut comme cartes de run (16 et 17 déc.), choisies au départ, posées une seule fois à l'Alignement. Elles sont à toutes les runs, l'une après l'autre.
+- **Gardé** : la dette. Une séquence déplace des buts dans la saison, elle n'en crée pas ; celui qui doit encore ne repart pas.
+
 ### Rogue : prévoir les deux achats du marché (28 déc. 2026)
 
 JP a choisi *Aperçu lié*. Une pièce sélectionnée reclasse les montées selon le banc projeté. La ligne bleue passe de 7,5 à 8 avec Klingberg. Le marché montre les trois tirs par match, le prix des deux achats et le solde avant de prendre la pièce ou de monter le joueur. Chacun des deux boutons paie sa part.
