@@ -31,7 +31,7 @@ import {
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, surveilleDe, compterLaDette, compterLaDetteDuGardien, avanceDuGardien, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, jouerLeMatchACartes, momentsMaudits, vaAuMoment, MOMENTS_DU_PLAN, nomCourt, REGLE, CARTES, ADJOINTS, porteursDe, tenantsDe, lettresDe, nomDuBadge } from './combat.js';
+import { creerMatch, jouerLeMatchACartes, momentsMaudits, nomCourt, REGLE, CARTES, ADJOINTS, porteursDe, tenantsDe, lettresDe, nomDuBadge } from './combat.js';
 import { badgesDe } from './sim.js';
 import { origineDe, europeen } from './origines.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart, resumeDuMatch, grandir } from './collection.js';
@@ -2366,23 +2366,6 @@ function ajouterUneCarte(R, cle) {
 export const nombreDeCartes = R => Object.values(paquetDe(R)).reduce((a, n) => a + n, 0);
 /* Les cartes de la run en liste, chaque exemplaire avec son compte (la carte qui grandit). */
 export const cartesDeLaRun = R => Object.entries(paquetDe(R)).flatMap(([cle, n]) => Array.from({ length: n }, () => ({ cle, ...((R.comptes || {})[cle] ? { compte: R.comptes[cle] } : {}) })));
-/*
- * POSER UNE CARTE AU PLAN (JP, 28 déc. 2026 : *sélectionner les « cartes du match » en amont*) : à ce moment, celle-là, portée par `qui`
- * (la clé d'un joueur, ou rien : son meilleur porteur). Tu en as autant d'exemplaires que `max` : de trop, elle quitte l'autre
- * moment où elle était, qui repart d'office. `cle` nulle : ce moment repart d'office. Le plan reste d'un match à l'autre.
- */
-export function poserAuPlan(S, k, cle, qui = null, max = Infinity) {
-  if (!MOMENTS_DU_PLAN[k] || (cle && !vaAuMoment(cle, k))) return false;
-  const P = { ...(S.R.plan || {}) };
-  delete P[k];
-  if (cle) {
-    const ailleurs = Object.keys(P).filter(m => P[m].cle === cle);
-    if (ailleurs.length >= max) delete P[ailleurs[0]];
-    P[k] = { cle, ...(qui ? { qui } : {}) };
-  }
-  S.R.plan = P;
-  return true;
-}
 /* Une carte du paquet qui se brise au match (le bâton chanceux qui casse, le pacte signé) : un exemplaire de moins à la run. */
 function briser(R, cle) {
   const p = { ...paquetDe(R) }, A = { ...(R.achetees || {}) };

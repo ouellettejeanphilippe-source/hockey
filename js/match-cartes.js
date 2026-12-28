@@ -12,13 +12,12 @@
  */
 import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { couleurVive } from './logos.js';
-import { creerMatch, jouerLeMatchACartes, lectureDuJeu, feuilleDeFin, identiteDe, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN, MOMENTS_DU_PLAN } from './combat.js';
+import { creerMatch, jouerLeMatchACartes, lectureDuJeu, feuilleDeFin, identiteDe, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN, MOMENTS_DU_PLAN, poserAuPlan } from './combat.js';
 import { chargerOrigines } from './origines.js';
 import { actionsDisponibles, faceAFaceHtml } from './actions.js';
 import { coupDEnvoi } from './mouvement.js';
 import { diffuserMatch } from './direct.js';
 import { planHtml, choixHtml, gestesDuPlan, suivreLePlan } from './plan.js';
-import { poserAuPlan } from './run.js';
 import { pluriel } from './util.js';
 import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
 import { sommaireHtml } from './bilan.js';

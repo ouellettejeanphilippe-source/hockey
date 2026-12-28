@@ -570,6 +570,23 @@ function planDOffice(M, c, cles, deja = {}) {
  * dé de blessure d'une carte sort `BLESSURE_EREINTANT` fois plus souvent (le risque qu'elle annonce aussi).
  */
 /*
+ * POSER UNE CARTE AU PLAN (JP, 28 déc. 2026 : *sélectionner les « cartes du match » en amont*) : à ce moment, celle-là, portée par `qui`
+ * (la clé d'un joueur, ou rien : son meilleur porteur). Tu en as autant d'exemplaires que `max` : de trop, elle quitte l'autre
+ * moment où elle était, qui repart d'office. `cle` nulle : ce moment repart d'office. Le plan reste d'un match à l'autre.
+ */
+export function poserAuPlan(S, k, cle, qui = null, max = Infinity) {
+  if (!MOMENTS_DU_PLAN[k] || (cle && !vaAuMoment(cle, k))) return false;
+  const P = { ...(S.R.plan || {}) };
+  delete P[k];
+  if (cle) {
+    const ailleurs = Object.keys(P).filter(m => P[m].cle === cle);
+    if (ailleurs.length >= max) delete P[ailleurs[0]];
+    P[k] = { cle, ...(qui ? { qui } : {}) };
+  }
+  S.R.plan = P;
+  return true;
+}
+/*
  * CE QUE TU SAIS DE LEUR PLAN, avant le match (docs/refonte-v43-plan-de-match.md ; il remplace le brouillard sur leurs cotes, parti avec l'arrêt) :
  * leur carte d'un moment se lit si quelqu'un l'a vue. Ton rival déjà affronté et Les chiffres à ton plan montrent tout ; un club déjà
  * affronté, ses trois périodes ; Le vidéo, ses unités spéciales ; L'éclaireur, sa fin de match ; trois entraîneurs sur huit, deux moments.

@@ -92,12 +92,14 @@ await Promise.all([[390, 844], [1280, 800]].map(async ([L, H]) => {
     await page.waitForTimeout(4000);
     await capture('direct');
     const direct = await page.evaluate(() => {
-      const s = document.querySelector('.live-sheet'), glace = document.querySelector('.gl-cadre').getBoundingClientRect();
+      const s = document.querySelector('#liveModal .live-sheet'), glace = document.querySelector('.gl-cadre').getBoundingClientRect();
       const dessus = [...document.querySelectorAll('.pm-grande, .pm-suite, .pm-banc')].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < glace.bottom - 1 && r.bottom > glace.top + 1 && r.left < glace.right - 1 && r.right > glace.left + 1; });
-      return { pastilles: document.querySelectorAll('.pm-suite li').length, trop: Math.max(s.scrollHeight - s.clientHeight, Math.round(document.querySelector('.live-controls').getBoundingClientRect().bottom - innerHeight)), dessus: dessus.map(e => e.className) };
+      // Au Rogue, la tête du direct a un ✕ de 44 px : 30 px de plus qu'ici, à garder libres.
+      const libre = s.clientHeight - [...s.children].reduce((a, e) => a + e.offsetHeight, 0);
+      return { libre, pastilles: document.querySelectorAll('.pm-suite li').length, trop: Math.max(s.scrollHeight - s.clientHeight, Math.round(document.querySelector('#liveModal .live-controls').getBoundingClientRect().bottom - innerHeight)), dessus: dessus.map(e => e.className) };
     });
     const vuDirect = await lire(page, '.live-etat');
-    exiger(`${taille} : au direct, dix pastilles et la carte partie, sous la glace, rien ne dépasse`, direct.pastilles === 10 && direct.trop <= 1 && !direct.dessus.length && !vuDirect.dehors.length, `${direct.pastilles} pastilles, ${direct.trop} px de trop${direct.dessus.length ? `, sur la glace : ${direct.dessus}` : ''}`);
+    exiger(`${taille} : au direct, dix pastilles et la carte partie, sous la glace, rien ne dépasse`, direct.pastilles === 10 && direct.trop <= 1 && direct.libre >= 30 && !direct.dessus.length && !vuDirect.dehors.length, `${direct.pastilles} pastilles, ${direct.libre} px libres${direct.dessus.length ? `, sur la glace : ${direct.dessus}` : ''}`);
 
     await page.click('.live-fin');
     const suite = await page.waitForSelector('#cartesModal .fin, #liveModal .live-suite', { state: 'visible' });

@@ -66,13 +66,13 @@ Le porteur d'une carte est blessé ou parti : la carte trouve le suivant, ou dit
 ## 7. Ce qui part
 
 - La main et la pige : `pigerLArret`, `pigerCeQuiSeJoue`, `couvrirLesMoments`, `pigeDe`, `MAIN_DEPART`, `MAIN_MAX`, `PIGE_CIBLEE`, `TOURNER`. Remplacées par le plan.
-- Le budget : `prixDe`, `budgetDuQuart`, `BUDGET_DU_QUART`. Remplacé par les moments.
+- Le budget : le prix d'une carte (prixDe de js/combat.js ; celle de js/run.js est le salaire d'un joueur, et reste), `budgetDuQuart`, `BUDGET_DU_QUART`. Remplacé par les moments.
 - L'arrêt : `momentHtml`, `lesCartes`, `mainHtml`, `grandHtml`, `colonneHtml`, `apercuChiffre`, `brassageHtml`, `brancherLaMain`, `GESTES_DE_L_ARRET`, `dosLisible`, `ajusterLesDos`, et leurs styles.
 - Les gestes en plein match : `sauterAuMatch`, `brasserAuMatch`.
-- La reprise au même arrêt : `entamerLeMatch`, `noterLeGeste`, `empreinteDe`.
+- La reprise au même arrêt : `entamerLeMatch`, `noterLeGeste`, et l'empreinte du match (empreinteDe de js/run.js ; celle de js/synchro.js est une autre fonction, et reste).
 - La page des vingt cartes : `pagePaquet`, `mettreAuPaquet`, `sortirDuPaquet`, `PAQUET_MAX`.
 
-**Ce qui reste** : les 68 cartes et leurs effets, leur carton (`faceDeJeu`), les pochettes, les jambes, l'élan (sans son point de budget), les rencontres, la glace debout et ses visages, le verdict sous la glace.
+**Ce qui reste** : les 68 cartes et leurs effets, leur carton (faceDeJeu), les pochettes, les jambes, l'élan (sans son point de budget), les rencontres, la glace debout et ses visages, le verdict sous la glace.
 
 ## 8. Les réglages
 

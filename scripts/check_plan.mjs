@@ -19,8 +19,8 @@
  */
 import { exiger, informer, verdict } from './verdict.mjs';
 import { soirsDuMalin, rouvrir, planAuHasard } from './lib/run_robot.mjs';
-import { figer, preparerAuxCartes, matchACartes, resDuMatchACartes, poserAuPlan, conclure, jouerLeMatch, estUnDuel, classement } from '../js/run.js';
-import { CARTES, MOMENTS_DU_PLAN, CARTE_DU_MOMENT, ELAN, elanDe, vaAuMoment, momentsMaudits, porteursAuPlan, leurCarte, jouerLeMatchACartes, usageDe } from '../js/combat.js';
+import { figer, preparerAuxCartes, matchACartes, resDuMatchACartes, conclure, jouerLeMatch, estUnDuel, classement } from '../js/run.js';
+import { CARTES, MOMENTS_DU_PLAN, poserAuPlan, CARTE_DU_MOMENT, ELAN, elanDe, vaAuMoment, momentsMaudits, porteursAuPlan, leurCarte, jouerLeMatchACartes, usageDe } from '../js/combat.js';
 import { planHtml, choixHtml } from '../js/plan.js';
 import { getPlayerKey } from '../js/sim.js';
 
