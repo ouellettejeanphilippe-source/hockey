@@ -6734,9 +6734,47 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-tag { position: absolute; top: -10px; padding: 4px 8px; border-radius: 99em; background: var(--live); font: 800 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
 .rn-grille { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px 10px; max-width: calc(var(--n, 3) * 190px); }
 .rn-col > .rn-grille { width: 100%; margin-inline: auto; padding-inline: 6px; }
-/* Au repêchage, ton banc et ton club tiennent dans un panneau, sous le joueur choisi : au téléphone la scène ne défile pas. */
-.rn-tonclub { display: grid; gap: 6px; }
-.rn-tonclub .rn-t { font-size: var(--t-1); line-height: 1.3; }
+/* Le tour : le vestiaire, puis ce que le joueur change chez toi. */
+.rn-plan:has(> :is([data-defile="repechage"],[data-defile="effectif"],.rn-comparaison)) {
+  background: color-mix(in srgb, var(--encre) 7%, var(--noir-pur));
+  & > .rn-hud { background: transparent; }
+  & :is(.rn-nom,.rn-h,.rn-k,.rn-acte,.rn-acte small,.rn-cible b,.rn-cible small,.rn-invite>b,.rn-bt small) { text-transform: none; letter-spacing: 0; font-family: var(--corps); font-weight: 600; }
+  & :is(.rn-nom,.rn-h,.rn-cible b,.rn-acte) { font-size: var(--t-3); line-height: 1.3; }
+  & :is(.rn-k,.rn-invite>b,.rn-cible small,.rn-acte small,.rn-gris) { color: var(--encre-2); font-size: var(--t-1); }
+  & :is(.rn-bt:not(.go),.rn-invite button) { background: color-mix(in srgb, var(--encre) 15%, var(--noir-pur)); color: var(--encre); border: none; font: 600 var(--t-2) var(--corps); }
+  & :is(.rn-panneau,.rn-invite) { background: transparent; border: none; padding: 5px 2px; }
+  & .rn-or { color: var(--encre); }
+  & .rn-sousc { font: 500 var(--t-1) var(--corps); color: var(--encre-2); }
+  & :is(.rn-grille .rn-on,.rn-paire button[aria-pressed=true]) .rn-c { outline: 2px solid var(--club-vif); outline-offset: 3px; border-radius: var(--r-1); }
+  & .rn-coin { border: none; box-shadow: none; background: var(--fond-1); top: -3px; }
+  & .rn-plie { border: 1px solid var(--filet); font: 500 var(--t-2) var(--corps); }
+  & .rn-vert { color: color-mix(in srgb, var(--bon) 65%, var(--blanc)); }
+  & :is(.rn-t,.rn-invite p) { font: 500 var(--t-2)/1.35 var(--corps); }
+  & .rn-invite p { color: var(--encre-2); }
+  & .rn-bas .go { font: 700 var(--t-3) var(--corps); background: color-mix(in srgb, var(--bon) 80%, var(--blanc)); box-shadow: none; }
+  & .rn-bas .go small { font-size: var(--t-1); }
+}
+.rn-racine .rn-plaque .rn-bt { flex: none; height: 44px; margin-left: auto; }
+.rn-racine .rn-besoins { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; padding: 6px; border-block: 1px solid var(--filet); text-align: center; font: 500 var(--t-1)/1.3 var(--corps); color: var(--encre-2); }
+.rn-besoins .rn-k,.rn-commun { grid-column: 1 / -1; }
+.rn-besoins b { font-size: var(--t-2); color: var(--encre); }
+.rn-comparaison { width: min(100%, 680px); margin-inline: auto; }
+.rn-paire { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 10px; text-align: center; overflow-wrap: anywhere; }
+.rn-paire .rn-k { grid-column: 1 / -1; margin: 8px 0 2px; }
+.rn-racine .rn-paire button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 6px; font: 600 var(--t-2) var(--corps); }
+.rn-paire .rn-c { width: min(100%, 148px); }
+.rn-rivaux { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 4px; }
+.rn-racine .rn-rivaux .rn-bt { padding: 2px; height: auto; min-height: 48px; font: 600 var(--t-2)/1.1 var(--display); white-space: normal; overflow-wrap: anywhere; }
+@media (max-height: 699.98px) {
+  .rn-paire .rn-c { width: min(100%, 98px); }
+  .rn-paire.rn-t { font-size: var(--t-1); gap: 3px 8px; }
+  .rn-comparaison { gap: 5px; }
+}
+[data-defile="repechage"] { gap: 6px; }
+[data-defile="repechage"] .rn-col { gap: 6px; }
+@media (min-width: 700px) and (max-width: 999px) and (orientation: portrait) {
+  [data-defile="repechage"] .rn-grille { max-width: 560px; }
+}
 @media (max-width: 699.98px) { .rn-comptoir .rn-grille { max-width: 318px; } }
 .rn-grille > * { position: relative; display: block; min-width: 0; }
 .rn-coin { position: absolute; top: -7px; right: -5px; z-index: 1; padding: 3px 6px; border: 1px solid var(--bon); border-radius: 99em; background: var(--noir-pur); font: 400 var(--t-1)/1 var(--corps); box-shadow: 0 0 10px color-mix(in srgb, var(--bon) 55%, transparent); }

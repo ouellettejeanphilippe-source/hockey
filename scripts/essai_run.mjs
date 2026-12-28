@@ -260,7 +260,32 @@ const auDepart = await page.$eval('#runModal', x => x.textContent);
 exiger('la première run : « Le départ » dit qui fournit tes joueurs, sans parler d\'un cartable encore vide', /te fournit jusqu'à dix-sept joueurs/.test(auDepart) && !/cartable/.test(auDepart));
 let relancesMortes = 0, tours = 0;
 let apresRepechage = null;
+async function comparerAuTour() {
+  const avant = JSON.stringify(await run()), cartes = page.locator('#runModal [data-a="voir-joueur"]');
+  const retenu = () => page.locator('#runModal [data-a="repecher"]').getAttribute('data-v');
+  const premier = await retenu();
+  await cartes.nth(1).click();
+  await toucher('comparer');
+  const fixe = await retenu(), noms = page.locator('#runModal [data-a="face-au-choix"]');
+  await noms.nth(1).click();
+  const commun = await page.locator('#runModal .rn-commun').allTextContents();
+  exiger('Lindholm et McAvoy : une seule ligne pour les défenseurs et une pour les manieurs', commun.some(t => t.includes('Défenseurs')) && commun.some(t => t.includes('Les manieurs')), commun.join(' · '));
+  await photo('comparer');
+  await toucher('autres-noms');
+  const autre = await noms.first().getAttribute('data-v');
+  await noms.first().click();
+  exiger('feuilleter et remplacer le vis-à-vis garde le joueur retenu', fixe === await retenu() && autre === await cartes.last().getAttribute('data-v'));
+  await cartes.last().click();
+  await page.keyboard.press('Escape');
+  await toucher('mon-effectif');
+  await toucher('fermer-tour');
+  exiger('retour sur la bonne page sans signer', autre === await retenu() && autre === await page.locator('#runModal .rn-grille [aria-pressed=true]').getAttribute('data-v') && JSON.stringify(await run()) === avant);
+  // Reprendre le parcours de référence avec le premier joueur.
+  for (let i = 0; i < 10 && !(await la('voir-joueur', premier)); i++) await toucher('page-porte');
+  await toucher('voir-joueur', premier);
+}
 for (let k = 0; k < PAS_MAX; k++) {
+  if (!tours && GRAINE === 'v30-essai' && await la('repecher')) await comparerAuTour();
   if (vu.quarts === 1 && await la('vue', null, BAS)) break;
   if (!apresRepechage && await page.$('#runModal [data-a="repecher"]')) { tours++; if (await page.$('#runModal [data-a="relancer-roulette"]') && !(await la('relancer-roulette'))) relancesMortes++; }
   const quoi = await pas();
