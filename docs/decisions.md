@@ -6348,3 +6348,12 @@ JP : *gants, plus de chance d'arrêt de jeu, bloquer vers le coin, pad vers l'en
 - **Le vrai côté de chacun** : la LNH dit de quelle main chaque gardien attrape (scripts/mitaines.mjs → data/mitaines.js) ; 50 des 510 gardiens du jeu, Grant Fuhr, Tom Barrasso et Tony Esposito compris, attrapent de la droite. Leur image est celle de l'autre dans le miroir, leurs gestes de côté demandés à l'envers. En Pixels, de profil, la planche ne dit pas la main : elle reste.
 - **Mesuré**, 48 matchs avant et après, les mêmes graines. IA contre IA : tirs gelés 5,2 → 7,7 par match, buts 4,2 → 4,1. Une main simulée contre l'IA : 7,4 → 9,7, buts 6,4 → 6,1.
 - **Le juge du rebond** (`check_physique`) tirait au ras de la glace et voulait le coin : c'est maintenant l'enclave, comme JP le demande. La même exigence se juge sur le tronc ; les nouvelles jugent chaque surface, des deux mains et dans les deux filets.
+
+## Moins d'infos à la fois : l'arrêt, l'Alignement, Ce soir (28 déc. 2026)
+
+JP : *je trouve le card game dans les matchs confondant* ; *ya trop d'information différentes en même temps dans plusieurs écrans*. Trois maquettes avant et après, posées sur carte ; sa réponse : *Oui, les trois*. Le devis : `docs/refonte-v36-moins-d-infos.md`.
+
+- **Pourquoi** : un dos de carte portait jusqu'à huit faits (la chance de partir, celle du but, vise, coûte, durée, condition, usage, niveau), et la rangée montrait aussi les cartes qu'on ne pouvait pas jouer. Un fait se lit maintenant au moment où il décide : une phrase et un chiffre pour choisir, le reste une fois la carte choisie.
+- **Une seule chance** : « part 45 % · but 1 sur 5 » faisait multiplier de tête, à tort : la chance de but compte déjà celle que la carte parte. Il n'en reste qu'une.
+- **Défait, par ce choix** : « le verso de C » (18 déc., on lisait tout sans toucher), les quatre chiffres au choix de l'Alignement (3 déc.), la ligne des pochettes et le banc à Ce soir (V34).
+- **Accepté par JP** : les détails demandent un toucher de plus.

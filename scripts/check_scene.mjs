@@ -70,7 +70,7 @@ const LARGEUR = 390, HAUTEUR = 844, GRAINES_MAX = 4;
  * Les sauvegardes voulues, et les gestes qui mènent de chacune à d'autres scènes : [la scène, ses gestes]. Un geste est
  * [a] ou [a, v]. En mouvement réduit, « Au match » va droit au résultat : le direct (js/direct.js) s'éprouve dans `essai_run`.
  */
-const ONGLETS = [['l\'alignement', [['onglet', 'alignement']]], ['l\'alignement, le jeu', [['seg-s', 'jeu']]], ['l\'alignement, la forme', [['seg-s', 'forme']]], ['l\'alignement, un joueur tenu', [['case']]], ['l\'alignement, deux joueurs face à face', [['case', '3']]], ['le banc', [['seg-a', 'banc']]], ['la masse', [['onglet', 'masse']]],
+const ONGLETS = [['l\'alignement', [['onglet', 'alignement']]], ['l\'alignement, un joueur tenu', [['case']]], ['l\'alignement, deux joueurs face à face', [['case', '3']]], ['le banc', [['seg-a', 'banc']]], ['la masse', [['onglet', 'masse']]],
   ['le classement', [['onglet', 'ligue']]], ['les meneurs', [['seg-l', 'meneurs']]], ['les meneurs, triés par le +/−', [['tri-l', 'pm']]], ['les gardiens de la ligue', [['seg-l', 'gardiens']]], ['la cédule', [['seg-l', 'cedule']]],
   ['la page d\'un club', [['seg-l', 'classement'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mon club, trié par les buts', [['tri', 'b']]],
   ['mes gardiens', [['seg-c', 'gardiens']]], ['mes matchs', [['seg-c', 'matchs']]], ['un match passé', [['match-vu', '0']]], ['un match passé, sa feuille', [['seg-m', 'feuille']]],
@@ -176,7 +176,7 @@ async function mesurer(page, nom, { garde = true } = {}) {
     // Ce soir : ses nouvelles du matin, et ce qui se décide au-dessus du pli, sans défiler — ta chance, le filet, le geste du match.
     const hote = plan.querySelector('.rn-accueil') || plan.querySelector('.rn-c-soir [data-defile="toi"]'), bh = hote && boite(hote);
     const auDessus = sel => { const el = hote.querySelector(sel), x = el && boite(el); return x ? x.top >= bh.top - 1 && x.bottom <= Math.min(bh.bottom, H) + 1 : null; };
-    const accueil = hote ? { nouv: hote.querySelectorAll('.rn-nouv').length, chance: auDessus('.rn-chance'), filet: auDessus('.rn-filet'), geste: auDessus('.rn-geste'), poch: hote.querySelectorAll('.rn-poch > span > span').length, defile: haut(hote) } : null;
+    const accueil = hote ? { nouv: hote.querySelectorAll('.rn-nouv').length, chance: auDessus('.rn-chance'), filet: auDessus('.rn-filet'), geste: auDessus('.rn-geste'), defile: haut(hote) } : null;
     // Un matin de deux nouvelles ou plus, l'accueil peut défiler (docs/refonte-v34.md § 9) ; rien d'autre.
     const lecture = [...plan.querySelectorAll('.rn-lecture, .rn-col, .rn-comptoir')].filter(haut).some(el => el !== hote || accueil.nouv < 2);
     const tab = plan.querySelector('.rn-boite'), bc = tab && boite(tab), moi = tab && tab.querySelector('.rn-moi'), bm = moi && boite(moi);
@@ -356,20 +356,22 @@ if (saves.resultat) {
     if (n === 5 && ecran[0] === LARGEUR) soir.blesses = await page.$$eval('#runModal .rn-accueil .rn-nouv', l => l.map(x => [x.querySelector('small').textContent, x.querySelector('span').textContent]));
     await page.close();
   }
-  // Les pochettes : la ligne tant qu'il en reste une ce quart, chacune avec son prix ; plus aucune, plus de ligne.
+  // Les pochettes : à la Masse (JP, 28 déc. 2026 : plus à Ce soir), la ligne tant qu'il en reste une ce quart, chacune avec son prix ; plus aucune, plus de ligne.
   soir.pochettes = [];
   for (const ouvertes of [[], ['j:bronze'], Object.keys(RUN.POCHETTES)]) {
     const R = copie(saves.resultat);
     R.quart.pochettes = ouvertes;
     const page = await ouvrir(R);
     await geste(page, 'continuer');
-    const m = await mesurer(page, `Ce soir, ${['les deux pochettes à l\'étal', 'une pochette à l\'étal', 'plus de pochette'][ouvertes.length]}`, { garde: false });
-    soir.pochettes.push([Object.keys(RUN.POCHETTES).length - ouvertes.length, m && m.accueil ? m.accueil.poch : null]);
-    // … et l'étal s'ouvre de trois portes : la ligne de l'accueil, tes jetons dans l'en-tête, la ligne de la Masse.
+    await mesurer(page, `Ce soir, ${['les deux pochettes à l\'étal', 'une pochette à l\'étal', 'plus de pochette'][ouvertes.length]}`, { garde: false });
+    const lire = () => page.$$eval('#runModal .rn-milieu .rn-poch > span > span', l => l.length), aCeSoir = await lire();
+    await geste(page, 'onglet', 'masse');
+    soir.pochettes.push([Object.keys(RUN.POCHETTES).length - ouvertes.length, await lire(), aCeSoir]);
+    // … et l'étal s'ouvre de deux portes : tes jetons dans l'en-tête, la ligne de la Masse.
     if (!ouvertes.length) {
       soir.portes = [];
       const etal = async () => { await page.waitForTimeout(450); const ok = !!await page.$('#runModal [data-a="pochette"]'); await geste(page, 'fermer-etal'); return ok; };
-      for (const [mot, ou, avant] of [['l\'accueil', '.rn-milieu .rn-poch', null], ['tes jetons', '.rn-hud [data-a="etal"]', ['onglet', 'bureau']], ['la Masse', '.rn-milieu [data-a="etal"]', ['onglet', 'masse']]]) {
+      for (const [mot, ou, avant] of [['tes jetons', '.rn-hud [data-a="etal"]', ['onglet', 'bureau']], ['la Masse', '.rn-milieu [data-a="etal"]', ['onglet', 'masse']]]) {
         if (avant) await geste(page, ...avant);
         const el = await page.$(`#runModal ${ou}`);
         soir.portes.push([mot, !!el && await el.click({ timeout: 6000 }).then(etal, () => false)]);
@@ -562,7 +564,7 @@ exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs a
   const ailleurs = [...chances].filter(n => !/^(Ce soir|la pause$)/.test(n));
   exiger('ta chance ne se montre qu\'à l\'accueil : dans aucune autre scène', chances.has('Ce soir') && !ailleurs.length, ailleurs.join(' · ') || `${chances.size} scènes la portent, toutes Ce soir`);
   const PO = soir.pochettes || [], portes = soir.portes || [];
-  exiger('la ligne des pochettes est à l\'accueil tant qu\'il en reste une ce quart, chacune à son prix, et l\'étal s\'ouvre de là, de tes jetons et de la Masse', PO.length === 3 && PO.every(([reste, vues]) => vues === reste) && portes.length === 3 && portes.every(x => x[1]),
+  exiger('la ligne des pochettes est à la Masse tant qu\'il en reste une ce quart, chacune à son prix, jamais à Ce soir, et l\'étal s\'ouvre de là et de tes jetons', PO.length === 3 && PO.every(([reste, vues, accueil]) => vues === reste && accueil === 0) && portes.length === 2 && portes.every(x => x[1]),
     `${PO.map(([reste, vues]) => `${reste} à l'étal : ${vues == null ? 'pas mesuré' : vues ? `la ligne, ${vues} prix` : 'pas de ligne'}`).join(' · ')} ; ${portes.map(([mot, ok]) => `${mot} : ${ok ? 'ouvre' : 'n\'ouvre pas'}`).join(' · ') || 'aucune porte essayée'}`);
   // Aucune liste coupée en silence.
   const L = soir.leurs || [], trios = L.filter(x => /^\d/.test(x.rang)), paires = L.filter(x => /^D\d$/.test(x.rang)), gardiens = L.filter(x => x.rang === 'G');

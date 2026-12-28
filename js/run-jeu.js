@@ -749,7 +749,6 @@ const GESTES = {
   'paquet-plus': v => { if (mettreAuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'paquet-moins': v => { if (sortirDuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
-  'seg-s': v => { V.segS = v; },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },
   'seg-p': v => { V.part = v; },

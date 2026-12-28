@@ -3,7 +3,8 @@
  * comme joueur* — 150 noms sur 193 rétrécissaient sous 8 px). Chaque carte du jeu et chaque adjoint, tels que la rangée de l'arrêt les dessine :
  *
  *   1. le robot bâtisseur joue des soirs de la run bêta (graine fixe) ; dans chacun, ta main tient TOUTES les cartes de `CARTES` et ta ceinture tous
- *      les adjoints, et le match roule d'un arrêt à l'autre : chaque carte s'y montre jouable (son option) ou « pas à cet arrêt » (sa raison) ;
+ *      les adjoints, et le match roule d'un arrêt à l'autre : chaque carte s'y montre jouable (son option) ou, si elle attend
+ *      son moment, choisie pour tourner la page (« Changer », dans « Mon paquet ») ;
  *   2. Chromium pose chaque dos dans la feuille du jeu, à 128 px (390 × 844) et à 150 px (1440 × 900), et mesure : aucun texte sous 12 px ; le nom
  *      entier, sur trois lignes au plus, jamais coupé ; la ligne d'effet sur deux lignes au plus ; rien ne sort du carton ;
  *   3. chaque carte de `CARTES` a été vue, et chaque adjoint offert.
@@ -39,21 +40,26 @@ const vivants = new Map(), morts = new Map(), noms = new Map(Object.values(CARTE
 /* Les adjoints qu'un arrêt offre (js/combat.js `construire`) ; les autres se jouent ailleurs (la pochette, le soir). */
 const OFFERTS = ['physio', 'video', 'contesteur', 'motivateur', 'replacement', 'defenseurs', 'avants', 'habiletes', 'tableau', 'medecin', 'avantage', 'desavantage', 'mises', 'gardiens', 'eclaireur'];
 const NOMS_ADJ = new Set(OFFERTS.map(k => ADJOINTS[k].nom));
+/* Celles qui attendent sans pouvoir se tourner (les maudites) : jamais de dos dans la rangée, leur nom et leur raison dans « Mon paquet ». */
+const gelees = new Set();
 let arrets = 0;
 gardes.forEach((R0, n) => {
   const S0 = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S0, paquetDuMatch(S0.R, null));
   const M = matchACartes(S0), h = M.humain, S = M[h], lire = enLisant(`dos:${n}`);
   S.main = Object.keys(CARTES).map((cle, i) => ({ id: `dos${i}`, cle }));
   for (let k = 0; !M.fini && k < 300; k++) {
+    if (k > 0 && M.attente) { X.E = { feuille: { sorte: 'main' } }; for (const [, nm] of feuilleHtml(M).matchAll(/<li><span><b>([^<]*)<\/b>[^<]+<\/span><\/li>/g)) gelees.add(nm.replace(/&#39;/g, '\'')); }
     // Un arrêt n'offre qu'un adjoint : la ceinture n'en porte qu'un à la fois, chacun son tour.
     for (const a of Object.keys(ADJOINTS)) S.ceinture[a] = a === OFFERTS[(k + n * 7) % OFFERTS.length] ? 3 : 0;
     if (k > 0 && M.attente) {
       arrets++;
       X.E = { feuille: { sorte: 'moment', pris: [] } };
-      const html = feuilleHtml(M);
+      // Une carte qui attend n'est plus dans la rangée (JP, 28 déc. 2026) : son dos s'y voit quand on la choisit pour tourner la page.
+      const nomDe = g => CARTES[g.carteTournee].nom, attendent = M.attente.m[h].options.filter(g => g.sorte === 'geste' && !vivants.has(nomDe(g)) && !morts.has(nomDe(g)));
+      const html = [[], ...attendent.map(g => [g.cle])].map(pris => { X.E.feuille.pris = pris; return feuilleHtml(M); }).join('');
       for (const b of html.match(/<button type="button" class="cj-carte[^"]*"[\s\S]*?<\/button>/g) || []) {
         const nom = (b.match(/<span class="cjd-nom">([^<]*)<\/span>/) || [])[1]; if (!nom) continue;
-        const nu = nom.replace(/&#39;/g, '\'').replace(/&amp;/g, '&').replace(/ ★$/, ''), mort = /class="cj-dos [^"]*morte/.test(b);
+        const nu = nom.replace(/&#39;/g, '\'').replace(/&amp;/g, '&').replace(/ ★$/, ''), mort = /class="cj-dos [^"]*morte|Touche : tourner la page/.test(b);
         const L = mort ? morts : vivants; if (!L.has(nu)) L.set(nu, b);
       }
     }
@@ -61,8 +67,8 @@ gardes.forEach((R0, n) => {
   }
 });
 const tous = [...new Set([...vivants.keys(), ...morts.keys()])];
-const manquent = Object.values(CARTES).map(d => d.nom).filter(nm => !vivants.has(nm) && !morts.has(nm));
-exiger('chaque carte du jeu se montre dans la rangée', !manquent.length, `${Object.keys(CARTES).length - manquent.length} sur ${Object.keys(CARTES).length} en ${arrets} arrêts${manquent.length ? ` ; manquent : ${manquent.slice(0, 5).join(', ')}` : ''}`);
+const manquent = Object.values(CARTES).map(d => d.nom).filter(nm => !vivants.has(nm) && !morts.has(nm) && !gelees.has(nm));
+exiger('chaque carte du jeu se montre : son dos dans la rangée, ou son nom et ce qu\'elle attend dans « Mon paquet »', !manquent.length, `${Object.keys(CARTES).length - manquent.length} sur ${Object.keys(CARTES).length} en ${arrets} arrêts, dont ${[...gelees].filter(nm => !vivants.has(nm) && !morts.has(nm)).length} au paquet seulement${manquent.length ? ` ; manquent : ${manquent.slice(0, 5).join(', ')}` : ''}`);
 const adjVus = [...vivants.keys()].filter(nm => NOMS_ADJ.has(nm));
 informer('les adjoints offerts', `${adjVus.length} sur ${NOMS_ADJ.size} : ${adjVus.join(', ')}`);
 const sansLigne = [...vivants.entries()].filter(([, b]) => !b.includes('class="cjd-fx"')).map(([nm]) => nm);
@@ -100,7 +106,7 @@ for (const [largeur, hauteur, l] of [[390, 844, 128], [1440, 900, 150]]) {
       if (nom && lignes(nom) > 3) out.noms3.push(`${qui} (${lignes(nom)} lignes)`);
       const fx = dos.querySelector('.cjd-fx'); if (fx && lignes(fx) > 2) out.fx2.push(`${qui} : ${fx.textContent}`);
     }
-    out.cede = ['sans-pied', 'boite-courte', 'sans-cout'].map(c => `${c} ${document.querySelectorAll(`#cartesModal .cj-dos.${c}`).length}`).join(', ');
+    out.cede = `${document.querySelectorAll('#cartesModal .cj-dos.serre').length} dos`;
     return { ...out, largeurs: [...out.largeurs] };
   });
   exiger(`à ${l} px : chaque dos a sa largeur`, r.n === vivants.size + morts.size && r.largeurs.length === 1 && r.largeurs[0] === l, `${r.n} dos, ${r.largeurs.join(', ')} px`);
@@ -108,7 +114,7 @@ for (const [largeur, hauteur, l] of [[390, 844, 128], [1440, 900, 150]]) {
   exiger(`à ${l} px : aucun nom de plus de trois lignes (le plus long du jeu compris)`, !r.noms3.length, r.noms3.slice(0, 4).join(' | '));
   exiger(`à ${l} px : rien ne sort du carton, rien de coupé`, !r.coupes.length, `${r.coupes.length} ${r.coupes.slice(0, process.env.TOUT ? 999 : 4).join(' | ')}`);
   exiger(`à ${l} px : la ligne d'effet tient sur deux lignes`, !r.fx2.length, r.fx2.slice(0, 4).join(' | '));
-  informer(`à ${l} px : les dos qui ont cédé pour tenir (le pied, la boîte en court, le coût)`, r.cede);
+  informer(`à ${l} px : les dos qui disent leur chiffre plus petit pour tenir`, r.cede);
   await page.close();
 }
 await browser.close();
