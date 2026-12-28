@@ -9,9 +9,10 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { GROUPES } from './groupes.mjs';
 
-export const RACINE = new URL('../../', import.meta.url).pathname;
+export const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 
 /* La page (index.html) : ce qu'on n'atteint que par elle est partagé. Puis par où l'on entre dans chaque mode. */
 const PAGE = 'js/game.js';

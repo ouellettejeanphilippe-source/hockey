@@ -6418,7 +6418,6 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* Sur un petit téléphone (360 × 640), une histoire et un blessé le même matin laissent ta chance, le filet et le geste du match au-dessus du pli. */
 @media (max-height: 699.98px) {
   .rn-accueil { gap: 6px; }
-  .rn-accueil .rn-vs :is(img, svg) { width: 44px; height: 44px; }
   .rn-accueil > .rn-affront { padding-top: 6px; }
   .rn-accueil > .rn-affront > .rn-k { margin-bottom: 0; padding-block: 3px; }
 }
@@ -6430,17 +6429,14 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-retour > button i { font: 400 var(--t-5)/1 var(--corps); }
 .rn-retour > span { font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; text-align: right; color: var(--encre-2); }
 .rn-retour > .rn-seg { flex: 0 1 300px; min-width: 0; }
-/* Le proprio, en tête : son titre, ses trois demandes de front, chacune son compte (tenue, en vert). Au téléphone, une bande d'un bord à l'autre sous l'en-tête ;
-   en colonnes, un panneau. En séries, la rangée porte la série. */
-.rn-proprio, .rn-racine button.rn-proprio { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 6px 12px 7px; border: 1px solid var(--filet); border-radius: var(--r-2); background: color-mix(in srgb, var(--club-vif) 13%, var(--fond-1)); text-align: left; color: var(--encre); }
-.rn-lecture > .rn-proprio, .rn-racine .rn-lecture > button.rn-proprio { width: auto; margin: -8px -14px 0; padding-inline: 14px; border-width: 0 0 1px; border-radius: var(--r-0); }
+/* La feuille du quart : un compte par ligne, un seul accès au détail. */
+.rn-proprio, .rn-racine button.rn-proprio { display: grid; gap: 3px; width: 100%; min-height: 44px; padding: 7px 10px; border-top: 2px solid var(--club-vif); background: var(--fond-2); text-align: left; color: var(--encre); }
+.rn-proprio > span { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font: 600 var(--t-2)/1.25 var(--corps); }
 .rn-proprio > em { font: 700 var(--t-1)/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
 .rn-proprio > em.rn-vert { color: var(--bon); }
-.rn-proprio > span { display: flex; flex-wrap: wrap; gap: 0 14px; }
-.rn-proprio > span > span { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
-.rn-proprio small { font: 600 var(--t-1)/1.2 var(--corps); color: var(--encre-2); }
-.rn-proprio b { font: 800 var(--t-4)/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.rn-proprio .rn-on b { color: var(--bon); }
+.rn-proprio b { white-space: nowrap; font: 700 var(--t-3)/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.rn-proprio b.rn-vert { color: var(--bon); }
+.rn-accueil .rn-mission, .rn-c-soir .rn-mission { display: flex; align-items: center; gap: 8px; padding-block: 4px; }
 /* La première run (V34, tranche 4) : la mission du moment, sous le proprio ; l'invite, une fois, à côté de ce qu'elle présente ; le carnet, à la pause. */
 .rn-mission { display: grid; gap: 2px; padding: 6px 12px; border-left: 3px solid var(--or); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 10%, var(--fond-1)); }
 .rn-mission small { font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--or); }
@@ -6466,7 +6462,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-chance { align-self: center; padding: 0 6px; text-align: center; }
 .rn-chance b { display: block; font: 800 var(--t-7)/0.86 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .rn-chance b span { margin-left: 2px; font-size: var(--t-5); color: var(--encre-2); }
-.rn-chance small { display: block; margin-top: 5px; font: 700 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--encre-3); }
+.rn-chance small { display: block; margin-top: 5px; font: 700 var(--t-1)/1.1 var(--display); color: var(--encre); }
 /* Sous « Ta chance » (la revue jouée) : simulée, ta fiche aux cartes, le cran de la ligue ; étroit, pour ne pas serrer les deux clubs. */
 /* Les nouvelles du matin, une ligne chacune : l'infirmerie en rouge, une histoire à la couleur du club, un retour en vert ; le trou, plein rouge, dit son geste. */
 .rn-nouv, .rn-racine button.rn-nouv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--mauvais) 35%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--mauvais) 10%, var(--fond-1)); text-align: left; color: var(--encre); }
@@ -6481,11 +6477,27 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-n-bon > small { color: var(--bon); }
 .rn-racine .rn-n-trou { border-color: var(--mauvais); background: color-mix(in srgb, var(--mauvais) 20%, var(--fond-1)); }
 /* Devant le filet : tes deux gardiens, deux boutons de même forme ; celui qui part est à la couleur du club. Sous son nom, ses chiffres, puis pourquoi le reposer ou non. */
-.rn-filet > .rn-k { margin-bottom: 6px; color: var(--encre-3); }
-.rn-racine .rn-filet button { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--club-vif); border-radius: var(--r-1); background: color-mix(in srgb, var(--club-vif) 12%, var(--fond-2)); text-align: left; color: var(--encre); }
-.rn-filet b { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.01em; }
-.rn-filet em { font: 700 var(--t-3)/1.2 var(--display); }
-.rn-filet i { font: 600 var(--t-2)/1.2 var(--corps); color: var(--encre-2); }
+.rn-filet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; }
+.rn-filet > .rn-k { grid-column: 1 / -1; color: var(--encre-2); }
+.rn-racine .rn-filet button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 48px; padding: 6px 3px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); }
+.rn-filet button[aria-pressed=true] { border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 14%, var(--fond-2)); }
+.rn-filet button[aria-pressed=true]::after { content: "✓"; position: absolute; right: 6px; top: 3px; color: var(--club-vif); }
+.rn-filet .rn-vis { width: 44px; height: 44px; }
+.rn-filet b { font: 700 var(--t-4)/1.1 var(--display); }
+.rn-filet em { font: 600 var(--t-2)/1.1 var(--display); }
+/* Un duel avec des nouvelles : garder le coût du duel et le choix du gardien en entier. */
+@media (max-height: 900px) {
+  .rn-accueil:has(.rn-nouv):has(.rn-porte) { gap: 5px; }
+  .rn-accueil:has(.rn-nouv):has(.rn-porte) .rn-filet .rn-vis { display: none; }
+  .rn-accueil:has(.rn-nouv):has(.rn-porte) .rn-filet b { padding-inline: 12px; }
+}
+@media (max-height: 750px) {
+  .rn-filet .rn-vis { display: none; }
+  .rn-filet button[aria-pressed=true]::after { position: static; grid-row: 1; grid-column: 1; justify-self: start; }
+  .rn-filet b { grid-row: 1; grid-column: 1; padding-inline: 12px; }
+  .rn-vs :is(img, svg) { width: 32px; height: 32px; }
+  .rn-proprio > span { font-size: var(--t-1); }
+}
 /* Ce que tu fais du match, à la même place chaque soir. En pointillé, ce qui s'offre (une affiche à poser, l'enjeu d'une élite) ; plein, ce qui est fait ;
    à droite de l'affiche, ce qu'il t'en reste. Le rival ne se décide pas : sa marque, en rouge. */
 .rn-geste, .rn-racine button.rn-geste { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 12px; border: 2px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 6%, transparent); text-align: left; color: var(--encre); }
@@ -6559,9 +6571,47 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-tag { position: absolute; top: -10px; padding: 4px 8px; border-radius: 99em; background: var(--live); font: 800 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap; }
 .rn-grille { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px 10px; max-width: calc(var(--n, 3) * 190px); }
 .rn-col > .rn-grille { width: 100%; margin-inline: auto; padding-inline: 6px; }
-/* Au repêchage, ton banc et ton club tiennent dans un panneau, sous le joueur choisi : au téléphone la scène ne défile pas. */
-.rn-tonclub { display: grid; gap: 6px; }
-.rn-tonclub .rn-t { font-size: var(--t-1); line-height: 1.3; }
+/* Le tour : le vestiaire, puis ce que le joueur change chez toi. */
+.rn-plan:has(> :is([data-defile="repechage"],[data-defile="effectif"],.rn-comparaison)) {
+  background: color-mix(in srgb, var(--encre) 7%, var(--noir-pur));
+  & > .rn-hud { background: transparent; }
+  & :is(.rn-nom,.rn-h,.rn-k,.rn-acte,.rn-acte small,.rn-cible b,.rn-cible small,.rn-invite>b,.rn-bt small) { text-transform: none; letter-spacing: 0; font-family: var(--corps); font-weight: 600; }
+  & :is(.rn-nom,.rn-h,.rn-cible b,.rn-acte) { font-size: var(--t-3); line-height: 1.3; }
+  & :is(.rn-k,.rn-invite>b,.rn-cible small,.rn-acte small,.rn-gris) { color: var(--encre-2); font-size: var(--t-1); }
+  & :is(.rn-bt:not(.go),.rn-invite button) { background: color-mix(in srgb, var(--encre) 15%, var(--noir-pur)); color: var(--encre); border: none; font: 600 var(--t-2) var(--corps); }
+  & :is(.rn-panneau,.rn-invite) { background: transparent; border: none; padding: 5px 2px; }
+  & .rn-or { color: var(--encre); }
+  & .rn-sousc { font: 500 var(--t-1) var(--corps); color: var(--encre-2); }
+  & :is(.rn-grille .rn-on,.rn-paire button[aria-pressed=true]) .rn-c { outline: 2px solid var(--club-vif); outline-offset: 3px; border-radius: var(--r-1); }
+  & .rn-coin { border: none; box-shadow: none; background: var(--fond-1); top: -3px; }
+  & .rn-plie { border: 1px solid var(--filet); font: 500 var(--t-2) var(--corps); }
+  & .rn-vert { color: color-mix(in srgb, var(--bon) 65%, var(--blanc)); }
+  & :is(.rn-t,.rn-invite p) { font: 500 var(--t-2)/1.35 var(--corps); }
+  & .rn-invite p { color: var(--encre-2); }
+  & .rn-bas .go { font: 700 var(--t-3) var(--corps); background: color-mix(in srgb, var(--bon) 80%, var(--blanc)); box-shadow: none; }
+  & .rn-bas .go small { font-size: var(--t-1); }
+}
+.rn-racine .rn-plaque .rn-bt { flex: none; height: 44px; margin-left: auto; }
+.rn-racine .rn-besoins { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; padding: 6px; border-block: 1px solid var(--filet); text-align: center; font: 500 var(--t-1)/1.3 var(--corps); color: var(--encre-2); }
+.rn-besoins .rn-k,.rn-commun { grid-column: 1 / -1; }
+.rn-besoins b { font-size: var(--t-2); color: var(--encre); }
+.rn-comparaison { width: min(100%, 680px); margin-inline: auto; }
+.rn-paire { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 10px; text-align: center; overflow-wrap: anywhere; }
+.rn-paire .rn-k { grid-column: 1 / -1; margin: 8px 0 2px; }
+.rn-racine .rn-paire button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 6px; font: 600 var(--t-2) var(--corps); }
+.rn-paire .rn-c { width: min(100%, 148px); }
+.rn-rivaux { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); gap: 4px; }
+.rn-racine .rn-rivaux .rn-bt { padding: 2px; height: auto; min-height: 48px; font: 600 var(--t-2)/1.1 var(--display); white-space: normal; overflow-wrap: anywhere; }
+@media (max-height: 699.98px) {
+  .rn-paire .rn-c { width: min(100%, 98px); }
+  .rn-paire.rn-t { font-size: var(--t-1); gap: 3px 8px; }
+  .rn-comparaison { gap: 5px; }
+}
+[data-defile="repechage"] { gap: 6px; }
+[data-defile="repechage"] .rn-col { gap: 6px; }
+@media (min-width: 700px) and (max-width: 999px) and (orientation: portrait) {
+  [data-defile="repechage"] .rn-grille { max-width: 560px; }
+}
 @media (max-width: 699.98px) { .rn-comptoir .rn-grille { max-width: 318px; } }
 .rn-grille > * { position: relative; display: block; min-width: 0; }
 .rn-coin { position: absolute; top: -7px; right: -5px; z-index: 1; padding: 3px 6px; border: 1px solid var(--bon); border-radius: 99em; background: var(--noir-pur); font: 400 var(--t-1)/1 var(--corps); box-shadow: 0 0 10px color-mix(in srgb, var(--bon) 55%, transparent); }

@@ -398,7 +398,7 @@ function rendre() {
     if (V.ecran === 'club-vu') return [sceneClubVu(S, V), false, `club-vu:${V.clubVu}`];
     if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), false, `match-vu:${V.matchVu}:${V.segM || ''}`];
     switch (R.phase) {
-      case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.page || 0}`];
+      case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.duo ? 'duo' : V.effectif ? 'effectif' : V.page || 0}`];
       // Le bureau : son onglet, et à « Ce soir » sa vue (le quart tant qu'il n'est pas lu) ; un soir de duel, Ce soir est en rouge. Un soir neuf repart du haut.
       case 'bureau': case 'series': { const quart = !R.series && (!R.quart.lu || V.vue === 'quart'), ceSoir = !V.onglet || V.onglet === 'bureau';
         return [sceneBureau(S, V), ceSoir && !quart && !!R.soir && enDuel(R.soir), `${V.onglet || 'bureau'}:${ceSoir ? `${R.matchs.length}:${quart ? 'quart' : V.vue || ''}` : ''}:${V.segA || ''}:${V.chiffres ? 'chiffres' : ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}:${V.ranger ? 1 : 0}`]; }
@@ -706,7 +706,15 @@ const GESTES = {
   'piece-passee': () => { pieceReglee(S); return suivre(); },
   // le repêchage
   'voir-joueur': v => { V.joueur = v; },
-  'page-porte': () => { V.page = (V.page || 0) + 1; V.joueur = null; },
+  comparer: v => {
+    const autre = vestiaireDuRepechage(S).find(x => x.tient && getPlayerKey(x.p) !== v);
+    if (autre) Object.assign(V, { joueur: v, duo: [v, getPlayerKey(autre.p)], pageDuo: 0 });
+  },
+  'face-au-choix': v => { V.duo = V.duo.map(k => k === V.joueur ? k : v); },
+  'autres-noms': v => { V.pageDuo = Number(v); },
+  'mon-effectif': v => { V.effectif = true; V.joueur = v; },
+  'fermer-tour': () => { V.duo = null; V.effectif = false; },
+  'page-porte': v => { V.page = Number(v); V.joueur = null; },
   'relancer-roulette': () => { if (relancerLaRoulette(S)) { jouerSon('donne'); Object.assign(V, { page: 0, joueur: null }); garder(); } else jouerSon('refus'); },
   repecher: v => {
     const x = vestiaireDuRepechage(S).find(y => getPlayerKey(y.p) === v);
