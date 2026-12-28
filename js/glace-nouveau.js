@@ -275,11 +275,14 @@ function degagerLesBras(f,pixels,tons,modele,t) {
     const u=x+f.x-t.x,v=y+f.y-t.y-t.pente*u;
     const part=Math.max(0,Math.min(1,(y+f.y-t.y)/Math.max(1,bas+1+f.y-t.y)));
     // La culotte s'évase de la taille aux cuisses.
-    const q=(u-hanche*part)/(t.demi+t.evase*Math.max(0,Math.min(9,v-OURLET)));
-    if(Math.abs(q)>1 && v<=27)continue;
+    const large=(u-hanche*part)/(t.demi+t.evase*Math.max(0,Math.min(9,v-OURLET)));
+    // Derrière, de profil, le gant touchait le dos : pas de trou entre les deux.
+    if((large>1 || large< -1.6) && v<=27)continue;
+    const q=Math.max(-1,large);
     // Sous la culotte, le gant cachait l'intérieur des jambes : l'espace
     // entre elles s'ouvre en ligne droite, de l'entrejambe aux bas visibles.
     if(v>27) {
+      if(t.evase<.3)continue;   // de profil, rien n'est caché : la jambe est devant
       const k=Math.min(1,(v-27)/Math.max(1,v+bas+1-y-27)),milieu=(gauche+droite)/2;
       if(vide && x>milieu+(vide[0]-milieu)*k && x<milieu+(vide[1]-milieu)*k || x<gauche-6 || x>droite+6)continue;
       const cote=vide && x<(vide[0]+vide[1])/2 ? 0 : 1;
@@ -404,7 +407,7 @@ function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
     if (code&32) pixels[i+f.pixels.length+2*f.w]=couleur;
   }
   if(arme) {
-    degagerLesBras(f,pixels,tons,modele,{x:centreX,y:centreY,pente,demi:13+4*Math.abs(sin),evase:sin*sin});
+    degagerLesBras(f,pixels,tons,modele,{x:centreX,y:centreY,pente,demi:12+5*Math.abs(cos),evase:cos*cos});
   }
   g.putImageData(im,0,0);
   // Garder le bas seulement, sans relire le canevas pendant un pivot.
