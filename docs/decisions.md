@@ -1,5 +1,17 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : prévoir les deux achats du marché (28 déc. 2026)
+
+JP a choisi *Aperçu lié*. Une pièce sélectionnée reclasse les montées selon le banc projeté. La ligne bleue passe de 7,5 à 8 avec Klingberg. Le marché montre les trois tirs par match, le prix des deux achats et le solde avant de prendre la pièce ou de monter le joueur. Chacun des deux boutons paie sa part.
+
+### Rogue : les contrats et les remplacements liés (28 déc. 2026)
+
+JP a choisi *A et B liées*. Dans Masse sur PC, les contrats s’ouvrent en premier. Le joueur reste sélectionné quand on passe aux remplacements. Le calcul retire sa case sur une copie de l’effectif et applique la retenue. Il indique l’espace après le départ. À la signature, les effets liés au joueur qui entre sont recalculés.
+
+### Rogue : les buts puis la feuille (28 déc. 2026)
+
+JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
+
 ### Rogue : le joueur visé à Ce soir (28 déc. 2026)
 
 JP a choisi *A avec fiche ciblée*. Quand le Lightning suit Boschman, le gérant voit ses accords et sa contribution aux Cols bleus juste sous l’intention de Tampa. « Essayer un échange » ouvre sa case dans le plan. En séries, le bouton ouvre sa fiche. Les objectifs restent sous la photo et le banc à droite sur PC.

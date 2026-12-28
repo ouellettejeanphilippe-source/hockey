@@ -440,10 +440,10 @@ function ouvrirUnPeu(a, v) {
   return false;
 }
 /* Entrer dans la phase où la run en est : ce que sa scène demande (le soir à préparer, la fin). */
-function entrer() {
+function entrer(vue = {}) {
   const R = S.R;
   clearTimeout(minuterie);
-  V = {};
+  V = vue;
   // Un match à cartes entamé ne se quitte que par son sifflet : on y retourne, au même arrêt (§ 3.6).
   if (R.enCours) { montrer(sceneAttente('On reprend ton match…')); chargerOrigines().then(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); }); return; }
   if (R.soir && (R.phase === 'bureau' || R.phase === 'feuille')) preparerLeSoir();
@@ -534,7 +534,7 @@ function lancerLeMatch() {
   garder();
   const M = dernierMatch(S), calme = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (calme) return apresLeMatch(res);
-  V = { ecran: 'direct' };
+  V = { ecran: 'direct', intention: V.intention };
   rendre();
   diffuserMatch({ feuille: M.f, A: M.A, B: M.B, ...affiche, graine: `direct:${R.graine}:${R.matchs.length}`, avant: M.avant, ctx: CTX_DU_DIRECT, tireurs: true, aSurveiller: duelsDuSoirHtml(M),
     pauses: res.duel ? [20, 40] : null, sansSortie: res.duel, passeFerme: !res.duel, onTermine: () => { if (S === seance) apresLeMatch(res); } });
@@ -545,7 +545,7 @@ const envoi = (...clubs) => coupDEnvoi(clubs.map(T => ({ vif: T.isPlayer ? coule
 function apresLeMatch(res) {
   clearTimeout(minuterie);
   jouerSon(res.gagne ? 'recompense' : 'arriere');
-  entrer();
+  entrer({ cibleDuSoir: V.intention?.cible });
   if (res.gagne && res.duel) pic(plan);
 }
 
@@ -596,7 +596,7 @@ function ouvrirLeMatchACartes() {
   brancherLArret({ esc, mug: headshotHtml, court: c => teamShort(M[c].T), vif: c => couleurVive(M[c].T.tag, M[c].T), E: C, rendre: rendreLaCouche,
     noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler, premiers: R.matchs.length < 3 });
   if (M.fini) { siffler(); const res = C.res; fermerLaCouche(); return apresLeMatch(res); }
-  V = { ecran: 'direct' };
+  V = { ecran: 'direct', intention: V.intention };
   rendre();
   diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, etat: M.ecart ? 'Le jeu a changé pendant ton match : il reprend ici' : 'Le match roule ; aux arrêts, chaque club joue ses cartes',
     graine: `direct:${R.graine}:${R.enCours.cle}`, ctx: CTX_DU_DIRECT, sansSortie: true, passeFerme: ordinaire, depuis: M.horloge,
@@ -799,6 +799,12 @@ const GESTES = {
   'vers-banc': () => { Object.assign(V, { onglet: 'alignement', segA: 'banc', vue: null }); },
   'viser-lignes': v => {
     if (!S.roster[v] || S.roster[v] !== V.intention?.cible) return;
+    GESTES['contrat-lignes'](v);
+  },
+  contrat: v => { V.contrat = v; },
+  contrats: v => { V.contrats = v; },
+  'contrat-lignes': v => {
+    if (!S.roster[v]) return;
     GESTES.onglet('alignement'); GESTES['seg-a']('lignes'); GESTES.chiffres(''); GESTES.examiner(v);
   },
   // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).
@@ -923,6 +929,7 @@ const GESTES = {
     apresLeBilan(S); return suivre();
   },
   // La carte à monter : la première touche prend celui qui avance le plus ton banc, les suivantes passent au suivant.
+  'choix-montee': v => { V.montee = v; },
   'voir-montee': () => { const c = aMonter(S); if (!c.length) return; V.montee = getPlayerKey(c[(Math.max(0, c.findIndex(x => getPlayerKey(x.p) === V.montee)) + 1) % c.length].p); },
   'monter-au-marche': v => { const p = joueurDe(v); if (p && monterAuMarche(S, p)) { jouerSon('recompense'); V.montee = null; garder(); } else jouerSon('refus'); },
   'acheter-piece': v => { if (acheterLaPiece(S, v, V.sort || null)) { jouerSon('recompense'); V.piece = null; V.sort = null; garder(); } else jouerSon('refus'); },
