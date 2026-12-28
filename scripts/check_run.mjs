@@ -40,7 +40,7 @@
  */
 import { SLOTS, getPersonKey, getPlayerKey, getPositionPenalty, penaliteAdaptee, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
-import { RUN, GALONS, MISSIONS, missionDuMoment, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
+import { RUN, GALONS, MISSIONS, missionDuMoment, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, siTenu, accordsDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
   rangerAuMieux, garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, encercler, soirsAPoser, affichesLibres, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
@@ -157,7 +157,14 @@ function jouer(relireA) {
       if (!ou || !ou.cas || ou.avec.includes(neuf) || JSON.stringify(Object.values(S.roster).map(p => p && getPlayerKey(p))) !== avant) faute('lignes', 'dire où il jouerait a bougé tes lignes');
       // Un échange ne bouge que ses deux cases (5 déc. 2026 : tes trios restent où tu les mets) ; défait, tout est comme avant ; un gardien à l'avant se refuse, et dit pourquoi.
       const cles = () => SLOTS.map(s => { const p = S.roster[s.i]; return p ? getPlayerKey(p) : ''; }), A0 = cles();
+      const liens = () => accordsDe(S).flatMap((l, u) => l.map(x => `${u}:${x.aff.cle}`)).sort();
+      const prevu = siTenu(S, 0, 9), depart = liens();
+      if (JSON.stringify(prevu) !== JSON.stringify(siTenu(S, 9, 0)) || cles().join() !== A0.join()) faute('lignes', 'prévision différente en sens inverse ou non réversible');
       if (echangerDeuxCases(S, 0, 9)) {
+        const attendus = new Set(depart);
+        for (const x of [...prevu.moins, ...prevu.deplaces]) attendus.delete(`${x.de ?? x.u}:${x.cle}`);
+        for (const x of [...prevu.plus, ...prevu.deplaces]) attendus.add(`${x.u}:${x.cle}`);
+        if ([...attendus].sort().join() !== liens().join()) faute('lignes', 'les accords promis diffèrent de ceux des quatre trios');
         const A1 = cles();
         if (A1.some((k, i) => k !== A0[i] && i !== 0 && i !== 9) || A1[0] !== A0[9] || A1[9] !== A0[0]) faute('lignes', 'un échange a bougé une autre case');
         echangerDeuxCases(S, 0, 9);
