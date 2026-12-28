@@ -75,7 +75,9 @@ export const RUN = {
   DEPART: { BANDE: [0, 0.25] },   // le cartable de départ d'un cartable vide : un club-saison modeste, sous la bande de la ligue (JP, 19 déc. 2026)   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
-  ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
+  // Les étapes d'édition des adversaires, par quart puis en séries (JP, 28 déc. 2026, sur carte ; robot malin, 256 saisons, tous les clubs à leur poste :
+  // les runs qui explosent, 3 → 25 %, la Coupe 3,5 → 7 sur 64).
+  ETAPES: [1, 3, 6, 10, 9],
   // LA BÊTA À CARTES a les siennes (JP, 25 déc. 2026, sur carte ; robot malin, 256 saisons : les runs qui explosent, 13 → 21 %, la Coupe
   // 11 → 7 sur 64) : 11 au dernier quart, puis en séries 10, et 11 dès la troisième ronde (`rangDuCran`).
   ETAPES_CARTES: [1, 3, 6, 11, 10, 11],
