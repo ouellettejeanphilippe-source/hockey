@@ -25,6 +25,16 @@ const CLUBS = [['1995-96', 'DET'], ['1985-86', 'EDM'], ['2007-08', 'PIT'], ['197
 const affinite = R => [0, 1, 2, 3].reduce((a, u) => a + affiniteDeLigne(R, u), 0);
 
 console.log('\n  ALIGNER AU MIEUX\n');
+// 0. L'alignement automatique (tous les clubs, l'IA comprise ; JP, 28 déc. 2026 : *deux gars bon trio, mais mauvaise position*) :
+// dans une ligne, aucun échange de deux joueurs n'épargnerait de la pénalité de poste.
+{
+  const cases = SLOTS.filter(s => !s.scratch && s.group !== 'G'), mal = [];
+  for (const [s, t] of CLUBS) {
+    const R = autoRoster(equipeReelle(s, t).flat()), cout = (x, y) => getPositionPenalty(R[x.i], x) + getPositionPenalty(R[y.i], y), croise = (x, y) => getPositionPenalty(R[x.i], y) + getPositionPenalty(R[y.i], x);
+    for (const a of cases) for (const b of cases) if (a.i < b.i && a.group === b.group && a.unit === b.unit && R[a.i] && R[b.i] && croise(a, b) < cout(a, b)) mal.push(`${t} ${s} : ${R[a.i].n} et ${R[b.i].n}`);
+  }
+  exiger('l\'alignement automatique ne croise jamais deux joueurs d\'une même ligne', !mal.length, mal.slice(0, 3).join(' · ') || `${CLUBS.length} clubs`);
+}
 const pareil = [], gains = [], complets = [];
 for (const [s, t] of CLUBS) {
   const joueurs = equipeReelle(s, t).flat().map(x => ({ ...x }));

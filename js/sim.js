@@ -6272,6 +6272,28 @@ function arrivesTard(pool) {
   return new Set(pool.filter(p => p.x && matchsAuClub(p) < PART_DU_CLUB * club).map(getPersonKey));
 }
 const TARD = 1000;   // ce qu'un arrivé tard perd pour une case habillée : il ne la prend que s'il est seul à y aller
+/*
+ * CHACUN À SON POSTE, DANS SA LIGNE (JP, 28 déc. 2026 : *deux gars bon trio, mais mauvaise position* ; les clubs adverses
+ * aussi, sur carte). Le glouton comble une case sans revenir sur la précédente : l'ailier au centre, le centre à l'aile du
+ * même trio, 69 vrais clubs sur 80. Tant qu'un échange de deux joueurs d'une ligne épargne de la pénalité de poste, il se
+ * fait ; les trios et les paires, eux, ne changent pas.
+ */
+const LIGNES = ['F', 'D'].flatMap(g => [0, 1, 2, 3].map(u => CASES_DE_BASE.filter(s => !s.scratch && s.group === g && s.unit === u)));
+function chacunASonPoste(roster) {
+  const cout = (a, b) => getPositionPenalty(roster[a.i], a) + getPositionPenalty(roster[b.i], b);
+  const echanger = (a, b) => { [roster[a.i], roster[b.i]] = [roster[b.i], roster[a.i]]; };
+  for (const ligne of LIGNES) for (let bouge = true; bouge;) {
+    bouge = false;
+    for (const a of ligne) for (const b of ligne) {
+      if (a.i >= b.i || !roster[a.i] || !roster[b.i]) continue;
+      const avant = cout(a, b);
+      echanger(a, b);
+      if (cout(a, b) < avant) bouge = true;
+      else echanger(a, b);
+    }
+  }
+  return roster;
+}
 export function autoRoster(pool, exclude = new Set(), { parClub = true } = {}) {
   const avail = pool.filter(p => !exclude.has(getPersonKey(p)));
   const roster = {};
@@ -6286,7 +6308,7 @@ export function autoRoster(pool, exclude = new Set(), { parClub = true } = {}) {
     }
     if (best) { roster[s.i] = best; used.add(getPersonKey(best)); }
   }
-  return roster;
+  return chacunASonPoste(roster);
 }
 
 /*
