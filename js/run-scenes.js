@@ -1653,32 +1653,43 @@ function pageTonClub(C) {
     `<div class="${R.cle === 'club' ? 'rn-clubs' : 'rn-couleurs'}">${R.objets.map(tuile).join('')}</div>`,
     bas(bt('Retour', 'fermer-club'), action)];
 }
-/*
- * L'Album (tranche 5b) : ton cartable, les plus belles cartes d'abord — autant que l'écran en tient (JP, 25 nov. 2026 ;
- * `tuilesDe`), qu'on feuillette du bas ; celle qu'on touche dit son édition, ses copies et ce qui est gravé dessus. `A`
- * (`C.album`) : l'album à plat (js/cartable.js `albumDuCartable`), le segment, la page, la carte vue, et les joueurs des
- * saisons déjà chargées (`A.joueurs` : la clé → le joueur).
- */
-export const listeDeLAlbum = A => (A.seg === 'coachs' ? A.coachs : A.seg === 'gravees' ? A.cartes.filter(x => x.legendes.length) : A.cartes);
+/* Les filtres précèdent la pagination et gardent l'ordre du cartable. */
+const nomAlbum = s => (s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+export function listeDeLAlbum(A, sansJoueur = false) {
+  const f = A.filtres || {}, nom = nomAlbum(f.nom);
+  if (A.seg === 'coachs') return A.coachs.filter(x => nomAlbum(x.n).includes(nom));
+  return A.cartes.filter(x => {
+    if ((A.seg === 'gravees' && !x.legendes.length) || (f.club && x.club !== f.club) || (f.ed && x.ed !== f.ed)) return false;
+    if (sansJoueur || (!nom && !f.position)) return true;
+    const p = A.joueurs.get(x.k);
+    return p && nomAlbum(p.n).includes(nom) && (!f.position || positionLabel(p).split('/').includes(f.position));
+  });
+}
+function filtresAlbum(A) {
+  const f = A.filtres, choix = (k, titre, valeurs, mot = v => v) => `<select aria-label="${titre}" data-filtre="${k}"><option value="">${titre}</option>${valeurs.map(v => `<option value="${esc(v)}"${f[k] === v ? ' selected' : ''}>${esc(mot(v))}</option>`).join('')}</select>`;
+  const clubs = [...new Set(A.cartes.map(x => x.club))].sort();
+  return `<div class="ab-filtres"><input type="search" aria-label="Nom" data-filtre="nom" placeholder="Chercher un nom" value="${esc(f.nom)}">${A.seg === 'coachs' ? '' : choix('club', 'Tous les clubs', clubs) + choix('position', 'Position', ['C', 'AG', 'AD', 'DG', 'DD', 'G']) + choix('ed', 'Édition', EDITIONS, v => NOM_VARIANTE[v])}</div>`;
+}
 function pageAlbum(C, V) {
   const A = C.album, liste = listeDeLAlbum(A), parPage = tuilesDe(V), pages = Math.max(1, Math.ceil(liste.length / parPage)), page = Math.min(A.page, pages - 1);
   const ici = liste.slice(page * parPage, (page + 1) * parPage), id = x => x.k || x.id, vue = ici.find(x => id(x) === A.vue) || ici[0];
-  const tuile = x => { const p = x.k && A.joueurs.get(x.k); return `<button type="button" class="${x === vue ? 'rn-on' : ''}" aria-pressed="${x === vue}" data-a="voir-carte" data-v="${esc(id(x))}" aria-label="${esc(x.k ? (p ? p.n : x.k) : x.n)}">${
-    x.k ? (p ? `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: x.ed })}</span>` : '<span class="rn-c rn-vide"></span>') : `<span class="rn-c">${carteDuCoachHtml(x)}</span>`}${x.k && x.legendes.length ? `<span class="rn-tag">${x.legendes.length} 🏵</span>` : ''}</button>`; };
-  // Verrouiller (V33) : la carte touchée, imposée à coup sûr à la prochaine run, autant que la marche achetée.
+  const pc = large(V), carte = (x, p = A.joueurs.get(x.k)) => x.k ? (p ? `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: x.ed })}</span>` : '<span class="rn-c rn-vide"></span>') : `<span class="rn-c">${carteDuCoachHtml(x)}</span>`;
+  const tuile = x => `<button type="button" class="${x === vue ? 'rn-on' : ''}" aria-pressed="${x === vue}" data-a="voir-carte" data-v="${esc(id(x))}" aria-label="${esc(x.k ? A.joueurs.get(x.k)?.n || x.k : x.n)}">${carte(x)}${x.k && x.legendes.length ? `<span class="rn-tag">${x.legendes.length} 🏵</span>` : ''}</button>`;
   const max = marcheDeLAmelioration(C.meta, 'verrou'), verrous = verrousDe(C.meta);
   const verrou = k => (!max ? '' : `<div class="rn-pied">${bt(verrous.includes(k) ? 'Déverrouiller' : verrous.length >= max ? `${max} de ${max} verrouillées` : 'Verrouiller', 'verrou', { v: k, petit: `${verrous.length} de ${max} verrous`, off: !verrous.includes(k) && verrous.length >= max })}</div>`);
-  const gravures = l => l.slice(-3).reverse().map(g => `${LEGENDES[g.type].ico} <b>${esc(LEGENDES[g.type].nom)}</b> · ${esc(LEGENDES[g.type].recit(g))}`).join('<br>') + (l.length > 3 ? `<br><span class="rn-gris">et ${l.length - 3} de plus</span>` : '');
-  const detail = !vue ? '' : vue.k ? (() => { const p = A.joueurs.get(vue.k); return `<div class="rn-entete"><b class="rn-h">${esc(p ? p.n : '…')}</b><span class="rn-puce rn-o">${esc(NOM_VARIANTE[vue.ed])}${vue.n > 1 ? ` · ${vue.n} copies` : ''}</span></div>
-      <div class="rn-t rn-gris">${esc(clubMot({ t: vue.club, s: vue.saison }))}</div>${verrou(vue.k)}<div class="rn-t rn-pied">${vue.legendes.length ? gravures(vue.legendes) : '<span class="rn-gris">Rien de gravé encore : un chapeau, un jeu blanc, dix buts dans une run s\'y graveront.</span>'}</div>`; })()
-    : `<div class="rn-entete"><b class="rn-h">${esc(vue.n)}</b><span class="rn-puce rn-o">${vue.r || 1} run${(vue.r || 1) > 1 ? 's' : ''}</span></div>
-      <div class="rn-t rn-gris">${esc(clubMot({ t: vue.tag, s: vue.saison }))}${vue.fiche ? ` · ${esc(vue.fiche)}` : ''}</div><div class="rn-t rn-pied">${COACHS[vue.cle].ico} <b>${esc(COACHS[vue.cle].nom)}</b> · ${esc(motDuRang(vue.cle, vue.rang))}</div>`;
+  const gravures = l => l.slice(pc ? 0 : -3).reverse().map(g => `${LEGENDES[g.type].ico} <b>${esc(LEGENDES[g.type].nom)}</b> · ${esc(LEGENDES[g.type].recit(g))}`).join('<br>') + (!pc && l.length > 3 ? `<br><span class="rn-gris">et ${l.length - 3} de plus</span>` : '');
+  const detail = x => {
+    const nom = x.k ? A.joueurs.get(x.k)?.n || '…' : x.n, club = clubMot({ t: x.club || x.tag, s: x.saison });
+    const quantite = x.k ? esc(NOM_VARIANTE[x.ed]) + (x.n > 1 ? ` · ${x.n} copies` : '') : pluriel(x.r || 1, 'run');
+    const texte = !x.k ? `${COACHS[x.cle].ico} <b>${esc(COACHS[x.cle].nom)}</b> · ${esc(motDuRang(x.cle, x.rang))}` : x.legendes.length ? gravures(x.legendes) : '<span class="rn-gris">Rien de gravé encore : un chapeau, un jeu blanc, dix buts dans une run s\'y graveront.</span>';
+    return `<div class="rn-entete"><b class="rn-h">${esc(nom)}</b><span class="rn-puce rn-o">${quantite}</span></div><div class="rn-t rn-gris">${esc(club)}${x.fiche ? ` · ${esc(x.fiche)}` : ''}</div>${x.k ? verrou(x.k) : ''}<div class="rn-t rn-pied">${texte}</div>`;
+  };
   const segs = [['joueurs', `Joueurs · ${A.cartes.length}`], ['gravees', `Gravées · ${A.cartes.filter(x => x.legendes.length).length}`], ['coachs', `Entraîneurs · ${A.coachs.length}`]];
   const vide = A.seg === 'gravees' ? 'Aucune carte gravée encore. Un chapeau, un jeu blanc, dix buts dans une run se gravent sur la carte du joueur.' : A.seg === 'coachs' ? 'Aucun entraîneur encore : celui d\'une run entre ici.' : 'Ton album est vide. Un joueur de ton effectif y entre, à la fin de la run.';
   return [`<div class="rn-k">${A.cartes.length} carte${A.cartes.length > 1 ? 's' : ''} de ${A.clubs} club${A.clubs > 1 ? 's' : ''}-saison${A.clubs > 1 ? 's' : ''} · ${A.galons} galon${A.galons > 1 ? 's' : ''}</div>
-    <div class="rn-seg">${segs.map(([k, mot]) => `<button type="button" class="${A.seg === k ? 'rn-on' : ''}" aria-pressed="${A.seg === k}" data-a="album-seg" data-v="${k}">${mot}</button>`).join('')}</div>
-    ${ici.length ? `<div class="rn-grille rn-album" style="--n:${DE_FRONT[V.largeur] || 3}">${ici.map(tuile).join('')}</div>` : `<section class="rn-panneau"><div class="rn-t rn-gris">${vide}</div></section>`}`,
-    ici.length ? `<section class="rn-panneau rn-on">${detail}</section>` : '',
+    ${segment('album-seg', A.seg, segs)}${pc ? filtresAlbum(A) : ''}
+    ${ici.length ? `<div class="rn-grille rn-album" style="--n:${DE_FRONT[V.largeur] || 3}">${ici.map(tuile).join('')}</div>` : `<section class="rn-panneau"><div class="rn-t rn-gris">${A.requete ? 'Recherche en cours…' : Object.values(A.filtres).some(Boolean) ? 'Aucun résultat avec ces filtres.' : vide}</div></section>`}`,
+    vue ? `<section class="${pc ? 'ab-fiche' : 'rn-panneau rn-on'}">${pc ? carte(vue) : ''}${detail(vue)}</section>` : '',
     bas(bt('Retour', 'fermer-club'), bt('‹', 'album-page', { v: '-1', off: page <= 0, dit: 'Page précédente' }), bt(`${page + 1} / ${pages} ›`, 'album-page', { v: '1', cls: 'go', off: page >= pages - 1, dit: `Page suivante, tu es à la ${page + 1} sur ${pages}` }))];
 }
 /* Palmarès : tes runs, l'échelle du prestige (le rang d'après dit ce qui manque), tes exigences, la trace du solde. */

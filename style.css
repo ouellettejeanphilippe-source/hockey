@@ -6583,7 +6583,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
-.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue,.rn-c-series) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue,.rn-c-series,.ab-filtres) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
 .al-bureau .al-case { border-radius: var(--r-0); }
 .al-bureau .al-case.al-presse { box-shadow: none; }
@@ -6856,7 +6856,13 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .lg-face > :nth-child(3n) { text-align: right; }
 .lg-face > :nth-child(3n+2) { color: var(--encre-2); text-align: center; }
 .lg-face img { vertical-align: middle; }
-.rn-racine .lg-ligue .rn-seg button.rn-on { background: var(--fond-3); color: var(--encre); }
+.rn-racine :is(.lg-ligue,.rn-plan:has(.ab-filtres)) .rn-seg button.rn-on { background: var(--fond-3); color: var(--encre); }
+.ab-filtres { display: flex; gap: 8px; }
+.ab-filtres :is(input,select) { min-width: 0; min-height: 44px; border: 1px solid var(--filet); padding: 0 10px; background: var(--fond-1); color: var(--encre); font: 500 var(--t-2)/1.4 var(--corps); }
+.ab-filtres input { flex: 1; }
+.ab-fiche { padding: 8px 20px; }
+.ab-fiche > .rn-c { width: min(68%, 260px); margin: 0 auto 20px; }
+.ab-fiche .rn-t { font: 500 var(--t-2)/1.7 var(--corps); }
 .rn-racine .lg-ligue button[aria-pressed=true].rn-l, .lg-ligue .rn-large .rn-l[aria-pressed=true] > :first-child { background: var(--fond-3); color: var(--bon); }
 .pt-portes .rn-cote { gap: 22px; padding: 10px 12px; font: 500 var(--t-2)/1.45 var(--corps); font-variant-numeric: tabular-nums; }
 .pt-portes .rn-cote > :first-child { flex-grow: 1.13; padding-inline: 6px; }
