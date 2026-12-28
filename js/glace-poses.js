@@ -43,7 +43,7 @@ export async function ouvrirGestes() {
   });
   if(n!==d.length) throw Error('Gestes incomplets');
   return (habiller,dossard,poitrine)=>{
-    const officiels=new Map();
+    const officiels=new Map(),mouvements=new WeakMap();
     function caseDe(i,club,numero,inverse,juge=false,arret=0,poings=0) {
       const tenue=club && habiller(club), cache=tenue?.cache || officiels;
       const dos=i>=4 && i<=7 || i>=28 && i<=31 || i===36 || i===42;
@@ -188,28 +188,100 @@ export async function ouvrirGestes() {
       }
       g.restore();
     }
+    // Le même dessin en mouvement, par rangs et par colonnes entières : les genoux plient de `pli` pixels, une jambe lève (`pas` :
+    // moins, la gauche ; plus, la droite) et chaque bras monte ou descend depuis l'épaule. Les patins restent sur la glace.
+    function bouger(im,i,{pli=0,pas=0,gauche=0,droite=0}) {
+      if(!pli && !pas && !gauche && !droite)return im;
+      const cle=`${pli}:${pas}:${gauche}:${droite}`;
+      // Ses pixels se relisent une seule fois : relire un canevas coûte cher sur un téléphone.
+      if(!mouvements.has(im))mouvements.set(im,{faits:new Map(),src:new Uint32Array(im.getContext('2d').getImageData(0,0,160,160).data.buffer)});
+      const {faits,src}=mouvements.get(im);
+      if(faits.has(cle))return faits.get(cle);
+      const c=document.createElement('canvas');c.width=c.height=160;
+      const g=c.getContext('2d'),image=g.createImageData(160,160),dest=new Uint32Array(image.data.buffer),[milieu,sol]=reperes[i],hanche=sol-46;
+      for(let x=0;x<160;x++) {
+        const u=x-milieu,bras=Math.round((u<0 ? gauche : droite)*Math.min(1,Math.max(0,(Math.abs(u)-15)/14)));
+        const leve=u<0 ? Math.max(0,-pas) : Math.max(0,pas);
+        for(let y=0;y<160;y++) {
+          let de=y-pli;
+          if(y>hanche+pli)de=hanche+Math.round((y-hanche-pli)*(160-hanche)/(160-hanche-pli-leve));
+          else de-=Math.round(bras*Math.min(1,Math.max(0,(hanche-de)/26)));
+          if(de>=0 && de<160)dest[y*160+x]=src[de*160+x];
+        }
+      }
+      g.putImageData(image,0,0);faits.set(cle,c);
+      return c;
+    }
+    // Trois pixels à la fois : quelques dessins par geste, comme des images clés, et la mémoire reste petite.
+    const cran=v=>Math.round(v/3)*3;
+    function celebrer(g,p,k,club,numero,pose,dir,now,calme) {
+      const i=[37,38,39,38,37,36,36,36][dir],inverse=dir>=3 && dir<=5,[ancre,sol,echelle]=reperes[i];
+      const profil=dir===0 || dir===4,tour=now/560,t=tour%1,cote=Math.floor(tour)%2 ? 1 : -1;
+      let geste={},saut=0,penche=0;
+      if(!calme && pose!=='fete') {
+        // Il court rejoindre le marqueur : une jambe, puis l'autre, le poing qui pompe.
+        const phase=now*.016,pas=Math.sin(phase);
+        geste={pli:cran(3*Math.abs(Math.cos(phase))),pas:profil ? 0 : cran(9*pas),droite:cran(-5*pas),gauche:cran(4*pas)};
+        penche=.05*pas;
+      } else if(!calme) {
+        // Il se ramasse, il saute les bras au ciel, il retombe sur ses genoux.
+        if(t<.24) {
+          const a=Math.sin(Math.PI*t/.24);
+          geste={pli:cran(8*a),gauche:cran(8*a),droite:cran(8*a)};
+        } else if(t<.7) {
+          const a=(t-.24)/.46;
+          saut=15*4*a*(1-a);penche=.07*cote*Math.sin(Math.PI*a);
+          geste={pas:profil ? 0 : cran(cote*7*Math.sin(Math.PI*a)),gauche:cran(-6*Math.sin(Math.PI*a)),droite:cran(-6*Math.sin(Math.PI*a))};
+        } else {
+          const a=Math.sin(Math.PI*Math.min(1,(t-.7)/.2));
+          geste={pli:cran(7*a),droite:cran(5*a)};
+        }
+      }
+      // L'ombre reste sur la glace et rapetisse pendant qu'il est en l'air.
+      placer(g,p,k/56*echelle,inverse,29-saut*.5);
+      g.rotate(penche);
+      g.drawImage(bouger(caseDe(i,club,numero,inverse),i,geste),-ancre,-sol-saut);
+      g.restore();
+    }
+    // La chute en temps : il part vers l'avant, un genou cogne, il s'étale et glisse, puis genoux, patin, debout.
+    const CHUTE={part:60,genou:150,rebond:300,genoux:.62,patin:.32,debout:.12};
     function auSol(g,p,k,club,numero,pose,dir,age,now,calme,reste=.24,couche=0) {
-      const fete=pose.startsWith('fete'), inverse=dir>=3 && dir<=5;
       now+=(numero || 0)*97;
-      // De profil, repasser par le genou fléchi avant de se redresser.
-      const profil=dir===0 || dir===4;
-      const plonge=couche>0 && !calme;
-      const t=plonge ? age<85 ? 1 : couche<.16 ? 3 : 2 :
-        pose==='tombe1' ? age<70 ? 0 : 1 : pose==='releve' ? profil && reste<.12 ? 0 : 3 : 2;
-      const i=fete ? [37,38,39,38,37,36,36,36][dir] : (dir>=5 ? 28 : dir>=1 && dir<=3 ? 32 : 24)+t;
-      const [ancre,sol,echelle]=reperes[i];
-      placer(g,p,k/56*echelle,inverse,fete ? 29 : t===2 ? 48 : 36);
-      if(plonge) {
+      if(pose.startsWith('fete'))return celebrer(g,p,k,club,numero,pose,dir,now,calme);
+      const inverse=dir>=3 && dir<=5,profil=dir===0 || dir===4,bloque=couche>0 && !calme;
+      const releve=!bloque && age>=CHUTE.genou && reste<CHUTE.genoux;
+      const t=bloque ? age<85 ? 1 : couche<.16 ? 3 : 2 :
+        releve ? reste<CHUTE.debout && profil ? 0 : reste<CHUTE.patin ? 3 : 1 :
+        age<CHUTE.part ? 0 : age<CHUTE.genou ? 1 : 2;
+      const i=(dir>=5 ? 28 : dir>=1 && dir<=3 ? 32 : 24)+t,[ancre,sol,echelle]=reperes[i];
+      placer(g,p,k/56*echelle,inverse,t===2 ? 48 : 36);
+      const biais=dir%2 ? (dir===1 || dir===3 ? -1 : 1)*.6 : 0;
+      let geste={},dy=0;
+      if(bloque) {
         const extension=Math.min(1,age/175,couche/.2);
-        if(dir%2)g.rotate((dir===1 || dir===3 ? -1 : 1)*.6*extension);
+        g.rotate(biais*extension);
         g.translate(0,-5*extension);
         g.rotate(-.12*(1-extension));
-      } else if(!fete && dir%2 && !calme) {
-        const part=pose==='releve' ? Math.max(0,(reste-.12)/.12) : Math.max(0,Math.min(1,(age-70)/140));
-        g.rotate((dir===1 || dir===3 ? -1 : 1)*.6*part);
+      } else if(!calme) {
+        if(releve) {
+          // Il pousse sur ses bras : le corps se replace, puis les genoux se déplient.
+          const a=(CHUTE.genoux-reste)/(CHUTE.genoux-CHUTE.patin),b=(CHUTE.patin-reste)/(CHUTE.patin-CHUTE.debout);
+          if(a<1) {
+            g.rotate(biais*.6*Math.max(0,1-a*1.6)+(profil ? .1*(1-a) : 0));
+            geste={pli:cran(9*(1-a))};
+          } else geste={pli:cran(8*Math.max(0,1-b))};
+        } else if(t<2) {
+          const a=Math.min(1,age/CHUTE.genou);
+          g.rotate(profil ? .3*a*a : biais*.5*a);
+          geste={pli:cran(t ? 6*(age-CHUTE.part)/(CHUTE.genou-CHUTE.part) : 6*a)};
+        } else {
+          // Le corps rebondit une fois sur la glace, puis finit de tourner pendant qu'il glisse.
+          const b=Math.min(1,(age-CHUTE.genou)/CHUTE.rebond),tourne=Math.exp(-(age-CHUTE.genou)/260);
+          dy=-7*Math.sin(Math.PI*b)*(1-b);
+          g.rotate(biais*(1-.4*tourne)+(dir%2 ? 0 : (numero%2 ? 1 : -1)*(profil ? .1 : .22)*tourne));
+        }
       }
-      const saut=fete && !calme ? Math.max(0,Math.sin(now*.014))*10 : 0;
-      g.drawImage(caseDe(i,club,numero,inverse),-ancre,-sol+(fete ? 0 : t===2 ? i===34 ? 28 : 13 : 5)-saut);
+      g.drawImage(bouger(caseDe(i,club,numero,inverse),i,geste),-ancre,-sol+(t===2 ? i===34 ? 28 : 13 : 5)+dy);
       g.restore();
     }
     // Les deux bagarreurs se font face. De profil, le bras se
@@ -220,20 +292,25 @@ export async function ouvrirGestes() {
       const profil=dir!==2 && dir!==6, dos=dir===6, inverse=dir>=3 && dir<=5;
       const coup=frappe && t===2;
       const i=profil ? 40 : dos ? 42 : 41;
-      const elan=frappe ? [0,-4,5,2][t] : 0;
+      const elan=frappe ? [0,-6,8,3][t] : 0;
       const [ancre,sol,echelle]=reperes[i];
       placer(g,p,k/56*echelle,inverse,29);
       // Plus grands, les deux reculent un peu pour garder leurs poings à leur place.
       if(profil) g.translate(elan-4,0);
       else g.translate(0,dos ? -elan : elan);
-      if(!calme && !coup) {
-        const pas=Math.sin(now*.012+(numero || 0));
+      // Il s'assoit pour armer, il plonge dans son coup ; entre deux, il danse d'un patin à l'autre.
+      let geste={};
+      if(frappe && !calme) geste={pli:[0,6,3,3][t]};
+      else if(!calme) {
+        const phase=now*.012+(numero || 0),pas=Math.sin(phase);
         g.translate(profil ? pas*1.5 : pas*2.5,0);
-        if(profil) g.rotate(frappe ? elan*.02 : .035*pas);
+        if(profil) g.rotate(.035*pas);
+        geste={pli:cran(4*Math.abs(Math.cos(phase))),pas:profil ? 0 : cran(5*pas)};
       }
-      if(coup && profil) g.rotate(droite ? .08 : .16);
+      if(profil && frappe) g.rotate([0,-.1,droite ? .14 : .2,.06][t]);
+      else if(coup && !calme) g.rotate(droite===dos ? -.09 : .09);
       const im=caseDe(i,club,numero,inverse,false,0,profil ? coup ? droite ? 15 : 11 : 0 : coup ? droite===dos ? 1 : 2 : 3);
-      g.drawImage(im,-ancre,-sol);
+      g.drawImage(bouger(im,i,geste),-ancre,-sol);
       g.restore();
     }
     return {gardien,officiel,auSol,combat};
