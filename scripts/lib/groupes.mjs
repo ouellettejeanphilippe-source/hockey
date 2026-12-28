@@ -20,7 +20,7 @@ export const GROUPES = {
   moteur: { quand: [], juges: `check_graine check_parts LIGUES=1:check_feuilles check_ballottage check_commentaire check_ratings check_traits check_fiches` },
   rogue: { quand: ['rogue'], juges: `GRAINES=2:check_finir check_jambes check_repechage_choix check_dette LIGUES=4:check_gros
     check_chiffres check_dernier check_lancee check_surveillance check_arret
-    check_retours check_moments_si check_paliers MESURE=0:N=20:check_pouvoirs check_suivis check_duel` },
+    check_retours check_moments_si MESURE=0:N=20:check_pouvoirs check_suivis check_duel` },
   table: { quand: ['table'], juges: `check_table check_tournoi check_fil check_tour MATCHS=80:check_regles check_rondelle_vue
     check_longueur` },
   navigateur: { quand: ['glace', 'table', 'rogue', 'ecran'], page: true, parts: [`check_actions smoke check_hauteur essai_820

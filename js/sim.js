@@ -1454,23 +1454,22 @@ const palierDe = (g, x) => { const S = SEUILS_PALIER[g]; return x >= S[2] ? 4 : 
  */
 const BADGES_CACHE = new WeakMap();
 /*
- * MONTER UN PALIER (V2.4, docs/refonte-systeme.md § 10) : trois façons, et aucune « en jouant ». La carte
+ * MONTER UN PALIER (V2.4, docs/refonte-systeme.md § 10) : deux façons, et aucune « en jouant ». La carte
  * d'entraînement (`_palier`, une modif) monte son premier badge ; la variante de sa carte (`_carte`, posée sur TES
- * joueurs seulement, js/rarete.js `VARIANTE_PALIERS`) — parallèle le second, holo le premier, or les deux ; le
- * mentor de trio (`_palierTrio`, posé au début de chaque match sur ses compagnons de ligne) leur premier ; ses galons
+ * joueurs seulement, js/rarete.js `VARIANTE_PALIERS`) — parallèle le second, holo le premier, or les deux ; ses galons
  * de la run (`_galon`, V9 tranche 7 : une vieille partie qui en porte) aussi. Ce qui passe Platine monte l'autre badge. Rend [premier, second].
  */
 const paliersEnPlus = p => {
   const [a, b] = VARIANTE_PALIERS[(p._carte && p._carte.rar) || 'commune'] || [0, 0];
-  return [a + (p._palier || 0) + (p._palierTrio || 0) + (p._galon || 0), b];
+  return [a + (p._palier || 0) + (p._galon || 0), b];
 };
-const monteBadge = p => !!(p && (p._palier || p._palierTrio || p._galon || (p._carte && p._carte.rar && p._carte.rar !== 'commune')));
+const monteBadge = p => !!(p && (p._palier || p._galon || (p._carte && p._carte.rar && p._carte.rar !== 'commune')));
 export function badgesDe(p) {
   // Les systèmes lisent les badges à chaque case (V2.3) : un joueur garde les siens tant que ce qui les monte (sa
-  // carte, l'entraînement, le mentor de son trio, ses galons) n'a pas bougé. Mesuré le 19 déc. 2026, une run du Rogue :
+  // carte, l'entraînement, ses galons) n'a pas bougé. Mesuré le 19 déc. 2026, une run du Rogue :
   // un joueur monté recalculait les siens à chaque lecture, 15 % du temps d'un soir.
   if (!p || typeof p !== 'object' || p._mutProfils) return badgesCalcules(p);
-  const sig = monteBadge(p) ? `${(p._carte && p._carte.rar) || ''}|${p._palier || 0}|${p._palierTrio || 0}|${p._galon || 0}` : '';
+  const sig = monteBadge(p) ? `${(p._carte && p._carte.rar) || ''}|${p._palier || 0}|${p._galon || 0}` : '';
   const garde = BADGES_CACHE.get(p);
   if (garde && garde.sig === sig) return garde.out;
   const out = badgesCalcules(p);
@@ -1507,7 +1506,7 @@ function badgesCalcules(p) {
       // V5 : un premier badge déjà Platine ne perd plus ce que sa carte lui donne — le palier en trop ouvre son second
       // rôle (« un Crosby holo, c'est une machine de guerre », JP). Avant, un Phénomène holo gagnait 0,35 palier en
       // moyenne contre 1 pour un Soutien.
-      // Seule la variante de la carte déborde : le mentor et l'entraînement restent bornés comme leurs cartes (check_paliers).
+      // Seule la variante de la carte déborde : l'entraînement reste borné comme sa carte.
       const variante = (VARIANTE_PALIERS[(p._carte && p._carte.rar) || 'commune'] || [0, 0]).reduce((s, v) => s + v, 0);
       const trop = Math.min(variante, Math.max(0, p1 + x + y - 4));
       p1 = Math.min(4, p1 + x + y);
@@ -3224,22 +3223,7 @@ const lancersFE = (p, partAN) => lancersRel(p) * (1 - ((partAN && partAN.get(p))
  * traîne le malus de zone de l'unité. « Joue en bas » efface ce malus au
  * dernier rang seulement ; ses minutes, elles, ne bougent pas.
  */
-/*
- * LE MENTOR DE TRIO (V2.4) : un joueur qui porte la carte « Le mentor » monte d'un palier le premier badge de ses
- * compagnons de ligne (son trio et la paire de sa ligne), tant qu'ils jouent avec lui. Posé au début de chaque
- * match, sur l'alignement qui joue.
- */
-function poserMentors(lineup) {
-  const tous = Object.values(lineup || {}).filter(Boolean);
-  for (const p of tous) if (p._palierTrio) delete p._palierTrio;
-  if (!tous.some(p => p._mentor)) return;
-  for (let u = 0; u < 4; u++) {
-    const js = Object.values(joueursDeLigne(lineup, u)).filter(Boolean);
-    if (js.some(p => p._mentor)) for (const p of js) if (!p._mentor) p._palierTrio = 1;
-  }
-}
 export function profilMatch(team, lineup, adv = null) {
-  poserMentors(lineup);
   const habilles = SLOTS.filter(s => !s.scratch).map(s => lineup[s.i]).filter(Boolean);
   const speciales = unitesSpeciales(habilles, team.speciales || null);
   const membresAN = speciales.avantage.partAN;
@@ -5087,7 +5071,7 @@ export function lectureDuMatch(team, lineup = null, adv = null, { aVenir = [], e
  * sinon le centre du premier trio), puis une photo de ses champs de mutation pour les lui rendre tels quels.
  * Rend la fonction qui les rend ; `null` si personne ne peut le porter.
  */
-const CHAMPS_MUTATION = ['_mut', '_amel', '_mutProfils', '_mutCles', '_partout', '_cran', '_enBas', '_ombre', '_abri', '_carte', '_palier', '_mentor', '_si', '_soir'];
+const CHAMPS_MUTATION = ['_mut', '_amel', '_mutProfils', '_mutCles', '_partout', '_cran', '_enBas', '_ombre', '_abri', '_carte', '_palier', '_si', '_soir'];
 /* Le joueur qu'une modif lue vise : celui qu'on donne, sinon celui que la carte vise, sinon le partant (une carte de gardien) ou le centre du premier trio. */
 export function joueurDeMutation(team, lineup, cle, joueur = null) {
   const lu = lineup || activeLineup(team);
@@ -5112,7 +5096,6 @@ function poserMutationLue(team, lineup, { cle, joueur = null, retirer = false })
       if (M.enBas) delete p._enBas;
       if (M.cran && p._cran) p._cran = Math.max(0, p._cran - M.cran);
       if (M.palier && p._palier) p._palier = Math.max(0, p._palier - M.palier);
-      if (M.mentor) delete p._mentor;
       if (M.ombre) delete p._ombre;
       if (M.abri) delete p._abri;
     }
@@ -5680,7 +5663,7 @@ export function remettreAZero(p) {
   initSimStats(p);
   p.energie = 100; delete p._reserve; delete p._suite; delete p._aine;
   delete p._adapt; delete p._situ; delete p._recents; delete p._lancee; delete p._dette; delete p._surveille;
-  delete p._mut; delete p._amel; delete p._mutProfils; delete p._mutCles; delete p._partout; delete p._cran; delete p._enBas; delete p._ombre; delete p._abri; delete p._palier; delete p._mentor; delete p._palierTrio; delete p._galon; delete p._si; delete p._soir;
+  delete p._mut; delete p._amel; delete p._mutProfils; delete p._mutCles; delete p._partout; delete p._cran; delete p._enBas; delete p._ombre; delete p._abri; delete p._palier; delete p._galon; delete p._si; delete p._soir;
 }
 
 export function creerLigue(teams, games = 82, { graine = null, decisions = [], situations = true, accidents = situations, courbe = false, des = null } = {}) {
@@ -5756,7 +5739,7 @@ export function creerLigue(teams, games = 82, { graine = null, decisions = [], s
       // LA COURBE DE LA FIN DE PARTIE (S80, `echelleTardive`) : une ligue Rogue la porte, et ses séries avec elle.
       t.courbe = !!courbe;
       for (const s of SLOTS) if (t.roster[s.i]) delete t.roster[s.i]._adapt;
-      for (const s of SLOTS) if (t.roster[s.i]) { const p = t.roster[s.i]; p.energie = 100; delete p._reserve; delete p._suite; delete p._aine; delete p._mut; delete p._amel; delete p._mutProfils; delete p._mutCles; delete p._partout; delete p._cran; delete p._enBas; delete p._ombre; delete p._abri; delete p._palier; delete p._mentor; delete p._palierTrio; delete p._galon; delete p._si; delete p._soir; delete p._arcFx; delete p._arcSi; }
+      for (const s of SLOTS) if (t.roster[s.i]) { const p = t.roster[s.i]; p.energie = 100; delete p._reserve; delete p._suite; delete p._aine; delete p._mut; delete p._amel; delete p._mutProfils; delete p._mutCles; delete p._partout; delete p._cran; delete p._enBas; delete p._ombre; delete p._abri; delete p._palier; delete p._galon; delete p._si; delete p._soir; delete p._arcFx; delete p._arcSi; }
       t.mutations = []; t.jourLignes = []; t.minisBoss = []; t.defaitesContre = new Map(); t.effetsCibles = [];
       t.suivis = []; t.retours = []; t.blessesQuiJouent = []; t.commotions = null;
       t._gros = null; t._effetMatch = null; t._advGros = null; t._dernierGros = null; t._enAttente = []; t.rivaux = null; t.sonJeu = null; t.beteNoire = null;
@@ -6490,10 +6473,10 @@ function mutDe(p, champ) {
  * Mesuré avant : Bronze → Or valait 0,6 but sur une saison (0,1 V) à un patineur, et rien du tout en saison à un gardien
  * Constant ou De fer. Le badge NATUREL reste ce qu'il est : il vient des vraies stats du joueur, qui portent déjà son
  * talent (le compter deux fois gonflerait la ligue, la règle du sniper). Le palier GAGNÉ — la variante de sa carte,
- * la carte d'entraînement, le mentor de trio — est du talent neuf : il passe dans le canal de son badge, un
+ * la carte d'entraînement — est du talent neuf : il passe dans le canal de son badge, un
  * canal que le moteur joue déjà (aucune mécanique neuve), à `EFFET_PALIER` par palier (le second badge, la moitié).
  * Calibré pour qu'un palier gagné vaille ≈ 3 buts d'écart sur une saison à un patineur, ≈ 6 à un gardien partant :
- * Bronze → Or, une victoire ou deux (`check_paliers`).
+ * Bronze → Or, une victoire ou deux.
  */
 export const CANAL_DU_BADGE = {
   sniper: 'finition', power: 'finition', passeur: 'creation', manieur: 'creation', offensif: 'lancers', energie: 'lancers',
@@ -6506,7 +6489,7 @@ const PALIERS_GAGNES = new WeakMap();
 /* Les paliers gagnés d'un joueur, par canal (la fiche les dit) : { finition: 1, defense: 0,5… }. */
 export function paliersGagnes(p) {
   if (!monteBadge(p)) return {};
-  const sig = `${(p._carte && p._carte.rar) || ''}|${p._palier || 0}|${p._palierTrio || 0}`;
+  const sig = `${(p._carte && p._carte.rar) || ''}|${p._palier || 0}`;
   const vu = PALIERS_GAGNES.get(p);
   if (vu && vu.sig === sig && vu.mut === p._mutProfils) return vu.out;
   const out = {};
@@ -6611,9 +6594,6 @@ export const MUTATIONS = {
     quoi: 'Sa carte monte d\'une édition, jusqu\'à l\'Or : la feuille d\'or, et ses badges montent avec elle.' },
   lustre: { nom: 'Le lustre', ico: '✨', cible: 'libre', source: 'atelier', lustre: true, jusqua: 5,
     quoi: 'Sa carte monte d\'une édition — Base, Cadre, Hors-cadre, Or, Holo — et ses badges montent avec elle.' },
-  // V2.4 — MONTER UN PALIER : la carte d'entraînement (la planète de Balatro) et le mentor de trio.
-  mentorTrio: { nom: 'Le mentor', ico: '🦉', cible: 'libre', source: 'atelier', mentor: true,
-    quoi: 'Il prend ses compagnons de ligne sous son aile : tant qu\'ils jouent avec lui, leur badge monte au suivant.' },
   // ---- par choix ----
   tir_gun: { nom: 'Précision au gun', ico: '🎯', cible: 'plombier', source: 'choix',
     quoi: 'Il a passé ses soirées à tirer du gun : il vise, maintenant.',
@@ -6741,7 +6721,6 @@ export function appliquerMutation(team, p, cle, jour, source, extra = null) {
   if (M.partout) p._partout = true;
   if (M.cran) p._cran = (p._cran || 0) + M.cran;
   if (M.palier) p._palier = (p._palier || 0) + M.palier;
-  if (M.mentor) p._mentor = true;
   if (M.enBas) p._enBas = true;
   if (M.ombre) p._ombre = Math.min(p._ombre || 1, M.ombre);
   if (M.abri) p._abri = Math.max(p._abri || 0, M.abri);
@@ -6760,7 +6739,7 @@ export function appliquerMutation(team, p, cle, jour, source, extra = null) {
   p._mutProfils = p._mutProfils || {};
   for (const [k, d] of Object.entries(M.profils || {})) p._mutProfils[k] = (p._mutProfils[k] || 0) + d;
   (p._mutCles = p._mutCles || []).push(cle);
-  // `saison` (V9, tranche 7) : une modif offerte pour la saison seulement (le vétéran mentor d'un fil) ne va pas sur sa carte.
+  // `saison` (V9, tranche 7) : une modif offerte pour la saison seulement ne va pas sur sa carte.
   (team.mutations = team.mutations || []).push({ jour, cle, joueur: getPlayerKey(p), p, source, ...(extra && extra.saison ? { saison: true } : {}) });
 }
 /* Les accidents : cinq fenêtres, une chance sur deux par club, tirés de la graine. */

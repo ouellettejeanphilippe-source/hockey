@@ -16,6 +16,8 @@ JP, le jour même des écrans allégés : *je veux coup d'œil plus facile, pas 
 
 **Demandé et tranché le même jour** (JP, sur carte : *Oui, les réparer aussi*) : `autoRoster` finit par `chacunASonPoste` (js/sim.js), qui échange deux joueurs d'une même ligne tant que ça épargne de la pénalité de poste ; Kurri et Anderson se croisaient à Edmonton en 1985-86. Les trios et les paires ne changent pas, ils se placent. Vaut pour tous les clubs, tous les modes et les robots (`VERSION_MOTEUR` S150). Écarté : l'affectation de tout le groupe (`auBonPoste`), qui aurait descendu des vedettes d'un trio.
 
+**« Le mentor » part** (JP, sur carte : *Oui, le retirer*) : depuis que les fils à choix sont partis, rien ne donnait plus `mentorTrio`. Les clubs à leur poste l'amenaient à 2,75 victoires (44 ligues) contre une borne de 2,5. Écarté : le limiter à son trio (1 victoire), ou monter la borne à 3, pour une carte que personne ne voit. `check_paliers` ne jugeait plus qu'elle, il part aussi.
+
 ### Sur glace : une seule IA, la rondelle libre, l'horloge de vingt minutes (27 déc. 2026)
 
 JP, trois demandes le même soir : *plus d'interception quand rondelles libres et cpu de l'équipe du joueur va les faire récupérer* ; *faudrait que l'ia de l'équipe joueur et équipe ordi soient pareils, foncent au filet, cycle, etc* ; *toujours avoir le temps en 20 minutes accélère*.
