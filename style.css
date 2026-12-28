@@ -6584,7 +6584,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
-.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
 .al-bureau .al-case { border-radius: var(--r-0); }
 .al-bureau .al-case.al-presse { box-shadow: none; }
@@ -6851,7 +6851,19 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-somm .ent-carte { flex-basis: 100%; }
 .rn-resultat-pc { gap: 16px; padding-inline: 12px; font-variant-numeric: tabular-nums; }
 .rn-resultat-pc > :first-child { flex: 0 0 33%; }
-:is(.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes) .rn-boite { border: 0; background: transparent; border-radius: 0; }
+:is(.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue) .rn-boite { border: 0; background: transparent; border-radius: 0; }
+.lg-ligue .rn-cote { gap: 16px; }
+.lg-ligue [data-defile=classement] .rn-l, .rn-racine .lg-ligue [data-defile=classement] button.rn-l { column-gap: 5px; }
+.lg-ligue .rn-moi, .lg-ligue .rn-large .rn-moi > :first-child { background: var(--fond-2); box-shadow: inset 3px 0 var(--or); }
+.lg-ligue [data-defile=classement] { flex: 1 1 690px; }
+.lg-ligue [data-defile=adversaire] { flex: 1 0 382px; }
+.lg-ligue [data-defile=cedule] { width: min(100%, 900px); margin-inline: auto; }
+.lg-face { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px 6px; font: 500 var(--t-2)/1.4 var(--corps); font-variant-numeric: tabular-nums; padding: 12px 4px; }
+.lg-face > :nth-child(3n) { text-align: right; }
+.lg-face > :nth-child(3n+2) { color: var(--encre-2); text-align: center; }
+.lg-face img { vertical-align: middle; }
+.rn-racine .lg-ligue .rn-seg button.rn-on { background: var(--fond-3); color: var(--encre); }
+.rn-racine .lg-ligue button[aria-pressed=true].rn-l, .lg-ligue .rn-large .rn-l[aria-pressed=true] > :first-child { background: var(--fond-3); color: var(--bon); }
 .pt-portes .rn-cote { gap: 22px; padding: 10px 12px; font: 500 var(--t-2)/1.45 var(--corps); font-variant-numeric: tabular-nums; }
 .pt-portes .rn-cote > :first-child { flex-grow: 1.13; padding-inline: 6px; }
 .pt-portes .rn-pilier { gap: 14px; }
