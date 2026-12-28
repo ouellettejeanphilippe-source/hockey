@@ -718,6 +718,7 @@ const GESTES = {
   onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; },
+  chiffres: v => { V.chiffres = v === 'tout'; },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
   'seg-l': v => { V.segL = v; },
   'seg-c': v => { V.segC = v; },

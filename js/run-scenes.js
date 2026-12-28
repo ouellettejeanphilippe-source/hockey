@@ -48,7 +48,7 @@ import {
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
   porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, seriesPerdues,
 } from './run.js';
-import { BONUS as BONUS_JEU, FAMILLES_POINTUES } from './collection.js';
+import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
 import { planHtml, choixHtml } from './plan.js';
 import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
