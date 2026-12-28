@@ -1219,6 +1219,23 @@ body.menu-ouvert { overflow: hidden; }
   .placard { width: min(340px, 30vw); grid-template-rows: minmax(340px, 620px) auto; align-content: center; }
   .placards-points { visibility: hidden; }
 }
+/* Le téléphone couché (JP, 28 déc. 2026 : *les cartes des menus principaux sont trop grands, c'est laid en paysage*) : les trois
+   affiches entières, petites, d'un coup d'œil, leur bouton dessous. À 915 px de large, la règle de l'ordinateur les coupait. */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 560px) {
+  .placards { justify-content: center; overflow: visible; gap: var(--esp-3); padding: 0 var(--esp-4); }
+  .placard { width: min(250px, 29vw); grid-template-rows: minmax(120px, 200px) auto; align-content: center; }
+  .placard-carton { transform: none; opacity: 1; box-shadow: none; }
+  .placard-nom { font-size: var(--t-5); }
+  .placard-nom br { display: none; }
+  .placard-bas { left: var(--esp-3); right: var(--esp-3); }
+  .placard-facons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-1); }
+  .placard-facon { padding: 0; font-size: var(--t-1); line-height: 1.15; letter-spacing: 0.02em; white-space: normal; }
+  .placard-etat { margin-top: var(--esp-2); font-size: var(--t-1); letter-spacing: 0.02em; }
+  .placard[data-affiche="rogue"] img { object-position: 50% 9%; }
+  .placard-actions .btn { min-height: 44px; padding: 0 var(--esp-2); font-size: var(--t-2); }
+  .placard-actions .btn.gold { font-size: var(--t-3); letter-spacing: 0.06em; }
+  .placards-points { display: none; }
+}
 /* La consigne d'installation (js/garde.js) : une ligne discrète sous les points, quand il y a une partie à protéger ; le ✕
    la ferme pour de bon. */
 .menu-consigne { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 0 var(--esp-2); max-width: 46ch; margin: var(--esp-3) auto 0; padding: 0 var(--esp-4); color: var(--encre-2); font-size: var(--t-2); line-height: 1.4; text-align: center; text-wrap: pretty; }
@@ -1299,6 +1316,7 @@ body.menu-ouvert { overflow: hidden; }
 #partieModal .choix-tete::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 30%; background: center 24% / cover; -webkit-mask: linear-gradient(90deg, transparent, var(--noir-pur) 55%); mask: linear-gradient(90deg, transparent, var(--noir-pur) 55%); }
 #partieModal .choix-tete[data-mode="saison"]::before { background-image: url("img/actions/8475167.webp"); }
 #partieModal .choix-tete[data-mode="table"]::before { background-image: url("img/affiches/table.webp"); background-position: center 42%; }
+@media (orientation: landscape) and (max-height: 560px) { #partieModal .choix-tete { min-height: 60px; padding-block: var(--esp-2); } }
 #partieModal .choix-titre { font-size: var(--t-6); }
 #partieModal .choix-fermer { align-self: flex-start; background: color-mix(in srgb, var(--noir) 70%, transparent); }
 .np-body { flex: 1 1 auto; min-height: 0; gap: var(--esp-4); }
@@ -5215,6 +5233,7 @@ body.exh-ouverte { overflow: hidden; }
 .exh.occupe .exh-actions .btn { opacity: 0.6; }
 .exh-feuille { max-width: 760px; margin: 0 auto; padding: calc(var(--esp-3) + var(--safe-top)) var(--esp-4) calc(var(--esp-6) + var(--safe-bas)); }
 .exh-tete { position: relative; isolation: isolate; min-height: 250px; margin-inline: calc(-1 * var(--esp-4)); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--esp-3); padding: var(--esp-4); margin-bottom: var(--esp-3); }
+@media (orientation: landscape) and (max-height: 560px) { .exh-tete { min-height: 130px; } }
 .exh-titre { margin: 0; font: 800 var(--t-6)/1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
 .exh-sous { margin: var(--esp-2) 0 0; font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
 .exh-fermer { position: static; flex: none; align-self: flex-start; background: color-mix(in srgb, var(--noir) 70%, transparent); }

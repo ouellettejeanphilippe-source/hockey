@@ -35,7 +35,8 @@ export const REGLE = {
   P_ENFERME: 1 / 3, ENFERME: 15 / 60, ENFERME_VU: 12 / 60, K_PRIS: 2, APPARIE_DETTE: 0.6,
   DUREE_PRESENCE: 50 / 60, COUT_F: 2.3, COUT_D: 1.6, SEUIL_A_BOUT: 30, ECART_MOMENTS: 2, MOMENTS_DU_MATCH: 3, P_GEL: 0.12,
   Q_BASE: 1.3, Q_MISE: 1.3, Q_ECRAN_SEUL: 1.15, K_FERME: 0.7, K_FERME_EUX: 0.7, K_DN_MEILLEURS: 0.8, K_BLOC: 0.7, K_OMBRE: 0.8, K_DUR: 1.6, K_DUR_EUX: 0.85, K_POLICIER: 0.85, POLICIER_ELAN: 0.5,
-  K_ETOUFFE: 0.5, K_SERRE: 0.8, K_OUVERT: 1.05, K_SIX: 1.6, K_ARBITRES: 1.35,
+  // `REPONSE_D_EUX` : ce que leur carte retire en moyenne à ta chance, pour la chance de but écrite ; mesuré le 28 déc. 2026 sur 18 runs (321 buts dits sans elle, 266 marqués ; 311 et 248 avec les clubs adverses à leur poste).
+  REPONSE_D_EUX: 0.82, K_ETOUFFE: 0.5, K_SERRE: 0.8, K_OUVERT: 1.05, K_SIX: 1.6, K_ARBITRES: 1.35,
   PRESSION_MAX: 3,   ECHANGES_ENTRACTE: 2,   PIGE: 2, PHASE_FORTE: 1.5, PHASE_CONTRE: 0.75, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.5, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
   // La qualité d'une chance (le facteur de `jouerCote` sur la finition) et son plafond ; calées par robots.
   Q_CQ: 1.6, Q_FORTE: 1.2, P_MAX_CQ: 0.55, Q_ECHAPPEE: 2.2, Q_ECHAPPEE_FORTE: 2.6, P_MAX_ECHAPPEE: 0.6,   JAMBES_A_BOUT: 1, JAMBES_CARTE_A_BOUT: 6, JAMBES_BLOC: 4, JAMBES_PHYSIO: 6,
@@ -1747,14 +1748,16 @@ function optionsDeJeu(M, S, carte, genres) {
 /*
  * LA CHANCE DE BUT D'UNE CARTE (la revue jouée, 21 déc. 2026) : qu'elle parte (`part`, la chance sur la carte), puis que son lancer
  * entre, lu par le moteur avec les mêmes pièces que `jouerLaPose` : le tireur, ceux qui sautent avec lui, leur gardien, la
- * glace molle. Sans dé du match (`lireChance`, js/sim.js). Ce qu'elle ne compte pas : un tir bloqué, un gardien volé.
+ * glace molle. Sans dé du match (`lireChance`, js/sim.js). Leur réponse (la carte qu'ils jouent au
+ * même arrêt : couvrir, serrer) ne se sait pas d'avance : elle entre à sa moyenne, `REPONSE_D_EUX`. Ce qu'elle ne compte pas : un
+ * tir bloqué, un gardien volé.
  */
 function butDeLaChance(M, c, x, F, part) {
   const o = autre(c), C = M.cours, O = M[o];
   if (!C || !C.profil || !MOTEUR.lireChance || !x.tireur || !O.G) return null;
   const glace = x.seul ? [x.tireur] : [x.tireur, ...F.filter(p => p !== x.tireur)];
   const p = MOTEUR.lireChance(C.profil[c], C.profil[o], O.G, M.chance[c], c, { tireur: x.tireur, glace, passeur: x.passeur, qualite: x.q * (M.soir === 'glace' ? REGLE.Q_GLACE : 1), pMax: x.pMax, instant: M.horloge, heavy: M.ereintant });
-  return p == null ? null : Math.min(0.95, part) * p;
+  return p == null ? null : Math.min(0.95, part) * p * REGLE.REPONSE_D_EUX;
 }
 /* L'ARRÊT VU D'UN CLUB, construit à l'horloge arrêtée : { genre, nom, t, situation, etat, options (ses cartes : 2 de base, puis celles de la main qui conviennent ; 4 au plus), main (les autres, avec la raison), eux (ce qu'on sait de lui) }. */
 function construire(M, x, c) {

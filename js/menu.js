@@ -156,18 +156,18 @@ function lesAffiches(ctx) {
   if (!offertes.includes(facon)) facon = 'table';
   return [
     {
-      id: 'rogue', nom: 'La<br>saison', mot: 'Tu es le DG. 82 soirs, un plafond qui mord, les séries.', etat: carriereDuRogue(),
+      id: 'rogue', nom: 'La <br>saison', mot: 'Tu es le DG. 82 soirs, un plafond qui mord, les séries.', etat: carriereDuRogue(),
       image: `<img src="img/actions/${PHOTOS[Math.floor(Date.now() / 864e5) % PHOTOS.length]}.webp" alt="" fetchpriority="high">`,
       actions: `<button type="button" class="btn gold" data-menu="rogue">${runEnCours('cap82_run') ? 'Continuer' : 'Commencer'}</button>`
         + (ctx.beta ? `<button type="button" class="btn" data-menu="beta">${runEnCours('cap82_beta') ? 'Continuer la bêta' : 'Bêta · à cartes'}</button>` : ''),
     },
     {
-      id: 'saison', nom: 'Le<br>82-0', mot: 'La roulette sort un vestiaire, tu piges 23 joueurs, la saison se joue d\'un coup.', etat: etatDePartie('saison'),
+      id: 'saison', nom: 'Le <br>82-0', mot: 'La roulette sort un vestiaire, tu piges 23 joueurs, la saison se joue d\'un coup.', etat: etatDePartie('saison'),
       image: `<div class="placard-mur">${MUR.map(v => `<img src="img/actions/${v}.webp" alt="" loading="lazy">`).join('')}</div>`,
       actions: boutonsDePartie('saison'),
     },
     {
-      id: 'match', nom: 'Un<br>match', mot: 'Deux vrais clubs, ce soir. Choisis comment tu le joues.',
+      id: 'match', nom: 'Un <br>match', mot: 'Deux vrais clubs, ce soir. Choisis comment tu le joues.',
       etat: esc((facon === 'table' && etatDePartie('table')) || FACONS[facon][1]),
       image: `<img src="img/${IMAGES[facon]}.webp" alt=""${facon === 'glace' ? ' class="pixels"' : ''}>`,
       facons: offertes.map(f => `<button type="button" class="placard-facon" data-facon="${f}" aria-pressed="${f === facon}">${FACONS[f][0]}</button>`).join(''),
