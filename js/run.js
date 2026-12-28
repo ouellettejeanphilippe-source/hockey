@@ -45,7 +45,7 @@ import { chanceDUnSoir } from './pronostic.js';
 import { seasonGames } from './ratings.js';
 import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
 import { EDITIONS, NOM_VARIANTE } from './rarete.js';
-import { hache, borne, generateur, money } from './util.js';
+import { hache, borne, generateur } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
 export const RUN = {
