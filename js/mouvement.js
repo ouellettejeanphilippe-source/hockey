@@ -223,36 +223,6 @@ export function coupDEnvoi(cotes) {
   });
   Promise.all(fin).then(() => e.remove());
 }
-/*
- * LA CARTE JOUÉE VA SUR LA GLACE : une copie de chaque carte choisie monte de ta main jusqu'à la patinoire et s'y fond. Prise
- * avant que la feuille se refasse, elle part de l'appel rendu, une fois la feuille refaite ; le match est déjà reparti dessous
- * et aucun toucher n'est pris.
- */
-export function lancerLesCartes() {
-  // Les juges jouent l'arrêt sans navigateur : pas d'écran, pas de vol.
-  const page = typeof document === 'undefined' ? null : document;
-  const couche = page?.getElementById('cartesModal'), glace = page?.querySelector('#liveModal .gl-cadre');
-  if (!couche || !glace || reduit()) return () => {};
-  const g = glace.getBoundingClientRect(), vols = [...couche.querySelectorAll('.cj-carte.choisie')].map(x => ({ r: x.getBoundingClientRect(), c: x.cloneNode(true) })).filter(v => v.r.width && g.width);
-  return () => vols.forEach(({ r, c }, i) => {
-    c.classList.add('cj-vole');
-    c.inert = true;
-    c.removeAttribute('data-a');
-    c.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
-    couche.append(c);
-    const dx = g.left + g.width / 2 - r.left - r.width / 2, dy = g.top + g.height / 2 - r.top - r.height / 2, sens = i % 2 ? 1 : -1;
-    c.animate([
-      { transform: 'none', opacity: 1 },
-      { transform: `translate(${dx * 0.7}px, ${dy * 0.8}px) scale(0.9) rotate(${sens * 7}deg)`, opacity: 1, offset: 0.55 },
-      { transform: `translate(${dx}px, ${dy}px) scale(0.28)`, opacity: 0 },
-    ], { duration: 620, delay: i * 90, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'both' }).finished.then(() => c.remove());
-  });
-}
-/* TA MAIN SE DISTRIBUE, à un arrêt neuf : chaque carte monte à sa place, l'une après l'autre. */
-export function distribuer(racine) {
-  if (reduit()) return;
-  racine.querySelectorAll('.cj-carte').forEach((c, i) => c.animate([{ opacity: 0, transform: `translate(${-14 * i}px, 70px) rotate(4deg)` }, { opacity: 1, transform: 'none' }], { duration: 340, delay: Math.min(i, 6) * 55, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)', fill: 'backwards' }));
-}
 /* LA LUMIÈRE DU BUT : derrière la glace, la salle s'allume trois fois à la couleur du club qui marque, puis s'éteint. Rien ne passe devant le jeu. */
 export function allumerLeBut(zone, cote) {
   if (reduit()) return;

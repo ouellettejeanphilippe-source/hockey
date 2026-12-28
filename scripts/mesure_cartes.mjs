@@ -1,7 +1,7 @@
 /*
  * CE QUE VAUT UNE CARTE, EN PAIRES (V36, tranche 3, docs/refonte-v36-banque-de-cartes.md, parties 4 et 9 ; JP, 18 déc. 2026 :
  * *+0,05 but par carte jouée*, la borne des cartes à 35 % des buts tenue). Le harnais de la mesure du 12 déc.
- * (docs/refonte-v35-paquet.md, « Comment on a mesuré ») réécrit dans le dépôt : deux robots (`robotChoisit`, le moteur des
+ * (docs/refonte-v35-paquet.md, « Comment on a mesuré ») réécrit dans le dépôt : deux robots (le plan d'office des
  * deux bancs), treize vrais clubs, et pour chaque carte `N` matchs joués deux fois sur la même graine — le club A avec le lot
  * de départ et deux exemplaires de la carte, puis le même lot et deux cartes mortes (deux maudites) ; une maudite de plus
  * des deux côtés (l'aumônier a de quoi bénir). La différence de différentiel (ses buts moins ceux d'en face) entre les deux,
@@ -36,8 +36,8 @@ import { fileURLToPath } from 'node:url';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { SAISONS, shard } from './lib/shards.mjs';
 import { autoRoster, copieDeJoueur } from '../js/sim.js';
-import { creerMatch, avancer, CARTES, REGLE } from '../js/combat.js';
-// Un levier s'essaie sans toucher au code : REGLAGE='{"MAIN_DEPART":4}' (les fils le reçoivent aussi).
+import { creerMatch, jouerLeMatchACartes, CARTES, REGLE } from '../js/combat.js';
+// Un levier s'essaie sans toucher au code : REGLAGE='{"Q_CQ":1.5}' (les fils le reçoivent aussi).
 if (process.env.REGLAGE) Object.assign(REGLE, JSON.parse(process.env.REGLAGE));
 import { A_COLLECTIONNER, paquetDeDepart } from '../js/collection.js';
 import { chargerOrigines } from '../js/origines.js';
@@ -65,7 +65,7 @@ await chargerOrigines(JSON.parse(fs.readFileSync(new URL('../data/origines.json'
 function jouer(g, cle, deux, lot = LOT) {
   const a = g % 13, b = (a + 1 + ((g * 5) % 12)) % 13, ctx = SOIR[cle] || {};
   const M = creerMatch({ clubA: club(a), clubB: club(b), graine: `${process.env.PREFIXE || 'mc'}:${cle}:${g}`, aMort: false, local: g % 2 ? 'B' : 'A', humain: null, paquets: { A: base => [...lot, ...deux.map(k => ({ cle: k, ...(CARTES[k].grandit ? { compte: 3 } : {}) })), { cle: 'crampe' }, ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))] }, ...ctx });
-  avancer(M);
+  jouerLeMatchACartes(M);
   const buts = M.journal.buts.filter(x => !x.fusillade);
   return { d: M.pointage.A - M.pointage.B, jouee: cle === LE_LOT ? Object.entries(M.A.jouees).filter(([k]) => A_COLLECTIONNER.includes(k)).reduce((x, [, n]) => x + n, 0) : M.A.jouees[cle] || 0, cartes: buts.filter(x => x.origine === 'carte').length, buts: buts.length };
 }

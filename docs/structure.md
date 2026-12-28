@@ -44,7 +44,7 @@ js/combat.js          le match à cartes (essai du menu, déc. 2026) : le match 
 js/geographie.js      la géographie des clubs (V35) : la ville, la région, l'altitude et le fuseau de chaque franchise, le voisin et la distance ; pur
 js/origines.js        le pays de naissance et les matchs en carrière d'un joueur (V35), lus dans data/origines.json (scripts/origines.mjs)
 js/match-cartes.js    l'écran du match à cartes, chargé au clic du menu : l'avant-match, les arrêts sur le direct, le sommaire, la mini-saison de cinq matchs (le comptoir, l'atelier)
-js/arret.js           la feuille d'arrêt du match à cartes, partagée par l'essai du menu (js/match-cartes.js) et le Rogue · bêta (js/run-jeu.js) : ses gabarits et ses gestes (`brancherLArret`, `feuilleHtml`, `GESTES_DE_L_ARRET`) ; la reprise au même arrêt se juge par `check_reprise`
+js/plan.js            le plan de match, partagé par l'essai du menu (js/match-cartes.js) et le Rogue · bêta (js/run-jeu.js) : avant, les dix moments et le choix d'une carte (`planHtml`, `choixHtml`, `gestesDuPlan`) ; pendant, la carte partie et les pastilles sous la glace (`suivreLePlan`) — `check_plan`, `essai_plan`
 js/collection.js      la collection du match à cartes (V35, partie 5) : le lot de départ, les pochettes qui versent, le paquet bâti dans la collection, les bonus ; pure, gardée au cartable (js/cartable.js `jeuDuCartable`, `garderLeJeu`)
 js/glace.js           la patinoire où les tirs apparaissent : la position d'un tir (illustrative) lue de la feuille — le danger, les icônes du tireur, l'accord de son trio, le texte du sommaire — `check_glace`
 js/commentaire.js     le commentateur du direct

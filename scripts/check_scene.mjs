@@ -646,8 +646,8 @@ if (saves.resultat) {
   if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/ecran-320x568-en-tete.png` });
   await page.close();
 }
-/* LA BÊTA À CARTES : la pochette ouverte et la fiche d'une carte du paquet disent qui la porte chez toi. */
-const beta = { pochette: null, fiche: null };
+/* LA BÊTA À CARTES : la pochette ouverte et le plan de match disent qui porte une carte chez toi. */
+const beta = { pochette: null, plan: null };
 {
   let R0 = null; const ASSEZ = new Error('assez');
   try { await jouerLaRun('malin', 7, { beta: true, espion: (m, S) => { if (m === 'soir' && S.R.matchs.length >= 3) { R0 = copie(figer(S)); throw ASSEZ; } } }); } catch (e) { if (e !== ASSEZ) throw e; }
@@ -668,11 +668,17 @@ const beta = { pochette: null, fiche: null };
         // Rien ne dépasse ni ne s'écrase : chaque carte tient son texte dans sa hauteur, et aucune ne chevauche sa voisine.
         return { n: c.length, chez: c.filter(x => /Chez toi : \S/.test(x.textContent)).length, deborde: tous.filter((x, i) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1 || (i && r(x).top < r(tous[i - 1]).bottom - 1)).map(x => x.textContent.slice(0, 30)) }; });
       await mesurer(page, 'la pochette ouverte · bêta');
-      // Alignement › Cartes, une famille ouverte, une carte touchée : sa fiche.
-      if (await geste(page, 'rien-signer') && await geste(page, 'onglet', 'alignement') && await geste(page, 'seg-a', 'paquet') && await geste(page, 'famille') && await geste(page, 'voir-jeu')) {
-        beta.fiche = await page.evaluate(() => { const f = document.querySelector('#runModal .fj'); if (!f) return null; const d = [...f.querySelectorAll('.fj-faits div')].find(x => /Chez toi/.test(x.textContent));
-          return { chez: d ? d.querySelector('dd').textContent : null, deborde: d ? d.scrollWidth > d.clientWidth + 1 : false }; });
-        await mesurer(page, 'Alignement, le paquet · bêta');
+      // Alignement › Cartes, le plan de match, un moment touché : ses cartes, et le visage de qui porte celle qui est posée.
+      if (await geste(page, 'rien-signer') && await geste(page, 'onglet', 'alignement') && await geste(page, 'seg-a', 'paquet')) {
+        await page.waitForSelector('#runModal .pm-plan');
+        await mesurer(page, 'Alignement, le plan · bêta');
+        // Au plus petit téléphone, le plan défile jusqu'à sa dernière rangée.
+        await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(300);
+        beta.bout = await page.evaluate(() => { const m = document.querySelector('#runModal .pm-milieu'), l = [...m.querySelectorAll('.pm-rang')].pop(); m.scrollTop = 1e4; const v = l.getBoundingClientRect().bottom <= m.getBoundingClientRect().bottom + 1; m.scrollTop = 0; return v; });
+        await page.setViewportSize({ width: LARGEUR, height: HAUTEUR }); await page.waitForTimeout(300);
+        await geste(page, 'plan-moment', 'p1');
+        beta.plan = await page.evaluate(() => { const f = document.querySelector('#runModal .pm-feuille'), c = f && [...f.querySelectorAll('.pm-choix > .pm-carte')]; if (!f) return null;
+          return { moments: document.querySelectorAll('#runModal .pm-rang').length, cartes: c.length, chez: !!f.querySelector('.pm-carte .pm-vis'), deborde: c.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.dataset.v) }; });
       }
     }
     await page.close();
@@ -681,7 +687,9 @@ const beta = { pochette: null, fiche: null };
 await browser.close();
 exiger('la bêta : la pochette ouverte dit sous chaque carte qui la porte chez toi, et rien n\'en dépasse', !!beta.pochette && beta.pochette.n >= 1 && beta.pochette.chez === beta.pochette.n && !beta.pochette.deborde.length,
   beta.pochette ? `${beta.pochette.chez} cartes sur ${beta.pochette.n} le disent${beta.pochette.deborde.length ? ` ; dépassent : ${beta.pochette.deborde.join(', ')}` : ''}` : 'la pochette bêta ne s\'est pas ouverte');
-exiger('la bêta : la fiche d\'une carte du paquet dit qui la porte chez toi', !!beta.fiche && !!beta.fiche.chez && !beta.fiche.deborde, beta.fiche ? `« ${beta.fiche.chez} »` : 'la fiche ne s\'est pas ouverte');
+exiger('la bêta : au plus petit téléphone, le plan défile jusqu\'à sa dernière rangée', beta.bout === true, beta.bout ? 'à 360 × 640' : 'le bas du plan ne se rejoint pas');
+exiger('la bêta : le plan montre ses dix moments, et un moment touché ses cartes et leur porteur, sans rien couper', !!beta.plan && beta.plan.moments === 10 && beta.plan.cartes >= 1 && beta.plan.chez && !beta.plan.deborde.length,
+  beta.plan ? `${beta.plan.moments} moments, ${beta.plan.cartes} cartes au premier${beta.plan.deborde.length ? ` ; dépassent : ${beta.plan.deborde.join(', ')}` : ''}` : 'le plan ne s\'est pas ouvert');
 
 const VOULUES = ['le départ', ...Object.keys(SUITES).filter(k => !FACULTATIVES.includes(k)).flatMap(k => [NOMS[k], ...SUITES[k].map(x => x[0])]),
   'le départ, ses crans', 'le Club : la variété', 'ton club', 'ton club : les couleurs', 'l\'Album', 'l\'Album, la page suivante', 'l\'Album : les gravées', 'l\'Album : les entraîneurs', 'le palmarès', 'le solde', 'le départ, une run d\'avant arrêtée'];

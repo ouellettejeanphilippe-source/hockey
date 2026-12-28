@@ -60,7 +60,7 @@ for (const beta of [false, true]) {
     mi = null; tard = null;
     await jouerLaRun('chiffre', g, { beta, espion: (m, S) => {
       const R = S.R;
-      if (m !== 'bureau' || R.phase !== 'bureau' || !R.soir || R.enCours || R.series) return;
+      if (m !== 'bureau' || R.phase !== 'bureau' || !R.soir || R.series) return;
       if (!mi && R.matchs.length >= 41 && !seriesPerdues(S)) mi = copie(figer(S));
       if (!tard && R.matchs.length >= 66) tard = copie(figer(S));
     } });

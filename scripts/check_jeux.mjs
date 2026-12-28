@@ -11,8 +11,6 @@
  *                    chance du jeu (la part de base, ou son complément pour la mesure) ;
  *   rien ne nuit     un jeu qui te fait lancer moins (X.plus sous 1) ou eux plus (X.moins au-dessus de 1) le dit en chiffres
  *                    sur la carte : c'est un prix affiché, jamais un piège ;
- *   le brouillard    seule « Le coach des chiffres » lève le brouillard (`S.clair`) : avant le 18 déc. 2026, c'était
- *                    « Trente-cinq sans défaite », qui ne le disait pas ;
  *   la banque        (V36, tranche 3) 68 cartes, chacune son étage, son usage, sa famille, une seule situation, une ligne
  *                    de dos ; la table de conversion honnête ; chaque adjoint son jeu ; aucune carte morte par construction :
  *                    chaque carte à porteur en trouve un dans le quart au moins des clubs-saisons des données ;
@@ -129,8 +127,6 @@ for (const k of deJeu.filter(c => CORPS[c])) {
 exiger('chaque chiffre du texte d\'une carte est un chiffre que son jeu applique', faux.length === 0, faux.length ? `${faux.length} : ${faux.slice(0, 6).join(' ; ')}` : `${lus} chiffres lus`);
 exiger('aucun jeu ne nuit sans le dire : un effet contre toi est écrit en chiffres sur la carte', caches.length === 0, caches.slice(0, 6).join(' ; ') || 'chaque prix dit');
 
-const clairs = deJeu.filter(k => CORPS[k] && /S\.clair/.test(CORPS[k]));
-exiger('seule « Le coach des chiffres » lève le brouillard (S.clair)', clairs.length === 1 && clairs[0] === 'coachchiffres', clairs.join(', ') || 'aucune');
 
 /* ---------- la banque épurée (V36, tranche 3 ; docs/refonte-v36-banque-de-cartes.md § 3.1 à 3.3, partie 9) ---------- */
 const cles = Object.keys(CARTES), ETAGES = ['generale', 'club', 'pointue', null], USAGES = ['paquet', 'unefois', 'maudite'], FAMILLES = ['att', 'def', 'rob', 'jeu', 'maudite'];

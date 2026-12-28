@@ -28,7 +28,7 @@ import { sceneDe, nomDOption } from './histoires.js';
 import { motsDe } from './effets.js';
 import { carteHtml } from './cartes.js';
 import { jouerSon } from './sons.js';
-import { notable, pic, entrerEnScene, coupDEnvoi, distribuer } from './mouvement.js';
+import { notable, pic, entrerEnScene, coupDEnvoi } from './mouvement.js';
 import { esc, mouvementReduit, nomCourt } from './util.js';
 import { garderOuDire } from './stockage.js';
 import { ouvertureNeuve, gesteDOuverture, jusDeLOuverture } from './ouverture.js';
@@ -44,19 +44,18 @@ import {
   ouvrirLeBallottage, ouvrirLeRenfort, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
   relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
-  entamerLeMatch, matchACartes, noterLeGeste, resDuMatchACartes,
-  garderLaCarte, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, heriterDeLaCollection, convertirLaRun,
+  preparerAuxCartes, matchACartes, resDuMatchACartes, garderLaCarte, heriterDeLaCollection, convertirLaRun,
   seriesPerdues, pasDuSaut, CHANCE_DU_SOIR,
 } from './run.js';
-import { avancer, lectureDuJeu } from './combat.js';
-import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, GESTES_DE_L_ARRET, cartonDeFin } from './arret.js';
+import { lectureDuJeu, poserAuPlan } from './combat.js';
+import { cartonDeFin, gestesDuPlan, suivreLePlan } from './plan.js';
 import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, duelsDuSoirHtml, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
-  sceneOuverture, ceQuiSort, sceneFinir, leClub,
+  scenePlan, sceneOuverture, ceQuiSort, sceneFinir, leClub,
 } from './run-scenes.js';
 
 const CLE = 'cap82_run';
@@ -228,7 +227,6 @@ function fermer() {
   for (const fin of ['pointerup', 'pointercancel']) window.removeEventListener(fin, doigtLeve, true);
   if (racine) racine.remove();
   document.body.classList.remove('run-ouverte');
-  fermerLaCouche();
   racine = plan = S = null; V = {};
   enCompte = null; doigtPose = aRefaire = false;
   applyTeamColors(teinteDAvant);
@@ -392,10 +390,10 @@ async function commencer() {
 }
 
 /* ---------- la scène du moment ---------- */
-let originesDemandees = false;
+let originesDemandees = false, originesLues = false;
 function rendre() {
   // QUI LA PORTE (V36, tranche 4) : les cartes du bureau comptent tes Européens et tes vétérans ; leurs origines se chargent une fois, puis la scène se redessine.
-  if (S && S.R.cartes && !originesDemandees) { originesDemandees = true; chargerOrigines().then(() => { if (S) rendre(); }); }
+  if (S && S.R.cartes && !originesDemandees) { originesDemandees = true; chargerOrigines().then(() => { originesLues = true; if (S) rendre(); }); }
   V.largeur = largeurDe();
   V.hauteur = hauteurDe();
   if (V.ecran === 'solde' && V.solde) return montrer(sceneSolde(V.solde));
@@ -403,6 +401,8 @@ function rendre() {
   if (!S) return montrer(V.ecran === 'depart' ? sceneDepart(V) : sceneAttente('Un instant…'));
   const R = S.R;
   if (R.cartes) V.J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
+  // Alignement › Cartes montre le plan de ce soir, dès que les origines (lues par des cartes) sont là.
+  V.plan = R.cartes && V.onglet === 'alignement' && V.segA === 'paquet' && R.soir && R.phase === 'bureau' && originesLues ? matchDuSoir() : null;
   // Le carnet (V34, tranche 4) : les invites vues, au méta du Rogue, d'une run à l'autre.
   V.carnet = lireMeta().carnet || [];
   ouvrirCeQuiSort();
@@ -412,6 +412,7 @@ function rendre() {
     if (V.ecran === 'echange') return [sceneEchange(S, V), false, 'echange'];
     if (V.ecran === 'etal') return [sceneEtal(S), false, 'etal'];
     if (V.ecran === 'histoire') return [sceneHistoire(S, V), false, 'histoire'];
+    if (V.ecran === 'plan') return [scenePlan(S, V, matchDuSoir()), enDuel(R.soir), 'plan'];
     if (V.ecran === 'finir') return [sceneFinir(S), false, 'finir'];
     if (V.ecran === 'club-vu') return [sceneClubVu(S, V), false, `club-vu:${V.clubVu}`];
     if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), false, `match-vu:${V.matchVu}:${V.segM || ''}`];
@@ -463,8 +464,6 @@ function entrer(vue = {}) {
   const R = S.R;
   clearTimeout(minuterie);
   V = vue;
-  // Un match à cartes entamé ne se quitte que par son sifflet : on y retourne, au même arrêt (§ 3.6).
-  if (R.enCours) { montrer(sceneAttente('On reprend ton match…')); chargerOrigines().then(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); }); return; }
   if (R.soir && (R.phase === 'bureau' || R.phase === 'feuille')) preparerLeSoir();
   if (R.phase === 'fin') finDeLaRun();
   rendre();
@@ -570,65 +569,39 @@ function apresLeMatch(res) {
 
 /* ---------- le match à cartes de la bêta ---------- */
 /*
- * « AU MATCH » AUX CARTES (V35, docs/refonte-v35-beta.md § 3.3 à 3.6) : le match se joue en le regardant, sur la page du direct
- * (son option `moteur`), et la feuille d'arrêt monte par-dessus (`#cartesModal`, les gabarits de js/arret.js). Il ne compte
- * qu'à son coup de sifflet : `R.enCours` est gardé avant la première présence, chaque geste est gardé AVANT d'être joué, et
- * le sifflet le conclut dans la même écriture que le résultat. Fermer puis rouvrir ramène au même arrêt (`entrer`). Un soir
- * ordinaire, « Passer à la fin » laisse le coach faire jusqu'au bout ; un gros match se joue au bout, sans sortie.
+ * « AU MATCH » AUX CARTES (docs/refonte-v43-plan-de-match.md ; JP, 28 déc. 2026) : ton plan de match d'abord (`V.ecran` « plan »), une carte par
+ * moment, que tu gardes ou que tu changes ; puis « Jouer le match ». Comme au match ordinaire, il est joué et compté AVANT d'être regardé :
+ * le direct montre tes cartes partir à leur seconde, et le quitter reprend à son résultat. Le plan reste d'un match à l'autre.
+ * `prets` : le match de ce soir, préparé pour lire le plan sans rien jouer ; il se refait quand l'alignement ou le plan bouge.
  */
-let couche = null, C = null, modeDuMatch = 'jouer';
-const surLaCouche = e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !C) return; const g = GESTES_DE_L_ARRET[b.dataset.a]; if (g && g(b.dataset.v) !== true) rendreLaCouche(); };
-const rendreLaCouche = () => { if (couche && C) couche.innerHTML = feuilleHtml(C.M); };
-function fermerLaCouche() {
-  lacherLeBanc();
-  if (couche) couche.remove();
-  couche = null; C = null;
-  document.body.classList.remove('cartes-ouvert');
+let modeDuMatch = 'jouer', prets = null;
+function matchDuSoir() {
+  const cle = JSON.stringify(figer(S));
+  if (!prets || prets.cle !== cle) prets = { cle, M: preparerAuxCartes(S) };
+  return prets.M;
+}
+const gestesPlan = gestesDuPlan(() => V, () => matchDuSoir(), (k, cle, qui) => {
+  poserAuPlan(S, k, cle, qui, matchDuSoir()[matchDuSoir().humain].paquet.filter(x => x.cle === cle).length || Infinity);
+  jouerSon('valide'); garder();
+});
+/* Le pays et la carrière des joueurs (V35) sont lus par des cartes : chargés avant de montrer le plan. */
+function ouvrirLePlan() {
+  const seance = S;
+  chargerOrigines().then(() => { if (S !== seance || V.ecran === 'direct') return; V = { ecran: 'plan', intention: V.intention }; rendre(); });
 }
 function lancerAuxCartes() {
-  // Le paquet de la run et ses charges d'adjoint (ses pochettes) : elles s'ajoutent à celles du club, chaque match.
-  if (!entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {})) return;
-  garder();
-  // Le pays et la carrière des joueurs (V35) : lus par des cartes, chargés avant le premier arrêt, pour que la reprise rejoue le même match.
-  chargerOrigines().then(() => { if (S && S.R.enCours && !C) ouvrirLeMatchACartes(); });
-}
-/* Le sifflet : le match compte (une seule fois, et il nourrit la run : `nourrirLaRun`), ses galons se gravent, et la run est gardée sans `R.enCours`. */
-function siffler() {
-  if (!C || !C.M.fini || C.res) return;
-  C.res = resDuMatchACartes(S, C.M);
-  conclure(S, C.res);
+  const R = S.R, seance = S, affiche = afficheDuDirect(S), M = matchACartes(S), res = resDuMatchACartes(S, M), graine = `direct:${R.graine}:cartes:${R.matchs.length}`;
+  prets = null;
+  conclure(S, res);
   graverAuCartable(S.R.galons, S.R.graine);
   garder();
-}
-function ouvrirLeMatchACartes() {
-  const R = S.R, seance = S, affiche = afficheDuDirect(S), M = matchACartes(S), ordinaire = !enDuel(R.soir);
-  // La reprise ne retombe pas sur ses pas (le jeu a changé de version) : elle garde ce qui concorde, et le dit.
-  if (M.ecart) { R.enCours.gestes.length = R.enCours.verif.length = M.ecart.geste; garder(); }
-  couche = document.createElement('div');
-  couche.id = 'cartesModal'; couche.className = 'surdirect';
-  couche.setAttribute('aria-label', 'Le match à cartes');
-  document.body.append(couche);
-  document.body.classList.add('cartes-ouvert');
-  couche.addEventListener('click', surLaCouche);
-  brancherLaMain(couche, rendreLaCouche);
-  C = { M, feuille: null, bulle: '', pres: null, tVu: 0, retour: null, reprendre: null, res: null };
-  brancherLArret({ esc, mug: headshotHtml, court: c => teamShort(M[c].T), vif: c => couleurVive(M[c].T.tag, M[c].T), E: C, rendre: rendreLaCouche,
-    noter: g => { noterLeGeste(S, M, g); garder(); }, apres: siffler, premiers: R.matchs.length < 3 });
-  if (M.fini) { siffler(); const res = C.res; fermerLaCouche(); return apresLeMatch(res); }
   V = { ecran: 'direct', intention: V.intention };
   rendre();
-  diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, etat: M.ecart ? 'Le jeu a changé pendant ton match : il reprend ici' : 'Le match roule ; aux arrêts, chaque club joue ses cartes',
-    graine: `direct:${R.graine}:${R.enCours.cle}`, ctx: CTX_DU_DIRECT, sansSortie: true, passeFerme: ordinaire, depuis: M.horloge,
-    onTermine: () => { if (S !== seance || !C) return; siffler(); const res = C.res; fermerLaCouche(); apresLeMatch(res); },
-    moteur: {
-      carton: () => { siffler(); return C ? cartonDeFin(S.R.apres, C.M, S.R.apres && S.R.apres.sorte === 'serie' && S.R.series ? S.R.series.moi : null) : ''; },
-      borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t), humain: M.humain || 'A',
-      onArret: (reprendre, glace) => { C.reprendre = reprendre; C.glace = glace; C.feuille = { sorte: 'moment' }; rendreLaCouche(); distribuer(couche); },
-      // Un soir ordinaire, le coach joue chaque arrêt qui reste (gardés comme les tiens) ; un gros match n'a pas de « Passer à la fin ».
-      auBout: ordinaire ? () => { let garde = 0; while (!M.fini && garde++ < 80) { noterLeGeste(S, M, { carte: 'coach' }); avancer(M, 'coach'); } garder(); C.feuille = null; C.reprendre = null; rendreLaCouche(); siffler(); } : null,
-    } });
-  brancherLeBanc(surLaCouche);
-  if (!M.horloge) envoi(M.A.T, M.B.T);   // une reprise retombe droit au match
+  const plan = suivreLePlan(M, { mug: headshotHtml, vif: c => couleurVive(M[c].T.tag, M[c].T) });
+  diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, graine, ctx: CTX_DU_DIRECT, sansSortie: res.duel, passeFerme: !res.duel,
+    onTermine: () => { if (S === seance) apresLeMatch(res); },
+    moteur: { carton: () => cartonDeFin(S.R.apres, M, S.R.apres && S.R.apres.sorte === 'serie' && S.R.series ? S.R.series.moi : null), lignes: plan.lignes, surTemps: plan.surTemps, jeu: t => lectureDuJeu(M, t), humain: M.humain } });
+  envoi(M.A.T, M.B.T);
 }
 
 /* ---------- finir la saison ---------- */
@@ -640,7 +613,7 @@ function ouvrirLeMatchACartes() {
  */
 async function finirEnSautant() {
   const seance = S, n0 = S.R.matchs.length;
-  if (S.R.phase !== 'bureau' || S.R.enCours || !seriesPerdues(S)) return;
+  if (S.R.phase !== 'bureau' || !seriesPerdues(S)) return;
   V = { ecran: 'saut' };
   montrer(sceneAttente('On finit la saison…'));
   if (S.R.cartes) await chargerOrigines();
@@ -739,14 +712,6 @@ const GESTES = {
   abandonner: () => {
     if (!V.sur) { V.sur = true; return; }
     clearTimeout(minuterie);
-    // Un match à cartes entamé se conclut d'abord : le coach joue chaque arrêt qui reste, et il compte.
-    if (S.R.enCours) {
-      const M = C ? C.M : matchACartes(S);
-      for (let garde = 0; !M.fini && garde < 200; garde++) { noterLeGeste(S, M, { carte: 'coach' }); avancer(M, 'coach'); }
-      const res = C && C.res ? null : resDuMatchACartes(S, M);
-      fermerLaCouche();
-      if (res) conclure(S, res);
-    }
     if (S.R.phase !== 'fin') finir(S, 'quitte');
     return suivre();
   },
@@ -786,8 +751,6 @@ const GESTES = {
   'seg-a': v => { Object.assign(V, { segA: v, carte: null, ficheBanc: false, ranger: false, sequence: false }); },
   'piece-du-plan': v => { V.piecePlan = v; V.ficheBanc = V.largeur === 'etroit'; },
   'fermer-plan': () => { V.ficheBanc = false; },
-  // Alignement › Cartes : une famille se plie et se déplie ; une carte touchée ouvre sa fiche (touchée encore, elle la ferme) ; « + » en met une au paquet, « − » en sort une.
-  famille: v => { V.famille = V.famille === v ? null : v; V.carte = null; },
   chiffres: v => { V.chiffres = v === 'tout'; },
   'tri-effectif': v => {
     const i = Number(v);
@@ -796,9 +759,6 @@ const GESTES = {
   },
   examiner: v => { Object.assign(V, { observe: getPlayerKey(S.roster[v]), tenu: Number(v), vise: null, refus: null, bouge: null, sequence: false, ranger: false }); },
   apport: v => { Object.assign(V, { segA: 'banc', piecePlan: v, ficheBanc: false }); },
-  'voir-jeu': v => { V.carte = V.carte === v ? null : v; V.tenu = null; V.vise = null; },
-  'paquet-plus': v => { if (mettreAuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
-  'paquet-moins': v => { if (sortirDuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
   'seg-l': v => { V.segL = v; },
   'comparer-club': v => { V.adversaire = Number(v); },
@@ -877,7 +837,7 @@ const GESTES = {
     jouerSon(p ? 'valide' : 'tap');
     if (suite !== 'match') return suivre();
     garder();
-    if (modeDuMatch === 'jouer-cartes') lancerAuxCartes(); else lancerLeMatch();
+    if (modeDuMatch === 'jouer-cartes') ouvrirLePlan(); else lancerLeMatch();
     return false;
   },
   // Ce soir : tes deux gestes (ta chance ne se recompte pas), le match, le résultat
@@ -890,7 +850,7 @@ const GESTES = {
   // « Au match » : éteint tant que ta chance n'est pas écrite ; un trou sans réponse, le ballottage d'abord.
   jouer: () => {
     const R = S.R;
-    if (!R.soir || !R.soir.chance || R.enCours || V.ecran === 'direct' || (R.phase !== 'bureau' && R.phase !== 'feuille') || (R.cartes && enDuel(R.soir))) return false;
+    if (!R.soir || !R.soir.chance || V.ecran === 'direct' || (R.phase !== 'bureau' && R.phase !== 'feuille') || (R.cartes && enDuel(R.soir))) return false;
     modeDuMatch = 'jouer';
     if (R.phase === 'bureau' && ouvrirLeBallottage(S, { match: true })) return suivre();
     // Le renfort entre les rondes : au premier match d'une ronde, « Au combat » l'ouvre d'abord.
@@ -898,16 +858,19 @@ const GESTES = {
     lancerLeMatch();
     return false;
   },
-  // La bêta : « Au match » (un soir ordinaire) et « Au combat » (un gros match) se jouent aux cartes.
+  // La bêta : « Au match » (un soir ordinaire) et « Au combat » (un gros match) ouvrent ton plan de match, puis « Jouer le match ».
   'jouer-cartes': () => {
     const R = S.R;
-    if (!R.cartes || !R.soir || !R.soir.chance || R.enCours || V.ecran === 'direct' || (R.phase !== 'bureau' && R.phase !== 'feuille')) return false;
+    if (!R.cartes || !R.soir || !R.soir.chance || V.ecran === 'direct' || (R.phase !== 'bureau' && R.phase !== 'feuille')) return false;
     modeDuMatch = 'jouer-cartes';
     if (R.phase === 'bureau' && ouvrirLeBallottage(S, { match: true })) return suivre();
     if (ouvrirLeRenfort(S)) return suivre();
-    lancerAuxCartes();
+    ouvrirLePlan();
     return false;
   },
+  'jouer-plan': () => { if (V.ecran === 'plan') lancerAuxCartes(); return false; },
+  'quitter-plan': () => { entrer(); return false; },
+  ...gestesPlan,
   // l'ouverture d'une pochette ou d'une récompense : déchirer, retourner, tout retourner, puis la suite
   'ouvrir-dechirer': v => ouvrirUnPeu('ouvrir-dechirer', v),
   'ouvrir-retourner': v => ouvrirUnPeu('ouvrir-retourner', v),
