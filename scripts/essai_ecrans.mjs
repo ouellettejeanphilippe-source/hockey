@@ -39,14 +39,14 @@ const photo = (p, nom) => DOSSIER ? p.screenshot({ path: `${DOSSIER}/ecrans-${no
 const versAffiche = (p, id) => p.evaluate(i => document.querySelector(`#menuDepart .placard[data-affiche="${i}"]`).scrollIntoView({ inline: 'center', behavior: 'instant' }), id);
 
 /* ---------- 1. le titre ---------- */
-for (const [nom, w, h] of [['téléphone', 390, 844], ['téléphone couché', 844, 390], ['tablette', 820, 1180]]) {
+for (const [nom, w, h] of [['téléphone', 390, 844], ['téléphone couché', 844, 390], ['grand téléphone couché', 915, 412], ['tablette', 820, 1180]]) {
   const [ctx, p] = await page(tel(w, h));
   const m = await p.evaluate(() => {
     const H = innerHeight, W = innerWidth, r = e => e.getBoundingClientRect();
     return [...document.querySelectorAll('#menuDepart .placard')].map(pl => {
       const c = pl.querySelector('.placard-carton'), bas = pl.querySelector('.placard-bas'), bt = pl.querySelector('.placard-actions .btn.gold');
       const imgs = [...pl.querySelectorAll('.placard-image img')].map(r).filter(x => x.height > 0);
-      return { affiche: pl.dataset.affiche, visible: r(pl).left >= -1 && r(pl).right <= W + 1,
+      return { affiche: pl.dataset.affiche, visible: r(pl).left >= -1 && r(pl).right <= W + 1, entiere: r(c).top >= 0 && r(c).bottom <= H,
         bouton: bt ? r(bt).bottom <= H + 0.5 && r(bt).top >= 0 : false, texte: bas ? r(bas).top >= r(c).top - 0.5 : true,
         couvre: imgs.length ? (Math.max(...imgs.map(x => x.bottom)) - r(c).top) / r(c).height : 1, haut: Math.round(r(c).height) };
     });
@@ -54,6 +54,7 @@ for (const [nom, w, h] of [['téléphone', 390, 844], ['téléphone couché', 84
   await photo(p, `titre-${w}x${h}`);
   const vues = m.filter(x => x.visible);
   exiger(`le titre (${nom}, ${w} × ${h}) : le bouton de chaque affiche à l'écran se voit sans défiler`, vues.length && vues.every(x => x.bouton), vues.map(x => `${x.affiche} ${x.bouton ? 'vu' : 'SOUS L\'ÉCRAN'}`).join(' · '));
+  if (w > h) exiger(`le titre (${nom}, ${w} × ${h}) : les trois affiches entières à l'écran (JP, 28 déc. 2026 : *trop grands*)`, vues.length === 3 && m.every(x => x.entiere), m.map(x => `${x.affiche} ${x.haut} px${x.entiere ? '' : ' COUPÉE'}`).join(' · '));
   exiger(`le titre (${nom}, ${w} × ${h}) : ce que l'affiche dit tient dans l'affiche`, vues.every(x => x.texte), vues.filter(x => !x.texte).map(x => x.affiche).join(', '));
   const mur = m.find(x => x.affiche === 'saison');
   exiger(`le titre (${nom}, ${w} × ${h}) : le mur des visages du 82-0 couvre son affiche (55 % au moins)`, mur && mur.couvre >= 0.55, mur ? `${Math.round(mur.couvre * 100)} % de ${mur.haut} px` : 'absente');

@@ -138,7 +138,7 @@ function jouer(relireA) {
       if (!R.series && R.ligue.jour > R.soir.jour) faute('avance', `la ligue au jour ${R.ligue.jour} avant ton match du jour ${R.soir.jour}`);
       // Les faits du soir (3 déc. 2026) : chaque chiffre du comparatif et chaque clé se recompte de ce qui est déjà joué.
       const T = faitsDuSoir(S), F = R.ligue.fiches, i = R.soir.i, mj = f => f[0] + f[1] + f[2], de = k => T.lignes.find(x => x.k === k);
-      const an = j => (F[j][CLUB.OAN] ? F[j][CLUB.BAN] / F[j][CLUB.OAN] : null), rangAN = j => 1 + F.filter((_, k) => an(k) != null && an(k) > an(j)).length;
+      const an = j => (F[j][CLUB.OAN] ? F[j][CLUB.BAN] / F[j][CLUB.OAN] : null), rangAN = j => (an(j) == null ? null : 1 + F.filter((_, k) => an(k) != null && an(k) > an(j)).length);   // aucun avantage encore : aucun rang, à l'écran non plus
       if (T.mj[0] !== mj(F[0]) || T.mj[1] !== mj(F[i])) faute('soir', `${T.mj} matchs pour ${mj(F[0])} et ${mj(F[i])}`);
       if (mj(F[i]) && Math.abs(de('bp').eux - F[i][CLUB.BP] / mj(F[i])) > 1e-9) faute('soir', 'leurs buts par match');
       if (an(0) != null && (de('an').rangMoi !== rangAN(0) || de('an').rangEux !== rangAN(i))) faute('soir', `le rang de l'avantage : ${de('an').rangMoi} et ${de('an').rangEux}, ${rangAN(0)} et ${rangAN(i)} recomptés`);

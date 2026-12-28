@@ -30,7 +30,7 @@ Ce choix renverse, exprès, ce qu'il avait tranché les 14 et 15 déc. : *tout s
 
 JP, 28 déc. 2026 : *Pour le joueur choisi, je dirais que ça peut être un moyen de privilégier un joueur, mais est-ce qu'il devrait pas avoir cartes pour un match et ceux de séquences et cie aussi ?* Chaque carte arrive avec son meilleur porteur ; toucher son nom en nomme un autre parmi ceux qui peuvent la jouer. Son trio ou sa paire saute avec lui, et c'est lui qui a la chance. Le chiffre se refait sur lui : privilégier un gars moins fort se voit, et se paie. Blessé ou parti, la carte revient au meilleur.
 
-### À trancher par JP (carte posée le 28 déc.)
+### Tranché par JP : une séquence à la fois (la PR d'après)
 
 - **Les cartes de séquence** : une place à part, sur un joueur ou un trio, pour quelques matchs, avec son retour (la dette de `DETTE`, js/sim.js, déjà là pour La séquence de sa vie, Le trio de l'heure et Le substitut, une fois par saison). Recommandé : une à la fois.
 
