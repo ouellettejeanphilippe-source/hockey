@@ -1378,7 +1378,7 @@ function saillantsHtml(f, A, B, pm, court = false) {
  * la feuille) dans les vues de la scène du résultat (JP, 25 nov. 2026 : *je m'ennuie de l'ancien moteur de match, avec stats
  * super détaillées*). `lien(p, t, html)` : ce qu'un nom devient (sans lui, le bouton qui ouvre sa fiche).
  */
-export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titre = '', pied = '', fiche = null, jour = null, apres = '', lien = null, court = false }) {
+export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titre = '', pied = '', fiche = null, jour = null, apres = '', lien = null, court = false, premierClub = A }) {
   const nomLie = (p, t, html = null) => (lien ? lien(p, t, html ?? formatName(p.n)) : lienJoueur(p, t, mode, html));
   const tirsA = tirsTotal(f, 'A'), tirsB = tirsTotal(f, 'B');
   const compte = new Map();
@@ -1499,7 +1499,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
     };
     return `<div class="som-per som-feuille">
       <div class="som-per-head"><span>La feuille</span><span class="som-tirs">patineurs · glisse pour tout voir</span></div>
-      ${table('A', A)}${table('B', B)}
+      ${premierClub === B ? table('B', B) + table('A', A) : table('A', A) + table('B', B)}
     </div>`;
   };
 
