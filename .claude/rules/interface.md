@@ -43,7 +43,7 @@ JP : *améliorer les animations encore et sprites, joueurs, environnements, tout
 - **Un mouvement ne retient rien** : l'écran d'après est déjà dessous et se touche ; ce qui vole passe par-dessus sans prendre le doigt (`pointer-events: none`), dure une seconde au plus, et n'existe pas en mouvement réduit (js/mouvement.js, js/menu.js `envoler`).
 - **Un écran refait ne rejoue rien** : l'entrée se joue à une page neuve seulement (`entrerEnScene`, appelée par `montrer`).
 - **Le face-à-face** (`faceAFaceHtml`, js/actions.js) : le meilleur pointeur de chaque club, en photo, à Ce soir, à l'exhibition et au match à cartes. À Ce soir il prend la place que le soir laisse libre, jamais plus : rien ne défile pour lui — `check_scene`.
-- **Un club sur sa couleur** : au coup d'envoi (`coupDEnvoi`), l'écusson est sur un rond blanc ; bleu sur bleu, il disparaissait.
+- **Un écusson se voit partout** : sur la couleur de son propre club, il est sur un rond blanc (le coup d'envoi, le direct, les buts, la feuille du match, la roulette, le bandeau d'un club) ; sur le fond noir, un filet blanc l'entoure (`.team-logo-img`, style.css). Une surface neuve à la couleur d'un club s'ajoute à la règle du rond blanc.
 
 ## Le Rogue : le bureau en tableaux, le match en scènes
 

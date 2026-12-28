@@ -600,7 +600,7 @@ export function renderSpin() {
         <!-- L'écusson fantôme vit DANS le bandeau, pas derrière tout le bloc :
              c'est le grand logo en filigrane d'un bandeau de diffusion. -->
         <div class="spin-watermark" aria-hidden="true">${getTeamLogoHtml(v.team, 150, v.season)}</div>
-        <div class="spin-logo">${getTeamLogoHtml(v.team, 40, v.season)}</div>
+        <div class="spin-logo club">${getTeamLogoHtml(v.team, 40, v.season)}</div>
         <div class="spin-id">
           <div class="spin-kicker"><span class="spin-code">${esc(v.team)}</span><span class="spin-season">${esc(v.season)}</span>${dead}${identitePuce()}</div>
           <div class="spin-name">${esc(full)}</div>
