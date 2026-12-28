@@ -10,6 +10,10 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 
 ## 3. Les règles du jeu
 
+Ligue : les tris gardent l’adversaire choisi. La cédule PC donne les 82 matchs de saison régulière. Les règles des affiches restent celles du quart en cours. Les matchs passés ouvrent leur feuille quand elle est conservée.
+
+Pochette ouverte : sur PC, les joueurs admissibles précèdent les autres. Consulter une carte hors plafond montre le départ qui libère le plus de place par défaut. Le bouton « Hors plafond » reste désactivé.
+
 Trois portes : sélectionner une offre puis un départ ne touche pas à la sauvegarde. L’aperçu et la confirmation font les mêmes calculs. Retour garde le duo. Relancer efface le choix et le geste de signature.
 
 Marché : sur PC, sélectionner une offre projette son effet sur les montées. À banc plein, il faut désigner la pièce qui sort. La projection classe les candidats en tenant compte des marches franchies. Les jetons restent intacts jusqu’à la confirmation de chaque achat.
@@ -23,6 +27,10 @@ Ce soir : JP a choisi « A avec fiche ciblée ». Les objectifs restent sous la 
 Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression et l’apport du joueur choisi. L’intention adverse se lit quand elle est connue. La fiche de droite reste ouverte quand le gérant passe à l’effectif, trie ou revient aux trios. Un joueur tenu puis un autre préparent un échange. Les partenaires de la ligne sont repérables sur les deux vues. La fiche indique les accords de départ et d’arrivée. Échanger confirme ; Défaire annule. Le banc donne le détail de chaque pièce et ses contributeurs.
 
 ## 4. Les chiffres
+
+Avant le match 18, le Lightning a la fiche 8-6-3. La comparaison retrouve la victoire 3–2 du match 8 et les deux rencontres à venir, aux matchs 18 et 32.
+
+Avec 800 000 $ d’espace, le départ de Stone libère 4 412 500 $. Pour signer Henrique à 5 225 000 $, il manque encore 12 500 $.
 
 Après le 2–1 contre Toronto, Tucker prend la place de McKay au quatrième trio avec Cuylle et Fisher. La retenue de 1 712 500 $ laisse 437 500 $ d’espace. Les Cols bleus passent de 12,5 à 10,5 et Les deux sens de 21,5 à 23,5.
 

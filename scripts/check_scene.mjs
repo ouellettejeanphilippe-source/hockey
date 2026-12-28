@@ -445,6 +445,19 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     if (!ok) { fautes.ecrans.push(`${nom} à ${cle} : un geste manque (${gestes.map(x => x[0]).join(', ')})`); continue; }
     await mesurer(page, nom, { garde: false });
     E[cle][nom] = await lire(page);
+    if (nom === 'le classement' && ecran[0] >= 1200) {
+      const choix = () => page.locator('[data-defile="adversaire"] [data-a="club-vu"]').getAttribute('data-v');
+      await geste(page, 'comparer-club', '3');
+      await geste(page, 'tri-clubs', 'bc');
+      const buts = await page.locator('[data-defile="classement"] button.rn-l').evaluateAll(l => l.map(x => Number(x.children[6].textContent)));
+      const ordre = buts.length === 32 && buts.every((b, i) => !i || b >= buts[i - 1]);
+      await geste(page, 'tri-clubs', 'pts');
+      exiger(`Ligue à ${cle} : tri par buts contre puis rang officiel, même adversaire`, ordre && await choix() === '3' && await page.locator('.rn-coupe').count() === 1);
+    }
+    if (nom === 'la cédule' && ecran[0] >= 1200) {
+      const numeros = await page.locator('[data-defile="cedule"] .rn-l:not(.rn-tete,.rn-unite)').evaluateAll(l => l.map(x => Number(x.firstChild.textContent)));
+      exiger(`Ligue à ${cle} : chaque match de la saison apparaît une fois`, numeros.length === RUN.LIGUE.MATCHS && new Set(numeros).size === numeros.length && numeros.every(n => n >= 1 && n <= RUN.LIGUE.MATCHS));
+    }
     if (nom === 'la masse' && ecran[0] >= 1200) {
       const contrats = page.locator('[data-a="contrat"]'), k = await contrats.nth(3).getAttribute('data-v');
       const choisi = () => page.locator('.mc-fiche [data-a="fiche"]').getAttribute('data-v');
@@ -506,6 +519,20 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     }
     // Une pochette payée, ouverte : Échap ouvre la pause, il n'y renonce pas ; Échap encore, et la pochette est toujours là.
     if (nom === 'la pochette ouverte' && ecran[0] >= 1000) {
+      if (ecran[0] >= 1200) {
+        const lire = () => page.evaluate(() => localStorage.cap82_run), avant = await lire();
+        const joueurs = page.locator('.pt-portes .rn-grille [data-a="voir-joueur"]');
+        const cles = await joueurs.evaluateAll(l => l.map(b => b.dataset.v));
+        let ok = cles.length > 0;
+        for (const k of cles) {
+          await geste(page, 'voir-joueur', k);
+          const bouton = page.locator('[data-a="vers-echange"]');
+          const bloque = await bouton.isDisabled();
+          ok &&= await bouton.getAttribute('data-v') === k && bloque === !!await page.locator('.pt-portes .rn-grille .rn-on > .rn-rg').count();
+          if (bloque) ok &&= (await page.locator('[data-defile="effets"]').innerText()).includes('Dépassement');
+        }
+        exiger(`pochette à ${cle} : tous les joueurs consultables, seules les offres possibles passent`, ok && JSON.parse(avant).portes.joueurs.every(k => cles.includes(k)) && avant === await lire());
+      }
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
       const pause = !!await page.$('#runModal .rn-pauseur');
       await page.keyboard.press('Escape'); await page.waitForTimeout(300);
