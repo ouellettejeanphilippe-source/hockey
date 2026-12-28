@@ -6688,6 +6688,11 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-c-soir .rn-lignes > div { min-height: 24px; }
 .rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-lignes { gap: 2px; }
 .rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-lignes > div { min-height: 20px; }
+/* À la tablette, la colonne qui porte aussi un mot « Nouveau » serre ses lignes : Ce soir tient sans défiler. */
+@media (min-width: 700px) and (max-width: 999.98px) {
+  .rn-c-soir .rn-col:has(> .rn-invite) :is(.rn-mesure,.rn-fl,.rn-lignes > div) { min-height: 22px; }
+  .rn-c-soir .rn-col:has(> .rn-invite) .rn-lignes { gap: 0; }
+}
 .rn-racine .rn-vise { display: grid; grid-template-columns: 54px minmax(0,1fr); width: 100%; align-items: center; gap: 5px 12px; text-align: left; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--filet); font: 500 var(--t-2)/1.5 var(--corps); }
 .rn-vise .rn-vis { width: 54px; height: 54px; }
 .rn-vise > span:nth-child(n+3) { grid-column: 1 / -1; }
@@ -6811,7 +6816,6 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* « Les deux clubs » : le comparatif, une mesure par rangée — ta valeur et son rang à gauche, le mot au centre, leur rang et leur valeur à droite ; le meilleur des
    deux en vert. Puis leur alignement AU COMPLET (quatre trios, trois paires, le gardien ; un nom ne se coupe pas, il passe à la ligne), la ligne de leur vedette en or. */
 .rn-mesure { display: grid; grid-template-columns: 84px minmax(0, 1fr) 84px; align-items: center; min-height: 28px; border-top: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); }
-@media (min-width: 1000px) and (min-height: 800px) { .rn-mesure { min-height: 36px; } }   /* à l'ordinateur, la place y est : le comparatif respire, même le soir où l'analyste n'a qu'une clé */
 .rn-mesure b { display: flex; align-items: baseline; gap: 6px; font: 700 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre-2); }
 .rn-mesure b:last-child { justify-content: flex-end; }
 .rn-mesure b.rn-vert { color: var(--bon); }
