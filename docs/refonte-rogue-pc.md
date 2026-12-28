@@ -10,6 +10,8 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 
 ## 3. Les règles du jeu
 
+Marché : sur PC, sélectionner une offre projette son effet sur les montées. À banc plein, il faut désigner la pièce qui sort. La projection classe les candidats en tenant compte des marches franchies. Les jetons restent intacts jusqu’à la confirmation de chaque achat.
+
 Masse : les contrats et les remplacements gardent le même joueur. Le nom ouvre sa fiche, le bouton retrouve sa case dans les lignes. Quand la retenue et le montant libéré sont égaux partout, seul le montant libéré est en colonne. La retenue reste sur la fiche.
 
 Résultat et matchs passés : JP a choisi « A puis B ». Sur PC, le bilan reste à gauche. Les étoiles et les buts occupent le centre, les chiffres la droite. « Feuille » donne ces deux colonnes aux patineurs, ceux du gérant en premier. Le joueur annoncé avant le match porte la mention « Visé » pendant la consultation du résultat. Cette mention reste dans la vue, sans ajout aux archives. Les matchs passés gardent les données dont ils disposent.

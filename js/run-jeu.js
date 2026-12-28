@@ -929,6 +929,7 @@ const GESTES = {
     apresLeBilan(S); return suivre();
   },
   // La carte à monter : la première touche prend celui qui avance le plus ton banc, les suivantes passent au suivant.
+  'choix-montee': v => { V.montee = v; },
   'voir-montee': () => { const c = aMonter(S); if (!c.length) return; V.montee = getPlayerKey(c[(Math.max(0, c.findIndex(x => getPlayerKey(x.p) === V.montee)) + 1) % c.length].p); },
   'monter-au-marche': v => { const p = joueurDe(v); if (p && monterAuMarche(S, p)) { jouerSon('recompense'); V.montee = null; garder(); } else jouerSon('refus'); },
   'acheter-piece': v => { if (acheterLaPiece(S, v, V.sort || null)) { jouerSon('recompense'); V.piece = null; V.sort = null; garder(); } else jouerSon('refus'); },

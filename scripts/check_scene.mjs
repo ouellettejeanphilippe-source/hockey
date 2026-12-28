@@ -56,6 +56,7 @@ import { ciblesTropPetites } from './lib/cibles.mjs';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN } from '../js/run.js';
 import { SLOTS } from '../js/sim.js';
+import { PRIX_PIECE } from '../js/actes.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -415,7 +416,7 @@ const lire = page => page.evaluate(() => {
   const coupe = el => el.scrollWidth > el.clientWidth + 1;
   return { milieu: m ? b(m) : null, panneaux: [...plan.querySelectorAll('.rn-milieu .rn-panneau')].map(b), colonnes: plan.querySelectorAll('.rn-milieu > .rn-col').length,
     // Un comptoir : ses deux blocs (ce qu'on te tend, ton côté) ; les portes ; les joueurs d'une porte et sa tuile ; la plus large des cartes.
-    blocs: [...plan.querySelectorAll('.rn-comptoir > .rn-col')].filter(x => x.offsetHeight > 0).map(b), offres: plan.querySelectorAll('.rn-etal > *').length,
+    blocs: [...plan.querySelectorAll('.rn-comptoir > .rn-col, .mq-marche > .rn-cote > *')].filter(x => x.offsetHeight > 0).map(b), offres: plan.querySelectorAll('.rn-etal > *').length,
     joueurs: [...plan.querySelectorAll('.rn-grille [data-a="voir-joueur"]')].map(x => x.dataset.v), tuile: (plan.querySelector('.rn-plie') || {}).textContent || '',
     carte: Math.max(0, ...[...plan.querySelectorAll('.rn-milieu .rn-c')].map(x => x.getBoundingClientRect().width)), onglets: !!plan.querySelector('.rn-onglets') && plan.querySelector('.rn-onglets').offsetHeight > 0,
     // Ce qui décide est à l'écran : la tuile qui mène aux autres joueurs, les réponses d'une histoire dans le bas, ce que « Signer » dit.
@@ -542,6 +543,20 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
       if (nom === 'les trois portes' && ecran[0] >= 1000) { await p2.keyboard.press('Enter'); await p2.waitForTimeout(200); E[cle].focus = await p2.evaluate(() => (document.activeElement && document.activeElement.dataset.a) || ''); }
       await mesurer(p2, nom, { garde: false });
       E[cle][nom] = await lire(p2);
+      if (nom === 'le marché' && ecran[0] >= 1200) {
+        const lireRun = () => p2.evaluate(() => JSON.parse(localStorage.getItem('cap82_run')));
+        const avant = await lireRun(), piece = avant.marche.pieces[0];
+        await geste(p2, 'voir-piece', piece);
+        const liste = p2.locator('[data-a="choix-montee"]'), joueur = await liste.nth(1).getAttribute('data-v');
+        await geste(p2, 'choix-montee', joueur);
+        const intact = JSON.stringify(avant) === JSON.stringify(await lireRun());
+        await geste(p2, 'acheter-piece');
+        const achat = await lireRun();
+        const meme = await p2.locator('[data-a="monter-au-marche"]').getAttribute('data-v') === joueur;
+        await geste(p2, 'monter-au-marche', joueur);
+        const fin = await lireRun();
+        exiger(`marché à ${cle} : aperçu gratuit, pièce et montée débitées séparément`, intact && meme && achat.banc.includes(piece) && !achat.marche.montee && achat.jetons === avant.jetons - PRIX_PIECE && fin.marche.montee && fin.jetons === achat.jetons - RUN.MONTER);
+      }
       // La tuile qui mène aux autres : de page en page, elle revient aux premiers joueurs.
       if (nom === 'le repêchage' && / de (\d+)/.test(E[cle][nom].tuile)) {
         const pages = Number(E[cle][nom].tuile.match(/ de (\d+)/)[1]), vus = [E[cle][nom].joueurs.join()];
