@@ -66,6 +66,10 @@ if (DOSSIER) {
   await p.screenshot({ path: `${DOSSIER}/baton-centre.png`, clip: { x: 95, y: 280, width: 200, height: 200 } });
 }
 
+// L'HORLOGE (JP, 27 déc. 2026 : *toujours avoir le temps en 20 minutes accélère*) : un match de 2 min par période se lit sur 20:00
+const heure = await p.evaluate(() => document.querySelector('.sg-temps b').textContent);
+exiger('l\'horloge compte des périodes de vingt minutes, en accéléré', /^1\d:\d\d$/.test(heure), heure);
+
 // la pause : chaque onglet, son texte et ses noms ; « Ce que la glace fait » ouvert
 await p.evaluate(() => document.querySelector('[data-sg="pause"]').click());
 await p.waitForSelector('.sg-pause:not([hidden])', { timeout: 10000 });
