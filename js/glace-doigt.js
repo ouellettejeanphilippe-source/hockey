@@ -9,7 +9,8 @@
  *                            ta course, le geste habituel, visé par lui.
  *
  * À DEUX DOIGTS (JP, 24 déc. 2026 : *mode à deux doigts serait mieux*) : le pouce gauche patine, le droit fait les gestes. Toucher
- * passe ; sans la rondelle, glisser met en échec et garder posé `DROIT.tenir` ms harponne.
+ * passe ; sans la rondelle, glisser met en échec et tenir posé (`DROIT.tenir` ms) harponne, tant qu'il reste là ; à une main,
+ * le deuxième doigt tenu fait pareil (JP, 28 déc. 2026 ; `tenirLeHarpon`, js/sur-glace.js).
  *
  * LE BÂTON DE CONTRÔLE (JP, 24 déc. 2026, au téléphone : *le deux doigts permet pas slap shots présentement*, puis *faire un genre de
  * control stick, mais que tap passe*). Tout glissé de 26 px, même lent, tirait du poignet ou passait : un vrai pouce, qui tremble,

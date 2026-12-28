@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur glace : tenir le deuxième doigt, c'est le poke check (28 déc. 2026)
+
+JP : *Tenir deuxième doigt égal poke check*. À une main, tenir le deuxième doigt ne faisait rien. À deux doigts, un seul harpon partait, puis le pouce tenu armait un frappé si tu gagnais la rondelle. Maintenant, dans les deux façons, le bâton part et repart tant que le doigt reste posé, dès que la rondelle d'un porteur adverse est à portée et que le harpon a reposé (`tenirLeHarpon`, js/sur-glace.js). La rondelle gagnée reste sur ta lame, et lever le doigt ne tire ni ne passe. Une passe en route vers toi garde l'ancien geste à deux doigts : le tir sur réception.
+
+Mesuré avec une main simulée, 14 matchs de chaque côté : les rondelles volées au harpon passent de 2,6 à 4,6 par match, les punitions de 0,7 à 1,35, les buts ne bougent pas au-delà du bruit. Les réglages du harpon n'ont pas changé.
+
 ### Rogue : prévoir les deux achats du marché (28 déc. 2026)
 
 JP a choisi *Aperçu lié*. Une pièce sélectionnée reclasse les montées selon le banc projeté. La ligne bleue passe de 7,5 à 8 avec Klingberg. Le marché montre les trois tirs par match, le prix des deux achats et le solde avant de prendre la pièce ou de monter le joueur. Chacun des deux boutons paie sa part.
