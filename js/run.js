@@ -1548,11 +1548,11 @@ export function preparerAuxCartes(S) {
   const clubs = { toi: { nom: toi.name, tag: SIGLE_DU_CLUB, saison: toi.season || null, chef: (R.coach && R.coach.saison) || null, ville: (R.coach && R.coach.tag) || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
   // Un soir ordinaire de dos-à-dos est éreintant, comme au moteur (`soirEreintant` : ton dos-à-dos, lu dans la cédule ; jamais un gros match).
   const ereintant = !duel && !!c.dos;
-  // Le brouillard : un club déjà affronté cette saison se lit plus net ; ton rival du quart, en clair après un premier match.
+  // Ce que tu sais de leur plan (`leurCarte`, js/combat.js) : plus d'un club déjà affronté cette saison ; tout de ton rival du quart après un premier match.
   // LE SOIR DE RIVALITÉ (V36, la carte Le rival) : contre ton rival du quart, hors des séries ; il allonge aussi la bagarre gagnée du policier (SOIRS.rivalite).
   const rivalite = !serie && R.quart && R.quart.rival === c.i ? 'rivalite' : null;
-  const deja = R.matchs.filter(m => m.i === c.i).length, brouillard = { connu: !deja ? 0 : R.quart && R.quart.rival === c.i ? 2 : 1, coach: (R.coach && R.coach.cle) || null };
-  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine, aMort: false, local: 'A', soir: rivalite, humain: h, mortSubite: serie, ereintant, brouillard,
+  const deja = R.matchs.filter(m => m.i === c.i).length, lecture = { connu: !deja ? 0 : R.quart && R.quart.rival === c.i ? 2 : 1, coach: (R.coach && R.coach.cle) || null };
+  M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine, aMort: false, local: 'A', soir: rivalite, humain: h, mortSubite: serie, ereintant, lecture,
     equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
     // Tes cartes : celles de la run, puis celles de ton club (la mise en place, le temps d'arrêt, le réservoir, le vol).
     paquets: { [h]: base => [...cartesDeLaRun(R), ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))] }, plans: { [h]: R.plan || {} }, maudites: { [h]: momentsMaudits(graine, mauditesDe(R)) },

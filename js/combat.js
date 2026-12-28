@@ -120,7 +120,7 @@ export const CARTES = {
   /* ---------- l'ouverture d'une période ---------- */
   premiere: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['ouverture'], nom: 'Le tableau', ico: '📝', cout: 0, badges: null, metier: ['passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Jeu dessiné : ×1,8, part 80 %' },
   chacunmetier: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 4, usage: 'unefois', moments: ['ouverture'], si: 'huit badges différents, Argent ou mieux, en uniforme', siCourt: 'Huit badges', nom: 'Club complet', ico: '🧩', cout: 0, badges: null, qui: 'tes badges différents', vise: 'tout ton club', duree: '4 min', texte: '8 badges : toi ×1,25, eux ×0,85' },
-  coachchiffres: { sorte: 'jeu', famille: 'jeu', etage: 'club', niveau: 2, usage: 'unefois', moments: ['ouverture'], nom: 'Les chiffres', ico: '🧮', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'eux', duree: 'tout le match', texte: 'Leurs cotes en clair' },
+  coachchiffres: { sorte: 'jeu', famille: 'jeu', etage: 'club', niveau: 2, usage: 'unefois', moments: ['ouverture'], nom: 'Les chiffres', ico: '🧮', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'eux', duree: 'avant le match', texte: 'Tu vois tout leur plan' },
   hymne: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 2, usage: 'paquet', moments: ['ouverture'], si: 'à domicile, en 1re période', siCourt: 'Chez toi, en 1re', nom: 'L\'hymne', ico: '🎤', cout: 0, badges: null, qui: 'tes partisans', elan: true, vise: 'tout ton club', duree: '5 min', texte: 'Tes tirs ×1,3 · élan +15' },
   decalage: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 2, usage: 'paquet', moments: ['ouverture'], si: 'à domicile, en 1re, contre un club à deux fuseaux ou plus', siCourt: 'Chez toi, 2 fuseaux', nom: 'Le décalage', ico: '🕐', cout: 0, badges: null, qui: 'ta ville', vise: 'eux', duree: '4 min', texte: 'Leurs jambes −6, tirs ×0,88' },
   bataille: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'contre un club de ta province ou de ton État', siCourt: 'Ta province', nom: 'La bataille', ico: '🤼', cout: 0, badges: null, qui: 'ta province ou ton État', vise: 'tout ton club', duree: '4 min', texte: 'Toi ×1,18, eux ×1,08' },
@@ -184,13 +184,13 @@ for (const d of Object.values(CARTES)) d.quand = d.moments.length ? `${d.moments
 export const FAMILLE = Object.fromEntries(Object.entries(CARTES).map(([k, d]) => [k, d.famille]));
 /* Les quinze adjoints qui ont leur jeu (`construire`) et sortent des pochettes (`CHANCES_DU_BANC`, js/collection.js). */
 export const ADJOINTS = {
-  video: { nom: 'Le vidéo', ico: '📺', texte: 'Conteste leur dernier but : annulé deux fois sur trois, sinon une mineure à toi. Tant qu\'il lui reste une charge, tu lis en clair le trio qu\'ils envoient.' },
+  video: { nom: 'Le vidéo', ico: '📺', texte: 'Conteste leur dernier but : annulé deux fois sur trois, sinon une mineure à toi. Tant qu\'il lui reste une charge, tu vois leurs cartes d\'unités spéciales.' },
   physio: { nom: 'Le préparateur', ico: '💪', texte: `+${2 * REGLE.JAMBES_CRAN} de jambes à ton unité envoyée la plus vidée ; ses joueurs s'usent un peu pour la suite de la saison.` },
   gardiens: { nom: 'L\'entraîneur des gardiens', ico: '🧱', texte: 'Ton gardien ferme l\'angle sur leur prochaine chance de carte : elle ne part pas.', genres: ['tenir', 'garder', 'desavantage', 'finserree'] },
   avantage: { nom: 'L\'entraîneur de l\'avantage', ico: '📐', texte: 'En avantage : tu lances nettement plus jusqu\'à la fin de la punition.', genres: ['avantage'] },
   desavantage: { nom: 'L\'entraîneur du désavantage', ico: '🧯', texte: 'À court d\'un homme : ils lancent nettement moins jusqu\'à la fin de la punition.', genres: ['desavantage'] },
   mises: { nom: 'L\'entraîneur des mises en jeu', ico: '⭕', texte: 'À une mise en jeu en zone : gagnée dans la leur, tu lances plus ; dans la tienne, ils lancent moins. Une minute et demie.', genres: ['zone', 'tenir'] },
-  eclaireur: { nom: 'L\'éclaireur', ico: '🔭', texte: 'Il a vu leur cahier de jeux : pendant cinq minutes, leurs chances de carte sont surveillées et moins dangereuses. Tant qu\'il lui reste une charge, tu lis leur gardien en clair.', genres: ['mi', 'ouverture'] },
+  eclaireur: { nom: 'L\'éclaireur', ico: '🔭', texte: 'Il a vu leur cahier de jeux : pendant cinq minutes, leurs chances de carte sont surveillées et moins dangereuses. Tant qu\'il lui reste une charge, tu vois leur carte de fin serrée.', genres: ['mi', 'ouverture'] },
   contesteur: { nom: 'Le contesteur', ico: '🚩', texte: 'Conteste un hors-jeu sur leur but : annulé une fois sur deux, sinon une mineure à toi.' },
   motivateur: { nom: 'Le motivateur', ico: '📣', texte: 'À l\'entracte, si tu tires de l\'arrière : ton club lance plus les cinq premières minutes.', genres: ['ouverture'] },
   replacement: { nom: 'Le replacement', ico: '🔄', texte: 'Après un but contre : ta paire de défense en jeu reprend ses jambes.', genres: ['reponse'] },
@@ -318,7 +318,7 @@ export function lectureDuJeu(M, t) {
 export const jambesDUnite = (S, g, u) => { const js = S.U[g][u] || []; return js.length ? Math.round(js.reduce((a, p) => a + energieDe(p), 0) / js.length) : 100; };
 /* L'ENDURANCE (JP, 14 déc. 2026 : *c'est cool si certains joueurs sont plus endurants*) : celui qui jouait de grosses minutes dans sa vraie saison
    (`p.toi`, par match) use ses jambes moins vite sur la glace ; un joueur de quatrième trio, plus vite. Sans temps de glace connu, ni l'un ni l'autre. */
-export const enduranceDe = p => (p && p.toi > 0 ? Math.max(REGLE.ENDURANCE_MIN, Math.min(REGLE.ENDURANCE_MAX, 1 - REGLE.ENDURANCE_PAR_MIN * (p.toi - REGLE.ENDURANCE_REF[p.p === 'D' ? 'D' : 'F']))) : 1);
+const enduranceDe = p => (p && p.toi > 0 ? Math.max(REGLE.ENDURANCE_MIN, Math.min(REGLE.ENDURANCE_MAX, 1 - REGLE.ENDURANCE_PAR_MIN * (p.toi - REGLE.ENDURANCE_REF[p.p === 'D' ? 'D' : 'F']))) : 1);
 const jb = (S, g) => S.U[g].map((_, u) => jambesDUnite(S, g, u));
 const perdreJambes = (p, n) => { p.energie = Math.max(0, energieDe(p) - n); };
 const horloge = t => { const x = t >= 60 ? (t - 60) % 20 : t % 20, m = Math.floor(x), s = Math.floor((x - m) * 60); return `${m}:${String(s).padStart(2, '0')}`; };
@@ -362,17 +362,16 @@ const meilleursFinisseurs = (joueurs, n = 1) => joueurs.slice().sort((a, b) => M
 
 /* ---------- les mots des badges ---------- */
 /* Le nom d'un badge et la carte qu'il donne (Argent ou plus) : ce qu'un toucher sur le badge répond. */
-export const carteDuBadge = cle => (CARTE_DU_BADGE[cle] ? CARTES[CARTE_DU_BADGE[cle]] : null);
 export const nomDuBadge = cle => (PROFILS.F[cle] || PROFILS.D[cle] || { nom: cle }).nom;
 
 /* ---------- la lecture : des cotes affichables, côte à côte (jamais le coffre, jamais un verdict) ---------- */
 const moyenne = l => { const v = l.filter(x => x != null); return v.length ? Math.round(somme(v) / v.length) : null; };
 /* Les axes d'un joueur ne bougent pas pendant un match : lus une fois de js/niveaux.js (la moitié du temps de calcul y passait). */
 const AXES = new WeakMap();
-export const axeDe = (p, k) => { if (!p) return null; let a = AXES.get(p); if (a === undefined) { a = axes20(p) || null; AXES.set(p, a); } return a && a[k] != null ? a[k] : null; };
+const axeDe = (p, k) => { if (!p) return null; let a = AXES.get(p); if (a === undefined) { a = axes20(p) || null; AXES.set(p, a); } return a && a[k] != null ? a[k] : null; };
 /* L'attaque d'un groupe (le Tir et le Jeu de ses joueurs, sur 20) et sa défense (leur axe Défense). */
 export const attaqueDe = joueurs => moyenne(joueurs.map(p => { const t = axeDe(p, 'tir'), j = axeDe(p, 'jeu'); return t == null ? null : (t + (j ?? t)) / 2; }));
-export const defenseDe = joueurs => moyenne(joueurs.map(p => axeDe(p, 'defense')));
+const defenseDe = joueurs => moyenne(joueurs.map(p => axeDe(p, 'defense')));
 
 /* ---------- l'identité d'un club : des faits de SA saison, lus dans le shard ---------- */
 const ordinal = (r, fem) => (r === 1 ? (fem ? '1re' : '1er') : `${r}e`);
@@ -539,7 +538,7 @@ export function porteursAuPlan(M, c, cle) {
  * LE PLAN D'OFFICE : pour chaque moment, la carte du club qui vaut le plus, et son porteur ; un trio déjà pris compte moins
  * (`REGLE.PLAN_PARTAGE`), pour que le premier ne joue pas tout. L'adversaire joue le sien ; toi, tu pars du tien et tu le changes.
  */
-export function planDOffice(M, c, cles, deja = {}) {
+function planDOffice(M, c, cles, deja = {}) {
   const reste = {}, pris = {}, plan = {}; for (const k of cles) reste[k] = (reste[k] || 0) + 1;
   for (const k of Object.keys(MOMENTS_DU_PLAN)) {
     if (deja[k]) continue;
@@ -570,56 +569,19 @@ export function planDOffice(M, c, cles, deja = {}) {
  * dé de blessure d'une carte sort `BLESSURE_EREINTANT` fois plus souvent (le risque qu'elle annonce aussi).
  */
 /*
- * LE BROUILLARD (V35, tranche 2c, docs/refonte-v35-paquet.md § 3.9 ; JP, 13 déc. 2026 : *eux en fourchette, toi en clair*). Au
- * match d'une run, ce que tu lis de l'adversaire à l'arrêt est une fourchette de `LARGEUR` points sur 20, fixe pour le match
- * (tirée de sa graine), qui contient toujours le vrai chiffre, pas en son centre. Le moteur et les robots lisent le vrai.
- * Ce qui le lève, sans rien changer à la force : un club déjà affronté se lit plus net (`CONNU` points ; ton rival du quart,
- * en clair) ; tant qu'il reste une charge, Le vidéo montre le trio qu'ils envoient et L'éclaireur leur gardien ; trois
- * entraîneurs sur huit lisent d'office (`COACHS` : leur attaque, leur gardien, leurs 3e et 4e trios) ; « Le coach des
- * chiffres », jouée, lève tout jusqu'à la fin. `fourchette` rend [bas, haut], ou rien quand le chiffre se lit en clair.
+ * CE QUE TU SAIS DE LEUR PLAN, avant le match (docs/refonte-v43-plan-de-match.md ; il remplace le brouillard sur leurs cotes, parti avec l'arrêt) :
+ * leur carte d'un moment se lit si quelqu'un l'a vue. Ton rival déjà affronté et Les chiffres à ton plan montrent tout ; un club déjà
+ * affronté, ses trois périodes ; Le vidéo, ses unités spéciales ; L'éclaireur, sa fin de match ; trois entraîneurs sur huit, deux moments.
+ * Rend la clé de leur carte, ou rien : le moteur, lui, ne lit pas ce que tu sais.
  */
-export const BROUILLARD = { LARGEUR: 5, CONNU: 3, COACHS: { tortue: 'attaque', rapaces: 'gardien', profondeur: 'bas' } };
-export function fourchette(M, v, cle, { sorte = null, rang = null, envoi = false } = {}) {
-  const B = M.brouillard, h = M.humain;
-  if (!B || !h || v == null || !Number.isFinite(Number(v))) return null;
-  const S = M[h], leve = BROUILLARD.COACHS[B.coach];
-  if (B.connu >= 2 || S.clair) return null;
-  if (sorte === 'gardien' && (S.ceinture.eclaireur > 0 || leve === 'gardien')) return null;
-  if (envoi && S.ceinture.video > 0) return null;
-  if (rang != null && rang >= 2 && leve === 'bas') return null;
-  if (sorte === 'attaque' && leve === 'attaque') return null;
-  const w = B.connu ? BROUILLARD.CONNU : BROUILLARD.LARGEUR, n = Math.round(Number(v));
-  const bas = Math.max(1, Math.min(20 - (w - 1), n - Math.floor(generateur(`${M.graine}:flou:${cle}`)() * w)));
-  // Une valeur sous 1 (des jambes d'unité à zéro) garde la largeur de la fourchette : elle part de la valeur.
-  const b = Math.min(bas, n);
-  return [b, Math.max(b + w - 1, n)];
+const PERIODES = ['p1', 'p2', 'p3'];
+const QUI_VOIT = { video: ['avantage', 'desavantage'], eclaireur: ['fin'], COACHS: { tortue: ['marque', 'contre'], rapaces: ['zone', 'fin'], profondeur: ['brasse', 'zone'] } };
+export function leurCarte(M, k) {
+  const h = M.humain, S = M[h], L = M.lecture || {}, vus = [...(L.connu ? PERIODES : []), ...(QUI_VOIT.COACHS[L.coach] || []), ...['video', 'eclaireur'].flatMap(a => (S.ceinture[a] > 0 ? QUI_VOIT[a] : []))];
+  const x = M[autre(h)].plan[k];
+  return x && (L.connu >= 2 || vus.includes(k) || Object.entries(S.plan).some(([m, y]) => y.cle === 'coachchiffres' && !S.maudits[m])) ? x.cle : null;
 }
-/* Le brouillard de ce match, en une phrase pour l'arrêt : ce qu'il voile, et ce qui le lève chez toi ; rien hors d'une run. */
-const LEVE_DIT = { attaque: 'ton entraîneur lit leur attaque', gardien: 'ton entraîneur lit leur gardien', bas: 'ton entraîneur lit leurs 3e et 4e trios' };
-export function brouillardDit(M) {
-  const B = M.brouillard, S = M.humain && M[M.humain];
-  if (!B || !S) return '';
-  if (B.connu >= 2) return 'Ton rival, tu l\'as déjà affronté : ses chiffres se lisent en clair.';
-  if (S.clair) return 'Le coach des chiffres : leurs chiffres se lisent en clair jusqu\'à la fin.';
-  const leve = [LEVE_DIT[BROUILLARD.COACHS[B.coach]], S.ceinture.video > 0 && 'Le vidéo montre le trio qu\'ils envoient', S.ceinture.eclaireur > 0 && 'L\'éclaireur a vu leur gardien'].filter(Boolean);
-  return `Leurs chiffres se lisent en fourchette${B.connu ? ', plus serrée : tu les as déjà affrontés' : ''}.${leve.length ? ` En clair : ${leve.join(' ; ')}.` : ''}`;
-}
-/* Les lectures d'une option, vues de l'humain : ce qui est à eux reçoit sa fourchette en troisième place ([mot, vrai, [bas, haut]]). */
-function voiler(M, c, lecture) {
-  if (!M.brouillard || c !== M.humain || !Array.isArray(lecture)) return lecture;
-  const O = M[autre(c)], S = M[c], miens = new Set([...S.U.F.flat(), ...S.U.D.flat(), S.G].filter(Boolean).map(nomCourt)), eux = [...O.U.F.flat(), ...O.U.D.flat()].filter(Boolean);
-  return lecture.map(l => {
-    const mot = String(l[0]), qui = mot.split(' · ')[0];
-    let f = null;
-    if (O.G && qui === nomCourt(O.G) && !miens.has(qui)) f = fourchette(M, l[1], `G:${mot.split(' · ')[1] || ''}`, { sorte: 'gardien' });
-    else if (mot === 'leur défense') f = fourchette(M, l[1], 'D:def');
-    else if (mot === 'leur attaque') f = fourchette(M, l[1], 'F0:att', { sorte: 'attaque' });
-    else if (/^(leurs?|la leur)\b/.test(mot)) f = fourchette(M, l[1], mot);
-    else if (!miens.has(qui) && eux.some(p => nomCourt(p) === qui)) { const p = eux.find(x => nomCourt(x) === qui), u = O.U.F.findIndex(js => js.includes(p)); f = fourchette(M, l[1], mot, { rang: u >= 0 ? u : null }); }
-    return f ? [l[0], l[1], f] : l;
-  });
-}
-export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, local = 'A', soir = soirDeLaGraine(graine), humain = null, cartes = true, coachs = null, frais = false, leger = false, paquets = null, plans = null, maudites = null, ceintures = null, equipes = null, intentions = null, mortSubite = false, ereintant = false, brouillard = null}) {
+export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, local = 'A', soir = soirDeLaGraine(graine), humain = null, cartes = true, coachs = null, frais = false, leger = false, paquets = null, plans = null, maudites = null, ceintures = null, equipes = null, intentions = null, mortSubite = false, ereintant = false, lecture = null }) {
   const de = generateur(`${graine}:avant`);
   const A = preparer(clubA, 'A', de, graine, frais, equipes && equipes.A), B = preparer(clubB, 'B', de, graine, frais, equipes && equipes.B);
   const fatiguer = S => { for (const p of [...S.U.F.flat(), ...S.U.D.flat()]) p.energie = Math.max(40, energieDe(p) - 8); };
@@ -633,7 +595,7 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
     if (p) S.paquet = p(S.paquet);
     if (ce) S.ceinture = { ...S.ceinture, ...ce };
   }
-  const M = { local, soir, humain, cartes, leger, intentions, brouillard: humain ? brouillard : null, intention: null, mortSubite, ereintant, elans: [], sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], vus: {}, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
+  const M = { local, soir, humain, cartes, leger, intentions, lecture, intention: null, mortSubite, ereintant, elans: [], sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], vus: {}, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
     pointage: { A: 0, B: 0 }, journal: feuilleVierge(), des: [], attendu: { tirs: { A: 0, B: 0 }, punitions: 0 }, A, B, blessures: [], dernierBut: { A: null, B: null },
     chance: { A: Math.exp(gauss(de) * MOTEUR.LUCK_GAME), B: Math.exp(gauss(de) * MOTEUR.LUCK_GAME) } };
   M.journal.A = A.T; M.journal.B = B.T;
@@ -643,7 +605,12 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
   if (cartes) for (const S of [A, B]) {
     const reste = S.paquet.map(x => x.cle), compteDe = cle => { const x = S.paquet.find(y => y.cle === cle && y.compte); return x ? { compte: x.compte } : {}; }, tien = {};
     // Une carte de ton plan que tu n'as plus (brisée) ne se joue pas : son moment repart d'office.
-    for (const [k, x] of Object.entries((plans && plans[S.c]) || {})) { const n = x ? reste.indexOf(x.cle) : -1; if (n >= 0 && MOMENTS_DU_PLAN[k] && vaAuMoment(x.cle, k)) { reste.splice(n, 1); tien[k] = x; } }
+    for (const [k, x] of Object.entries((plans && plans[S.c]) || {})) { const n = x ? reste.indexOf(x.cle) : -1, base = n < 0 && x && x.cle === CARTE_DU_MOMENT[k];
+      if ((n < 0 && !base) || !MOMENTS_DU_PLAN[k] || !vaAuMoment(x.cle, k)) continue;
+      if (!base) reste.splice(n, 1);
+      // Le joueur que tu as nommé, s'il peut la jouer ce soir ; sinon son meilleur porteur.
+      const L = porteursAuPlan(M, S.c, x.cle), p = L.find(y => getPlayerKey(y.p) === x.qui) || L[0];
+      tien[k] = { cle: x.cle, ...(p ? { qui: getPlayerKey(p.p) } : {}), ...(base ? { base } : {}) }; }
     const office = planDOffice(M, S.c, reste, tien);
     S.plan = Object.fromEntries(Object.entries({ ...office, ...tien }).map(([k, x]) => [k, { id: `${S.c}:${k}`, ...x, ...compteDe(x.cle) }]));
     S.maudits = (maudites && maudites[S.c]) || {};
@@ -738,7 +705,7 @@ function etatDuChoix(M) {
     energie: { A: { F: jb(M.A, 'F').slice(), D: jb(M.A, 'D').slice() }, B: { F: jb(M.B, 'F').slice(), D: jb(M.B, 'D').slice() } },
     mineure: M.mineure ? { cote: M.mineure.cote, coupable: M.mineure.entree.joueur, reste: M.mineure.entree.fin - t } : null };
 }
-export function auCachot(M, c) { return etatDuChoix(M).assis.filter(x => x.cote === c); }
+function auCachot(M, c) { return etatDuChoix(M).assis.filter(x => x.cote === c); }
 /* L'énergie bouge ici et nulle part ailleurs ; chaque mouvement hors présence entre au grand livre (le juge le rejoue). */
 function payer(M, S, g, u, d, pourquoi) {
   M.livre.push({ t: M.horloge, sorte: 'choix', c: S.c, g, u, d, pourquoi });
@@ -1490,7 +1457,7 @@ const JEUX = {
   chacunmetier: X => { const n = new Set([...X.S.U.F.flat(), ...X.S.U.D.flat()].flatMap(p => badgesDe(p).filter(b => b.palier >= 2).map(b => b.cle))).size;
     if (n < 8) return nonOfferte(`se joue avec huit badges différents, Argent ou mieux, en uniforme (${n})`);
     return [{ nom: '', condition: { dit: `huit badges différents en uniforme (${n})`, ok: true }, texte: 'Un club complet, chacun son métier : tu lances plus et ils lancent moins, quatre minutes.', lecture: [['tes badges différents', n], ['il en faut', 8]], classe: 'jeu', vise: 'club', go: X.suite(X.plus(1.25, 4), X.moins(0.85, 4)) }]; },
-  coachchiffres: X => [{ nom: '', bref: 'Leurs cotes en clair', texte: 'Le dépisteur a tout compté : leurs chiffres se lisent en clair jusqu\'à la fin du match.', lecture: [['ton entraîneur', X.ep(X.anChef)], ['leurs chiffres', 'en clair']], classe: 'repos', go: () => { X.S.clair = true; X.M.cours.dire(X.t, X.c, 'Les chiffres : leurs cotes se lisent en clair', { carte: 'Les chiffres' }); } }],
+  coachchiffres: X => [{ nom: '', bref: 'Tu vois tout leur plan', texte: 'Le dépisteur a tout compté : à ton plan, leurs dix cartes se lisent avant le match.', lecture: [['ton entraîneur', X.ep(X.anChef)]], classe: 'repos', go: () => X.M.cours.dire(X.t, X.c, 'Les chiffres : leur plan était connu d\'avance', { carte: 'Les chiffres' }) }],
   hymne: X => (X.M.local !== X.c || X.per !== 0 ? nonOfferte('se joue à domicile, en première période') : [{ nom: '', condition: { dit: 'à domicile, en première période', ok: true }, texte: 'La foule chante l\'hymne national : tout ton club démarre en feu, tu lances plus cinq minutes.', lecture: [['à domicile', 'oui'], ['période', 1]], classe: 'jeu', go: X.plus(1.3, 5) }]),
   decalage: X => (!X.chez || X.per !== 0 || !(X.geo.fuseaux >= 2) ? nonOfferte(`se joue chez toi, en première, contre un club à deux fuseaux ou plus (${X.geo.fuseaux || 0})`) : [{ nom: '', condition: { dit: `chez toi, contre un club à ${X.geo.fuseaux} fuseaux`, ok: true }, texte: 'Ils ont traversé le continent : leurs joueurs perdent des jambes, et ils lancent moins quatre minutes.', lecture: [['fuseaux', X.geo.fuseaux], ['il faut', 2]], classe: 'ferme',
     go: X.suite(() => { for (const p of X.M[X.o].U.F.flat().concat(X.M[X.o].U.D.flat())) perdreJambes(p, 6); X.M.cours.dire(X.t, X.c, 'Le décalage : leurs jambes partent', { carte: 'Le décalage' }); }, X.moins(0.88, 4)) }]),
@@ -1812,7 +1779,6 @@ function construire(M, x, c) {
   const phase = x.phase ? x.phase[c] : null;
   for (const y of options) if (y.sorte === 'carte') { const k = forceDePhase(y.carte.cle, phase); y.phase = { sienne: phaseDeCarte(y.carte.cle), k }; if (y.part && k !== 1) y.part = Math.min(0.95, y.part * k); }
   for (const y of options) if (y.sorte === 'carte' && (!y.condition || y.condition.ok)) { if (CARTES[y.carte.cle].elan) y.elan = ELAN.CARTE; else if (y.carte.cle === 'arret' && signe(c) * elanDe(M, t) < 0) y.elan = 'coupe'; }
-  for (const y of options) if (y.lecture) y.lecture = voiler(M, c, y.lecture);
   return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, phase, etat: etatDuChoix(M), options, main };
 }
 /* Leur intention a pesé sa période : ses effets se lèvent, et le profil du moteur se refait sans elle. */
@@ -1987,4 +1953,3 @@ export function feuilleDeFin(M) {
     etoiles: etoilesDuMatch(M), tirsPar: { A: J.tirs.A.slice(1, 5), B: J.tirs.B.slice(1, 5) },
     rendement: Object.fromEntries(['A', 'B'].map(c => [c, Object.entries(M[c].donne).map(([cle, d]) => ({ cle, nom: (CARTES[cle] || { nom: cle }).nom, ...d })).sort((a, b) => b.buts - a.buts || b.n - a.n)])) };
 }
-export { jambes as jambesDe, nomUnite };
