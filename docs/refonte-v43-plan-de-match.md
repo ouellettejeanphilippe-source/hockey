@@ -17,7 +17,7 @@ Ce choix renverse, exprès, ce qu'il avait tranché les 14 et 15 déc. : *tout s
 ## 3. Les règles du jeu
 
 1. **Le plan** est une liste de moments ; chaque moment tient une carte. Il reste d'un match à l'autre.
-2. **Sept moments** : la 1re, la 2e et la 3e période (à la mise en jeu), En avantage, En désavantage, Ils marquent, Fin serrée (les cinq dernières minutes, la dernière minute et la prolongation).
+2. **Dix moments, tous ouverts dès le premier match** (JP, 28 déc., sur carte : « Les 10 moments tout de suite ») : la 1re, la 2e et la 3e période (à la mise en jeu), En avantage, En désavantage, Tu marques, Ils marquent, Mise en jeu (près d'un filet), Ça brasse, Fin serrée (les cinq dernières minutes, la dernière minute et la prolongation).
 3. **Poser une carte** : toucher un moment ouvre les cartes que tu as pour ce moment, la meilleure pour ton club en premier ; en toucher une la pose. Chaque carte dit qui la joue et un seul chiffre.
 4. **Jamais de trou** : un moment sans carte à toi joue la carte de base de ce moment (`CARTE_DU_MOMENT`), dite « de base ».
 5. **Pendant le match**, rien ne s'arrête : à son moment, la carte se montre sous la glace, avec son joueur, puis son sort (But, Arrêt, Pas partie, ou les tirs pendant sa durée). Une rangée de pastilles dit où en est le plan.
@@ -26,10 +26,14 @@ Ce choix renverse, exprès, ce qu'il avait tranché les 14 et 15 déc. : *tout s
 8. **Les adjoints** (vidéo, préparateur…) partent seuls quand leur situation arrive, tant qu'il leur reste une charge.
 9. **Toutes tes cartes servent** : plus de paquet de vingt à tenir. Une carte gardée d'une pochette s'offre au moment où elle va.
 
-### À trancher par JP
+### Qui joue la carte
 
-- **La progression** : le budget qui montait (2, 3, 3, 4 points) disparaît, et quinze cartes vivent à des moments hors des sept (tu marques, 3 ; mise en jeu près d'un filet, 10 ; ça brasse, 2). Recommandé : sept moments au quart I, et un de plus à chaque quart, dans cet ordre.
-- **Qui joue la carte** : *tu choisis qui saute* (JP, 15 déc.) se faisait à l'arrêt, qui n'existe plus. Recommandé : la carte envoie d'elle-même le trio de celui qui la joue le mieux, et tu vois son nom avant le match.
+JP, 28 déc. 2026 : *Pour le joueur choisi, je dirais que ça peut être un moyen de privilégier un joueur, mais est-ce qu'il devrait pas avoir cartes pour un match et ceux de séquences et cie aussi ?* Chaque carte arrive avec son meilleur porteur ; toucher son nom en nomme un autre parmi ceux qui peuvent la jouer. Son trio ou sa paire saute avec lui, et c'est lui qui a la chance. Le chiffre se refait sur lui : privilégier un gars moins fort se voit, et se paie. Blessé ou parti, la carte revient au meilleur.
+
+### À trancher par JP (cartes posées le 28 déc.)
+
+- **Les cartes de séquence** : une place à part, sur un joueur ou un trio, pour quelques matchs, avec son retour (la dette de `DETTE`, js/sim.js, déjà là pour La séquence de sa vie, Le trio de l'heure et Le substitut, une fois par saison). Recommandé : une à la fois.
+- **Les maudites** : plus de pige à bloquer. Recommandé : à chaque match, une maudite prend un de tes dix moments, au hasard, montré avant le match.
 
 ### Pas fait, et dit
 
@@ -41,7 +45,7 @@ Aucune carte ne change d'effet. La chance affichée est celle que le moteur tire
 
 ## 5. Les cas limites
 
-Le porteur d'une carte est blessé ou parti : la carte trouve le suivant, ou dit « personne chez toi ». Les maudites : elles n'entrent pas au plan de ton choix ; leur effet passif reste. Une run sauvée avec un paquet : ses cartes sont toutes gardées, le plan se remplit de la meilleure par moment. Un match à cartes commencé avant la mise à jour : le soir se rejoue du début. Quitter en plein direct : le match est déjà compté, on retombe à son résultat, comme au Rogue ordinaire. Les clés de sauvegarde ne bougent pas.
+Le porteur d'une carte est blessé ou parti : la carte trouve le suivant, ou dit « personne chez toi ». Les maudites : voir « À trancher ». Une run sauvée avec un paquet : ses cartes sont toutes gardées, le plan se remplit de la meilleure par moment. Un match à cartes commencé avant la mise à jour : le soir se rejoue du début. Quitter en plein direct : le match est déjà compté, on retombe à son résultat, comme au Rogue ordinaire. Les clés de sauvegarde ne bougent pas.
 
 ## 6. Ce qu'il touche
 
@@ -60,7 +64,7 @@ Le porteur d'une carte est blessé ou parti : la carte trouve le suivant, ou dit
 
 ## 8. Les réglages
 
-Le nombre de moments ouverts par quart ; les étapes d'édition des adversaires (`ETAPES_CARTES`), à remesurer. Aucune borne de juge ne baisse sans JP.
+Les étapes d'édition des adversaires (`ETAPES_CARTES`), à remesurer. Aucune borne de juge ne baisse sans JP.
 
 ## 9. Les critères d'acceptation
 
