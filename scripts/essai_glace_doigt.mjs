@@ -38,6 +38,7 @@ const { chromium } = pw;
 const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] || null;
 const ESSAIS = Number(process.env.ESSAIS || 4);
+const SEUL = process.env.SEUL ? new RegExp(process.env.SEUL) : null;   // `SEUL='tenu|posé'` : seulement ces gestes, pour itérer
 const REFUS = JSON.stringify([30, 50, 30]), TIR = '40';   // les motifs de la vibration du refus et du tir (js/sur-glace.js `HAPTIQUE`)
 
 const b = await chromium.launch();
@@ -213,6 +214,7 @@ const bilan = [], enVol = [], changes = [], perdues = [], prises = [], patins = 
 /* Un essai : la situation voulue, le geste, puis ce qu'il a fait. */
 // `volable` : un geste long, pendant lequel un adversaire peut t'enlever la rondelle ; volée (même reprise aussitôt, `priseT`), l'essai se refait
 async function essai(nom, cond, geste, attendu, volable = false) {
+  if (SEUL && !SEUL.test(nom)) return;
   console.log(`  … ${nom}`);   // au fur et à mesure : un essai qui fige dit où (23 déc. 2026)
   let faits = 0, ok = 0, rate = [], reprises = 0;
   for (let i = 0; i < ESSAIS; i++) {
@@ -286,6 +288,11 @@ await essai('À une main, un deuxième doigt glissé de côté feinte', maLame,
   async () => { await poser(1, 120, 620); await glisser(1, 120, 560); await attendre(120); await tourne(); const travers = await enTravers(); await poser(2, 250, 480); for (const n of [15, 30, 50]) await glisser(2, 250 + n * travers.x, 480 + n * travers.y); await lever(2); }, f => f.feinte || f.elan || f.harpon, true);
 if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-une-main.png` });
 
+// TENIR LE DEUXIÈME DOIGT HARPONNE (JP, 28 déc. 2026 : *tenir deuxième doigt égal poke check*), même s'il tremble ou glisse ; levé, plus rien
+const tenir = (x, y) => async () => { await attendre(80); await poser(2, x, y); await attendre(300); for (const n of [6, 14, 30]) await glisser(2, x, y - n); await attendre(200); await lever(2); };
+const harponne = f => (f.harpon || f.arme || f.tir || f.refus) && !f.elan;
+await essai('À une main, un deuxième doigt tenu sans la rondelle harponne', sansRondelle, async () => { await poser(1, 120, 620); await glisser(1, 120, 580); await tenir(290, 480)(); }, harponne);
+
 /* ---------- à deux doigts : le pouce gauche patine, le droit touche, glisse ou reste posé ---------- */
 await ouvrirLeMatch('deux');
 const DROITE = { x: 290, y: 600 };
@@ -305,7 +312,42 @@ await essai('À deux doigts, reculer et pousser d\'un trait frappe', maLame, asy
 await essai('À deux doigts, reculer, trembler, puis lever le pouce frappe', maLame, async () => { await gauche(); await poser(2, DROITE.x, DROITE.y); await promener([[0, 14], [0, 28], [0, 40], ...TREMBLE], 40); await lever(2); await attendre(200); }, f => f.frappe, true);
 await essai('À deux doigts, pousser vers le filet tire du poignet, ou passe avant le centre', maLame, () => glisse(0, -60), f => (f.tir || f.partie) && !f.frappe, true);   // volée, le même glissé met en échec ou harponne (au CI le 25 déc. 2026)
 await essai('À deux doigts, glisser sans la rondelle met en échec', sansRondelle, () => glisse(0, -60), f => f.elan || f.partie || f.refus);
-await essai('À deux doigts, garder posé sans la rondelle harponne', sansRondelle, async () => { await gauche(); await poser(2, DROITE.x, DROITE.y); await attendre(500); await lever(2); }, f => f.harpon || f.arme || f.tir || f.refus);
+await essai('À deux doigts, garder posé sans la rondelle harponne', sansRondelle, async () => { await gauche(); await tenir(DROITE.x, DROITE.y)(); }, harponne);
+// la rondelle gagnée pendant qu'on tient encore : elle reste sur ta lame, au lever aussi (ni frappé, ni passe)
+let gagnees = 0, parties = 0;
+await essai('À deux doigts, la rondelle gagnée en tenant ne part pas au lever', sansRondelle, async () => {
+  await gauche(); await poser(2, DROITE.x, DROITE.y); await attendre(500);
+  const recoit = await p.evaluate(async () => { const { recoitUnePasse } = await import('/js/physique.js'), e = globalThis.__sg(); return !!recoitUnePasse(e, e.patineurs.find(q => q.id === e.controles[e.humains[0]])); });
+  await poserLaRondelle(); await attendre(150);
+  const a = await p.evaluate(() => { const e = globalThis.__sg(); return { mien: e.rondelle.porteur === e.controles[e.humains[0]], vib: window.__vib.length }; });
+  await attendre(250); await lever(2); await attendre(150);
+  if (!a.mien || recoit) return;
+  gagnees++; if ((await vibsDepuis(a.vib)).some(v => [TIR, VIB.passe, VIB.frappe].includes(v))) parties++;
+}, () => true);
+if (!SEUL || gagnees) exiger('… et aucun tir ni passe n\'est parti', gagnees > 0 && !parties, `${parties} sur ${gagnees} rondelles gagnées`);
+// et le bâton repart sans relever le pouce : un porteur adverse posé à sa portée, trois fois, une seconde à la fois
+let coups = 0;
+await essai('À deux doigts, le pouce tenu harponne encore', sansRondelle, async () => {
+  await gauche();
+  const deja = await p.evaluate(() => { const e = globalThis.__sg(); return e.patineurs.find(q => q.id === e.controles[e.humains[0]]).harponT; });
+  await poser(2, DROITE.x, DROITE.y); await attendre(300);
+  const vus = new Set();
+  for (let k = 0; k < 3; k++) {
+    await attendre(800);
+    for (let n = 0; n < 4; n++) {
+      const t = await p.evaluate(() => {
+        const e = globalThis.__sg(), R = e.rondelle, s = e.patineurs.find(q => q.id === e.controles[e.humains[0]]), a = e.patineurs.find(q => q.surGlace && q.equipe !== s.equipe && !q.auSol);
+        const c = Math.cos(s.cap), d = Math.sin(s.cap);
+        if (s.harponRepos <= 0) { Object.assign(a, { x: s.x + 2.6 * c, y: s.y + 2.6 * d, vx: s.vx, vy: s.vy, cap: s.cap + Math.PI, lachee: 0 }); Object.assign(R, { porteur: a.id, passeDe: null, passeVers: null, x: s.x + 1.3 * c, y: s.y + 1.3 * d, z: 0 }); }
+        return s.harponT;
+      });
+      if (t != null) vus.add(t);
+      await attendre(60);
+    }
+  }
+  vus.delete(deja); await lever(2); coups = Math.max(coups, vus.size);
+}, () => true);
+if (!SEUL || coups) exiger('… au moins deux coups de bâton pour un seul pouce posé', coups >= 2, `${coups} coups`);
 if (DOSSIER) { await gauche(); await poser(2, DROITE.x, DROITE.y); await glisser(2, DROITE.x + 14, DROITE.y - 14); await attendre(80); await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-deux-doigts.png` }); for (const id of [...poses.keys()]) await lever(id); }
 
 informer('Les ratés pendant une passe en route vers toi (à part, pas jugés)', enVol.length ? enVol.join(' | ') : 'aucun');

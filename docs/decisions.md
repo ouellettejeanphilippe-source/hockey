@@ -28,6 +28,12 @@ JP a choisi *Aperçu lié*. Une pièce sélectionnée reclasse les montées selo
 
 JP a choisi *A et B liées*. Dans Masse sur PC, les contrats s’ouvrent en premier. Le joueur reste sélectionné quand on passe aux remplacements. Le calcul retire sa case sur une copie de l’effectif et applique la retenue. Il indique l’espace après le départ. À la signature, les effets liés au joueur qui entre sont recalculés.
 
+### Sur glace : tenir le deuxième doigt, c'est le poke check (28 déc. 2026)
+
+JP : *Tenir deuxième doigt égal poke check*. À une main, tenir le deuxième doigt ne faisait rien. À deux doigts, un seul harpon partait, puis le pouce tenu armait un frappé si tu gagnais la rondelle. Maintenant, dans les deux façons, le bâton part et repart tant que le doigt reste posé, dès que la rondelle d'un porteur adverse est à portée et que le harpon a reposé (`tenirLeHarpon`, js/sur-glace.js). La rondelle gagnée reste sur ta lame, et lever le doigt ne tire ni ne passe. Une passe en route vers toi garde l'ancien geste à deux doigts : le tir sur réception.
+
+Mesuré avec une main simulée, 14 matchs de chaque côté : les rondelles volées au harpon passent de 2,6 à 4,6 par match, les punitions de 0,7 à 1,35, les buts ne bougent pas au-delà du bruit. Les réglages du harpon n'ont pas changé.
+
 ### Rogue : les buts puis la feuille (28 déc. 2026)
 
 JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.

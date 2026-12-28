@@ -1337,8 +1337,8 @@ const camerasOffertes = () => Object.keys(CAMERAS).filter(k => cameraPour(k, vue
 const COMMANDES = {
   manette: [['Bâton gauche', 'patiner'], ['A', 'passer · changer · la mise au jeu'], ['X ou RT', 'tirer (touché : le poignet ; tenu : le frappé)'], ['B ou RB', 'mise en échec'], ['Y', 'changer · feinte'], ['LB ou LT', 'à reculons'], ['Start', 'la pause']],
   clavier: [['Flèches ou WASD', 'patiner'], ['Espace', 'passer · changer · la mise au jeu'], ['Maj', 'tirer (touchée : le poignet ; tenue : le frappé)'], ['Ctrl', 'mise en échec'], ['E', 'changer · feinte'], ['Q', 'à reculons'], ['Échap', 'la pause']],
-  deuxDoigts: [['Le pouce gauche', 'patiner'], ['Toucher à droite', 'passer · changer · la mise au jeu'], ['Glisser vers le filet', 'tirer, le poignet'], ['Garder posé, puis glisser', 'le frappé (sans la rondelle : le harpon)'], ['Glisser de côté', 'feinter'], ['Glisser vers l\'arrière', 'passer de ce côté'], ['Glisser sans la rondelle', 'mise en échec'], ['॥', 'la pause']],
-  uneMain: [['Le doigt posé', 'patiner (il glisse : le bâton)'], ['Lever vers le filet', 'tirer (le poignet ; d\'un coup vif, le frappé)'], ['Lever vers un coéquipier', 'passer'], ['Lever collé au porteur', 'mise en échec'], ['Glisser un 2e doigt de côté', 'feinter, la rondelle sur ta lame'], ['Lever à la mise au jeu', 'la prendre à la chute'], ['॥', 'la pause']],
+  deuxDoigts: [['Le pouce gauche', 'patiner'], ['Toucher à droite', 'passer · changer · la mise au jeu'], ['Glisser vers le filet', 'tirer, le poignet'], ['Reculer, puis pousser', 'le frappé'], ['Tenir posé sans la rondelle', 'le harpon, tant que tu tiens'], ['Glisser de côté', 'feinter'], ['Glisser vers l\'arrière', 'passer de ce côté'], ['Glisser sans la rondelle', 'mise en échec'], ['॥', 'la pause']],
+  uneMain: [['Le doigt posé', 'patiner (il glisse : le bâton)'], ['Lever vers le filet', 'tirer (le poignet ; d\'un coup vif, le frappé)'], ['Lever vers un coéquipier', 'passer'], ['Lever collé au porteur', 'mise en échec'], ['Glisser un 2e doigt de côté', 'feinter, la rondelle sur ta lame'], ['Tenir un 2e doigt sans la rondelle', 'le harpon, tant que tu tiens'], ['Lever à la mise au jeu', 'la prendre à la chute'], ['॥', 'la pause']],
   boutons: [['Le pouce gauche', 'patiner'], ['Passe', 'passer · changer · la mise au jeu'], ['Tir', 'tirer (touché : le poignet ; tenu : le frappé)'], ['Échec', 'mise en échec'], ['Changer', 'changer · feinte'], ['॥', 'la pause']],
 };
 const appareil = () => ([...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean) ? 'manette' : TACTILE ? (deuxDoigts() ? 'deuxDoigts' : uneMain() ? 'uneMain' : 'boutons') : 'clavier');
@@ -1377,7 +1377,7 @@ function ongletCommandes() {
  * un écran qu'on touche, sans manette branchée, lit les boutons qu'il voit ; le clavier et la manette gardent les leurs.
  */
 const auDoigtSeul = () => TACTILE && !document.body.classList.contains('manette');
-const MOT_DU_DOIGT = 'Au doigt, trois façons, à choisir ici ou à l\'avant-match. À deux doigts : le pouce gauche patine, le droit fait les gestes n\'importe où à droite. Avec la rondelle, toucher passe où le pouce gauche pointe ; le pouce droit est un bâton : pousse vers le filet, c\'est le tir du poignet ; recule puis pousse, c\'est le frappé (plus tu attends reculé, plus il est fort) ; de côté, la rondelle suit ton pouce, et un coup sec feinte. Sans la rondelle, toucher change de joueur, glisser met en échec de ce côté, garder le pouce posé harponne ; à la mise en jeu, toucher la prend. Aux boutons : le pouce posé sur la moitié gauche de l\'écran patine (là où il se pose, c\'est le centre) ; tiré à l\'envers, c\'est le frein. Passe passe la rondelle ; à la mise en jeu, Mise la prend quand le curseur est dans le vert, et le pouce dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier). Tir touché, c\'est le poignet, précis ; tenu, le frappé, le plus fort ; le pouce choisit le coin ; sans la rondelle, c\'est le harpon. Échec : la mise en échec, sans la rondelle. Changer change de joueur ; avec la rondelle, Feinte feinte le gardien ; à l\'arrêt de jeu, Trio choisit le trio qui saute. À une main : le doigt posé patine, et le lever passe, tire vers leur filet (le poignet ; d\'un coup vif, le frappé), enlève la rondelle du bâton au porteur à ta portée, met en échec celui qui est tout près (un coup de doigt frappe toujours) ou change de joueur ; l\'anneau dit d\'avance ce qu\'il fera (jaune la passe, vert le tir, blanc le bâton, rouge l\'échec), et un coup de doigt vise où il file ; un deuxième doigt glissé de côté feinte. Les gants tombés, martèle Passe. Lent, un adversaire collé, tourne-lui le dos : tu protèges la rondelle. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. ॥ en haut : la pause. Touche l\'écran pour passer la reprise d\'un but.';
+const MOT_DU_DOIGT = 'Au doigt, trois façons, à choisir ici ou à l\'avant-match. À deux doigts : le pouce gauche patine, le droit fait les gestes n\'importe où à droite. Avec la rondelle, toucher passe où le pouce gauche pointe ; le pouce droit est un bâton : pousse vers le filet, c\'est le tir du poignet ; recule puis pousse, c\'est le frappé (plus tu attends reculé, plus il est fort) ; de côté, la rondelle suit ton pouce, et un coup sec feinte. Sans la rondelle, toucher change de joueur, glisser met en échec de ce côté, garder le pouce posé harponne, encore et encore tant qu\'il reste là ; à la mise en jeu, toucher la prend. Aux boutons : le pouce posé sur la moitié gauche de l\'écran patine (là où il se pose, c\'est le centre) ; tiré à l\'envers, c\'est le frein. Passe passe la rondelle ; à la mise en jeu, Mise la prend quand le curseur est dans le vert, et le pouce dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier). Tir touché, c\'est le poignet, précis ; tenu, le frappé, le plus fort ; le pouce choisit le coin ; sans la rondelle, c\'est le harpon. Échec : la mise en échec, sans la rondelle. Changer change de joueur ; avec la rondelle, Feinte feinte le gardien ; à l\'arrêt de jeu, Trio choisit le trio qui saute. À une main : le doigt posé patine, et le lever passe, tire vers leur filet (le poignet ; d\'un coup vif, le frappé), enlève la rondelle du bâton au porteur à ta portée, met en échec celui qui est tout près (un coup de doigt frappe toujours) ou change de joueur ; l\'anneau dit d\'avance ce qu\'il fera (jaune la passe, vert le tir, blanc le bâton, rouge l\'échec), et un coup de doigt vise où il file ; un deuxième doigt glissé de côté feinte, et tenu sans la rondelle, il harponne. Les gants tombés, martèle Passe. Lent, un adversaire collé, tourne-lui le dos : tu protèges la rondelle. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. ॥ en haut : la pause. Touche l\'écran pour passer la reprise d\'un but.';
 const MOT_DES_COMMANDES = 'Le bâton gauche, les flèches ou WASD patinent ; à l\'envers, c\'est le frein. A ou Espace passe, change de joueur sans la rondelle, et prend la mise en jeu quand le curseur est dans le vert : le bâton tenu dit où tu l\'envoies (vers l\'arrière, ton défenseur ; de côté, ton ailier) ; le bâton tiré vers l\'arrière, un coéquipier qui te suit, tu lui laisses la rondelle. X, RT ou Maj tire (le bâton choisit le coin ; touché, le poignet, précis ; tenu, le frappé, le plus fort) ; sans la rondelle, c\'est le harpon ; collé au porteur, de côté, tu lui soulèves le bâton. Les gants tombés, martèle A ou X. B, RB ou Ctrl : la mise en échec, sans la rondelle. Au doigt, trois façons, à choisir ici ou à l\'avant-match : à deux doigts (le pouce gauche patine, le droit touche pour passer, pousse pour tirer, recule puis pousse pour frapper), à une main (le doigt posé patine, lever le doigt tire, passe ou met en échec) ou aux boutons. Avec la rondelle, change de direction : la lame part de ce côté avant ton corps, et un aller-retour vif de la direction feinte le gardien. Y ou E change de joueur ; avec la rondelle, c\'est la feinte (le bâton dit de quel côté) ; la rondelle dans tes patins, tu la pousses du patin (au neutre, sur ta lame ; le bâton poussé, vers un coéquipier) ; à l\'arrêt de jeu, le trio suivant. Lent, un adversaire collé, tu protèges la rondelle de toi-même : tourne-lui le dos. Fatigué, patine jusqu\'à la porte de ton banc : le plus reposé saute sur la glace. LB, LT ou Q patine à reculons. Start, Échap ou ॥ : la pause ; LB et RB y tournent les onglets. A passe la reprise d\'un but.';
 function surLaPause(ev) {
   const t = ev.target.closest('[data-onglet]');
@@ -1563,6 +1563,10 @@ function surTouche(ev) {
  * (`elan`), jamais un poignet. Sans la rondelle : toucher change de joueur, glisser met en échec, garder posé harponne.
  * Toucher et garder posé sont les boutons Passe, Changer et Tir : le moteur n'y voit pas de différence.
  *
+ * TENIR LE DEUXIÈME DOIGT, C'EST LE POKE CHECK (JP, 28 déc. 2026 : *tenir deuxième doigt égal poke check*), à deux doigts comme à une main,
+ * sans la rondelle : posé `DROIT.tenir` ms, le bâton part ; tant qu'il reste là, il repart chaque fois que la rondelle est à sa portée et
+ * que le harpon a reposé. Le doigt peut trembler ou glisser, il harponne encore ; levé, il ne fait plus rien, et la rondelle gagnée non plus.
+ *
  * À UNE MAIN : tout l'écran est le bâton, le losange est caché. Le doigt posé
  * patine ; LEVER LE DOIGT AGIT, toujours, à l'image même (`e.vif`). Avec la rondelle : le tir si le bâton pointe le filet,
  * passé le centre, sans allié dans cette direction (à `PASSE.pointe` rad près) ; sinon la passe, à celui que le bâton
@@ -1593,8 +1597,8 @@ const PRES_DU_ROND = 24;
 const TOUCHER = { ms: 250, px: 12 };   // un toucher délibéré, à une main : court et presque immobile (lever le doigt après avoir patiné n'en est pas un)
 let appuis = {};                       // les boutons touchés qu'aucun pas du moteur n'a encore vus
 const pressions = new Map();           // quel doigt tient quel bouton (un pointeur, un rond)
-let second = null;                     // à une main, le deuxième doigt posé : { id, trace }
-let droit = null;                      // à deux doigts, le pouce droit : { id, trace, t0, tenu (il arme), fait (son geste est parti), baton (la rondelle sur ta lame) }
+let second = null;                     // à une main, le deuxième doigt posé : { id, trace, poke (il est tenu : le harpon), fait }
+let droit = null;                      // à deux doigts, le pouce droit : { id, trace, t0, tenu (il arme), fait (son geste est parti), poke (tenu sans la rondelle : le harpon), baton (la rondelle sur ta lame) }
 let elan = null;                       // un frappé lâché avant d'être chargé : { qui, g }, il finit son élan (`g` : `ouTirer`)
 let frappeSenti = false;               // la charge en cours a déjà passé le poignet
 function presser(quoi, id, doigte) {
@@ -1673,6 +1677,21 @@ function poserLeDroit(id, p) {
 }
 /* Le bouton Tir tenu, tant que le pouce est posé : le frappé s'arme, ou le harpon sans la rondelle. */
 function armerLeDroit() { droit.tenu = true; vibrer(etat.humains[0], 'bouton'); }
+/* Le deuxième doigt `d` est tenu sans la rondelle : il harponne. Vrai tant que c'est lui qui tient le bâton. */
+function tenirLeHarpon(d) {
+  const eq = etat.humains[0], moi = etat.patineurs.find(q => q.id === etat.controles[eq]);
+  if (!moi || d.fait || d.tenu || etat.arret || etat.mej || (etat.match && etat.match.bagarre)) return false;
+  if (toiLePorteur()) { if (d.poke) d.fait = true; return false; }   // la rondelle gagnée : ce doigt a fini, il ne tire ni ne passe
+  if (recoitUnePasse(etat, moi)) { if (d === droit) d.poke = false; return !!d.poke; }   // une passe s'en vient : le pouce droit tenu arme le tir sur réception
+  const debut = !d.poke;
+  if (debut) {
+    if (performance.now() - (d.t0 ?? d.trace[0].t) < DROIT.tenir || glissade(d.trace)) return false;
+    d.poke = true; vibrer(eq, 'bouton');
+  }
+  const p = etat.rondelle.porteur && etat.patineurs.find(q => q.id === etat.rondelle.porteur);
+  if ((debut && !(p && p.equipe === eq)) || (!moi.tenaitTir && batonPorterait(etat, moi))) appuis.tir = true;
+  return true;
+}
 /* La rondelle est-elle sur la lame du joueur que tu diriges ? Lui, ou null. */
 function toiLePorteur() { const ctl = etat && etat.controles[etat.humains[0]]; return ctl && etat.rondelle.porteur === ctl ? etat.patineurs.find(q => q.id === ctl) : null; }
 /* L'axe du bâton de contrôle, vu de `moi`, à l'écran. */
@@ -1716,7 +1735,7 @@ function gesteDroit(d) {
 /* Le pouce droit se lève : un toucher court passe, ou change de joueur ; armé, le frappé part. */
 function leverLeDroit() {
   const d = droit; droit = null;
-  if (!etat || pause || d.fait) return;
+  if (!etat || pause || d.fait || d.poke) return;
   if (d.tenu) { if (d.baton) lacherLeFrappe(null); return; }
   // un bâton qui a mené la rondelle, ou un pouce resté là longtemps, se lève sans la donner
   if (d.baton && (d.baton.mene || performance.now() - d.t0 > MANCHE.tape)) return;
@@ -1741,18 +1760,18 @@ function brancherDoigt() {
     if (!d) return;
     if (d === doigt) { doigt.x = ev.clientX; doigt.y = ev.clientY; suivreLePouce(doigt); }
     d.trace.push(point(ev)); if (d.trace.length > 12) d.trace.splice(d === doigt ? 0 : 1, 1);   // le deuxième et le droit gardent d'où il est parti
-    if (d === droit && !droit.fait && !(etat && etat.match && etat.arret)) {
+    if (d === droit && !droit.fait && !droit.poke && !(etat && etat.match && etat.arret)) {
       if (toiLePorteur()) menerLeBaton();
       else if (etat) { batonDuDroit(); const v = glissade(droit.trace), f = v && gesteDroit(v); if (f) { relachement = f; droit.fait = true; vibrer(etat.humains[0], 'bouton'); } }
     }
-    if (d === second && !second.fait) { const f = feinteAuDoigt(second.trace); if (f) { relachement = f; second.fait = true; } }
+    if (d === second && !second.fait && !second.poke) { const f = feinteAuDoigt(second.trace); if (f) { relachement = f; second.fait = true; } }
   });
   canvas.addEventListener('pointerup', ev => {
     if (relacherLeBouton(ev.pointerId)) return;
     if (droit && ev.pointerId === droit.id) { leverLeDroit(); return; }
     if (second && ev.pointerId === second.id) {
       // le deuxième doigt : son toucher agit vers où le bâton du premier pointe ; le premier patine encore
-      if (uneMain() && doigt && !second.fait) relachement = gesteAuLever({ x0: doigt.x0, y0: doigt.y0, x: doigt.x, y: doigt.y, trace: second.trace }, point(ev));
+      if (uneMain() && doigt && !second.fait && !second.poke) relachement = gesteAuLever({ x0: doigt.x0, y0: doigt.y0, x: doigt.x, y: doigt.y, trace: second.trace }, point(ev));
       second = null;
       return;
     }
@@ -1811,7 +1830,8 @@ function entrees() {
         if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); pouce = true; }   // `pouce` : la relance au doigt (`RELANCE`)
       }
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
-      if (droit && !droit.fait && !etat.arret && !batonDuDroit() && !droit.tenu && performance.now() - droit.t0 >= DROIT.tenir) armerLeDroit();
+      const poke = droit ? tenirLeHarpon(droit) : second && uneMain() && tenirLeHarpon(second);
+      if (droit && !poke && !droit.fait && !etat.arret && !batonDuDroit() && !droit.tenu && performance.now() - droit.t0 >= DROIT.tenir) armerLeDroit();
       // la charge passe du poignet au frappé : le vibreur le dit, même le pouce déjà levé
       if (deuxDoigts()) {
         const toi = toiLePorteur(), pleine = !!toi && partFrappee(toi) > 0;
@@ -4179,8 +4199,8 @@ function dessinerLeDroit(dpr) {
     return;
   }
   const r = el.getBoundingClientRect(), a = droit.baton ? { x: droit.baton.x0, y: droit.baton.y0 } : droit.trace[0], b = droit.trace[droit.trace.length - 1], dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy), cc = Math.min(DOIGT.rayon, m) / (m || 1);
-  const f = m > 8 && !droit.baton ? gesteDroit({ x: dx / m, y: dy / m }) : null, toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
-  const teinte = droit.tenu && toi && etat.rondelle.porteur === toi.id ? COULEURS.vert : f && (f.tir ? COULEURS.vert : f.echec ? COULEURS.lumiere : COULEURS.passe);
+  const f = m > 8 && !droit.baton && !droit.poke ? gesteDroit({ x: dx / m, y: dy / m }) : null, toi = etat.patineurs.find(p => p.id === etat.controles[etat.humains[0]]);
+  const teinte = droit.poke && !droit.fait ? COULEURS.blanc : droit.tenu && toi && etat.rondelle.porteur === toi.id ? COULEURS.vert : f && (f.tir ? COULEURS.vert : f.echec ? COULEURS.lumiere : COULEURS.passe);
   anneauDuPouce(a.x - r.left, a.y - r.top, dx * cc, dy * cc, teinte || null, true);
   const part = toi && droit.tenu && etat.rondelle.porteur === toi.id ? partFrappee(toi) : 0;
   if (toi && droit.tenu && !droit.fait && etat.rondelle.porteur === toi.id) {
