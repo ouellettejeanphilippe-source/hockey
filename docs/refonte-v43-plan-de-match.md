@@ -1,6 +1,6 @@
 # V43 — le plan de match : tes cartes se posent avant, et partent toutes seules
 
-Le devis du match à cartes du Rogue · bêta refait autour d'un plan. Maquette choisie par JP le 28 déc. 2026 (la 1, « un plan de match »). Rien n'est codé.
+Le devis du match à cartes du Rogue · bêta refait autour d'un plan. Maquette choisie par JP le 28 déc. 2026 (la 1, « un plan de match »). Codé en local le 28 déc. ; rien n'est poussé sans le oui de JP.
 
 ## 1. Ce que JP a dit
 
@@ -37,6 +37,15 @@ JP, 28 déc. 2026 : *Pour le joueur choisi, je dirais que ça peut être un moye
 ### Les maudites (choix du coordinateur, pas de JP ; à lui montrer avec le vrai écran)
 
 Plus de pige à bloquer : à chaque match, chaque maudite prend un de tes dix moments, au hasard, et le plan le montre avant le match. Le pacte en fait entrer une, l'aumônier en sort une.
+
+### Leur plan, et les autres petits choix (du coordinateur et de Claude, pas de JP ; à lui montrer avec le vrai écran)
+
+- Le vidéo, L'éclaireur, trois entraîneurs, un club déjà affronté et « Les chiffres » montrent une partie de leur plan avant le match (`QUI_VOIT`), à la place du brouillard sur leurs cotes ; ton rival du quart le montre au complet.
+- L'élan ne paie plus de point de budget (il n'y a plus de budget) ; il pousse toujours les tirs.
+- « Au match » ouvre d'abord le plan ; rien ne se change pendant le match ; les jambes des deux bancs se lisent en pause.
+- Toutes les cartes de la run servent : la limite de vingt est partie avec le paquet.
+- Un joueur nommé saute en avantage et en désavantage même s'il n'est pas de ces unités.
+- La chance écrite compte la réponse de leur banc (`REGLE.K_REPONSE`, 0,5, mesuré : 115 buts pour 240 annoncés avant ; 0,81 à 0,86 après). Les chiffres affichés sont donc environ la moitié de ceux d'avant, et vrais.
 
 ### Pas fait, et dit
 
@@ -76,7 +85,7 @@ Les étapes d'édition des adversaires (`ETAPES_CARTES`), à remesurer. Aucune b
 - [ ] Une vieille sauvegarde garde ses cartes — `check_sauvegardes`
 - [ ] Au téléphone et à l'ordinateur, le plan tient sans rien couper — `check_scene`, `essai_run`
 - [ ] Ce qui part est parti — `check_refonte`
-- [ ] `check_arret`, `check_dernier`, `check_dos`, `check_reprise` et `essai_arret` jugent des règles qui partent : JP dit oui avant qu'on les retire ou les réécrive
+- [ ] Retirés en local avec les règles qu'ils jugeaient, **au oui de JP** : `check_arret`, `check_brouillard`, `check_dernier`, `check_dos`, `check_reprise`, `essai_arret`, `essai_glisser`, `mesure_main` (et ses deux variantes), `mesure_rencontres`. À leur place : `check_plan` (21 vérifications) et `essai_plan` (16). Aucune borne des autres juges n'a baissé.
 - [ ] À juger par JP à l'essai : le match à cartes se comprend-il du premier coup ?
 
 ## Les tranches

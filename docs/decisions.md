@@ -1,5 +1,14 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue · bêta : un plan de match, choisi avant (28 déc. 2026)
+
+JP : *le card game, ça devrait être de build des cartes ou sélectionner les « cartes du match » en amont, car c'est pas compréhensible pour le joueur in the game*. Mesuré ce jour-là : 8,8 arrêts par match, 9,4 options à lire à chacun, 11,7 cartes jouées. Trois maquettes, il prend *un plan de match* ; sur carte, *les 10 moments tout de suite* ; en mots, choisir le joueur doit *être un moyen de privilégier un joueur*. Le devis : `docs/refonte-v43-plan-de-match.md`.
+
+- **Défait, par ce choix** : *tout se pige* et la main gardée (14 déc.), le budget par arrêt (14 déc.) et sa montée (19 déc.), qui saute (15 déc.), les deux touchers de l'arrêt (V36), la carte qui revient sur le paquet et le match réglé (17 déc.), le paquet de vingt, la reprise au même arrêt.
+- **La chance affichée mentait** : sur 240 buts annoncés, 115 entraient, parce que le banc d'en face joue sa carte lui aussi. Le chiffre compte maintenant sa réponse (`K_REPONSE`) : il est à peu près deux fois plus petit, et vrai.
+- **Un joueur nommé qui ne sautait jamais** en avantage ou en désavantage (0 fois sur 94) : il prend maintenant une place.
+- **Choix de Claude, à faire juger par JP** : une maudite prend un moment au hasard ; Le vidéo, L'éclaireur et trois entraîneurs montrent une partie de leur plan au lieu de préciser leurs cotes ; l'élan ne paie plus de point.
+
 ### Rogue : le coup d'œil, et chacun à sa position (28 déc. 2026)
 
 JP, le jour même des écrans allégés : *je veux coup d'œil plus facile, pas perte d'info*. La leçon : alléger un écran, c'est mieux ranger, jamais retirer. L'Alignement montre des tuiles par trio, et un onglet garde tous les chiffres ; la page des cartes passe d'une table de vingt cartes à quatre familles (choisie pliée, sur maquettes ; écartée : tout ouvert au téléphone). Devis : docs/refonte-v37-coup-d-oeil.md.

@@ -4196,6 +4196,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-cadre.debout .gl-face.porteur { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
 .live-sheet.debout > .live-glace { display: flex; flex-direction: column; align-items: center; padding: var(--esp-2) var(--esp-3) 0; background: radial-gradient(90% 46% at 50% 0, color-mix(in srgb, var(--gl-b, transparent) 30%, transparent), transparent), radial-gradient(90% 46% at 50% 88%, color-mix(in srgb, var(--gl-a, transparent) 30%, transparent), transparent); }
 .live-sheet.debout > .live-glace > :not(.gl-cadre) { align-self: stretch; }
+.live-sheet.debout .live-situation { max-width: none; letter-spacing: 0; white-space: nowrap; }
 .live-sheet.debout > .live-etat { flex: none; padding: var(--esp-1) var(--esp-3); }
 .live-sheet:is(.debout, .tireurs) > .live-controls { margin-top: auto; flex-wrap: nowrap; padding: var(--esp-2) var(--esp-3); }
 .live-sheet:is(.debout, .tireurs) > .live-controls .btn { flex: 1 1 auto; min-width: 0; padding-inline: var(--esp-2); }
@@ -5833,7 +5834,8 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal.surdirect { z-index: 440; padding: 0; background: none; pointer-events: none; }
 #cartesModal.surdirect > * { pointer-events: auto; }
 #cartesModal :where(h1, h2, h3, h4, p, ul, ol) { margin: 0; padding: 0; list-style: none; }
-#cartesModal :where(button:not(.btn)) { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+#cartesModal :where(button:not(.btn, .pm-plan *, .pm-feuille *)) { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+:where(#cartesModal :is(.pm-plan, .pm-feuille) button:not(.btn)) { color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 #cartesModal table { border-collapse: collapse; width: 100%; }
 #cartesModal h2 { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
 #cartesModal h2 small { margin-left: var(--esp-2); font: 600 var(--t-2)/1 var(--corps); letter-spacing: 0; text-transform: none; color: var(--encre-3); }

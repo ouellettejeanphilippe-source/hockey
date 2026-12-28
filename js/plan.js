@@ -68,7 +68,7 @@ export function choixHtml(M, vu, mug) {
     const ici = c.cle === cle, qui = ici ? vu.qui || (pose.cle === cle ? pose.qui : null) : null, porte = c.L.find(x => getPlayerKey(x.p) === qui) || c.L[0], o = porte ? porte.op : c.o, prise = ailleurs(c.cle);
     const joueurs = ici && c.L.length > 1 ? `<div class="pm-qui" role="group" aria-label="Qui la joue">${c.L.map(x => `<button type="button" data-a="plan-qui" data-v="${esc(getPlayerKey(x.p))}" aria-pressed="${x === porte}">${visage(x.p, mug)}<b>${esc(nomCourt(x.p))}</b><small>${enBref(x.op, c.cle).fx}</small></button>`).join('')}</div>` : '';
     const cout = o && /^−/.test(o.cout || '') ? ` Coûte ${o.cout.slice(1)}.` : '';
-    return `${carton(c.cle, o, mug, { cls: ici ? ' pm-ici' : '', forte: o && o.forte ? ' ★' : '', attr: `data-a="plan-carte" data-v="${c.cle}" aria-pressed="${ici}"` })}${ici ? `<p class="pm-detail">${esc(o ? o.texte : CARTES[c.cle].texte)}${esc(cout)}${prise ? ` <b>Elle quitte « ${esc(MOMENTS_DU_PLAN[prise].nom)} ».</b>` : ''}</p>${joueurs}` : ''}`;
+    return `${carton(c.cle, o, mug, { cls: ici ? ' pm-ici' : '', forte: o && o.forte ? ' ★' : '', attr: `data-a="plan-carte" data-v="${c.cle}" aria-pressed="${ici}"` })}${ici ? `<p class="pm-detail">${esc((o ? o.texte : CARTES[c.cle].texte).replace(/([^.!?])$/, '$1.'))}${esc(cout)}${prise ? ` <b>Elle quitte « ${esc(MOMENTS_DU_PLAN[prise].nom)} ».</b>` : ''}</p>${joueurs}` : ''}`;
   };
   const eux = leurCarte(M, k);
   return `<div class="pm-voile" data-a="plan-fermer"></div><section class="pm-feuille" role="dialog" aria-modal="true" aria-label="${esc(MOMENTS_DU_PLAN[k].nom)}">
