@@ -228,8 +228,11 @@ export function coupDEnvoi(cotes) {
  * avant que la feuille se refasse, elle part de l'appel rendu, une fois la feuille refaite ; le match est déjà reparti dessous
  * et aucun toucher n'est pris.
  */
-export function lancerLesCartes(couche, glace) {
-  if (reduit() || !couche || !glace) return () => {};
+export function lancerLesCartes() {
+  // Les juges jouent l'arrêt sans navigateur : pas d'écran, pas de vol.
+  const page = typeof document === 'undefined' ? null : document;
+  const couche = page?.getElementById('cartesModal'), glace = page?.querySelector('#liveModal .gl-cadre');
+  if (!couche || !glace || reduit()) return () => {};
   const g = glace.getBoundingClientRect(), vols = [...couche.querySelectorAll('.cj-carte.choisie')].map(x => ({ r: x.getBoundingClientRect(), c: x.cloneNode(true) })).filter(v => v.r.width && g.width);
   return () => vols.forEach(({ r, c }, i) => {
     c.classList.add('cj-vole');

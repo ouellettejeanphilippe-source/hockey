@@ -548,7 +548,7 @@ export const GESTES_DE_L_ARRET = {
     if (X.noter) X.noter({ carte: v });
     avancer(M, v);
     E.feuille = null;
-    const envoler = lancerLesCartes(document.getElementById('cartesModal'), document.querySelector('#liveModal .gl-cadre'));
+    const envoler = lancerLesCartes();
     if (E.glace) { E.glace.apercu(null); E.glace.situer(''); }
     if (X.apres) X.apres();
     X.rendre(); envoler(); relancer();
