@@ -19,7 +19,7 @@ Ce choix renverse, exprès, ce qu'il avait tranché les 14 et 15 déc. : *tout s
 1. **Le plan** est une liste de moments ; chaque moment tient une carte. Il reste d'un match à l'autre.
 2. **Dix moments, tous ouverts dès le premier match** (JP, 28 déc., sur carte : « Les 10 moments tout de suite ») : la 1re, la 2e et la 3e période (à la mise en jeu), En avantage, En désavantage, Tu marques, Ils marquent, Mise en jeu (près d'un filet), Ça brasse, Fin serrée (les cinq dernières minutes, la dernière minute et la prolongation).
 3. **Poser une carte** : toucher un moment ouvre les cartes que tu as pour ce moment, la meilleure pour ton club en premier ; en toucher une la pose. Chaque carte dit qui la joue et un seul chiffre.
-4. **Jamais de trou** : un moment sans carte à toi joue la carte de base de ce moment (`CARTE_DU_MOMENT`), dite « de base ».
+4. **Jamais de trou** : un moment sans carte à toi joue la carte de base de ce moment (`CARTE_DU_MOMENT`), dite « de base ». À « Ça brasse », c'est Bousculer : Le policier demande un badge que tout un club peut ne pas avoir.
 5. **Pendant le match**, rien ne s'arrête : à son moment, la carte se montre sous la glace, avec son joueur, puis son sort (But, Arrêt, Pas partie, ou les tirs pendant sa durée). Une rangée de pastilles dit où en est le plan.
 6. **Une carte rejoue** chaque fois que son moment revient, sauf celles « une fois par match ». Une condition pas remplie : la carte ne part pas, et la pastille dit pourquoi.
 7. **L'adversaire a un plan aussi**, bâti de son paquet par la même règle. Les rencontres (une chance contre un tir bloqué…) restent.

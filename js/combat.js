@@ -488,7 +488,8 @@ function batirLePaquet(S, de) {
  * the game* ; sur cartes : *un plan de match*, *les 10 moments tout de suite* ; docs/refonte-v43-plan-de-match.md). Avant le match,
  * chaque club pose une carte par moment ; pendant le match rien ne s'arrête, et à son moment la carte part toute seule, chaque fois
  * qu'il revient (une carte « une fois » : la première fois seulement). `genres` : les situations du moteur qui sont ce moment ;
- * `cartes` : les moments d'une carte (`CARTES[…].moments`) qui y ont leur place. Un moment sans carte joue celle de base
+ * `cartes` : les moments d'une carte (`CARTES[…].moments`) qui y ont leur place ; `aussi` : une carte d'ailleurs, sans badge, pour qu'un
+ * club sans dur à cuire ait quand même de quoi jouer. Un moment sans carte joue celle de base
  * (`CARTE_DU_MOMENT`). `quand` se lit sur le plan.
  */
 export const MOMENTS_DU_PLAN = {
@@ -500,13 +501,13 @@ export const MOMENTS_DU_PLAN = {
   marque: { nom: 'Tu marques', quand: 'après ton but', genres: ['clou'], cartes: ['clou'] },
   contre: { nom: 'Ils marquent', quand: 'après leur but', genres: ['reponse'], cartes: ['reponse'] },
   zone: { nom: 'Mise en jeu', quand: 'devant un filet, une fois par période', genres: ['zone', 'tenir', 'echappee'], cartes: ['zone', 'tenir', 'echappee'] },
-  brasse: { nom: 'Ça brasse', quand: 'après un gros coup', genres: ['coup'], cartes: ['coup'] },
+  brasse: { nom: 'Ça brasse', quand: 'après un gros coup', genres: ['coup'], cartes: ['coup'], aussi: ['bousculer'] },
   fin: { nom: 'Fin serrée', quand: 'cinq minutes, un but d\'écart ou moins', genres: ['finserree', 'derniere', 'garder', 'prolongation'], cartes: ['finserree+', 'finserree-', 'derniere', 'garder', 'prolongation'] },
 };
 /* Le moment du plan où tombe une situation du match, à cette période. */
 const momentDuPlan = (genre, per) => Object.keys(MOMENTS_DU_PLAN).find(k => { const m = MOMENTS_DU_PLAN[k]; return m.genres.includes(genre) && (m.per == null || m.per === Math.min(2, per)); }) || null;
 /* Une carte a-t-elle sa place à ce moment ? */
-export const vaAuMoment = (cle, k) => !!CARTES[cle] && CARTES[cle].sorte !== 'maudite' && CARTES[cle].moments.some(g => MOMENTS_DU_PLAN[k].cartes.includes(g));
+export const vaAuMoment = (cle, k) => !!CARTES[cle] && CARTES[cle].sorte !== 'maudite' && (CARTES[cle].moments.some(g => MOMENTS_DU_PLAN[k].cartes.includes(g)) || (MOMENTS_DU_PLAN[k].aussi || []).includes(cle));
 // La carte de base d'un moment : une qui rejoue (pas « une fois »), sans condition, sans badge à porter, la générale avant celle de club.
 const rangDuMoment = k => { const c = CARTES[k]; return (c.usage === 'unefois' ? 8 : 0) + (c.sorte === 'cond' ? 4 : 0) + (c.badges ? 2 : 0) + (c.etage === 'generale' ? 0 : c.etage === 'club' ? 1 : 3); };
 const BASES_DES_PERIODES = { p1: 'entree', p2: 'echecavant', p3: 'sortie' };
