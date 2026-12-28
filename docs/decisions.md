@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : comparer avant de repêcher (28 déc. 2026)
+
+JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
+
 ### Rogue : choisir son gardien en voyant les deux (28 déc. 2026)
 
 JP : *hybride* devant les [deux maquettes](maquettes/soir-decisions.html). Au cinquième match de l’essai, l’analyste disait « Ne change rien » après quatre victoires et le tutoriel demandait de reposer Ullmark. L’analyste rapporte maintenant la séquence. Le tutoriel porte son nom et les trois demandes du proprio ont chacune leur compte. Les gardiens se comparent avant de toucher à l’un d’eux. La chance reste celle du début du soir : elle le dit même après un changement de gardien. Le [devis](refonte-soir-hybride.md) garde le face-à-face de A et les objectifs de B.

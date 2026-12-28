@@ -45,7 +45,7 @@ import { chanceDUnSoir } from './pronostic.js';
 import { seasonGames } from './ratings.js';
 import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
 import { EDITIONS, NOM_VARIANTE } from './rarete.js';
-import { hache, borne, generateur, money } from './util.js';
+import { hache, borne, generateur } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
 export const RUN = {
@@ -116,7 +116,7 @@ const CHEZ_LE_MIEUX_CLASSE = [0, 1, 4, 6];
 /* Le tableau des séries : les têtes de série de chaque duel de la première ronde, dans l'ordre du tableau. */
 const TABLEAU = [[1, 16], [8, 9], [4, 13], [5, 12], [2, 15], [7, 10], [3, 14], [6, 11]];
 /* La composition d'un club de 23 : au moins, au plus, par groupe. */
-const COMPOSITION = { F: [13, 14], D: [7, 8], G: [2, 3] }, EFFECTIF = 23;
+export const COMPOSITION = { F: [13, 14], D: [7, 8], G: [2, 3] }, EFFECTIF = 23;
 
 /* ---------- les petits outils ---------- */
 const v = p => getHiddenRatings(p).v;
@@ -1110,7 +1110,7 @@ function faireLaMission(R, cle) { if (R.missions && !R.missions.includes(cle)) R
  * que le jeu lit. Le carnet, à la pause, les relit ; il remplace la page des règles pour le Rogue. Pur : `texte(R)`.
  */
 export const INVITES = {
-  repechage: { nom: 'Le repêchage', texte: () => `Ton club fait vingt-trois joueurs sous le plafond de ${money(CAP)}, moins ${money(RUN.ESPACE)} d'espace gardé ; chaque tour, tu en repêches un d'un vestiaire. Ton banc compte leurs badges : un joueur qu'il compte le fait monter.` },
+  repechage: { nom: 'Le repêchage', texte: () => 'Choisis un joueur par tour. Compare les cartes pour voir ce qui change.' },
   proprio: { nom: 'Le proprio et tes cœurs', texte: R => `Chaque quart, il pose trois demandes et veut en voir ${controleDe(R).tenir} tenue${controleDe(R).tenir > 1 ? 's' : ''}. Sinon il te retire un cœur ; à zéro, il te congédie.` },
   filet: { nom: 'Devant le filet', texte: () => `Ton partant garde ses jambes trois départs de suite ; ensuite, il en perd à chaque départ. Le reposer le bon soir vaut de 2,6 à 5,4 points sur la saison.` },
   affiche: { nom: 'Les affiches', texte: R => `${controleDe(R).affiches} par quart : un soir que tu veux gagner devient un duel. Gagnée, elle paie de ${RUN.JETONS_DE_L_AFFICHE[0]} à ${RUN.JETONS_DE_L_AFFICHE[1]} jetons au lieu de ${RUN.JETONS_DU_MATCH[0]} à ${RUN.JETONS_DU_MATCH[1]}, et trois clubs te tendent un joueur.` },
