@@ -8,7 +8,10 @@ JP : *cette nuit, améliorer les animations encore et sprites, joueurs, environn
 - **Les gardiens** (`data/glace-poses.bin`, onze poses retouchées une fois) : le manche en bois prenait la couleur du club, la lame de profil était en lambeaux.
 - **La chute, la fête et la bagarre** (`bouger`, js/glace-poses.js) : une seule image glissait d'un bout à l'autre du geste. Les genoux plient, une jambe lève, les bras montent depuis l'épaule ; il rebondit et tourne sur la glace en tombant, se relève en trois temps, saute après s'être ramassé, arme son coup avant de frapper.
 - **Les caméras en relief** : la même foule et du texte sur les annonces.
+- **Le plan large** (js/glace-arene.js) : les mêmes annonces que dans le match, lisibles d'où qu'on les voie, des marches dans les allées ; et au dessin « Nouveau », la glace y était vide : les joueurs, les gardiens et les officiels y sont (`peuplerEnNouveau`).
 
 **Les juges** : `check_foule` et `check_arena_art` jugent les nouveaux dessins, mêmes bornes ; un juge de plus suit le tour de l'aréna sans saut.
+
+**À trancher par JP** : `essai_glace_nom` est rouge. Il exige que rien d'autre que les noms ne soit écrit sur la glace, et il compte le texte des annonces de la bande. Le juge n'a pas été touché.
 
 **Reste** : la fluidité sur le vrai téléphone de JP, jamais mesurée ici.

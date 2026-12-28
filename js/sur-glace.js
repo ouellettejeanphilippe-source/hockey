@@ -3728,8 +3728,8 @@ function preparerLArene() {
 }
 /* Le décor d'une caméra, peint dans un fil à part ; `recu` a son image. */
 function peindreUnPlan(C, recu) {
-  const vueDeHaut = glaceDeHaut(), clair = eq => couleurs[eq].tribune, fini = d => recu(new ImageData(d, C.w, C.h));
-  const travail = { C, glace: vueDeHaut, clubs: { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A') } }, ici = () => fini(peindreLePlan(travail.C, travail.glace, travail.clubs));
+  const vueDeHaut = glaceDeHaut(), clair = eq => couleurs[eq].tribune, fini = d => recu(new ImageData(d, C.w, C.h)), affiche = affiches();
+  const travail = { C, glace: vueDeHaut, clubs: { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A') }, pubs: Array.from({ length: 8 }, (_, k) => affiche(k, 20)) }, ici = () => fini(peindreLePlan(travail.C, travail.glace, travail.clubs, travail.pubs));
   try {
     const f = new Worker(new URL('./glace-arene-fil.js', import.meta.url), { type: 'module' });
     f.onmessage = ev => { fini(ev.data); f.terminate(); };
@@ -3752,16 +3752,29 @@ function peupler(C, cv, now, vif) {
     const e = 1.6 * Math.min(...[[0, POINT.r], [POINT.r, 0]].map(([x, y]) => Math.hypot(lieu(x, y).x - m.x, lieu(x, y).y - m.y))) / im.naturalHeight, lw = im.naturalWidth * e, lh = im.naturalHeight * e;
     g.globalAlpha = 0.5; g.drawImage(im, m.x - lw / 2, m.y - lh / 2, lw, lh); g.globalAlpha = 1;
   }
-  if (!lisse) return;
+  if (!lisse && !nouveau) return;
   const dedans = q => q.p.k > 0 && q.p.k < PRES * C.w && q.p.x > -C.w && q.p.x < 2 * C.w;   // derrière la caméra, ou le nez dessus : rien
   const buts = [1, -1].map(but => ({ but, p: lieu(but * LIGNE_BUT, 0) })), rondelle = { rond: true, p: bas };
   for (const { s: q, but, p, i } of [...buts, rondelle, ...corpsDeGlace(etat).map(s => ({ s, p: lieu(s.x, s.y) })), ...((vif ? officielsRevus : officiels) || []).map((s, i) => ({ s, i, p: lieu(s.x, s.y) }))].filter(dedans).sort((a, b) => a.p.k - b.p.k)) {
     if (but) { dessinerLeFilet(g, lieu, but, { rouge: PAL.rouge, sombre: '#c3cedb', maille: '#8c9db0' }); continue; }
     if (!q) { if (!vif && rondelleEnMain) continue; if (P.z > 0.15 && vif) rond(bas, 0.15, COULEURS.ombre); rond(R, vif ? 0.22 : 0.17, COULEURS.contour); continue; }
-    const b = lieu(q.x + 0.5 * Math.cos(q.cap ?? 0), q.y + 0.5 * Math.sin(q.cap ?? 0)), angle = Math.atan2(b.y - p.y, b.x - p.x), o = { k: p.k * GROSSEUR.joueur, cuit: cam.k * GROSSEUR.joueur, dpr: ech, angle };
+    const b = lieu(q.x + 0.5 * Math.cos(q.cap ?? 0), q.y + 0.5 * Math.sin(q.cap ?? 0)), angle = Math.atan2(b.y - p.y, b.x - p.x);
+    if (nouveau) { peuplerEnNouveau(g, q, p, angle, now); continue; }
+    const o = { k: p.k * GROSSEUR.joueur, cuit: cam.k * GROSSEUR.joueur, dpr: ech, angle };
     if (q.role) { lisse.officiel(g, vif ? vif['O' + i] ||= {} : q, q.role, lisse.arbitre(q, now), { ...o, p }); continue; }
     if (q.sens != null && !q.id) lisse.officiel(g, vif ? vif['G' + q.equipe] ||= {} : {}, 'g' + q.equipe, vif && q.lisse || lisse.gardien(q, 'garde', now, 0), { ...o, p, miroir: attrapeADroite(q), angle: Math.atan2(R.y - p.y, R.x - p.x) });
     else { const m = gabaritDe(q); lisse.dessiner(g, q, vif ? 'garde' : poseDe(q, now), now, { ...o, reflet: false, sx: m.sx, sy: m.sy, ecran: lieu, lame: lameVue(q, now), lat: vif ? q.lat : latVu(q, now), porte: false }); }
+  }
+}
+/* Un corps du plan large au dessin « Nouveau », le même que dans le match. */
+function peuplerEnNouveau(g, q, p, angle, now) {
+  const k = p.k * GROSSEUR.joueur, dir = (Math.round(angle * 4 / Math.PI) + 8) % 8;
+  if (q.role) nouveau.officiel(g, p, k, q.role, dir, null, false, calme ? 0 : q.vitesse, now);
+  else if (q.sens != null && !q.id) nouveau.gardien(g, p, p.k * gabaritDe(q.allure).sy, couleurs[q.equipe], q.numero, 'garde', 2 * (Math.round(dir / 2) % 4), attrapeADroite(q), now, calme);
+  else {
+    const pose = poseDe(q, now), f = poseNouvelle(q, pose, now), e = p.k / cam.k;
+    if (/^(tombe|chute|releve|fete)/.test(pose)) nouveau.auSol(g, p, k, couleurs[q.equipe], q.numero, pose, dir, now - (q.anim?.tombe ?? now), now, calme, q.auSol, q.couche);
+    else nouveau.peindre(g, f.index, p, couleurs[q.equipe], q.numero, f.sx * e, f.sy * e, 0, f.rotation);
   }
 }
 const PRES = 0.55;
