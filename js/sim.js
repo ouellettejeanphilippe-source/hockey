@@ -7155,10 +7155,11 @@ function poserGros(toi, adv, gros) {
 export function simulerGrosMatch(toi, adv, { graine = 'mesure', cle = 'j0', moment = null, dominante = null, visiteur = false, frais = true } = {}) {
   grainerHasard(`${graine}:${cle}`);
   // Des jambes fraîches des deux côtés : une carte qui rend de l'énergie écrit sur les joueurs, et la mesure d'un match ne doit pas hériter du précédent.
-  // `frais: false` (V28, js/run.js) : ton club garde ses jambes et son infirmerie d'une case à l'autre ; l'adversaire, lui, arrive frais.
-  for (const t of frais ? [toi, adv] : [adv]) for (const sl of SLOTS) { const p = t.roster[sl.i]; if (p) { p.energie = 100; delete p._reserve; } }
+  // `frais: false` (js/run.js) : ton club garde ses jambes et son infirmerie, et l'adversaire celles que la run lui a posées (`preparer` : son dos-à-dos
+  // compte aussi à un gros match, comme au match à cartes ; 28 déc. 2026, il arrivait frais).
+  if (frais) for (const t of [toi, adv]) for (const sl of SLOTS) { const p = t.roster[sl.i]; if (p) { p.energie = 100; delete p._reserve; } }
   // Une infirmerie vide aussi (V9) : un blessé d'un match de mesure ne doit pas manquer les suivants, sinon les matchs ne sont plus isolés.
-  for (const t of frais ? [toi, adv] : [adv]) if (t.injured) t.injured.clear();
+  if (frais) for (const t of [toi, adv]) if (t.injured) t.injured.clear();
   // LE MOMENT (S80) : le même match au jour N de la saison, ou à une ronde des séries — l'échelle de la fin de partie suit.
   const m = moment || {};
   const gros = { jour: m.serie ? 0 : (m.jour || 0), serie: !!m.serie, ronde: m.ronde || 0, adv, raison: 'rival', graineMain: graine, cleMain: cle,

@@ -37,16 +37,18 @@ exiger('une run neuve part sans force : ni charge, ni maudite, ni compte, ni bon
   FORCE.every(k => k in neuve) && vide(neuve) && JSON.stringify(neuve.paquet) === JSON.stringify(paquetDeDepart()), dit(neuve));
 
 /* ---------- deux runs de suite ---------- */
-const J = collectionNeuve(), album0 = Object.values(J.cartes).reduce((a, x) => a + x.n, 0);
-const S1 = await premierQuart(GRAINE, J);
-const R1 = figer(S1), J1 = parLeCartable(J), album1 = Object.values(J1.cartes).reduce((a, x) => a + x.n, 0);
+// Un quart sans gros match gagné ni carte à charges ne donne pas de force (la graine 7, moteur S150) : trois graines au plus, la première qui en donne.
+const enCartes = J => Object.values(J.cartes).reduce((a, x) => a + x.n, 0);
+let J, S1, album0;
+for (let g = GRAINE; g < GRAINE + 3 && (!S1 || vide(S1.R)); g++) { J = collectionNeuve(); album0 = enCartes(J); S1 = await premierQuart(g, J); }
+const R1 = figer(S1), J1 = parLeCartable(J), album1 = enCartes(J1);
 exiger('la première run gagne de la force, et la garde à elle', !vide(R1), `${R1.matchs.length} matchs, ${R1.achats} pochettes : ${dit(R1)}`);
 exiger('sa collection, gardée puis relue, n\'est que l\'album et les jetons (l\'album a grandi de ses pochettes)',
   Object.keys(J1).sort().join() === 'cartes,jetons' && Object.values(J1.cartes).every(x => Object.keys(x).sort().join() === 'n,niv') && album1 > album0, `${album0} → ${album1} exemplaires`);
-const Sa = await premierQuart(GRAINE + 1, J1), Sb = await premierQuart(GRAINE + 1, collectionNeuve());
+const Sa = await premierQuart(GRAINE + 3, J1), Sb = await premierQuart(GRAINE + 3, collectionNeuve());
 const projection = R => JSON.stringify({ force: forceDe(R), paquet: R.paquet, achetees: R.achetees, jetons: R.jetons, matchs: R.matchs });
 const Ra = figer(Sa), Rb = figer(Sb);
 exiger('la seconde run se joue pareil derrière la première et derrière une collection neuve : la même force, le même paquet, les mêmes résultats',
   projection(Ra) === projection(Rb), `${Ra.matchs.length} matchs ; ${dit(Ra)}`);
-informer('la mesure', `${SOIRS} soirs par run, graines ${GRAINE} et ${GRAINE + 1}`);
+informer('la mesure', `${SOIRS} soirs par run, graines ${GRAINE} et ${GRAINE + 3}`);
 verdict('La force repart à zéro');
