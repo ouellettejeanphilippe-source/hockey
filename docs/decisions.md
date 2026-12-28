@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : la liste et la fiche du paquet (28 déc. 2026)
+
+JP a choisi la liste par famille et la fiche à droite. Sur PC, la ligne dit qui renforce la carte. Les boutons de quantité ouvrent sa fiche. Quand on sort la dernière copie, la ligne reste à sa place pour pouvoir la remettre.
+
 ### Rogue : cartes et fiche dans l’Album (28 déc. 2026)
 
 JP a choisi la grille avec la carte agrandie à droite. Sur PC, la recherche par nom ignore les accents et la casse. Elle porte sur la collection entière, avec les filtres de club, de position et d’édition. La fiche affiche toutes les gravures et conserve le verrou quand il est débloqué.

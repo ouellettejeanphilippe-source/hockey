@@ -673,6 +673,16 @@ const beta = { pochette: null, fiche: null };
         beta.fiche = await page.evaluate(() => { const f = document.querySelector('#runModal .fj'); if (!f) return null; const d = [...f.querySelectorAll('.fj-faits div')].find(x => /Chez toi/.test(x.textContent));
           return { chez: d ? d.querySelector('dd').textContent : null, deborde: d ? d.scrollWidth > d.clientWidth + 1 : false }; });
         await mesurer(page, 'Alignement, le paquet · bêta');
+        await page.setViewportSize({ width: 1366, height: 650 });
+        const moins = page.locator('.pq-pc [data-a="paquet-moins"]:enabled').first();
+        const cle = await moins.getAttribute('data-v'), places = () => page.locator('.pq-compte b').evaluate(b => parseInt(b.textContent));
+        const avant = await places();
+        await geste(page, 'paquet-moins', cle);
+        const retire = await places() === avant - 1;
+        await geste(page, 'paquet-plus', cle);
+        const selection = page.locator('.pq-carte[aria-pressed=true]');
+        exiger('Paquet PC : retirer et remettre une copie garde sa fiche', retire && await places() === avant && await selection.getAttribute('data-v') === `c:${cle}` && (await page.locator('.fj-t').innerText()).includes(await selection.locator('b').innerText()));
+        await mesurer(page, 'Paquet PC à 1366 × 650');
       }
     }
     await page.close();

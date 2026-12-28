@@ -10,6 +10,8 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 
 ## 3. Les règles du jeu
 
+Alignement, Cartes : la liste du paquet et la fiche lisent le même porteur. Ajouter ou retirer une copie sélectionne la carte modifiée sur PC. Les maudites restent dans le paquet.
+
 Album : le nom et la position demandent les joueurs des saisons du cartable. Le club et l’édition permettent de restreindre les saisons à charger. Le tri du cartable reste le même après filtrage.
 
 Séries : les duels connus des quatre rondes se consultent. Les feuilles conservées des matchs du gérant se rouvrent à gauche. Le prochain match reste le sien, quel que soit le duel consulté.
@@ -31,6 +33,8 @@ Ce soir : JP a choisi « A avec fiche ciblée ». Les objectifs restent sous la 
 Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression et l’apport du joueur choisi. L’intention adverse se lit quand elle est connue. La fiche de droite reste ouverte quand le gérant passe à l’effectif, trie ou revient aux trios. Un joueur tenu puis un autre préparent un échange. Les partenaires de la ligne sont repérables sur les deux vues. La fiche indique les accords de départ et d’arrivée. Échanger confirme ; Défaire annule. Le banc donne le détail de chaque pièce et ses contributeurs.
 
 ## 4. Les chiffres
+
+Dans la bêta au match 4, Larionov renforce Deux contre un grâce à Passeur Or. Retirer Entrer en zone fait passer le paquet de 15 à 14 cartes sur 20. La remettre ramène le compte à 15.
 
 Cartable d’essai : 23 cartes, dont 18 sur la première page à 1 440 × 900. Les cinq gravures de Palat sont lisibles. La recherche retrouve un nom de la deuxième page.
 

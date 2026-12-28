@@ -484,40 +484,40 @@ function planDeMatch(S, V) {
 }
 /* Les trois vues d'Alignement ; la troisième, dans la run aux cartes seulement. */
 const vuesDAlignement = (R, seg) => segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc'], ...(R.cartes ? [['paquet', 'Cartes']] : [])]);
-/*
- * ALIGNEMENT › CARTES : TON PAQUET PAR FAMILLE (JP, 28 déc. 2026, sur maquettes : *trop de cartes et pas assez clair la gestion*).
- * En tête, combien il en porte et ce que ça permet. Dessous, une boîte par famille : pliée, ses cartes par leur nom ; ouverte
- * d'un toucher, une rangée par carte, ce qu'elle fait, « − » et « + ». Dès deux colonnes, tout est ouvert. Une carte touchée
- * ouvre sa fiche : sa face, qui la porte chez toi, quand elle se joue. Le banc et ses charges sont à Alignement › Banc.
- */
+/* Les familles se replient au téléphone. Sur PC, la fiche reste à côté de la liste. */
 const FAMILLES_DU_PAQUET = [['att', 'Attaque'], ['def', 'Défense'], ['rob', 'Robustesse'], ['jeu', "Jeu d'équipe"], ['maudite', 'Maudites']];
 function pagePaquet(S, V) {
-  const R = S.R, max = COL_JEU.PAQUET_MAX, places = placesDeRun(R), libres = max - places, vue = V.carte || '';
+  const R = S.R, max = COL_JEU.PAQUET_MAX, places = placesDeRun(R), libres = max - places, pc = large(V);
   const maudites = Object.entries(R.maudites || {}).filter(([, n]) => n > 0).map(([cle, n]) => ({ cle, n, reste: true }));
   const toutes = [...maudites, ...atelierDe(R)].filter(x => CARTES_JEU[x.cle])
-    .sort((a, b) => !a.n - !b.n || (CARTES_JEU[a.cle].niveau || 1) - (CARTES_JEU[b.cle].niveau || 1) || CARTES_JEU[a.cle].nom.localeCompare(CARTES_JEU[b.cle].nom, 'fr'));
+    .sort((a, b) => (!pc && !a.n - !b.n) || (CARTES_JEU[a.cle].niveau || 1) - (CARTES_JEU[b.cle].niveau || 1) || CARTES_JEU[a.cle].nom.localeCompare(CARTES_JEU[b.cle].nom, 'fr'));
+  const familles = FAMILLES_DU_PAQUET.map(([f, mot]) => [f, mot, toutes.filter(y => CARTES_JEU[y.cle].famille === f)]).filter(([, , l]) => l.length);
+  const x = toutes.find(y => `c:${y.cle}` === V.carte) || (pc && familles[0]?.[2][0]);
+  const vue = x ? `c:${x.cle}` : '', C = x && CARTES_JEU[x.cle];
   const geste = (x, a, signe, mot, off) => `<button type="button" class="pq-geste" data-a="${a}" data-v="${esc(x.cle)}" aria-label="${mot} : ${esc(CARTES_JEU[x.cle].nom)}"${off ? ' disabled' : ''}>${signe}</button>`;
   const rangee = x => {
-    const C = CARTES_JEU[x.cle], id = `c:${x.cle}`;
-    return `<div class="pq-rang${x.n ? '' : ' pq-hors'}"><button type="button" class="pq-carte" data-a="voir-jeu" data-v="${esc(id)}" aria-pressed="${vue === id}"${vue === id ? ' data-ici' : ''}><i>${C.ico}</i><span><b>${esc(C.nom)}</b><small>${esc(C.texte)}</small></span></button>${x.reste ? `<small class="rn-gris">×${x.n} · elle y reste</small>`
+    const C = CARTES_JEU[x.cle], id = `c:${x.cle}`, porteur = pc && !x.reste && porteurChezToi(S, x.cle);
+    const qui = porteur ? `<span class="${porteur.personne ? 'rn-rg' : 'rn-gris'}">${esc(porteur.court)}</span>` : '';
+    return `<div class="pq-rang${x.n ? '' : ' pq-hors'}"><button type="button" class="pq-carte" data-a="voir-jeu" data-v="${esc(id)}" aria-pressed="${vue === id}"${vue === id ? ' data-ici' : ''}><i>${C.ico}</i><span><b>${esc(C.nom)}</b><small>${esc(C.texte)}</small></span>${qui}</button>${x.reste ? `<small class="rn-gris">×${x.n} · elle y reste</small>`
       : `${geste(x, 'paquet-moins', '−', 'En sortir une', !x.n)}<b>${x.n}</b>${geste(x, 'paquet-plus', '+', 'En mettre une', x.n >= x.max || !libres)}`}</div>`;
   };
-  const famille = ([f, mot]) => {
-    const L = toutes.filter(x => CARTES_JEU[x.cle].famille === f), n = L.reduce((a, x) => a + x.n, 0), hors = L.filter(x => !x.n).length, ouverte = !etroit(V) || V.famille === f;
-    if (!L.length) return '';
+  const famille = ([f, mot, L]) => {
+    const n = L.reduce((a, x) => a + x.n, 0), hors = L.filter(x => !x.n).length, ouverte = !etroit(V) || V.famille === f;
     const compte = `<b>${mot}</b><span>${pluriel(n, 'carte')}${hors ? ` · ${hors} en réserve` : ''}</span>`;
     if (!etroit(V)) return `<section class="pq-famille fam-${f}"><div class="pq-tete">${compte}</div>${L.map(rangee).join('')}</section>`;
     const noms = ouverte ? '' : `<span class="pq-noms">${L.map(x => `<span${x.n ? '' : ' class="pq-hors"'}><i>${CARTES_JEU[x.cle].ico}</i>${esc(CARTES_JEU[x.cle].nom)}${x.n > 1 ? ` <b>×${x.n}</b>` : ''}</span>`).join('')}</span>`;
     return `<section class="pq-famille fam-${f}"><button type="button" class="pq-ouvrir" data-a="famille" data-v="${f}" aria-expanded="${ouverte}"><span class="pq-tete">${compte}<i>${ouverte ? '⌃' : '⌄'}</i></span>${noms}</button>${ouverte ? L.map(rangee).join('') : ''}</section>`;
   };
-  const x = toutes.find(y => `c:${y.cle}` === vue), C = x && CARTES_JEU[x.cle], chez = x && !x.reste ? porteurChezToi(S, x.cle) : null;
+  const chez = x && !x.reste ? porteurChezToi(S, x.cle) : null;
   const faits = !x ? [] : [['Usage', USAGES[usageDeLaFace({ cle: x.cle, sorte: 'carte' })]], ['Niveau', '◆'.repeat(C.niveau || 1)], ...(chez ? [['Chez toi', chez.texte]] : []), ['Se joue', C.quand], ['Au paquet', x.reste ? `${x.n} · elle y reste` : `${x.n} / ${x.max}`]];
-  const fiche = x ? `<div class="fj"><div class="fj-t"><h4>${C.ico} ${esc(C.nom)}</h4><button type="button" class="rn-x" data-a="voir-jeu" data-v="${esc(vue)}" aria-label="Fermer la fiche">✕</button></div><div class="fj-corps"><div>${faceDeJeu({ cle: x.cle, sorte: 'carte' })}</div><div><p class="fj-tx">${esc(C.texte)}</p>
+  const fermer = pc ? '' : `<button type="button" class="rn-x" data-a="voir-jeu" data-v="${esc(vue)}" aria-label="Fermer la fiche">✕</button>`;
+  const fiche = x ? `<div class="fj"><div class="fj-t"><h4>${C.ico} ${esc(C.nom)}</h4>${fermer}</div><div class="fj-corps"><div>${faceDeJeu({ cle: x.cle, sorte: 'carte' })}</div><div><p class="fj-tx">${esc(C.texte)}</p>
       <dl class="fj-faits">${faits.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></div></div>` : '';
-  return milieu(`${vuesDAlignement(R, 'paquet')}
-    <div class="rn-boite pq" data-defile="paquet"><div class="pq-compte"><b>${places}<small> / ${max}</small></b><span><strong>${libres ? `${pluriel(libres, 'place')} libre${libres > 1 ? 's' : ''}` : 'Ton paquet est plein'}</strong><small>${libres ? 'Au match, tu piges là-dedans à chaque arrêt.' : 'Sors une carte pour en mettre une autre.'}</small></span></div>
-      <div class="pq-jauge"><i style="width:${Math.min(100, (100 * places) / max)}%"></i></div>
-      <div class="pq-familles">${FAMILLES_DU_PAQUET.map(famille).join('')}</div></div>${fiche}`, 'rn-tables', 'paquet-page');
+  const compte = `<div class="pq-compte"><b>${places}<small> / ${max}</small></b><span><strong>${libres ? `${pluriel(libres, 'place')} libre${libres > 1 ? 's' : ''}` : 'Ton paquet est plein'}</strong><small>${libres ? 'Au match, tu piges là-dedans à chaque arrêt.' : 'Sors une carte pour en mettre une autre.'}</small></span></div>`;
+  const liste = `<div class="pq-familles">${familles.map(famille).join('')}</div>`;
+  const contenu = pc ? cote(pile(compte, boite('paquet', liste)), boite('carte', fiche))
+    : `<div class="rn-boite pq" data-defile="paquet">${compte}<div class="pq-jauge"><i style="width:${Math.min(100, (100 * places) / max)}%"></i></div>${liste}</div>${fiche}`;
+  return milieu(vuesDAlignement(R, 'paquet') + contenu, pc ? 'rn-tables pq-pc' : 'rn-tables', 'paquet-page');
 }
 /* Ce qui joue sans se piger, sous ton banc : tes charges d'adjoint, ta règle de saison, ta carte de run et tes bonis. */
 function sousLeBanc(R) {
