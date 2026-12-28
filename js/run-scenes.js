@@ -378,7 +378,7 @@ const comptoir = (nom, offre, toi) => milieu(`${colonne(`${nom}-offre`, offre)}$
  * onglets ne sont qu'une vue, ils ne changent rien à la run. Tes jetons, dans l'en-tête, y ouvrent les pochettes.
  */
 export function sceneBureau(S, V) {
-  const R = S.R, ici = V.onglet || 'bureau', page = { alignement: alignementDuSoir, masse: pageMasse, ligue: pageLigue, club: pageMonClub }[ici];
+  const R = S.R, ici = V.onglet || 'bureau', page = { alignement: alignementDuSoir, masse: contratsDuClub, ligue: pageLigue, club: pageMonClub }[ici];
   const corps = page ? page(S, V) : R.series ? pageSeries(S, V) : !R.quart.lu || V.vue === 'quart' ? vueDuQuart(S) : accueilDuSoir(S, V);
   return `${hud(S, { etal: !R.series })}${onglets(S, V)}${corps}`;
 }
@@ -650,9 +650,39 @@ function panneauDechire(S) {
   const C = CARTES_DE_RUN.dechire;
   return `<section class="rn-panneau"><div class="rn-k">${C.ico} ${esc(C.nom)}</div><div class="rn-t"><b>${esc(court(d.revient))}</b> revient, ${esc(court(d.repart))} repart. <span class="rn-gris">Une fois dans la run.</span></div><div class="rn-gestes">${bt('Déchirer le contrat', 'dechirer', { cls: 'gold' })}</div></section>`;
 }
-function pageMasse(S, V) {
+function contratsDuClub(S, V) {
   const R = S.R, js = effectifDe(S).sort((a, b) => prixDe(S, b) - prixDe(S, a)), cas = p => SLOTS.find(s => S.roster[s.i] === p);
   const ou = s => (s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role);
+  if (large(V) && js.length) {
+    const remplace = V.contrats === 'sorties', espace = espaceDe(S);
+    const dollars = n => `${n.toLocaleString('fr-CA', { maximumFractionDigits: 2 })} $`;
+    const lignes = js.map(p => {
+      const s = cas(p), k = getPlayerKey(p), salaire = prixDe(S, p), reste = resteDe(S, p);
+      const disponible = espaceDe({ ...S, roster: { ...S.roster, [s.i]: null } }) - reste;
+      const matchs = R.stats[k]?.[p.p === 'G' ? STATS_G.D : STATS.PJ] || 0;
+      return { p, s, k, salaire, reste, disponible, matchs };
+    });
+    const elu = lignes.find(x => x.k === V.contrat) || lignes[0];
+    const moitie = lignes.every(x => x.reste === x.disponible - espace);
+    const colonnes = remplace ? ['Pos', 'Joueur', 'Salaire', ...(moitie ? [] : ['Retenue']), 'Libéré', 'Disponible'] : ['Pos', 'Joueur', 'Saison', 'PJ', 'Part du plafond', 'Salaire'];
+    const montants = remplace ? `repeat(${moitie ? 3 : 4},116px)` : '84px 48px 116px 116px';
+    if (remplace) lignes.sort((a, b) => b.disponible - a.disponible);
+    const table = tableau(`44px minmax(160px,1fr) ${montants}`, colonnes, lignes.map(x => {
+      const valeurs = remplace ? [x.salaire, ...(moitie ? [] : [x.reste]), x.disponible - espace, x.disponible].map(dollars)
+        : [esc(x.p.s), x.matchs, `${virgule(100 * x.salaire / R.plafond)} %`, dollars(x.salaire)];
+      return ligne([ou(x.s), esc(x.p.n), ...valeurs], { a: 'contrat', v: x.k, pressee: x === elu });
+    }));
+    const compte = (t, n, cls = '') => `<div class="rn-entete ${cls}"><span>${t}</span><b>${dollars(n)}</b></div>`;
+    const total = lignes.reduce((a, x) => a + x.salaire, 0), ecart = masseDe(S) - total - (R.mort || 0) - (R.avance || 0);
+    const plafondDuClub = `<section><h3>Ton plafond</h3>${compte('Plafond', R.plafond)}${compte(`${js.length} contrats`, total)}${ecart ? compte('Allègements', ecart) : ''}${R.avance ? compte('Avance', R.avance) : ''}${compte('Joueurs sortis', R.mort || 0)}${compte('Masse', masseDe(S))}${compte('Espace libre', espace, 'rn-vert')}</section>`;
+    const { p, s, salaire, reste, disponible } = elu;
+    const fiche = `<section class="mc-fiche"><button type="button" data-a="fiche" data-v="${esc(elu.k)}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${esc(NOM_VARIANTE[editionDe(p)])} · ${esc(p.s)} · ${ou(s)}</span></button>
+      ${compte('Salaire', salaire)}${compte('Reste au plafond', reste)}${compte('Espace actuel', espace)}${compte('Après son départ', disponible, disponible < 0 ? 'rn-rg' : 'rn-vert')}
+      <p>${moitie ? 'La moitié du salaire reste au plafond.' : 'Les allègements sont recalculés à la signature.'} Tu peux le remplacer par un ${s.group === 'G' ? 'gardien' : s.group === 'D' ? 'défenseur' : 'avant'}.${gesteDeSignature(S) ? ' Calcul sans jetons.' : ''}</p>
+      ${bt('Voir dans tes lignes', 'contrat-lignes', { v: s.i })}</section>`;
+    const menu = segment('contrats', remplace ? 'sorties' : 'salaires', [['salaires', 'Contrats'], ['sorties', 'Remplacements']]);
+    return milieu(cote(pile(menu, boite('masse', table)), boite('comptes', (remplace ? fiche + plafondDuClub : plafondDuClub + fiche) + panneauDechire(S) + lignePochettes(S))), 'rn-tables mc-bureau');
+  }
   const table = ps => tableau('34px 1fr 76px 70px', ['Pos', 'Joueur', 'Carte', 'Salaire'], ps.map(p => ligne([ou(cas(p)), `${visage(p)}${esc(court(p))}`, esc(NOM_VARIANTE[editionDe(p)]), money(prixDe(S, p))], { a: 'fiche', v: getPlayerKey(p) })));
   const moitie = Math.ceil(js.length / 2);
   return milieu(`<div class="rn-panneau"><div class="rn-entete"><span class="rn-k">Ton plafond</span><span class="rn-t">${money(masseDe(S))} <span class="rn-gris">/ ${money(R.plafond)}</span></span></div>
