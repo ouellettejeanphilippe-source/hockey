@@ -7,6 +7,7 @@ JP : *sélectionner les « cartes du match » en amont, car c'est pas compréhen
 - **Resté** : les 68 cartes et leurs effets, les pochettes, les jambes, l'élan, les rencontres, la glace debout.
 - **Réparé en route** : la chance affichée promettait deux fois trop de buts ; un joueur nommé ne sautait jamais en avantage ; le banc local ne répondait pas mieux que le visiteur.
 - **Juges** : `check_plan` et `essai_plan`, neufs ; ceux de l'arrêt et de la main retirés avec leurs règles, au oui de JP.
+- **Trouvé au dernier passage** : sur un petit téléphone ou couché, le plan ne défilait pas et ses derniers moments étaient hors d'atteinte ; `check_scene` le juge à 360 × 640. « Ça brasse » restait vide pour un club sans dur à cuire : Bousculer est sa carte de base.
 - **La suite** (JP, sur carte : *Oui, une séquence à la fois*) : une place de séquence sous les dix moments, dans la PR d'après.
 - **La chance de but écrite** : le `REPONSE_D_EUX` de la PR 810 est remplacé par `K_REPONSE`, mesuré sur le plan.
 - **À trancher par JP** : les petits choix listés au devis.
