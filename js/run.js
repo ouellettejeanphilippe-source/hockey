@@ -37,7 +37,7 @@ import { origineDe, europeen } from './origines.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart, resumeDuMatch, grandir } from './collection.js';
 import { HISTOIRES, tirer } from './histoires.js';
 import { faitsDe } from './faits.js';
-import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant, MARCHES } from './pieces.js';
+import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, piecesOffertes, poserLaPiece, bancDuMatch, persoAdverse, apportDe, compteDe, marcheDe, seuilSuivant } from './pieces.js';
 import { JETONS, habillerLaLigue, editionDansLaLigue, chiffresDuSoirDe, ecussonsDesSeries, exigencesDe } from './rogue.js';
 import { REGLES_DU_COACH } from './coachs.js';
 import { MEDAILLES_ACTE, PRIX_PIECE, jeuDuRival, dominanteDe, recompenseDeLElite, perteDeLElite } from './actes.js';
@@ -1110,13 +1110,13 @@ export const INVITES = {
   proprio: { nom: 'Le proprio et tes cœurs', texte: R => `Chaque quart, il pose trois demandes et veut en voir ${controleDe(R).tenir} tenue${controleDe(R).tenir > 1 ? 's' : ''}. Sinon il te retire un cœur ; à zéro, il te congédie.` },
   filet: { nom: 'Devant le filet', texte: () => `Ton partant garde ses jambes trois départs de suite ; ensuite, il en perd à chaque départ. Le reposer le bon soir vaut de 2,6 à 5,4 points sur la saison.` },
   affiche: { nom: 'Les affiches', texte: R => `${controleDe(R).affiches} par quart : un soir que tu veux gagner devient un duel. Gagnée, elle paie de ${RUN.JETONS_DE_L_AFFICHE[0]} à ${RUN.JETONS_DE_L_AFFICHE[1]} jetons au lieu de ${RUN.JETONS_DU_MATCH[0]} à ${RUN.JETONS_DU_MATCH[1]}, et trois clubs te tendent un joueur.` },
-  pochettes: { nom: 'Les pochettes', texte: R => `Une pochette tend des joueurs ; tu en signes un par l'échange, sous ton plafond. Le Bronze coûte ${prixDeBase(R, 'j:bronze')} jetons, l'Époque ${prixDeBase(R, 'j:epoque')}${R && R.cartes ? ', un peu plus à chaque pochette de la même sorte dans le quart' : ''}.` },
+  pochettes: { nom: 'Les pochettes', texte: R => `Touche tes jetons, en haut : une pochette tend des joueurs ; tu en signes un par l'échange, sous ton plafond. Le Bronze coûte ${prixDeBase(R, 'j:bronze')} jetons, l'Époque ${prixDeBase(R, 'j:epoque')}${R && R.cartes ? ', un peu plus à chaque pochette de la même sorte dans le quart' : ''}.` },
   ballottage: { nom: 'Le ballottage', texte: () => 'Personne chez toi ne peut tenir la case d\'un blessé : tu réclames un des trois joueurs offerts, ou personne. Il joue sans salaire au plafond, le temps de la blessure.' },
   rival: { nom: 'Le rival du quart', texte: () => `Le battre est une des trois demandes du proprio, et un duel en trois périodes. Battu, il paie ${RUN.JETONS_DU_RIVAL} jetons, une pièce de banc parmi trois et trois joueurs tendus.` },
   elite: { nom: 'L\'élite et son enjeu', texte: () => `Avec l'enjeu, l'élite se joue en duel : gagnée, une pièce et de ${recompenseDeLElite(0.99)} à ${recompenseDeLElite(0.01)} jetons ; perdue, ${SONNES_ELITE} matchs sonnés et la moitié en moins, jamais un cœur. Sans l'enjeu, un soir ordinaire.` },
   portes: { nom: 'Les trois joueurs', texte: () => `Après un gros match gagné, ${RUN.PORTES} clubs te tendent un joueur chacun ; tu en signes un par l'échange. Celui qui sort ne libère que ${Math.round(RUN.RACHAT * 100)} % de son salaire ; passer paie ${RUN.PASSER} jetons.` },
   marche: { nom: 'Le marché du quart', texte: () => `Une pièce de banc parmi trois, ${PRIX_PIECE} jetons, et une carte montée d'une édition, ${RUN.MONTER} jetons. À la fin de la run, ${RUN.JETONS_PAR_MEDAILLE} jetons qui restent valent une médaille.` },
-  banc: { nom: 'Ton banc', texte: () => `Chaque pièce compte un genre de joueur chez toi, ${CASES_DU_BANC} pièces au plus. À ses marches, tes tirs ou ta précision montent de ${MARCHES.join(', ')} %, ou les leurs baissent d'autant.` },
+  banc: { nom: 'Ton banc', texte: () => 'Chaque pièce compte un genre de joueur. Plus tu en as chez toi, plus elle t\'aide.' },
 };
 /* L'invite d'un écran : la première de `cles` (dans l'ordre de lecture) que le carnet n'a pas ; une par soir (`deja`). */
 export const inviteDe = (cles, carnet, deja = false) => (deja ? null : cles.find(k => k && INVITES[k] && !carnet.includes(k)) || null);

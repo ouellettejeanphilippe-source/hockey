@@ -52,7 +52,7 @@ for (const [k, R0] of gardes.entries()) {
   for (let n = 0; !M.fini && n < 300; n++) {
     if (!M.mineure) {
       X.premiers = premiers; X.E = { M, feuille: { sorte: 'moment', pris: [] } };
-      const m = M.attente.m[h], html = feuilleHtml(M), dit = /Il te reste \d+ points? · jouer quand même/.test(html);
+      const m = M.attente.m[h], html = feuilleHtml(M), dit = /Touche une carte, ou joue sans carte/.test(html);
       const paie = m.options.some(o => o.sorte === 'carte' && (o.prix || 0) <= m.budget) && m.budget > 0;
       if (premiers) { if (paie) { oublis++; if (dit) dits++; } else if (dit) faux.push(`soir ${R0.matchs.length + 1}, arrêt ${n + 1}`); }
       else { arretsApres++; if (!dit) muetsApres++; }

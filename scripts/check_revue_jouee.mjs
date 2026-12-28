@@ -31,7 +31,7 @@ const corps = (src, nom) => { const i = src.indexOf(`function ${nom}(`); return 
 
 /* ---------- la mise en jeu : la phase de l'arrêt ne prend jamais les mots du moment d'une carte ---------- */
 {
-  const m = arret.match(/m\.phase \? \[`([^`$]*)\$\{PHASES\[m\.phase\]\}`\]/), avant = m ? m[1] : null;
+  const m = arret.match(/On (joue )\$\{PHASES\[m\.phase\]\}/), avant = m ? m[1] : null;
   const dites = avant == null ? [] : Object.values(PHASES).map(p => `${avant}${p}`.toLowerCase());
   const confondues = Object.entries(CARTES).filter(([, d]) => d.quand && dites.some(x => d.quand.toLowerCase().includes(x))).map(([k]) => k);
   exiger('la ligne de l\'arrêt dit sa phase sans les mots d\'un moment de carte (« mise en jeu dans leur zone » allumait La mise en jeu, qui restait éteinte)',

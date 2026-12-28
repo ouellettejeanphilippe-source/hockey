@@ -136,18 +136,18 @@ gardes.forEach((R0, n) => {
 exiger('une carte de jeu dont la pose expire rend ses jambes avec elle', rendus >= 3 && jambesPerdues === 0, `${rendus} jeux non joués, ${jambesPerdues} sans leurs jambes ${nets.slice(0, 3).join(' ; ')}`);
 informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonnes}`);
 
-/* Deux exemplaires de la même carte en main : en poser un n'en pose qu'un, la jumelle attend au bout de la rangée (« Pas à cet arrêt »), éteinte, et dit pourquoi. */
+/* Deux exemplaires de la même carte en main : en poser un n'en pose qu'un, la jumelle garde sa place dans la rangée, éteinte, et dit pourquoi. */
 {
   // Le premier arrêt où une carte s'offre (V36 : une carte a un seul moment, le premier arrêt n'en offre pas toujours).
   const carteA = M => M.attente && M.attente.m[M.humain].options.find(y => y.sorte === 'carte' && y.carte);
   const M = (() => { for (const R0 of gardes) { const M = ouvrir(R0), lire = enLisant('jumelle'); for (let k = 0; !M.fini && k < 300 && !carteA(M); k++) avancer(M, lire(M)); if (carteA(M)) return M; } return null; })();
   const h = M.humain, S = M[h], m = M.attente.m[h], o = carteA(M);
   const html = pris => { X.E = { feuille: { sorte: 'moment', pris } }; return feuilleHtml(M); };
-  const posees = s => (s.match(/<div class="cj-rangee"(.*)/s) || ['', ''])[1].split('aria-pressed="true"').length - 1, auBout = s => (s.match(/<div class="cj-groupe pas">(.*)/s) || ['', ''])[1];
+  const posees = s => (s.match(/<div class="cj-rangee"(.*)/s) || ['', ''])[1].split('aria-pressed="true"').length - 1, eteintes = s => (s.match(/<button type="button" class="cj-carte[^"]*"[\s\S]*?<\/button>/g) || []).filter(b => /class="cj-dos [^"]*morte/.test(b) && b.includes('sa jumelle est déjà choisie')).length;
   S.main.push({ id: 'jumelle', cle: o.carte.cle });
   const avant = html([]), apres = html([o.cle]);
-  exiger('deux exemplaires en main : un seul se choisit, la jumelle attend au bout de la rangée, éteinte', posees(avant) === 0 && posees(apres) === 1 && !auBout(avant).includes('sa jumelle') && auBout(apres).includes('sa jumelle est déjà choisie'),
-    `${posees(apres)} carte posée, la jumelle ${auBout(apres).includes('sa jumelle') ? 'au bout' : 'ailleurs'}`);
+  exiger('deux exemplaires en main : un seul se choisit, la jumelle reste à sa place, éteinte, et dit pourquoi', posees(avant) === 0 && posees(apres) === 1 && eteintes(avant) === 0 && eteintes(apres) === 1,
+    `${posees(apres)} carte posée, ${eteintes(apres)} jumelle éteinte`);
 }
 
 /* APRÈS L'ARRÊT (V36, tranche 4) : la carte jouée reste en jeu jusqu'au prochain arrêt (son nom, sa face, la durée de son effet) ; jouer sans carte n'en garde aucune. */
@@ -178,7 +178,7 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
   exiger('une carte de tirs a son verdict : les tirs de chaque club et les buts pendant sa durée', !!o && !!c && c.tirs === true && dit === attendu && /^Tirs \d+–\d+/.test(dit), o ? `${o.nom} : « ${dit} » sur ${c ? c.duree : 0} min` : 'aucune carte de tirs offerte en 80 arrêts');
 }
 
-/* TOURNER LA PAGE SUR LA CARTE CHOISIE (V36, tranche 4) : une carte de « Pas à cet arrêt » touchée se choisit pour tourner la page — la sienne, pas
+/* TOURNER LA PAGE SUR LA CARTE CHOISIE (V36, tranche 4) : « Changer », à côté d'une carte qui attend (« Mon paquet »), la choisit pour tourner la page — la sienne, pas
    la plus vieille —, son dos dit « Touche : tourner la page » ; jouée, elle va à la défausse et une carte se pige. */
 {
   const M = ouvrir(gardes[0]), h = M.humain, S = M[h];
@@ -186,11 +186,12 @@ informer('dont une carte qui donnait des jambes (coût négatif)', `${rendusDonn
   while (!M.fini && k++ < 80 && tournables().length < 2) avancer(M, 'coach');
   const pages = tournables(), cible = pages[pages.length - 1], carte = cible && S.main.find(c => c.id === cible.carteId);
   X.rendre = () => {}; X.E = { M, feuille: { sorte: 'moment', pris: [] } };
-  if (cible) GESTES_DE_L_ARRET.toucher(`c:${cible.carteId}`);
+  X.E.feuille = { sorte: 'main' }; const offerts = cible ? (feuilleHtml(M).match(/data-a="tourner"/g) || []).length : 0;
+  if (cible) GESTES_DE_L_ARRET.tourner(`c:${cible.carteId}`);
   const pris = (X.E.feuille.pris || []).slice(), dos = cible ? feuilleHtml(M) : '', main0 = S.main.length;
   if (cible) avancer(M, pris);
-  exiger('une carte de « Pas à cet arrêt » touchée se tourne elle-même : elle va à la défausse, une carte se pige à sa place',
-    pages.length >= 2 && JSON.stringify(pris) === JSON.stringify([cible.cle]) && /Touche : tourner la page/.test(dos) && S.defausse.includes(carte) && !S.main.includes(carte),
+  exiger('une carte qui attend, « Changer » touché, se tourne elle-même : elle va à la défausse, une carte se pige à sa place',
+    pages.length >= 2 && offerts === pages.length && JSON.stringify(pris) === JSON.stringify([cible.cle]) && /Touche : tourner la page/.test(dos) && S.defausse.includes(carte) && !S.main.includes(carte),
     cible ? `${pages.length} pages offertes, la dernière choisie (${CARTES[cible.carteTournee].nom}) ; ${pris.join(', ')} ; main ${main0} → ${S.main.length}` : 'aucun arrêt à deux pages en 80');
 }
 

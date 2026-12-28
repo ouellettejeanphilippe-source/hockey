@@ -139,7 +139,7 @@ let gestes = null;   // ce que « le soir porte ses gestes » a mesuré, une foi
 
 /*
  * LE SOIR PORTE SES GESTES (V34 ; docs/refonte-v34.md § 9), à Ce soir, un soir ordinaire : l'affiche posée, l'auxiliaire
- * devant le filet ; puis un tour des cinq onglets, l'étal des pochettes ouvert de ses trois portes, une pochette ouverte
+ * devant le filet ; puis un tour des cinq onglets, l'étal des pochettes ouvert de ses deux portes, une pochette ouverte
  * sans rien signer (si la caisse la paie), quitter au menu et rouvrir. Après chacun, le soir est le même, à la sauvegarde
  * comme à l'écran, et ta chance n'a pas bougé.
  */
@@ -147,7 +147,7 @@ async function leSoirPorteSesGestes() {
   const etat = async () => {
     await D.auMatch();
     const R = await run();
-    const ecran = await page.evaluate(() => ({ affiche: !!document.querySelector('#runModal .rn-geste.rn-on[data-a="affiche"]'), aux: !!document.querySelector('#runModal .rn-filet button.rn-on[data-v="aux"]'), chance: (document.querySelector('#runModal .rn-chance b') || {}).textContent || '' }));
+    const ecran = await page.evaluate(() => ({ affiche: !!document.querySelector('#runModal .rn-geste.rn-on[data-a="affiche"]'), aux: !!document.querySelector('#runModal .rn-filet button[data-v="partant"]'), chance: (document.querySelector('#runModal .rn-chance b') || {}).textContent || '' }));
     return JSON.stringify([R.soir.sorte, R.soir.filet || 'partant', R.soir.chance, ecran]);
   };
   const R0 = await run(), avant = JSON.parse(await etat());
@@ -164,13 +164,13 @@ async function leSoirPorteSesGestes() {
   r.points = await page.evaluate(() => { const c = [...document.querySelectorAll('#runModal .rn-large .rn-tete > *')].find(x => x.textContent.trim() === 'Pts'); return c ? Math.round(c.closest('.rn-boite').getBoundingClientRect().right - c.getBoundingClientRect().right) : null; });
   await page.setViewportSize({ width: 390, height: 844 });
   await toucher('onglet', 'bureau', 250);
-  // L'étal des pochettes, de ses trois portes : sa ligne à l'accueil, tes jetons dans l'en-tête, sa ligne à la Masse.
+  // L'étal des pochettes, de ses deux portes : tes jetons dans l'en-tête, sa ligne à la Masse.
   const etal = async ou => { const ok = (await toucher('etal', null, 300, ou)) && !!(await la('pochette', 'j:bronze')); await toucher('fermer-etal', null, 250); return ok; };
-  r.etals = [await etal('.rn-milieu'), await etal('.rn-hud'), (await toucher('onglet', 'masse', 250)) && await etal('.rn-milieu')];
+  r.etals = [await etal('.rn-hud'), (await toucher('onglet', 'masse', 250)) && await etal('.rn-milieu')];
   await toucher('onglet', 'bureau', 250);
   // Une pochette ouverte pour vrai, rien signé : on revient à Ce soir, le soir intact.
   r.pochette = null;
-  if (R0.jetons >= RUN.POCHETTES['j:bronze'] && await toucher('etal', null, 300, '.rn-milieu') && await toucher('pochette', 'j:bronze', 200)) {
+  if (R0.jetons >= RUN.POCHETTES['j:bronze'] && await toucher('etal', null, 300, '.rn-hud') && await toucher('pochette', 'j:bronze', 200)) {
     await page.waitForSelector('#runModal [data-a="rien-signer"]:not([disabled])', { timeout: 60000 });
     await photo('pochette');
     await toucher('rien-signer', null, 400);
@@ -272,7 +272,7 @@ exiger('une affiche posée à Ce soir est jouée en affiche', vu.affiches >= 2 &
 exiger('le soir porte ses gestes : l\'affiche posée et l\'auxiliaire tiennent, à la sauvegarde comme à l\'écran', !!gestes && gestes.pose && gestes.aux, gestes ? `au match ${gestes.matchs}${gestes.aux ? '' : ' ; l\'auxiliaire ne se touchait pas'}` : 'jamais essayé');
 exiger('… après un tour des cinq onglets, le soir est le même', !!gestes && gestes.onglets);
 exiger('… à 360 px de large, la colonne des points du classement se lit sans glisser', !!gestes && gestes.points >= 12, gestes ? `à ${gestes.points} px du bord` : '');
-exiger('… l\'étal des pochettes s\'ouvre de sa ligne à l\'accueil, de tes jetons et de la Masse', !!gestes && gestes.etals.every(Boolean), gestes ? gestes.etals.map(x => (x ? 'oui' : 'non')).join(' ') : '');
+exiger('… l\'étal des pochettes s\'ouvre de tes jetons et de la Masse', !!gestes && gestes.etals.length === 2 && gestes.etals.every(Boolean), gestes ? gestes.etals.map(x => (x ? 'oui' : 'non')).join(' ') : '');
 exiger('… une pochette ouverte, rien signé : de retour à Ce soir, le soir est le même, la pochette payée', !!gestes && gestes.pochette === true, gestes && gestes.pochette == null ? 'pas essayé : la caisse ne la payait pas' : '');
 exiger('… ta chance n\'a pas bougé : ni l\'affiche ni le gardien ne la recomptent', !!gestes && gestes.chance);
 exiger('quitter au menu et rouvrir reprend la run où elle était, le soir avec ses gestes', !!gestes && gestes.reprise, gestes ? `au match ${gestes.matchs}` : 'jamais essayé');

@@ -5886,20 +5886,15 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #runModal button.cj-carte[aria-pressed="true"] { outline: 3px solid var(--or); outline-offset: 1px; }
 :is(#cartesModal, #runModal) button.cj-carte:active { transform: translateY(1px); }
 /* LA RANGÉE DE L'ARRÊT (V36, docs/maquettes/v36-main-ac.html ; JP, 18 déc. 2026 : *la rangée de A, le verso de C*) : à plat sous la glace, qui glisse de côté,
-   en trois groupes — ta main, le d'office gratuit, puis au bout « Pas à cet arrêt », éteintes, leur raison dans la boîte ; le compteur de la tête y mène, la tuile
-   du bout ramène au début. Chaque carte par son dos lisible, 128 px : deux entières au téléphone, la troisième dépasse. */
+   tes cartes qui se jouent ici, puis les gratuites. Chaque carte par son dos lisible, 128 px : deux entières au téléphone, la troisième dépasse. */
 #cartesModal .cj-rangee { --dos-l: 128px; position: relative; flex: none; display: flex; gap: var(--esp-4); padding: var(--esp-3) var(--esp-3) var(--esp-1); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 #cartesModal .cj-groupe { flex: none; display: grid; gap: var(--esp-1); align-content: start; }
-#cartesModal .cj-gtete { display: flex; align-items: center; gap: var(--esp-2); min-height: 44px; font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-2); }
-#cartesModal .cj-gtete span { letter-spacing: 0.04em; }
+#cartesModal .cj-gtete { display: flex; align-items: center; gap: var(--esp-2); min-height: 24px; font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-2); }
+#cartesModal .cj-aucune { margin: auto; color: var(--encre-2); }
 #cartesModal .cj-rang { display: flex; gap: var(--esp-2); }
 #cartesModal .cj-rang > .cj-carte { flex: none; touch-action: pan-x; -webkit-touch-callout: none; user-select: none; }
-#cartesModal .cj-vers-pas { min-height: 44px; padding: 0 var(--esp-2); border-radius: var(--r-2); background: var(--fond-2); color: var(--encre-2); font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.04em; text-transform: none; }
-#cartesModal .cj-vers-pas b, #cartesModal .cj-retour span { color: var(--encre); }
-#cartesModal .cj-retour { flex: none; align-self: end; width: 48px; height: calc(var(--dos-l) * 7 / 5); display: grid; place-content: center; gap: var(--esp-1); border-radius: var(--r-1); background: var(--fond-2); color: var(--encre-2); font: 700 var(--t-1)/1.1 var(--display); text-align: center; }
-#cartesModal .cj-retour span { font-size: var(--t-5); }
 /* LE DOS LISIBLE (js/carte-jeu.js `dosLisible`) : le carton brut d'un dos de carte et son grain, le cadre imprimé à la couleur du genre ; le prix dans le rond
-   du numéro, le nom qui va à la ligne sans rétrécir, la ligne d'effet, le tableau (une ligne sur deux teintée), la boîte, l'usage et le niveau au pied. Rien sous 12 px. */
+   du numéro, le nom qui va à la ligne sans rétrécir, puis sa phrase et son chiffre en gros. Rien sous 12 px. */
 #cartesModal .cj-dos { width: var(--dos-l); aspect-ratio: 5 / 7; display: flex; flex-direction: column; gap: 2px; padding: 5px; overflow: hidden; border-radius: var(--r-1); color: var(--carte-encre); text-align: left;
   background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--carte-grain) 5%, transparent) 0 1px, transparent 1px 3px), repeating-linear-gradient(0deg, color-mix(in srgb, var(--carte-grain) 4%, transparent) 0 1px, transparent 1px 4px), linear-gradient(170deg, var(--carte-dos), var(--carte-dos-2));
   box-shadow: inset 0 0 0 2px var(--bande), inset 0 0 0 4px var(--carte-dos), inset 0 0 0 5px color-mix(in srgb, var(--bande) 55%, transparent), 0 0 0 1px var(--noir-pur), 0 6px 14px color-mix(in srgb, var(--noir-pur) 45%, transparent); transition: transform 0.15s ease-out; }
@@ -5908,28 +5903,19 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cjd-tete { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 5px; padding: 2px 5px 2px 2px; border-radius: var(--r-0); background: var(--bande); color: var(--bande-encre); }
 #cartesModal .cjd-no { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--carte-papier); color: var(--carte-encre); box-shadow: 0 0 0 2px var(--carte-encre); font: 800 var(--t-3)/1 var(--display); }
 #cartesModal .cjd-nom { min-width: 0; font: 800 var(--t-2)/1.05 var(--display); letter-spacing: 0.01em; overflow-wrap: break-word; }
-#cartesModal .cjd-fx { padding: 2px 3px 0; font: 800 var(--t-2)/1.15 var(--display); letter-spacing: 0.01em; }
-#cartesModal .cjd-tab { display: grid; }
-#cartesModal .cjd-r { display: flex; justify-content: space-between; gap: var(--esp-1); padding: 0 3px; border-top: 1px dotted color-mix(in srgb, var(--carte-encre) 30%, transparent); font: 700 var(--t-1)/1.2 var(--display); }
-#cartesModal .cjd-r:nth-child(2n) { background: color-mix(in srgb, var(--bande) 10%, transparent); }
-#cartesModal .cjd-r i { font-style: normal; text-transform: uppercase; letter-spacing: 0.05em; color: var(--carte-encre-2); }
-#cartesModal .cjd-r b { min-width: 0; text-align: right; }
-#cartesModal .cjd-boite { margin-top: auto; padding: 2px 5px; border-radius: var(--r-1); border: 1px solid color-mix(in srgb, var(--bande) 70%, transparent); font: 700 var(--t-1)/1.15 var(--display); color: var(--carte-encre-2); }
-#cartesModal .cjd-boite.oui { color: var(--bon-sur-carton); }
-#cartesModal .cjd-boite.non { color: var(--mauvais-sur-carton); }
-#cartesModal .cj-dos.morte .cjd-boite { margin-top: 2px; }
-#cartesModal .cjd-pied { display: flex; justify-content: space-between; margin-top: auto; padding: 0 3px; font: 700 var(--t-1)/1.1 var(--display); color: var(--carte-encre-2); }
-#cartesModal .cjd-boite + .cjd-pied { margin-top: 0; }
-/* Choisie, son pied devient « Touche : jouer » ; tenue vers le haut, elle se lève (le glisser la joue). */
+#cartesModal .cjd-qui { padding: var(--esp-2) 5px 0; font: 600 var(--t-3)/1.15 var(--display); overflow-wrap: break-word; }
+#cartesModal .cjd-fx { padding: var(--esp-1) 5px 0; font: 800 var(--t-5)/1.1 var(--display); }
+#cartesModal .cj-dos.serre .cjd-qui { padding-top: var(--esp-1); font-size: var(--t-2); }
+#cartesModal .cj-dos.serre .cjd-fx { font-size: var(--t-3); }
+/* Choisie, son pied dit « Touche : jouer » ; tenue vers le haut, elle se lève (le glisser la joue). */
 #cartesModal .cjd-jouer { justify-content: center; margin-top: auto; padding: 1px var(--esp-1); border-radius: var(--r-0); background: var(--or); color: var(--encre-sur-or); font: 800 var(--t-1)/1.15 var(--display); letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
-#cartesModal .cjd-boite + .cjd-jouer { margin-top: 0; }
 #cartesModal .cj-carte.leve .cj-dos { transform: translateY(-18px); }
 #cartesModal .cj-carte.vient .cj-dos { animation: cj-vient 0.15s ease-out; }
 @keyframes cj-vient { from { transform: none; } }
 @media (prefers-reduced-motion: reduce) { #cartesModal .cj-carte:is(.choisie, .leve) .cj-dos { transform: none; } #cartesModal .cj-carte.vient .cj-dos { animation: none; } }
 /* L'ARRÊT, SOUS LA GLACE (V36, docs/maquettes/v36-main-ac.html) : la feuille ne couvre plus le jeu — qui saute, la rangée des dos, le bas. Le direct se range pendant
    l'arrêt (`a-l-arret`, js/arret.js) : ses onglets, son banc et ses commandes sont sous la feuille, sa glace prend la hauteur qui reste au-dessus (`--gl-h`). */
-#liveModal.a-l-arret .live-sheet > :is(.live-onglets, .live-etat, .live-controls, .live-filtre, .live-feed, .live-stats) { display: none; }
+#liveModal.a-l-arret .gl-elan, #liveModal.a-l-arret .live-sheet > :is(.live-onglets, .live-etat, .live-controls, .live-filtre, .live-feed, .live-stats) { display: none; }
 #liveModal.a-l-arret .gl-cadre.debout { height: var(--gl-h); min-height: 0; }
 #liveModal.serre .gl-cadre.debout { height: min(560px, calc(100dvh - 372px), var(--gl-h)); min-height: 0; }
 #liveModal:is(.a-l-arret, .serre) .gl-cadre:not(.debout) { width: min(100%, 353px, calc(var(--gl-h, 999px) * 200 / 85)); }
@@ -5938,6 +5924,8 @@ body.cartes-ouvert #liveModal { z-index: 430; }
   #liveModal:is(.a-l-arret, .serre) .gl-cadre:not(.debout) .gl-svg { max-height: none; }
 }
 #cartesModal .feuille.moment { gap: 0; padding: 0 0 var(--safe-bas); border: 0; border-radius: 0; background: var(--noir); }
+#cartesModal .cj-lien.cj-pli { display: flex; justify-content: space-between; gap: var(--esp-2); margin: var(--esp-2) var(--esp-3) 0; padding: 0 var(--esp-3); font-size: var(--t-3); }
+#cartesModal .feuille.moment:not(.saute-ouvert) .cj-unites { display: none; }
 #cartesModal .cj-unites { display: flex; align-items: center; gap: var(--esp-1); padding: var(--esp-1) var(--esp-3); }
 #cartesModal .cj-sep { flex: none; width: var(--esp-2); }
 #cartesModal .cj-u { flex: 1 1 0; min-width: 44px; max-width: 56px; min-height: 44px; display: grid; align-content: center; justify-items: center; gap: 3px; border: 2px solid transparent; border-radius: var(--r-1); background: var(--fond-3); font: 800 var(--t-3)/1 var(--display); color: var(--encre); }
@@ -5954,15 +5942,14 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .cj-budget i.reserve { background: repeating-linear-gradient(45deg, var(--or) 0 2px, transparent 2px 4px); }
 #cartesModal .btn.cj-mej { flex: 1 1 auto; min-width: 0; min-height: 48px; display: inline-grid; align-content: center; justify-items: center; padding: var(--esp-1) var(--esp-3); font: 800 var(--t-3)/1.05 var(--display); text-align: center; }
 #cartesModal .cj-mej small { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.02em; opacity: 0.8; }
-/* Un carton plein cède dans l'ordre (js/carte-jeu.js `ajusterLesDos`) : le pied, la boîte en court, la rangée « Coûte ». */
-#cartesModal .cj-dos.sans-pied .cjd-pied, #cartesModal .cj-dos.sans-cout .cjd-r.cout, #cartesModal .cjd-court, #cartesModal .cj-dos.boite-courte .cjd-long { display: none; }
-#cartesModal .cj-dos.boite-courte .cjd-court { display: inline; }
 @media (min-width: 1000px) {
   #cartesModal .cj-rangee { --dos-l: 150px; justify-content: safe center; }
   #cartesModal .cjd-nom { font-size: var(--t-3); }
-  #cartesModal .cjd-fx { font-size: var(--t-3); }
-  #cartesModal :is(.cjd-r, .cjd-boite, .cjd-pied) { font-size: var(--t-2); }
 }
+/* « Mon paquet » : celles qui attendent leur moment, quand elles se jouent, et « Changer ». */
+#cartesModal .cj-attendent { display: grid; margin: 0; padding: 0; list-style: none; }
+#cartesModal .cj-attendent li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--esp-2); min-height: 52px; border-top: 1px solid var(--filet); color: var(--encre-2); }
+#cartesModal .cj-attendent b { display: block; font: 700 var(--t-3)/1.2 var(--display); color: var(--encre); }
 /* Une carte de la main ne défile pas vers le haut : glissée, elle joue. La carte en grand couvre la feuille ; un toucher la referme. */
 #cartesModal .cj-grand { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--esp-3); padding: var(--esp-4); }
 #cartesModal .cj-grand-face { position: relative; flex: none; width: min(84%, 330px); filter: drop-shadow(0 12px 28px color-mix(in srgb, var(--noir-pur) 70%, transparent)); }
@@ -5990,13 +5977,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #runModal .rn-x { flex: none; width: 44px; height: 44px; margin: -10px -10px -6px 0; font: 700 var(--t-4)/1 var(--corps); color: var(--carte-encre-2); }
 #runModal .fj-gestes { position: sticky; bottom: calc(-1 * var(--esp-3)); display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin: 0 calc(-1 * var(--esp-3)) calc(-1 * var(--esp-3)); padding: var(--esp-2) var(--esp-3) var(--esp-3); background: var(--carte-papier); }
 /* La pile de Ce soir (bêta) : ton paquet, à côté des pochettes. */
-.rn-avec-pile { display: flex; align-items: center; gap: 8px; }
-.rn-avec-pile > .rn-poch { flex: 1 1 0; min-width: 0; }
-.rn-racine .rn-pile { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; font: 500 var(--t-2)/1 var(--corps); color: var(--encre-2); }
-.rn-pile > i { width: 15px; height: 21px; border-radius: var(--r-0); background: var(--carte-papier); box-shadow: 0 0 0 1px var(--noir-pur), 3px 2px 0 -1px var(--carte-gris), 3px 2px 0 0 var(--noir-pur); transform: rotate(-6deg); }
-.rn-pile > span { display: grid; gap: 3px; }
-.rn-pile small { font: 700 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
-.rn-pile b { font: 700 var(--t-3)/1 var(--display); color: var(--or); }
 #cartesModal .btn.brasser { width: 100%; border: 1.5px dashed var(--or); color: var(--or); background: color-mix(in srgb, var(--or) 10%, var(--fond-1)); }
 /* Les listes d'une feuille : unités, joueurs, badges, cartes jouées. */
 #cartesModal .mc-lg { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); }
@@ -6087,17 +6067,14 @@ body.cartes-ouvert #liveModal { z-index: 430; }
   #cartesModal .feuille.moment { max-width: 860px; }
   #cartesModal .cj-table { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
-/* LES TAILLES DE L'ARRÊT (V36, tranche 5 ; la maquette AC). Écran court (sous 700 px de haut) : la glace est couchée (js/direct.js) et qui saute se plie en
-   « Saute T1 · P1 » au bas. Grand écran (dès 1000 px) : la feuille prend toute la largeur, la colonne de gauche dit l'arrêt, eux, ton paquet ou la carte choisie
+/* LES TAILLES DE L'ARRÊT (V36, tranche 5 ; la maquette AC). Écran court (sous 700 px de haut) : la glace est couchée (js/direct.js) et qui saute se déplie
+   à la place des cartes. Grand écran (dès 1000 px) : la feuille prend toute la largeur, la colonne de gauche dit l'arrêt, eux, ton paquet ou la carte choisie
    (placée entre le tableau et la feuille par `rangerLeDirect`), la glace et sa ligne sont à sa droite, centrées. */
-#cartesModal .cj-colonne, #cartesModal .cj-pli { display: none; }
+#cartesModal .cj-colonne { display: none; }
 @media (max-height: 700px) and (max-width: 999px) {
-  #cartesModal .cj-pli { display: inline-grid; }
-  #cartesModal .cj-pli[aria-expanded="true"] { background: var(--encre); color: var(--noir); }
-  #cartesModal .cj-pli[aria-expanded="true"] b { color: inherit; }
   #liveModal.a-l-arret .live-sheet > .live-top { display: none; }
   /* Déplié, les jetons prennent la place de la rangée le temps de choisir : la feuille ne monte pas sur la glace. */
-  #cartesModal .feuille.moment:not(.saute-ouvert) .cj-unites, #cartesModal .feuille.moment.saute-ouvert .cj-rangee { display: none; }
+  #cartesModal .feuille.moment.saute-ouvert .cj-rangee { display: none; }
   #cartesModal .feuille.moment.saute-ouvert .cj-unites { min-height: calc(179px + var(--esp-4)); align-content: center; }
 }
 @media (min-width: 1000px) {
@@ -6112,6 +6089,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
   #cartesModal .cj-si .bon { color: var(--bon); }
   #cartesModal .cj-si .moins { color: var(--mauvais); }
   #cartesModal .cj-renvois { display: flex; gap: var(--esp-2); margin: var(--esp-4) 0 0; }
+  #cartesModal .cj-lien.cj-pli { align-self: center; width: min(100%, 460px); }
   #cartesModal .cj-unites { justify-content: center; }
   #cartesModal .cj-bas { justify-content: flex-end; }
   #cartesModal .btn.cj-mej { flex: 0 1 420px; }
@@ -6256,7 +6234,7 @@ body.run-ouverte { overflow: hidden; }
 @media (hover: hover) {
   .rn-racine button.rn-l:hover { background: color-mix(in srgb, var(--blanc) 7%, transparent); }
   /* Ce soir : ce qu'on touche s'éclaire, sans perdre sa teinte. */
-  .rn-racine :is(button.rn-proprio, button.rn-nouv, .rn-vs > button, .rn-filet button, button.rn-geste, .rn-poch, .rn-porte, .rn-jetons, .rn-retour > button):hover:not(:disabled) { filter: brightness(1.18); }
+  .rn-racine :is(button.rn-proprio, button.rn-nouv, .rn-vs > button, .rn-filet button, button.rn-geste, .rn-poch, .rn-porte, .rn-retour > button):hover:not(:disabled) { filter: brightness(1.18); }
   .rn-racine .rn-large button.rn-l:hover > :first-child { background: color-mix(in srgb, var(--blanc) 7%, var(--fond-1)); }
   .rn-racine .rn-onglets button:hover, .rn-racine .rn-seg button:hover:not(.rn-on), .rn-racine .rn-tete button:hover { color: var(--encre); }
   /* Une carte, une porte qu'on peut choisir : son contour s'éclaire. */
@@ -6418,15 +6396,16 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* À l'Alignement, le joueur tenu ouvre sa fiche de la tête du tableau : son nom, à gauche, à l'or de ce qu'on touche. */
 /* L'Alignement : le visage d'une ligne ouvre la fiche (un bouton par-dessus, la ligne garde son geste), et le joueur tenu a son bandeau. */
 .rn-rang { position: relative; }
-.rn-racine .rn-vers-fiche { position: absolute; left: 29px; top: 0; width: 44px; height: 100%; border-radius: var(--r-1); }
+.rn-racine .rn-vers-fiche { position: absolute; left: 37px; top: 0; width: 44px; height: 100%; border-radius: var(--r-1); }
 .rn-racine .rn-vers-fiche:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--blanc) 45%, transparent); }
-/* Huit colonnes à 360 px : un filet de moins entre elles, pour que le nom et ce qui cloche se lisent. */
-.rn-alig .rn-l { gap: 4px; }
-/* Sous le nom, une ligne : ce qui presse (blessé, ce qui cloche), sinon son niveau. Les deux se coupent proprement. */
+.rn-alig .rn-l { gap: 8px; }
+.rn-alig .rn-rang .rn-l { min-height: 46px; }
+.rn-alig .rn-rang b { font: 700 var(--t-4)/1 var(--display); }
+/* Sous le nom, une ligne seulement quand ça presse (blessé, ce qui cloche). Les deux se coupent proprement. */
 .rn-alig .rn-qui { display: inline-flex; flex-direction: column; gap: 3px; max-width: calc(100% - 34px); vertical-align: middle; line-height: 1; text-align: left; }
 .rn-alig .rn-qui > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rn-alig .rn-qui > .rn-rg { white-space: normal; }
-/* Les vues de l'Alignement et ce que ses rangées comptent : deux segments, de front dès qu'ils tiennent. */
+/* Les vues de l'Alignement. */
 .rn-outils { display: flex; flex-wrap: wrap; gap: 8px; }
 .rn-outils > .rn-seg { flex: 1 1 300px; }
 /* Après un échange : ce qui a bougé, et « Défaire » à droite. */
@@ -6458,7 +6437,6 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-large .rn-coupe > span { text-align: left; }
 .rn-large .rn-moi > :first-child { background: color-mix(in srgb, var(--club-vif) 24%, var(--fond-1)); box-shadow: inset 3px 0 0 var(--club-vif), 1px 0 0 var(--filet); }
 .rn-unite { grid-template-columns: 84px 1fr auto; min-height: 26px; background: color-mix(in srgb, var(--fond-2) 60%, transparent); font-size: var(--t-1); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre); }
-.rn-unite > span:nth-child(2) { text-align: left; letter-spacing: 0.02em; text-transform: none; color: var(--or); }
 .rn-coupe { grid-template-columns: 1fr; min-height: 20px; border-bottom: 2px solid var(--or); font-size: var(--t-1); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--or); }
 .rn-coupe > span { text-align: right; }
 .rn-l.rn-moi { background: color-mix(in srgb, var(--club-vif) 24%, transparent); box-shadow: inset 3px 0 0 var(--club-vif); }
@@ -6490,7 +6468,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
    en colonnes, un panneau. En séries, la rangée porte la série. */
 .rn-proprio, .rn-racine button.rn-proprio { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; width: 100%; min-height: 44px; padding: 6px 12px 7px; border: 1px solid var(--filet); border-radius: var(--r-2); background: color-mix(in srgb, var(--club-vif) 13%, var(--fond-1)); text-align: left; color: var(--encre); }
 .rn-lecture > .rn-proprio, .rn-racine .rn-lecture > button.rn-proprio { width: auto; margin: -8px -14px 0; padding-inline: 14px; border-width: 0 0 1px; border-radius: var(--r-0); }
-.rn-proprio > em { grid-column: 1 / -1; font: 700 var(--t-1)/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
+.rn-proprio > em { font: 700 var(--t-1)/1.3 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--club-vif); }
 .rn-proprio > em.rn-vert { color: var(--bon); }
 .rn-proprio > span { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .rn-proprio > span > span { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
@@ -6519,7 +6497,6 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-chance b span { margin-left: 2px; font-size: var(--t-5); color: var(--encre-2); }
 .rn-chance small { display: block; margin-top: 5px; font: 700 var(--t-1)/1 var(--display); text-transform: uppercase; letter-spacing: 0.14em; color: var(--encre-3); }
 /* Sous « Ta chance » (la revue jouée) : simulée, ta fiche aux cartes, le cran de la ligue ; étroit, pour ne pas serrer les deux clubs. */
-.rn-chance small.rn-chance-sous { max-width: 8.5em; margin: 6px auto 0; font: 600 var(--t-1)/1.2 var(--corps); text-transform: none; letter-spacing: 0; color: var(--encre-2); }
 /* Les nouvelles du matin, une ligne chacune : l'infirmerie en rouge, une histoire à la couleur du club, un retour en vert ; le trou, plein rouge, dit son geste. */
 .rn-nouv, .rn-racine button.rn-nouv { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--mauvais) 35%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--mauvais) 10%, var(--fond-1)); text-align: left; color: var(--encre); }
 .rn-racine button.rn-nouv, .rn-racine .rn-poch { position: relative; }
@@ -6534,16 +6511,10 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-racine .rn-n-trou { border-color: var(--mauvais); background: color-mix(in srgb, var(--mauvais) 20%, var(--fond-1)); }
 /* Devant le filet : tes deux gardiens, deux boutons de même forme ; celui qui part est à la couleur du club. Sous son nom, ses chiffres, puis pourquoi le reposer ou non. */
 .rn-filet > .rn-k { margin-bottom: 6px; color: var(--encre-3); }
-.rn-filet > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.rn-racine .rn-filet button { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; padding: 7px 12px 8px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); text-align: left; color: var(--encre); }
-.rn-racine .rn-filet .rn-on { border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 12%, var(--fond-2)); box-shadow: inset 0 0 0 1px var(--club-vif); }
-.rn-racine .rn-filet button:disabled { opacity: 0.45; }
-.rn-filet small { font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
-.rn-filet .rn-on small { color: var(--club-vif); }
+.rn-racine .rn-filet button { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--club-vif); border-radius: var(--r-1); background: color-mix(in srgb, var(--club-vif) 12%, var(--fond-2)); text-align: left; color: var(--encre); }
 .rn-filet b { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.01em; }
-.rn-filet span { font: 600 var(--t-2)/1.2 var(--corps); font-variant-numeric: tabular-nums; color: var(--encre-2); }
-.rn-filet span > span { white-space: nowrap; }
-.rn-filet em { font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
+.rn-filet em { font: 700 var(--t-3)/1.2 var(--display); }
+.rn-filet i { font: 600 var(--t-2)/1.2 var(--corps); color: var(--encre-2); }
 /* Ce que tu fais du match, à la même place chaque soir. En pointillé, ce qui s'offre (une affiche à poser, l'enjeu d'une élite) ; plein, ce qui est fait ;
    à droite de l'affiche, ce qu'il t'en reste. Le rival ne se décide pas : sa marque, en rouge. */
 .rn-geste, .rn-racine button.rn-geste { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 12px; border: 2px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 6%, transparent); text-align: left; color: var(--encre); }
@@ -6571,18 +6542,6 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-porte > small { grid-column: 1 / -1; margin-bottom: 3px; font: 700 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.1em; color: var(--encre-3); }
 .rn-porte > span { font: 500 var(--t-2)/1.4 var(--corps); }
 /* Ton banc, en cinq jetons : le pictogramme de la pièce et ses marches, son compte sur sa prochaine marche dessous ; la plus près de sa marche est cerclée d'or. */
-.rn-racine .rn-jetons { display: grid; gap: 6px; width: 100%; text-align: left; color: var(--encre); }
-.rn-jetons > .rn-k { margin: 0; color: var(--encre-3); }
-.rn-jetons > .rn-k > span + span { font: 600 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; text-align: right; color: var(--encre-2); }
-.rn-jetons > span + span { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.rn-jetons > span + span > span { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3px 4px; min-height: 50px; padding: 5px 7px 6px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
-.rn-jetons > span + span i { font: 400 var(--t-5)/1 var(--corps); }
-.rn-jetons .rn-eteinte i { color: var(--encre-3); }
-.rn-jetons > span + span em { justify-self: end; font: 400 var(--t-1)/1 var(--corps); letter-spacing: -0.08em; }
-.rn-jetons > span + span b { grid-column: 1 / -1; font: 700 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
-.rn-jetons > span + span b small { font: 600 var(--t-2)/1 var(--display); color: var(--encre-3); }
-.rn-jetons > span + span > .rn-on { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
-.rn-jetons > span + span > .rn-vide { aspect-ratio: auto; place-items: center; grid-template-columns: none; border: 1px dashed color-mix(in srgb, var(--blanc) 22%, transparent); background: none; font: 600 var(--t-4)/1 var(--display); color: var(--encre-3); }
 /* Les pochettes de cartes de jeu (V35, bêta, tranche 2) : deux rangées de boutons au bureau, sans limite. */
 /* « Les deux clubs » : le comparatif, une mesure par rangée — ta valeur et son rang à gauche, le mot au centre, leur rang et leur valeur à droite ; le meilleur des
    deux en vert. Puis leur alignement AU COMPLET (quatre trios, trois paires, le gardien ; un nom ne se coupe pas, il passe à la ligne), la ligne de leur vedette en or. */
