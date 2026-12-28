@@ -25,6 +25,7 @@ import { mouvementDeFoulee } from './glace-lisse.js';
 import { chandail, motif } from './glace-chandails.js';
 import { ouvrirGestes } from './glace-poses.js';
 import { BATON, POIGNET } from './physique.js';
+import { lesBras } from './glace-bras.js';
 import { planchePliee } from './glace-gestes.js';
 import { noterAction, actionDuJeu } from './glace-actions.js';
 
@@ -230,45 +231,79 @@ function insigne(club) {
   return c;
 }
 
-// Sous les gants du dessin de repos, retrouver le flanc du chandail et
-// la culotte. Les rangées intactes avant et après le masque donnent le
-// contour ; on reprend ensuite la couleur du tissu voisin.
-function degagerLesBras(f,pixels,tons) {
-  const {w,h}=f;
+// Sous les gants du dessin de repos, repeindre le flanc : le chandail et
+// ses bandes jusqu'à l'ourlet, puis la culotte, avec le même éclairage.
+// `t` : le centre du torse sur la planche, sa pente, sa demi-largeur.
+function degagerLesBras(f,pixels,tons,modele,t) {
+  const {w,h}=f,OURLET=18;
   let haut=h,bas=-1;
   for(let i=0;i<f.pixels.length;i++)if(f.pixels[i]&32) {
     haut=Math.min(haut,Math.floor(i/w));bas=Math.max(bas,Math.floor(i/w));
   }
   if(bas<0)return;
-  const bord=(y,d)=>{
-    let x=d>0 ? 0 : w-1;
-    while(x>=0 && x<w && !pixels[y*w+x])x+=d;
-    return x;
-  };
-  const limite=d=>{
-    const a=bord(haut-1,d),b=bord(bas+1,d);
-    return y=>Math.round(a+(b-a)*(y-haut+1)/(bas-haut+2));
-  };
-  const gauche=limite(1),droite=limite(-1);
-  for(let y=haut;y<=bas;y++) {
-    const g=gauche(y),d=droite(y),ligne=y*w;
-    for(let x=0;x<w;x++) {
-      const i=ligne+x;
-      if(!(f.pixels[i]&32))continue;
-      pixels[i]=0;
-      if(x<g || x>d)continue;
-      const sens=x<(g+d)/2 ? 1 : -1;
-      let j=x;
-      while(j>=g && j<=d && (f.pixels[ligne+j]&32 || !pixels[ligne+j]))j+=sens;
-      pixels[i]=x===g || x===d ? tons[1] : j>=g && j<=d ? pixels[ligne+j] : tons[5];
-    }
-    for(const sens of [-1,1]) {
-      const bord=sens<0 ? g : d;
-      for(let x=bord+sens;x>=0 && x<w;x+=sens) {
-        const i=ligne+x;
-        if(pixels[i] && !pixels[i-w] && !pixels[i+w])pixels[i]=0;
+  let gauche=w,droite=0;
+  for(let x=0;x<w;x++)if(pixels[(bas+1)*w+x]){gauche=Math.min(gauche,x);droite=x;}
+  const hanche=(gauche+droite)/2+f.x-t.x,pose=new Uint8Array(w*h);
+  let vide=null;
+  for(let x=gauche,d=0;x<=droite;x++) {
+    if(pixels[(bas+1)*w+x])d=x;
+    else if(pixels[(bas+1)*w+x+1] && x-d>(vide ? vide[1]-vide[0] : 1))vide=[d,x+1];
+  }
+  // La couleur du bas sur un rang : la plus fréquente parmi les visibles.
+  const rangs=[[],[]];
+  function basDuRang(y,cote) {
+    if(rangs[cote][y])return rangs[cote][y];
+    const milieu=vide ? (vide[0]+vide[1])/2 : gauche;
+    let c=0;
+    // Un genou tout caché prend la couleur de l'autre, au même rang.
+    for(let r=y,autre=false;r<h && !c;autre ? r++ : 0,autre=!autre) {
+      const compte=new Map();
+      for(let x=0;x<w;x++) {
+        const code=f.pixels[r*w+x];
+        if(code<3 || code&32 || (x<milieu ? 0 : 1)!==(autre ? 1-cote : cote))continue;
+        compte.set(pixels[r*w+x],(compte.get(pixels[r*w+x])||0)+1);
       }
+      let n=2;
+      for(const [ton,fois] of compte)if(fois>n){n=fois;c=ton;}
     }
+    return rangs[cote][y]=c || tons[1];
+  }
+  for(let y=haut;y<=bas;y++)for(let x=0;x<w;x++) {
+    const i=y*w+x;
+    if(!(f.pixels[i]&32))continue;
+    pixels[i]=0;
+    const u=x+f.x-t.x,v=y+f.y-t.y-t.pente*u;
+    const part=Math.max(0,Math.min(1,(y+f.y-t.y)/Math.max(1,bas+1+f.y-t.y)));
+    // La culotte s'évase de la taille aux cuisses.
+    const q=(u-hanche*part)/(t.demi+t.evase*Math.max(0,Math.min(9,v-OURLET)));
+    if(Math.abs(q)>1 && v<=27)continue;
+    // Sous la culotte, le gant cachait l'intérieur des jambes : l'espace
+    // entre elles s'ouvre en ligne droite, de l'entrejambe aux bas visibles.
+    if(v>27) {
+      const k=Math.min(1,(v-27)/Math.max(1,v+bas+1-y-27)),milieu=(gauche+droite)/2;
+      if(vide && x>milieu+(vide[0]-milieu)*k && x<milieu+(vide[1]-milieu)*k || x<gauche-6 || x>droite+6)continue;
+      const cote=vide && x<(vide[0]+vide[1])/2 ? 0 : 1;
+      pixels[i]=basDuRang(y,cote);
+      pose[i]=1;
+      continue;
+    }
+    const clair=-.5*q+.75*Math.sqrt(1-q*q)-(v<OURLET ? .25 : .42)-(v>OURLET-4 && v<OURLET+2 ? .16 : 0);
+    const n=clair<.02 ? 0 : clair<.3 ? 1 : clair<.62 ? 2 : 3;
+    pixels[i]=v<=OURLET ? tons[motif(modele,u,Math.min(v,17),false)+n] : tons[5+Math.min(n,1)];
+    pose[i]=1;
+  }
+  // Le bord repeint retrouve son trait ; les miettes du bâton s'en vont.
+  for(let i=w;i<w*(h-1);i++)if(pose[i] && (!pixels[i-1] || !pixels[i+1] || !pixels[i-w] || !pixels[i+w]))pose[i]=2;
+  for(let i=0;i<w*h;i++)if(pose[i]===2)pixels[i]=tons[1];
+  const vu=new Uint8Array(w*h);
+  for(let i=0;i<w*h;i++) {
+    if(vu[i] || !pixels[i])continue;
+    const amas=[i];vu[i]=1;
+    for(let k=0;k<amas.length;k++)for(const d of [-1,1,-w,w]) {
+      const j=amas[k]+d;
+      if(j>=0 && j<w*h && pixels[j] && !vu[j]){vu[j]=1;amas.push(j);}
+    }
+    if(amas.length<30)for(const j of amas)pixels[j]=0;
   }
 }
 function appuisDuGeste(m,phase,hanches,pas) {
@@ -369,7 +404,7 @@ function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
     if (code&32) pixels[i+f.pixels.length+2*f.w]=couleur;
   }
   if(arme) {
-    degagerLesBras(f,pixels,tons);
+    degagerLesBras(f,pixels,tons,modele,{x:centreX,y:centreY,pente,demi:13+4*Math.abs(sin),evase:sin*sin});
   }
   g.putImageData(im,0,0);
   // Garder le bas seulement, sans relire le canevas pendant un pivot.
@@ -718,45 +753,15 @@ export async function ouvrirNouveau() {
       const libreX=bx+r.uneMain*((r.prise.bx-112)*.8-bx);
       const libreY=by+r.uneMain*(-47+r.baisse-by);
       const encre='#100d23';
-      function bras(x0,y0,x1,y1) {
-        const x2=x0+.62*(x1-x0),y2=y0+.62*(y1-y0);
-        trait(16,encre,x0,y0,x1,y1);
-        trait(12,modele.fond,x0,y0,x1,y1);
-        trait(2,'#ffffff80',x0,y0-4,x2,y2-4);
-        const rayure=modele.coupe==='triple' ? modele.filet : modele.bande;
-        const bord=modele.coupe==='triple' ? modele.bande : modele.filet;
-        if(modele.manche) {
-          const dx=x1-x0,dy=y1-y0;
-          const couleur={32:modele.fond,37:modele.bande,42:modele.filet,47:modele.epaule,56:'#f6f7fb'};
-          cx.lineCap='butt';
-          // Le poignet tourne avec le bâton. Grouper les pixels de même
-          // couleur garde les filets continus quand le coude pivote.
-          for(let i=0;i<modele.manche.length;) {
-            const ton=modele.manche[i],debut=i++;
-            while(modele.manche[i]===ton)i++;
-            const a=.55+(debut-modele.manche.length/2)*.046,b=.55+(i-modele.manche.length/2)*.046;
-            trait(12,couleur[ton],x0+a*dx,y0+a*dy,x0+b*dx,y0+b*dy);
-          }
-          cx.lineCap='round';
-        } else {
-          trait(12,bord,x2,y2,x1,y1);
-          trait(11,rayure,x2,y2,x2+.18*(x1-x0),y2+.18*(y1-y0));
-        }
-      }
-      const coude=(x,y,a,b)=>bras((x-112)*.74,(y-140)*.45-43+r.baisse,a,b);
-      coude(r.prise.hx,r.prise.hy,hx,hy);
-      coude(r.prise.bx,r.prise.by,libreX,libreY);
+      const gestes={cap:r.miroir ? Math.PI-r.cap : r.cap,mains:{h:{x:hx,y:hy},b:{x:libreX,y:libreY}},ux,uy,baisse:r.baisse,tons,modele};
+      const poserLesBras=etage=>{const b=lesBras(etage,gestes);cx.drawImage(b.c,b.x,b.y);};
+      poserLesBras('manches');
       const bout=6-3*r.uneMain;
       trait(5,encre,hx-ux*bout,hy-uy*bout,tx,ty);
       trait(2.5,'#ffbb72',hx-ux*bout,hy-uy*bout,tx,ty);
       trait(7,encre,tx,ty,tx+ex,ty+ey);
       trait(4,'#403a5c',tx,ty,tx+ex,ty+ey);
-      const gant=modele.gant;
-      for(const [a,b] of [[hx,hy],[libreX,libreY]]) {
-        trait(15,encre,a-2*ux,b-2*uy,a+2*ux,b+2*uy);
-        trait(11,gant,a-2*ux,b-2*uy,a+2*ux,b+2*uy);
-        trait(2,'#88889e',a-3,b-4,a+2,b-4);
-      }
+      poserLesBras('gants');
       if(dos)corps(false);
       cx.restore();
       return;
