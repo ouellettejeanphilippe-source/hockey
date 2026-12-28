@@ -1,21 +1,17 @@
 /* Les pixels de tissu changent de club, le reste du dessin ne change pas. */
-import { ATLAS_FOULE, paletteDeFoule, grainDeGlace } from '../js/arena-art.js';
+import { grainDeGlace } from '../js/arena-art.js';
+import { CHEVEUX, GESTES, PARTISAN, PEAUX, TETES, partisan, teintes } from '../js/glace-partisans.js';
 import { COTE, TOURS, PENTES, A_PLAT, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from '../js/glace-rondelle.js';
 import { exiger, verdict } from './verdict.mjs';
-const rampeA = [[48, 0, 0], [120, 0, 0], [200, 0, 0], [255, 128, 128]];
-const rampeB = [[0, 0, 48], [0, 0, 120], [0, 0, 200], [128, 128, 255]];
-const a = paletteDeFoule(rampeA), b = paletteDeFoule(rampeB);
-for (const direction of ['face', 'profil', 'dos']) {
-  const groupes = ATLAS_FOULE[direction], sprites = groupes.flat();
-  exiger(direction + ' : huit dessins de 10 × 13', groupes.length === 2 && groupes.every(g => g.length === 4) && sprites.every(s => s.length === 13 && s.every(r => r.length === 10)));
-  exiger(direction + ' : des variations', new Set(sprites.map(s => s.join(''))).size >= 5);
-  exiger(direction + ' : le color swap ne touche que le tissu',
-    sprites.every(s => {
-      const indices = [...s.join('')], tissus = indices.filter(k => '0123'.includes(k));
-      return tissus.length >= 4 && indices.every(k => Array.isArray(a[k]) && Array.isArray(b[k]) &&
-        ('0123'.includes(k) ? a[k] !== b[k] : a[k] === b[k]));
-    }));
+const habit = (chandail, seconde) => teintes({ chandail, seconde, siege: [60, 60, 70], peau: 0, cheveux: 0 }), a = habit([200, 0, 0], [240, 240, 240]), b = habit([0, 0, 200], [250, 200, 0]);
+const TISSU = [1, 2, 3, 4, 5, 6, 7, 12, 13];
+for (const vue of ['face', 'profil', 'dos']) {
+  const sprites = GESTES.flatMap(g => Array.from({ length: TETES }, (_, t) => partisan(vue, g, t)));
+  exiger(vue + ' : vingt-huit dessins de 20 × 34', sprites.length === 28 && sprites.every(s => s.length === PARTISAN.l * PARTISAN.h));
+  exiger(vue + ' : tous différents', new Set(sprites.map(s => s.join())).size === 28);
+  exiger(vue + ' : le color swap ne touche que le tissu', sprites.every(s => TISSU.filter(c => s.includes(c)).length >= 5 && s.every(c => c < 17)) && a.every((c, i) => !c || String(c) !== String(b[i]) === TISSU.includes(i)));
 }
+exiger('quatre peaux et cinq chevelures, toutes différentes', new Set(PEAUX.map(String)).size === 4 && new Set(CHEVEUX.map(String)).size === 5);
 const grains = new Set();
 let miroir = true;
 for (let i = 0; i < 96; i++) for (let j = 0; j < 96; j++) {

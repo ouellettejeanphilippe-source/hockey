@@ -4,9 +4,8 @@
  * quelques centaines de triangles, peinte par la carte graphique : la glace du match, la bande et ses annonces, deux balcons de foule.
  * Les joueurs se dessinent par-dessus, à la même caméra (`surLePlan`). Sans WebGL 2, ces deux caméras ne s'offrent pas.
  */
-import { ATLAS_FOULE, paletteDeFoule } from './arena-art.js';
 import { mele, rvb } from './glace-foule.js';
-import { BAS, HAUT, NOIR, NEUTRES, RANG, rampe, annonces } from './glace-arene.js';
+import { BAS, HAUT, NOIR, RANG, annonces, habitsDe, partisansDeLoin } from './glace-arene.js';
 import { L, W, COIN } from './physique.js';
 import { hache } from './util.js';
 
@@ -47,13 +46,13 @@ function relief() {
   bande(HAUT.de, HAUT.z0, HAUT.a, HAUT.z1, rangs(BAS), rangs(BAS) + rangs(HAUT), 1, places);
   return new Float32Array(d);
 }
-/* Le carreau de foule : les mêmes partisans que le plan large (js/arena-art.js). */
+/* Le carreau de foule : les mêmes partisans que le plan large (js/glace-partisans.js). */
 function carreauDeFoule({ locaux, eux }) {
-  const { places, rangs, l, h } = TUILE, w = places * l, im = new ImageData(w, rangs * h), pal = [...locaux, ...eux, ...NEUTRES].map(c => paletteDeFoule(rampe(c))), vide = mele(rvb(locaux[0]), NOIR, 0.8);
+  const { places, rangs, l, h } = TUILE, w = places * l, im = new ImageData(w, rangs * h), vide = mele(rvb(locaux[0]), NOIR, 0.8), dessin = partisansDeLoin(habitsDe(locaux, eux), mele(rvb(locaux[0]), NOIR, 0.7));
   for (let r = 0; r < rangs; r++) for (let i = 0; i < places; i++) {
-    const g = hache(i, r), P = g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3), t = ATLAS_FOULE.face[(i + r) & 1], s = g < 0.05 || i % 24 === 0 ? null : t[Math.floor(hache(r, i) * t.length)];
+    const g = hache(i, r), P = g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3), assis = g >= 0.05 && i % 24 !== 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) {
-      const c = (s && pal[P][s[Math.min(s.length - 1, Math.floor((h - 1 - y) / h * s.length))][Math.floor(x / l * s[0].length)]]) || vide, k = ((r * h + y) * w + i * l + x) * 4;
+      const c = (assis && dessin(P, hache(r, i), (i + r) & 1 ? 'mains' : 'assis', 'face', x / l, (h - 1 - y) / h)) || vide, k = ((r * h + y) * w + i * l + x) * 4;
       im.data[k] = c[0]; im.data[k + 1] = c[1]; im.data[k + 2] = c[2]; im.data[k + 3] = 255;
     }
   }

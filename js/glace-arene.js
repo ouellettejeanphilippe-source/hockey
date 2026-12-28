@@ -6,8 +6,8 @@
  * L'aréna est un relief, `hauteur(d)`, `d` : la distance à la bande (`aLaBande`). Chaque pixel lance un rayon qui avance jusqu'à toucher
  * la glace, la bande, un balcon ou le plafond. Peinte une fois par match et par taille d'écran ; aucun dé (`hache`).
  */
-import { ATLAS_FOULE, paletteDeFoule } from './arena-art.js';
 import { mele, rvb } from './glace-foule.js';
+import { CHEVEUX, PARTISAN, PEAUX, TETES, partisan, teintes } from './glace-partisans.js';
 import { L, W, COIN } from './physique.js';
 import { esc, hache } from './util.js';
 
@@ -38,7 +38,20 @@ export function surLePlan(C, x, y, z = 0) {
   const p = [x - C.o[0], y - C.o[1], z - C.o[2]], sur = a => p[0] * a[0] + p[1] * a[1] + p[2] * a[2], t = sur(C.f), k = C.k * C.w / t;
   return { x: C.w / 2 + sur(C.u) * k, y: C.h / 2 - sur(C.v) * k, k };
 }
-export const rampe = c => { const v = rvb(c); return [mele(v, NOIR, 0.55), mele(v, NOIR, 0.28), v, mele(v, [255, 255, 255], 0.25)]; };
+/*
+ * Un partisan des plans filmés de loin : le même dessin que dans la vue du match, assis, sans les marges de sa case. `habits` : les
+ * [couleur, seconde] qui se voient ici ; `couleurDe(k, sorte, geste, vue, u, v)` : son pixel, (u, v) de 0 à 1 depuis le haut à gauche, ou null.
+ */
+export function partisansDeLoin(habits, siege) {
+  const garde = new Map(), l = PARTISAN.l - 4, h = PARTISAN.h - 9;
+  return (k, sorte, geste, vue, u, v) => {
+    const tete = Math.floor(sorte * TETES), peau = Math.floor(sorte * 97 % 1 * PEAUX.length), cheveux = Math.floor(sorte * 31 % 1 * CHEVEUX.length), cle = k * 20 + peau * 5 + cheveux;
+    if (!garde.has(cle)) garde.set(cle, teintes({ chandail: rvb(habits[k][0]), seconde: rvb(habits[k][1]), siege, peau, cheveux }));
+    return garde.get(cle)[partisan(vue, geste, tete)[(9 + Math.floor(v * h)) * PARTISAN.l + 2 + Math.floor(u * l)]];
+  };
+}
+/* Qui porte quoi : la couleur des locaux, leur seconde, les deux des visiteurs, puis les neutres. */
+export const habitsDe = (locaux, eux) => [locaux, [...locaux].reverse(), eux, [...eux].reverse(), ...NEUTRES.map((c, i) => [c, NEUTRES[(i + 2) % 4]])];
 /* Les couleurs des annonces de la bande, tour à tour. */
 export const annonces = locaux => [rvb(locaux[0]), [20, 48, 107], rvb(locaux[1]), [168, 28, 43], [240, 196, 25]].map(c => mele(c, NOIR, 0.08));
 /*
@@ -46,14 +59,14 @@ export const annonces = locaux => [rvb(locaux[0]), [20, 48, 107], rvb(locaux[1])
  * ses pixels (RVBA) ; js/glace-arene-fil.js l'appelle dans un fil à part.
  */
 export function peindreLePlan(C, glace, { locaux, eux }) {
-  const { w, h, o } = C, d = new Uint8ClampedArray(4 * w * h), loc = rvb(locaux[0]), pal = [...locaux, ...eux, ...NEUTRES].map(c => paletteDeFoule(rampe(c)));
-  const pubs = annonces(locaux), { face, dos } = ATLAS_FOULE;
-  /* Un partisan : la rangée `r`, sa place `q` le long du balcon ; (a, b) : le pixel de son dessin. */
-  const partisan = (r, long, haut, ombre, S) => {
+  const { w, h, o } = C, d = new Uint8ClampedArray(4 * w * h), loc = rvb(locaux[0]), dessin = partisansDeLoin(habitsDe(locaux, eux), mele(loc, NOIR, 0.7));
+  const pubs = annonces(locaux);
+  /* Un partisan : la rangée `r`, sa place `q` le long du balcon ; `haut` : la part de son dessin, de bas en haut. */
+  const assisLa = (r, long, haut, ombre, vue) => {
     const place = long / RANG.large, i = Math.floor(place), g = hache(i, r);
     if (g < 0.05 || (i + 400) % 22 === 0) return mele(loc, NOIR, 0.8);
-    const P = g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3), t = S[(i + r) & 1], s = t[Math.floor(hache(r, i) * t.length)];
-    const c = pal[P][s[Math.min(s.length - 1, Math.max(0, Math.floor((1 - haut) * s.length)))][Math.floor((place - i) * s[0].length)]];
+    const P = g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3);
+    const c = dessin(P, hache(r, i), (i + r) & 1 ? 'mains' : 'assis', vue, Math.min(0.999, place - i), Math.min(0.999, Math.max(0, 1 - haut)));
     return c ? mele(c, NOIR, ombre) : NOIR;
   };
   /* Le point de la glace sous le pixel (i, j) de l'écran. */
@@ -93,7 +106,7 @@ export function peindreLePlan(C, glace, { locaux, eux }) {
         const B = dist < BAS.a ? BAS : HAUT, rang = Math.floor((dist - B.de) / RANG.creux), pas = RANG.creux / (B.a - B.de) * (B.z1 - B.z0);
         // de notre bord, on voit leur dos et la marche fuit vers la glace ; en face, le devant de la marche puis son dessus
         const pied = enBalcon(B, dist) - pas, part = (dist - B.de) / RANG.creux % 1, pres = aLaBande(x + rx, y + ry) < dist;
-        c = z < pied || z > pied + 2 ? mele(loc, NOIR, 0.8) : partisan(rang + (B === HAUT ? 40 : 0), long, pres ? 1 - part : 0.45 * Math.min(1, (z - pied) / pas) + 0.549 * part, 0.18 + 0.5 * dist / HAUT.a, pres ? dos : face);
+        c = z < pied || z > pied + 2 ? mele(loc, NOIR, 0.8) : assisLa(rang + (B === HAUT ? 40 : 0), long, pres ? 1 - part : 0.45 * Math.min(1, (z - pied) / pas) + 0.549 * part, 0.18 + 0.5 * dist / HAUT.a, pres ? 'dos' : 'face');
       }
     }
     const k = (j * w + i) * 4;
