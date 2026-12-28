@@ -744,7 +744,7 @@ const GESTES = {
   },
   'piece-passee': () => { pieceReglee(S); return suivre(); },
   // le repêchage
-  'voir-joueur': v => { V.joueur = v; },
+  'voir-joueur': v => { if (V.joueur !== v) V.geste = false; V.joueur = v; },
   comparer: v => {
     const autre = vestiaireDuRepechage(S).find(x => x.tient && getPlayerKey(x.p) !== v);
     if (autre) Object.assign(V, { joueur: v, duo: [v, getPlayerKey(autre.p)], pageDuo: 0 });
@@ -900,7 +900,7 @@ const GESTES = {
   'garder-carte': v => { if (garderLaCarte(S, Number(v))) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'vers-echange': v => {
     const x = [...(S.R.portes.pochette ? [null] : S.R.portes.clubs)].flatMap(c => (c ? S.clubs.find(k => k.s === c.s && k.t === c.t).pool : S.pochette || [])).find(p => getPlayerKey(p) === v);
-    if (x) Object.assign(V, { ecran: 'echange', arrivant: x, sortant: null, geste: false });
+    if (x) Object.assign(V, { ecran: 'echange', arrivant: x, ...(S.R.portes.pochette ? { sortant: null, geste: false } : {}) });
   },
   sortant: v => { V.sortant = v; },
   // Le geste de ta carte de run à la signature (V35) : le prendre ou le laisser.
@@ -923,7 +923,7 @@ const GESTES = {
   siecle: () => { if (!faireLEchangeDuSiecle(S)) { jouerSon('refus'); return; } jouerSon('valide'); notable(); apresLesPortes(S); return suivre(); },
   // Le contrat déchiré (V35), à la Masse.
   dechirer: () => { if (dechirer(S)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
-  relancer: () => { if (relancerLesPortes(S)) { jouerSon('donne'); garder(); V.joueur = null; if (document.activeElement) document.activeElement.blur(); } },
+  relancer: () => { if (relancerLesPortes(S)) { jouerSon('donne'); garder(); Object.assign(V, { joueur: null, sortant: null, geste: false }); if (document.activeElement) document.activeElement.blur(); } },
   // le bilan, le marché du quart
   'apres-bilan': () => {
     apresLeBilan(S); return suivre();
