@@ -90,7 +90,7 @@ js/sauvegardes.js     les parties sauvegardées (un index, une clé par partie),
 js/qr.js              un code QR dessiné ici, sans dépendance (3 déc. 2026) : octets, niveau L, versions 1 à 15, en SVG noir sur blanc (`codeQr`, `svgDuQr`) ; le lien qui branche un autre appareil à la sauvegarde en ligne
 js/synchro.js         la sauvegarde qui suit d'un appareil à l'autre (25 nov. 2026) : un Gist secret du compte GitHub du joueur, son jeton au stockage de l'appareil (`cap82_synchro`) ; qui gagne (`decider`), une passe (`synchroniser`), brancher et débrancher, et la synchro toute seule (`suivreLaSynchro`) ; sans dessin, le menu en parle
 js/garde.js           la sauvegarde protégée (19 déc. 2026) : le stockage persistant demandé au titre quand il y a une partie à perdre, la ligne qui dit comment poser le jeu sur l'écran d'accueil (`check_garde`)
-js/mouvement.js       les chiffres qui se comptent, et les paliers du jus (V23 G : `notable`, `pic` — la vibration, la secousse, les particules)
+js/mouvement.js       les chiffres qui se comptent, les entrées de page, le coup d'envoi, la carte qui vole, la bobine de la roulette, la lumière du but, et les paliers du jus (V23 G : `notable`, `pic` — la vibration, la secousse, les particules)
 js/exhibition.js      l'exhibition
 js/glace-rondelle.js  Sur glace, la rondelle (24 déc. 2026), pur : ses images, ce qu'elle fait (tourner, culbuter, filer) ; check_arena_art
 js/glace-pantin.js    Sur glace, les images entre les images (24 déc. 2026), pur : la foulée en seize temps, ceux qui respirent, les petits pas du gardien, l'arbitre ; check_pantin

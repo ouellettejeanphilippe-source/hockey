@@ -151,7 +151,8 @@ export function ouvrirNouvellePartie(bonus = null) {
   if (bonus && G.brouillon) { G.brouillon.bonus = bonus; G.brouillon.mode = modePour(bonus); syncOptionsUI(); majPiedPartie(); }
   // Le titre dit le mode qu'on prépare.
   const t = $('npTitre');
-  if (t) t.textContent = G.brouillon && G.brouillon.bonus === 'TABLE' ? 'Sur table' : 'Le 82-0';
+  const table = !!G.brouillon && G.brouillon.bonus === 'TABLE';
+  if (t) { t.textContent = table ? 'Sur table' : 'Le 82-0'; t.closest('.choix-tete').dataset.mode = table ? 'table' : 'saison'; }
   openModal('partieModal');
 }
 

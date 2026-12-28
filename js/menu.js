@@ -17,7 +17,7 @@
  * toute seule, par GitHub (js/synchro.js).
  */
 import { lireIndex, partieActive, partiesDuGenre, GENRES, copier, supprimer, exporter, importer, estVide, runEnCours, carriereDuRogue } from './sauvegardes.js';
-import { esc } from './util.js';
+import { esc, mouvementReduit } from './util.js';
 import { appliquerAuTitre } from './mise-a-jour.js';
 import { VERSION } from './version.js';
 import { etatDeLaSynchro, synchroniser, brancher, debrancher, lienPourBrancher, aProteger } from './synchro.js';
@@ -124,16 +124,18 @@ function preparerLeJeton() {
 }
 
 /*
- * LES IMAGES DES AFFICHES. La saison : une photo de match du jeu (img/actions), une par jour, teintée aux couleurs de ton
- * club. Le 82-0 : le mur des visages qu'on repêche (img/mugs). Un match : Sur glace, en pixels (img/affiches).
+ * LES IMAGES DES AFFICHES, toutes du jeu et en pleine couleur (JP, 28 déc. 2026 : *améliorer… tout le visuel, les menus*). La
+ * saison : une photo de match (img/actions), une par jour. Le 82-0 : le mur de ceux qu'on repêche, toutes époques. Un match :
+ * l'image de la façon qu'on tient — Sur glace en pixels, le plateau, la main de cartes (img/affiches), une photo pour Simulé.
  */
-const PHOTOS = [8450070, 8448000, 8448782, 8471214];
-const VISAGES = [8447400, 8448782, 8450070, 8448000, 8451033, 8471675, 8471214, 8478402, 8449573, 8445550, 8448091, 8446098, 8452122, 8451101, 8447687, 8448208, 8455710, 8456283, 8459670, 8470612];
+const PHOTOS = [8471214, 8465009, 8471675, 8470794, 8477934, 8462042, 8455710, 8479318];
+const MUR = [8449573, 8450070, 8480069, 8448782, 8475167, 8451101, 8481540, 8448000, 8476453];
+const IMAGES = { glace: 'affiches/match', table: 'affiches/table', cartes: 'affiches/cartes', exhibition: 'actions/8457063' };
 /* Les façons de jouer un match : le mot de la pastille, puis ce qu'elle promet. « Sur table » garde ses parties ; les autres n'en ont pas. */
 const FACONS = {
   glace: ['Sur glace', 'À la manette, toi sur la patinoire'],
   table: ['Sur table', 'En jeu de plateau, geste par geste'],
-  cartes: ['À cartes', 'Aux arrêts, chaque club joue ses cartes'],
+  cartes: ['À cartes', 'Tu joues tes cartes aux arrêts'],
   exhibition: ['Simulé', 'Un match ou une série, au direct'],
 };
 let facon = 'glace';
@@ -161,22 +163,21 @@ function lesAffiches(ctx) {
     },
     {
       id: 'saison', nom: 'Le<br>82-0', mot: 'La roulette sort un vestiaire, tu piges 23 joueurs, la saison se joue d\'un coup.', etat: etatDePartie('saison'),
-      image: VISAGES.map(v => `<img src="img/mugs/${v}.webp" alt="" loading="lazy">`).join(''),
+      image: `<div class="placard-mur">${MUR.map(v => `<img src="img/actions/${v}.webp" alt="" loading="lazy">`).join('')}</div>`,
       actions: boutonsDePartie('saison'),
     },
     {
       id: 'match', nom: 'Un<br>match', mot: 'Deux vrais clubs, ce soir. Choisis comment tu le joues.',
       etat: esc((facon === 'table' && etatDePartie('table')) || FACONS[facon][1]),
-      image: '<img src="img/affiches/match.webp" alt="">',
+      image: `<img src="img/${IMAGES[facon]}.webp" alt=""${facon === 'glace' ? ' class="pixels"' : ''}>`,
       facons: offertes.map(f => `<button type="button" class="placard-facon" data-facon="${f}" aria-pressed="${f === facon}">${FACONS[f][0]}</button>`).join(''),
       actions: facon === 'table' ? boutonsDePartie('table') : `<button type="button" class="btn gold" data-menu="${facon}">Jouer</button>`,
     },
   ];
 }
-const afficheHtml = (a, i, n) => `<article class="placard" data-affiche="${a.id}">
+const afficheHtml = a => `<article class="placard" data-affiche="${a.id}">
     <div class="placard-carton">
       <div class="placard-image" aria-hidden="true">${a.image}</div>
-      <div class="placard-no" aria-hidden="true">0${i + 1} / 0${n}</div>
       <div class="placard-bas">
         <h2 class="placard-nom">${a.nom}</h2>
         <p class="placard-mot">${a.mot}</p>
@@ -187,18 +188,73 @@ const afficheHtml = (a, i, n) => `<article class="placard" data-affiche="${a.id}
     <div class="placard-actions">${a.actions}</div>
   </article>`;
 
-/* L'affiche qu'on a devant soi : la plus proche du milieu du rail ; ses points la disent. */
+/*
+ * L'AFFICHE QU'ON A DEVANT SOI : la plus proche du milieu du rail ; ses points la disent, et la salle prend sa lumière
+ * (`.menu-fond`, son image floue derrière tout). Le rail a de la profondeur : `--cote` (−1 à 1) dit où en est chaque affiche,
+ * et la feuille recule celles d'à côté et fait glisser leur image. À l'ordinateur, celle qu'on survole ou qu'on tient au clavier.
+ */
 function suivreLeRail(m) {
-  const rail = m.querySelector('.placards'), points = [...m.querySelectorAll('.placards-points i')];
-  if (!rail) return;
+  const rail = m.querySelector('.placards'), points = [...m.querySelectorAll('.placards-points i')], fonds = [...m.querySelectorAll('.menu-fond i')];
+  const affiches = [...rail.children], calme = mouvementReduit();
+  const devant = ici => [points, fonds].forEach(l => l.forEach((x, i) => x.classList.toggle('on', i === ici)));
+  let prevu = 0;
   const dire = () => {
+    prevu = 0;
+    if (rail.scrollWidth <= rail.clientWidth + 1) { affiches.forEach(a => a.style.removeProperty('--cote')); return; }   // les trois se voient d'un coup
     const milieu = rail.scrollLeft + rail.clientWidth / 2;
-    let ici = 0, pres = Infinity;
-    [...rail.children].forEach((a, i) => { const d = Math.abs(a.offsetLeft + a.offsetWidth / 2 - milieu); if (d < pres) { pres = d; ici = i; } });
-    points.forEach((p, i) => p.classList.toggle('on', i === ici));
+    const cotes = affiches.map(a => (a.offsetLeft + a.offsetWidth / 2 - milieu) / a.offsetWidth);
+    if (!calme) affiches.forEach((a, i) => a.style.setProperty('--cote', Math.max(-1, Math.min(1, cotes[i])).toFixed(3)));
+    devant(cotes.reduce((p, c, i) => (Math.abs(c) < Math.abs(cotes[p]) ? i : p), 0));
   };
-  rail.addEventListener('scroll', dire, { passive: true });
+  rail.addEventListener('scroll', () => { prevu = prevu || requestAnimationFrame(dire); }, { passive: true });
+  for (const quand of ['pointerover', 'focusin']) rail.addEventListener(quand, ev => {
+    const a = ev.target.closest('.placard');
+    if (a && rail.scrollWidth <= rail.clientWidth + 1) devant(affiches.indexOf(a));
+  });
+  affiches.forEach(a => eclairer(m, a));
+  devant(0);
   dire();
+}
+/* La lumière d'une affiche : sa première image, floue, derrière tout le titre. */
+function eclairer(m, a) {
+  m.querySelector(`.menu-fond [data-fond="${a.dataset.affiche}"]`).style.backgroundImage = `url("${a.querySelector('.placard-image img').getAttribute('src')}")`;
+}
+
+/*
+ * L'AFFICHE S'OUVRE SUR SON MODE : au bouton, son image grandit jusqu'à remplir l'écran pendant que le mode se charge, puis se
+ * dissipe quand il est là. Elle ne prend aucun toucher et ne retient rien : le mode s'ouvre dessous à son rythme. Rend de quoi
+ * la dissiper ; en mouvement réduit, rien ne vole.
+ */
+function envoler(b) {
+  const carton = b.closest('.placard') && b.closest('.placard').querySelector('.placard-carton');
+  if (!carton || mouvementReduit()) return () => {};
+  const r = carton.getBoundingClientRect(), W = innerWidth, H = innerHeight, e = document.createElement('div');
+  e.className = `envol envol-${b.closest('.placard').dataset.affiche}`;
+  e.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  e.append(carton.querySelector('.placard-image').cloneNode(true));
+  e.querySelectorAll('.placard-image > img + img').forEach(x => x.remove());   // la façon d'avant, qui finissait de se fondre
+  document.body.append(e);
+  const plein = `translate(${W / 2 - r.left - r.width / 2}px, ${H / 2 - r.top - r.height / 2}px) scale(${Math.max(W / r.width, H / r.height) * 1.04})`;
+  e.animate([{ transform: 'none' }, { transform: plein }], { duration: 520, easing: 'cubic-bezier(0.3, 0, 0.1, 1)', fill: 'forwards' });
+  let parti = false;
+  return () => {
+    if (parti) return;
+    parti = true;
+    e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).finished.then(() => e.remove());
+  };
+}
+/* Le mode est là quand le menu est parti et qu'une fenêtre tient l'écran ; six secondes au plus, l'écran revient de toute façon. */
+function dissiperAuMode(dissiper) {
+  const debut = performance.now();
+  const ouvert = () => !document.getElementById('menuDepart') && [...document.body.children].some(x => {
+    const c = !x.classList.contains('envol') && x.id !== 'boot' && getComputedStyle(x);
+    return c && c.position === 'fixed' && c.display !== 'none' && x.offsetHeight > innerHeight / 2;
+  });
+  const voir = () => {
+    const passe = performance.now() - debut;
+    if ((passe > 420 && ouvert()) || passe > 6000) dissiper(); else setTimeout(voir, 60);
+  };
+  voir();
 }
 
 /*
@@ -210,11 +266,12 @@ const SANS_LE_JEU = new Set(['parties', 'synchro', 'copier', 'exporter', 'import
 let enAttente = null;
 async function quandLeJeuEstLa(b, besoin, geste) {
   const ctx = ctxCourant;
-  if (!besoin || !ctx.charger) { geste(); return; }
   if (enAttente) return;   // un bouton attend déjà
+  const dissiper = besoin ? envoler(b) : null, faire = () => { geste(); if (dissiper) dissiperAuMode(dissiper); };
+  if (!besoin || !ctx.charger) { faire(); return; }
   enAttente = b; b.setAttribute('aria-busy', 'true');
-  try { poserLeJeu(await ctx.charger()); } catch { ctx.absent(b); return; } finally { enAttente = null; b.removeAttribute('aria-busy'); }
-  if (b.isConnected) geste();
+  try { poserLeJeu(await ctx.charger()); } catch { dissiper(); ctx.absent(b); return; } finally { enAttente = null; b.removeAttribute('aria-busy'); }
+  if (b.isConnected) faire(); else dissiper();
 }
 /* Le jeu est là : le titre fait ses gestes lui-même, sans se redessiner. */
 export function poserLeJeu(ctx) { if (ctx) ctxCourant = ctx; }
@@ -328,9 +385,10 @@ function dessiner(m) {
     return;
   }
   const affiches = lesAffiches(ctx);
-  m.innerHTML = `<div class="menu-ecran">
+  m.innerHTML = `<div class="menu-fond" aria-hidden="true">${affiches.map(a => `<i data-fond="${a.id}"></i>`).join('')}</div>
+    <div class="menu-ecran">
       <header class="menu-tete"><h1 class="menu-logo">CAP <b>82-0</b></h1></header>
-      <section class="placards" aria-label="Modes">${affiches.map((a, i) => afficheHtml(a, i, affiches.length)).join('')}</section>
+      <section class="placards" aria-label="Modes">${affiches.map(afficheHtml).join('')}</section>
       <div class="placards-points" aria-hidden="true">${affiches.map(() => '<i></i>').join('')}</div>
       ${consigneHtml(aProteger())}
       ${pied(`<button type="button" class="menu-pied-lien" data-menu="parties">Parties · ${lireIndex().parties.filter(p => !estVide(p)).length}</button>`, '<button type="button" class="menu-pied-lien" data-menu="synchro">Synchro</button>')}
@@ -341,11 +399,18 @@ function dessiner(m) {
   appliquerAuTitre();
 }
 
-/* Une façon de jouer le match se choisit : son affiche seule se redessine, le rail ne bouge pas. */
+/* Une façon de jouer le match se choisit : le bas de son affiche se redessine, son image se fond dans la neuve, le rail ne bouge pas. */
 function choisirLaFacon(m, f) {
+  if (f === facon) return;
   facon = f;
-  const a = lesAffiches(ctxCourant), i = a.findIndex(x => x.id === 'match');
-  m.querySelector('.placard[data-affiche="match"]').outerHTML = afficheHtml(a[i], i, a.length);
+  const a = m.querySelector('.placard[data-affiche="match"]'), t = document.createElement('template');
+  t.innerHTML = afficheHtml(lesAffiches(ctxCourant).find(x => x.id === 'match'));
+  for (const quoi of ['.placard-bas', '.placard-actions']) a.querySelector(quoi).replaceWith(t.content.querySelector(quoi));
+  const vieilles = [...a.querySelectorAll('.placard-image img')], neuve = t.content.querySelector('.placard-image img');
+  vieilles[0].before(neuve);
+  eclairer(m, a);
+  const partir = () => vieilles.forEach(v => (mouvementReduit() ? v.remove() : v.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' }).finished.then(() => v.remove())));
+  neuve.decode().then(partir, partir);
   m.querySelector(`[data-facon="${f}"]`).focus({ preventScroll: true });
 }
 

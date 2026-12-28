@@ -452,9 +452,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       .map(pt => marque(pt, MJ_FOND.includes(pt.r))).join('');
     return `<svg class="t-rink" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">
       <defs><pattern id="t-rk-mailles" width="0.12" height="0.12" patternUnits="userSpaceOnUse">
-        <path d="M0 0.06H0.12M0.06 0V0.12" class="t-rk-fil"/></pattern></defs>
+        <path d="M0 0.06H0.12M0.06 0V0.12" class="t-rk-fil"/></pattern>
+        <radialGradient id="t-rk-lumiere" cx="50%" cy="50%" r="62%"><stop offset="0.3" class="t-rk-clair"/><stop offset="1" class="t-rk-ombre"/></radialGradient></defs>
       <rect class="t-rk-bande" x="0" y="0" width="${W}" height="${H}" rx="${f(rond + 0.1)}"/>
       <rect class="t-rk-glace" x="0.09" y="0.09" width="${f(W - 0.18)}" height="${f(H - 0.18)}" rx="${f(rond)}"/>
+      <path class="t-rk-lames" d="M${f(W * 0.12)} ${f(H * 0.2)}q${f(W * 0.3)} -1.6 ${f(W * 0.6)} 0.5M${f(W * 0.3)} ${f(H * 0.34)}q${f(W * 0.36)} 1.5 ${f(W * 0.52)} -0.6M${f(W * 0.1)} ${f(H * 0.58)}q${f(W * 0.3)} 1.9 ${f(W * 0.46)} 0.2M${f(W * 0.4)} ${f(H * 0.76)}q${f(W * 0.18)} -1.7 ${f(W * 0.5)} -0.3M${f(W * 0.2)} ${f(H * 0.88)}q${f(W * 0.2)} 0.9 ${f(W * 0.44)} -0.7"/>
       <line class="t-rk-but-ligne" x1="0.12" x2="${f(W - 0.12)}" y1="${f(yHaut)}" y2="${f(yHaut)}"/>
       <line class="t-rk-but-ligne" x1="0.12" x2="${f(W - 0.12)}" y1="${f(yBas)}" y2="${f(yBas)}"/>
       <rect class="t-rk-bleue" x="0.09" y="${f(bleueHaut - 0.09)}" width="${f(W - 0.18)}" height="0.18"/>

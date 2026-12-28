@@ -1097,6 +1097,9 @@ body.menu-ouvert .choix-modal, body.menu-ouvert :is(#optionsModal, #synchroModal
    cartes `.choix-main` (plus bas, § 06c). */
 .choix-option.jouee { animation: choix-jouee 200ms var(--e-sortie) forwards; pointer-events: none; }
 @keyframes choix-jouee { to { opacity: 0; transform: translateY(-28px) scale(1.04); } }
+/* La bobine de la roulette (js/mouvement.js `rouler`) : les clubs qui passent, par-dessus le bandeau de celui qui sort. */
+.bobine { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.bobine span { display: flex; align-items: center; gap: var(--esp-3); padding: 0 var(--esp-4); font: 800 var(--t-5)/1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
 /* L'écusson de la roulette arrive en tournant (`.spin-logo`, § 4). */
 @keyframes de-roule { from { transform: rotate(-150deg) translateY(-10px) scale(.94); } to { transform: none; } }
 /* R2 : les décisions en feuille — un panneau en bas au téléphone, centré au bureau */
@@ -1138,20 +1141,50 @@ body.menu-ouvert { overflow: hidden; }
 .placards { display: flex; gap: var(--esp-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 max(var(--esp-4), calc(50% - 160px)); }
 .placards::-webkit-scrollbar { display: none; }
 .placard { flex: none; display: grid; grid-template-rows: minmax(340px, 1fr) auto; gap: var(--esp-4); width: min(320px, 82vw); scroll-snap-align: center; }
-.placard-carton { position: relative; overflow: hidden; border: 1px solid var(--or-filet); border-radius: var(--r-2); background: var(--fond-2); box-shadow: 0 30px 60px -30px var(--noir-pur); }
-.placard-image { position: absolute; inset: 0; }
+.placard-carton { position: relative; overflow: hidden; border: 1px solid var(--or-filet); border-radius: var(--r-2); background: var(--fond-2); box-shadow: 0 30px 60px -30px var(--noir-pur); transform: scale(calc(1 - 0.07 * max(var(--cote, 0), -1 * var(--cote, 0)))); animation: affiche-arrive 620ms var(--e-sortie) backwards; }
 .placard-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* Chaque image fond au noir vers le bas, où l'affiche parle. La saison : la photo en gris, teintée par ton club. */
-.placard-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--noir) 96%, transparent) 76%); }
-.placard[data-affiche="rogue"] img { object-position: 50% 20%; filter: grayscale(1) contrast(1.15); }
-.placard[data-affiche="rogue"] .placard-image::after { background: linear-gradient(180deg, color-mix(in srgb, var(--club-vif) 55%, transparent), color-mix(in srgb, var(--club-vif) 28%, color-mix(in srgb, var(--noir) 55%, transparent)) 42%, color-mix(in srgb, var(--noir) 96%, transparent) 76%); }
-/* Le 82-0 : le mur des visages, quatre de large, en gris sous un voile d'or. */
-.placard[data-affiche="saison"] .placard-image { display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; filter: grayscale(1) contrast(1.1); }
-.placard[data-affiche="saison"] img { aspect-ratio: 1; height: auto; }
-.placard[data-affiche="saison"] .placard-image::after { background: linear-gradient(180deg, color-mix(in srgb, var(--or) 30%, transparent), color-mix(in srgb, var(--noir) 50%, transparent) 42%, color-mix(in srgb, var(--noir) 97%, transparent) 72%); }
-.placard[data-affiche="match"] img { image-rendering: pixelated; object-position: 50% 0; }
-.placard[data-affiche="match"] .placard-image::after { background: linear-gradient(180deg, color-mix(in srgb, var(--noir) 62%, transparent), color-mix(in srgb, var(--noir) 14%, transparent) 20%, color-mix(in srgb, var(--noir) 20%, transparent) 36%, color-mix(in srgb, var(--noir) 97%, transparent) 64%); }
-.placard-no { position: absolute; top: var(--esp-4); left: var(--esp-5); font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.2em; color: var(--encre); }
+/* Chaque image en pleine couleur, et elle fond au noir vers le bas, où l'affiche parle. Plus large que son carton : elle glisse quand le rail bouge. */
+.placard-image { position: absolute; inset: 0 -8%; transform: translateX(calc(var(--cote, 0) * -7%)); }
+.placard-image > img { position: absolute; inset: 0; transition: transform 700ms var(--e-sortie); }
+.placard-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 38%, color-mix(in srgb, var(--noir) 55%, transparent) 58%, color-mix(in srgb, var(--noir) 97%, transparent) 78%); }
+.placard[data-affiche="rogue"] img { object-position: 50% 20%; }
+.placard[data-affiche="match"] img { object-position: 50% 0; }
+.placard-image .pixels { image-rendering: pixelated; }
+.placard[data-affiche="match"] .placard-image::after { background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--noir) 60%, transparent) 48%, color-mix(in srgb, var(--noir) 97%, transparent) 66%); }
+/* Le 82-0 : le mur de ceux qu'on repêche, trois de large, accroché de biais. */
+.placard-mur { position: absolute; inset: -9% -6% auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; transform: rotate(-5deg); }
+.placard-mur img { aspect-ratio: 5 / 7; height: auto; border-radius: var(--r-0); }
+/* L'affiche recule quand on glisse vers une autre ; elle arrive en montant, l'une après l'autre. */
+.placard:nth-child(2) .placard-carton { animation-delay: 80ms; }
+.placard:nth-child(3) .placard-carton { animation-delay: 160ms; }
+@keyframes affiche-arrive { from { opacity: 0; translate: 0 26px; } }
+@media (hover: hover) {
+  .placard:hover .placard-image > img { transform: scale(1.05); }
+}
+/* La lumière de la salle : l'image de l'affiche qu'on a devant soi, floue, derrière tout ; elle se fond dans la suivante. */
+.menu-fond { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.menu-fond i { position: absolute; inset: -80px; background: center 20% / cover; filter: blur(48px) saturate(1.3); opacity: 0; transition: opacity 600ms var(--e-sortie); }
+.menu-fond i.on { opacity: 0.8; }
+.menu-fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--noir) 72%, transparent), color-mix(in srgb, var(--noir) 45%, transparent) 40%, color-mix(in srgb, var(--noir) 92%, transparent) 88%); }
+.menu-ecran, .menu-depart:not(.en-jeu) .menu-feuille { position: relative; }
+/* LE FACE-À-FACE (js/actions.js `faceAFaceHtml`) : deux photos de part et d'autre d'une diagonale, la lumière de chaque club au bord, tout fond au noir vers le bas. */
+.face-a-face { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.face-a-face > span { position: absolute; inset: 0 44% 0 0; overflow: hidden; clip-path: polygon(0 0, 100% 0, 78% 100%, 0 100%); background: color-mix(in srgb, var(--vif) 34%, var(--noir)); }
+.face-a-face > span + span { inset: 0 0 0 44%; clip-path: polygon(22% 0, 100% 0, 100% 100%, 0 100%); }
+.face-a-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.face-a-face > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, color-mix(in srgb, var(--vif) 60%, transparent), transparent 46%); }
+.face-a-face > span + span::after { background: linear-gradient(260deg, color-mix(in srgb, var(--vif) 60%, transparent), transparent 46%); }
+.face-a-face::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--noir) 50%, transparent), transparent 22%, color-mix(in srgb, var(--noir) 72%, transparent) 62%, var(--noir)); }
+/* Le coup d'envoi (js/mouvement.js `coupDEnvoi`) : les deux couleurs, coupées en diagonale, qui s'ouvrent sur le match. */
+.coup-d-envoi { position: fixed; inset: 0; z-index: 900; overflow: hidden; pointer-events: none; }
+.coup-d-envoi > div { position: absolute; inset: 0; display: grid; place-items: center start; padding: 0 5%; clip-path: polygon(0 0, 62% 0, 38% 100%, 0 100%); background: linear-gradient(120deg, color-mix(in srgb, var(--vif) 82%, var(--noir)), color-mix(in srgb, var(--vif) 38%, var(--noir))); }
+.coup-d-envoi > div + div { place-items: center end; clip-path: polygon(61.6% 0, 100% 0, 100% 100%, 37.6% 100%); background: linear-gradient(300deg, color-mix(in srgb, var(--vif) 82%, var(--noir)), color-mix(in srgb, var(--vif) 38%, var(--noir))); }
+.coup-d-envoi span { display: grid; place-items: center; width: min(38vw, 42vh); aspect-ratio: 1; border-radius: 50%; background: var(--patinoire-blanc); box-shadow: 0 0 0 5px color-mix(in srgb, var(--noir) 45%, transparent), 0 24px 44px -12px var(--noir-pur); }
+.coup-d-envoi :is(img, svg) { display: block; width: 70%; height: 70%; object-fit: contain; }
+/* L'affiche qui s'ouvre sur son mode (js/menu.js `envoler`) : son image seule, par-dessus tout, sans rien prendre au doigt. */
+.envol { position: fixed; z-index: 900; overflow: hidden; pointer-events: none; background: var(--noir); will-change: transform; }
+.envol .placard-image { transform: none; }
+.envol .placard-image img { object-position: 50% 20%; }
 .placard-bas { position: absolute; left: var(--esp-5); right: var(--esp-5); bottom: var(--esp-5); }
 .placard-nom { margin: 0; font: 800 var(--t-7)/0.88 var(--display); letter-spacing: 0.02em; text-transform: uppercase; color: var(--encre); }
 .placard-mot { margin: var(--esp-3) 0 0; color: var(--encre-2); font-size: var(--t-3); line-height: 1.4; }
@@ -1178,7 +1211,6 @@ body.menu-ouvert { overflow: hidden; }
   .placard-mot { display: none; }
   .placard-nom { font-size: var(--t-6); }
   .placard-bas { bottom: var(--esp-3); }
-  .placard-no { top: var(--esp-3); }
   .placards-points { padding-top: var(--esp-2); }
 }
 /* À l'ordinateur, les trois affiches se voient d'un coup : plus de rail, plus de points. */
@@ -1262,6 +1294,13 @@ body.menu-ouvert { overflow: hidden; }
 
 /* ---- « Nouvelle partie » (#partieModal) : une feuille de réglages, le pied toujours en vue ---- */
 #partieModal .modal-sheet { max-width: 620px; }
+/* L'image du mode en bannière, celle de son affiche au titre : à droite, elle fond dans la feuille avant le nom. */
+#partieModal .choix-tete { position: relative; isolation: isolate; min-height: 104px; align-items: flex-end; overflow: hidden; }
+#partieModal .choix-tete::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 30%; background: center 24% / cover; -webkit-mask: linear-gradient(90deg, transparent, var(--noir-pur) 55%); mask: linear-gradient(90deg, transparent, var(--noir-pur) 55%); }
+#partieModal .choix-tete[data-mode="saison"]::before { background-image: url("img/actions/8475167.webp"); }
+#partieModal .choix-tete[data-mode="table"]::before { background-image: url("img/affiches/table.webp"); background-position: center 42%; }
+#partieModal .choix-titre { font-size: var(--t-6); }
+#partieModal .choix-fermer { align-self: flex-start; background: color-mix(in srgb, var(--noir) 70%, transparent); }
 .np-body { flex: 1 1 auto; min-height: 0; gap: var(--esp-4); }
 .np-reprise { margin: 0; padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--or); color: var(--encre-2); font-size: var(--t-2); line-height: 1.45; }
 .np-aide { align-self: flex-start; background: var(--fond-2); border-color: transparent; font-size: var(--t-2); }
@@ -4130,7 +4169,10 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 
 /* ---- Le filtre du fil : les jeux marquants ou tous les tirs ; en pause, il s'efface ---- */
 /* LA GLACE DU DIRECT (js/glace.js) : de l'information, pas du décor — un aplat clair, des filets, des points aux couleurs des deux clubs ; un point arrive en fondu, une fois. Trop basse pour la patinoire, la fenêtre la cache. */
-.live-glace { position: relative; flex: none; padding: var(--esp-2) var(--esp-3) 0; }
+/* La salle derrière la glace : la lumière de chaque club à son bout ; un but l'allume (js/mouvement.js `allumerLeBut`). */
+.live-glace { position: relative; isolation: isolate; flex: none; padding: var(--esp-2) var(--esp-3) 0; background: radial-gradient(60% 90% at 0 50%, color-mix(in srgb, var(--gl-b, transparent) 26%, transparent), transparent), radial-gradient(60% 90% at 100% 50%, color-mix(in srgb, var(--gl-a, transparent) 26%, transparent), transparent); }
+.lumiere-du-but { position: absolute; z-index: -1; inset: 0; opacity: 0; background: radial-gradient(80% 70% at 50% 40%, var(--gl-a), transparent); }
+.lumiere-du-but.b { background: radial-gradient(80% 70% at 50% 40%, var(--gl-b), transparent); }
 .live-glace[hidden] { display: none; }
 .gl-cadre { position: relative; width: min(100%, 353px); margin: 0 auto; }
 .gl-svg { display: block; width: 100%; height: auto; max-height: 150px; }
@@ -4143,7 +4185,7 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-cadre.debout .gl-face { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
 .gl-cadre.debout .gl-face.gardien { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
 .gl-cadre.debout .gl-face.porteur { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
-.live-sheet.debout > .live-glace { display: flex; flex-direction: column; align-items: center; padding: var(--esp-2) var(--esp-3) 0; }
+.live-sheet.debout > .live-glace { display: flex; flex-direction: column; align-items: center; padding: var(--esp-2) var(--esp-3) 0; background: radial-gradient(90% 46% at 50% 0, color-mix(in srgb, var(--gl-b, transparent) 30%, transparent), transparent), radial-gradient(90% 46% at 50% 88%, color-mix(in srgb, var(--gl-a, transparent) 30%, transparent), transparent); }
 .live-sheet.debout > .live-glace > :not(.gl-cadre) { align-self: stretch; }
 .live-sheet.debout > .live-etat { flex: none; padding: var(--esp-1) var(--esp-3); }
 .live-sheet:is(.debout, .tireurs) > .live-controls { margin-top: auto; flex-wrap: nowrap; padding: var(--esp-2) var(--esp-3); }
@@ -4217,7 +4259,13 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .gl-elan i::before { content: ""; position: absolute; z-index: 1; top: 0; bottom: 0; left: 50%; width: 1px; background: color-mix(in srgb, var(--encre) 50%, transparent); }
 .gl-elan i.plein { outline: 2px solid var(--or); outline-offset: 1px; }
 .gl-elan u { position: absolute; top: 0; bottom: 0; transition: left 800ms var(--e-sortie), width 800ms var(--e-sortie); }
-.gl-glace { fill: var(--patinoire); stroke: color-mix(in srgb, var(--encre) 35%, transparent); stroke-width: 1; }
+/* La glace sous les lumières : claire au centre, plus sourde au bord, les traces des lames ; la bande blanche et sa plinthe jaune. */
+.gl-clair { stop-color: color-mix(in srgb, var(--patinoire) 25%, var(--patinoire-blanc)); }
+.gl-ombre { stop-color: color-mix(in srgb, var(--patinoire) 86%, var(--patinoire-bleu)); }
+.gl-glace { stroke: var(--patinoire-blanc); stroke-width: 2; }
+.gl-plinthe { fill: none; stroke: var(--or-palier); stroke-width: 0.7; }
+.gl-trace-lame { fill: none; stroke: var(--patinoire-blanc); stroke-width: 0.5; stroke-linecap: round; opacity: 0.8; }
+.gl-point { fill: var(--patinoire-rouge); }
 .gl-rouge, .gl-but { stroke: var(--patinoire-rouge); stroke-width: 0.8; fill: none; }
 .gl-bleue { stroke: var(--patinoire-bleu); stroke-width: 1.4; }
 .gl-cercle { fill: none; stroke: color-mix(in srgb, var(--patinoire-rouge) 55%, transparent); stroke-width: 0.6; }
@@ -5164,10 +5212,10 @@ body.exh-ouverte { overflow: hidden; }
 .exh.occupe { cursor: progress; }
 .exh.occupe .exh-actions .btn { opacity: 0.6; }
 .exh-feuille { max-width: 760px; margin: 0 auto; padding: calc(var(--esp-3) + var(--safe-top)) var(--esp-4) calc(var(--esp-6) + var(--safe-bas)); }
-.exh-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-2) 0 var(--esp-4); border-bottom: 1px solid var(--filet); margin-bottom: var(--esp-4); }
+.exh-tete { position: relative; isolation: isolate; min-height: 250px; margin-inline: calc(-1 * var(--esp-4)); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--esp-3); padding: var(--esp-4); margin-bottom: var(--esp-3); }
 .exh-titre { margin: 0; font: 800 var(--t-6)/1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
 .exh-sous { margin: var(--esp-2) 0 0; font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
-.exh-fermer { position: static; flex: none; }
+.exh-fermer { position: static; flex: none; align-self: flex-start; background: color-mix(in srgb, var(--noir) 70%, transparent); }
 /* L'affiche : les deux clubs, le « @ » entre eux ; côte à côte dès 640 px. */
 .exh-affiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2); align-items: start; }
 .exh-at { justify-self: center; align-self: center; font: 800 var(--t-4)/1 var(--display); color: var(--encre-3); }
@@ -5803,7 +5851,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .vis { width: 36px; height: 36px; border: 2px solid var(--vif, var(--filet)); }
 #cartesModal .pile { display: inline-flex; flex: none; }
 #cartesModal .pile .vis + .vis { margin-left: -9px; }
-#cartesModal .pile.grande .vis { width: 46px; height: 46px; }
 /* Les familles de cartes : la bande de tête, à leur couleur. */
 #cartesModal .fam-att { --bande: var(--carte-att); --bande-encre: var(--carte-att-encre); }
 #cartesModal .fam-def { --bande: var(--carte-def); --bande-encre: var(--blanc); }
@@ -5822,12 +5869,12 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .av-b { display: flex; gap: var(--esp-2); }
 #cartesModal h1 { font: 800 var(--t-6)/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 #cartesModal h1 small { display: block; margin-top: var(--esp-1); font: 600 var(--t-2)/1 var(--corps); text-transform: none; color: var(--or); }
-#cartesModal .affiche { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: var(--esp-1); }
-#cartesModal .vs { align-self: center; font: 700 var(--t-2)/1 var(--display); text-transform: uppercase; color: var(--encre-3); }
-#cartesModal .aff-club { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); min-width: 0; padding: var(--esp-3) var(--esp-1) var(--esp-2); border-radius: var(--r-2); text-align: center; background: linear-gradient(180deg, color-mix(in srgb, var(--vif) 34%, var(--fond-1)), var(--fond-1) 78%); border: 1px solid color-mix(in srgb, var(--vif) 45%, var(--filet)); }
+#cartesModal .affiche { position: relative; isolation: isolate; overflow: hidden; min-height: 264px; padding: var(--esp-3) var(--esp-2); border-radius: var(--r-2); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: var(--esp-1); }
+#cartesModal .affiche .et { color: var(--encre); }
+#cartesModal .vs { align-self: end; margin-bottom: 4px; font: 700 var(--t-2)/1 var(--display); text-transform: uppercase; color: var(--encre-3); }
+#cartesModal .aff-club { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); min-width: 0; text-align: center; }
 #cartesModal .aff-club b { font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; }
 #cartesModal .aff-club small { color: var(--encre-2); font-variant-numeric: tabular-nums; }
-#cartesModal .aff-club .qui { color: var(--encre-3); line-height: 1.25; }
 #cartesModal .bloc { display: flex; flex-direction: column; gap: var(--esp-2); }
 #cartesModal .soir-nom { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--esp-2); }
 #cartesModal .soir-nom b { font: 700 var(--t-4)/1.1 var(--display); }
@@ -5910,6 +5957,8 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 /* Choisie, son pied dit « Touche : jouer » ; tenue vers le haut, elle se lève (le glisser la joue). */
 #cartesModal .cjd-jouer { justify-content: center; margin-top: auto; padding: 1px var(--esp-1); border-radius: var(--r-0); background: var(--or); color: var(--encre-sur-or); font: 800 var(--t-1)/1.15 var(--display); letter-spacing: 0.06em; text-align: center; text-transform: uppercase; }
 #cartesModal .cj-carte.leve .cj-dos { transform: translateY(-18px); }
+/* La carte jouée, en vol vers la glace (js/mouvement.js `lancerLesCartes`). */
+#cartesModal .cj-vole { position: fixed; z-index: 5; pointer-events: none; }
 #cartesModal .cj-carte.vient .cj-dos { animation: cj-vient 0.15s ease-out; }
 @keyframes cj-vient { from { transform: none; } }
 @media (prefers-reduced-motion: reduce) { #cartesModal .cj-carte:is(.choisie, .leve) .cj-dos { transform: none; } #cartesModal .cj-carte.vient .cj-dos { animation: none; } }
@@ -6455,6 +6504,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 @media (max-height: 699.98px) {
   .rn-accueil { gap: 6px; }
   .rn-accueil .rn-vs :is(img, svg) { width: 44px; height: 44px; }
+  .rn-accueil > .rn-affront { padding-top: 6px; }
+  .rn-accueil > .rn-affront > .rn-k { margin-bottom: 0; padding-block: 3px; }
 }
 /* Ce qui mène ailleurs porte sa flèche, au bout. Une ligne qu'on touche garde son dessin (32 px) et gagne sa cible de 44 par-dessus. */
 :is(.rn-proprio, .rn-nouv, .rn-poch, .rn-porte) > i { font: 400 var(--t-4)/1 var(--corps); color: var(--encre-3); }
@@ -6485,10 +6536,15 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-racine .rn-invite button { min-height: 44px; padding: 0 14px; border-radius: var(--r-1); background: var(--or); font: 700 var(--t-3)/1 var(--display); color: var(--noir-pur); }
 .rn-carnet .rn-t + .rn-t { margin-top: 8px; }
 /* L'affrontement : les deux écussons, leurs fiches, et TA CHANCE entre les deux — le seul gros chiffre de l'écran. Sous chaque écusson, la pastille de sa porte. */
-.rn-affront > .rn-k { margin-bottom: 6px; text-align: center; color: var(--encre-3); }
+/* Derrière, le face-à-face ; au téléphone, l'affrontement prend toute la place que le soir laisse libre, d'un bord à l'autre, et ses chiffres restent en bas. */
+.rn-affront { position: relative; isolation: isolate; }
+:is(.rn-lecture, .rn-col) > .rn-affront { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: space-between; }
+.rn-lecture > .rn-affront { margin: -8px -14px 0; padding: 10px 14px 0; }
+.rn-col > .rn-affront { max-height: 440px; padding: 10px 10px 6px; border-radius: var(--r-2); overflow: hidden; }
+.rn-affront > .rn-k { align-self: center; justify-self: center; width: fit-content; margin: 0 auto 6px; padding: 4px 10px; border-radius: 99em; background: color-mix(in srgb, var(--noir) 72%, transparent); text-align: center; color: var(--encre); }
 .rn-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 4px; }
 .rn-vs > :is(button, div):not(.rn-chance) { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; color: var(--encre); }
-.rn-vs :is(img, svg) { width: 52px; height: 52px; margin-bottom: 4px; }
+.rn-vs :is(img, svg) { width: 52px; height: 52px; margin-bottom: 4px; filter: drop-shadow(0 0 1px var(--blanc)); }
 .rn-vs b { font: 700 var(--t-4)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 .rn-vs small { font: 600 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; color: var(--encre-2); }
 .rn-vs button > span { display: flex; align-items: center; min-height: 24px; margin-top: 5px; padding: 0 10px; border: 1px solid var(--filet); border-radius: 99em; font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.02em; color: var(--encre-2); }
@@ -6569,6 +6625,12 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
    ton banc) entre le pointage et les étoiles ; puis les autres pointages de la ligue. */
 .rn-somm { display: grid; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4) var(--esp-4); font: 500 var(--t-2)/1.4 var(--corps); }
 .rn-somm > * { min-width: 0; }
+/* La une du match (`laUne`) : la photo de l'étoile, d'un bord à l'autre de la boîte ; elle fond dans le panneau, le verdict à son pied. */
+.rn-une { position: relative; height: 210px; margin: calc(-1 * var(--esp-3)) calc(-1 * var(--esp-4)) 0; display: flex; align-items: flex-end; padding: 0 var(--esp-4); overflow: hidden; }
+.rn-une img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rn-une::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--fond-1) 80%, transparent) 78%, var(--fond-1)); }
+.rn-une > .rn-k { position: relative; z-index: 1; font-size: var(--t-3); }
+@media (max-height: 699.98px) { .rn-une { height: 130px; } }
 .rn-soir { display: grid; gap: var(--esp-2); margin-bottom: var(--esp-4); }
 /* Ton banc du soir garde la taille de ses cartes, et un carton du sommaire prend sa boîte entière (au bilan du 82-0, ils vont deux ou trois de front). */
 .rn-soir .rn-banc { max-width: 362px; }
@@ -6761,7 +6823,10 @@ button.rn-carte-p { cursor: pointer; }
 /* La patinoire est un SVG sous la grille : bande, glace, lignes, cercles, demi-lunes, filets. */
 .t-rink { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
 .t-rk-bande { fill: var(--glace-bande); stroke: var(--glace-bande-haut); stroke-width: 0.05; }
-.t-rk-glace { fill: var(--glace-blanc); }
+.t-rk-glace { fill: url(#t-rk-lumiere); }
+.t-rk-clair { stop-color: var(--patinoire-blanc); }
+.t-rk-ombre { stop-color: color-mix(in srgb, var(--glace-blanc) 84%, var(--glace-bleu)); }
+.t-rk-lames { fill: none; stroke: color-mix(in srgb, var(--glace-blanc) 82%, var(--glace-bleu)); stroke-width: 0.035; stroke-linecap: round; opacity: 0.8; }
 .t-rk-but-ligne { stroke: var(--glace-rouge); stroke-width: 0.07; }
 .t-rk-bleue { fill: var(--glace-bleu); }
 .t-rk-rouge { fill: var(--glace-rouge); }
@@ -6783,7 +6848,7 @@ button.rn-carte-p { cursor: pointer; }
 .t-sel::after { opacity: 1; border-style: solid; border-width: 2px; border-color: var(--or); }
 .t-offre { cursor: pointer; }
 /* Patiner sans dé : une teinte verte. Avec un dé (l'esquive, la bataille) : hachurée. Viser : un anneau rouge. */
-.t-offre-deplacer { background: color-mix(in srgb, var(--bon) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bon) 40%, transparent); }
+.t-offre-deplacer { background: color-mix(in srgb, var(--bon) 26%, transparent) content-box; padding: 2px; border-radius: 22%; }
 .t-case.t-offre-pari { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--or) 42%, transparent) 0 3px, color-mix(in srgb, var(--bon) 14%, transparent) 3px 8px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--or) 55%, transparent); }
 .t-offre-echec::before { content: ''; position: absolute; inset: 1px; border-radius: 50%; box-shadow: 0 0 0 2px var(--mauvais); z-index: 3; }
 .t-case.t-arme { box-shadow: inset 0 0 0 3px var(--or); animation: t-arme 900ms ease-in-out 4 alternate; }
@@ -6828,14 +6893,14 @@ button.rn-carte-p { cursor: pointer; }
 .t-jeton[data-neuf] { animation: t-jeton-entre 420ms ease-out; }
 @keyframes t-jeton-entre { from { opacity: 0; } }
 /* LE VISAGE (V37, tranche 2) : la photo dans un cercle à la couleur du club, cerné de sa couleur vive. */
-.t-piece { border-radius: 50%; background: var(--pf); box-shadow: 0 0 0 2px var(--pl); }
+.t-piece { border-radius: 50%; background: var(--pf); box-shadow: 0 0 0 2px var(--pl), var(--t-pose); --t-pose: 0 5px 7px 1px color-mix(in srgb, var(--glace-encre) 42%, transparent); }
 .t-visage { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; display: block; }
 .t-visage img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .t-visage .headshot-fallback { display: none; }
-.t-piece.gardien { box-shadow: 0 0 0 2px var(--pl), 0 0 0 4px var(--pf); }
+.t-piece.gardien { box-shadow: 0 0 0 2px var(--pl), 0 0 0 4px var(--pf), var(--t-pose); }
 /* Qui peut jouer, qui est choisi, qui agit, qui est visé : un anneau chacun. */
-.t-jeton.jouable { box-shadow: 0 0 0 2px var(--pl), 0 0 0 4px color-mix(in srgb, var(--or) 55%, transparent); }
-.t-jeton.choisie { z-index: 4; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--or); }
+.t-jeton.jouable { box-shadow: 0 0 0 2px var(--pl), 0 0 0 4px color-mix(in srgb, var(--or) 55%, transparent), var(--t-pose); }
+.t-jeton.choisie { z-index: 4; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--or), var(--t-pose); }
 .t-jeton.agit { z-index: 5; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--choisi); }
 .t-jeton.visee { z-index: 5; animation: t-vise 560ms ease-in-out infinite alternate; }
 @keyframes t-vise { from { box-shadow: 0 0 0 2px var(--pl); } to { box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--mauvais); } }

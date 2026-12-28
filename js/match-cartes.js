@@ -16,6 +16,8 @@ import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { couleurVive } from './logos.js';
 import { creerMatch, avancer, lectureDuJeu, feuilleDeFin, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN } from './combat.js';
 import { chargerOrigines } from './origines.js';
+import { actionsDisponibles, faceAFaceHtml } from './actions.js';
+import { coupDEnvoi, distribuer } from './mouvement.js';
 import { diffuserMatch } from './direct.js';
 import { brancherLArret, brancherLaMain, brancherLeBanc, lacherLeBanc, majBanc, lignesDeCartes, feuilleHtml, faitsHtml as faitsDuClub, GESTES_DE_L_ARRET, visage, pluriel } from './arret.js';
 import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
@@ -79,6 +81,7 @@ async function chargerLesClubs(ks) {
   if (!saisons.length) { if (E && E.charge) { E.charge = false; rendre(); } return; }
   E.charge = true;
   try {
+    await actionsDisponibles();   // les photos du face-à-face
     for (const s of saisons) SHARDS.set(s, await ctx.shard(s));
   } catch {
     if (E) { E.erreur = true; rendre(); }
@@ -94,8 +97,6 @@ const indexDuTag = tag => CLUBS.findIndex(c => c.tag === tag);
 /* ---------- les petits outils de l'écran ---------- */
 const ecusson = (k, t = 28) => ctx.logo(CLUBS[k].tag, t, CLUBS[k].saison);
 const vifDe = c => CLUBS[c === 'A' ? E.moi : E.lui].vif;
-const visages = (js, cls = '') => `<span class="pile ${cls}">${js.map(p => visage(p)).join('')}</span>`;
-const noms = (js, sep = ' · ') => (js || []).map(nomCourt).join(sep);
 const fermerBtn = '<button type="button" class="aide-b" data-a="quitter" aria-label="Retour au menu">✕</button>';
 /* Les faits d'un club (sa saison, dans le shard) : la fiche et les tendances. */
 function faitsHtml(k) {
@@ -104,18 +105,17 @@ function faitsHtml(k) {
 }
 /* ---------- avant le match ---------- */
 /*
- * Les deux clubs face à face, avec leur vraie fiche et trois visages : ce qui donne le goût. Sous l'affiche, le soir et le
+ * Les deux clubs face à face, leur meilleur pointeur en photo : ce qui donne le goût. Sous l'affiche, le soir et le
  * lieu, les faits de l'adversaire (ce qu'on aura à déjouer), puis le choix des clubs et la règle « À mort ».
  */
 function avantHtml() {
-  const tetes = k => { if (!pret(k)) return []; const pool = poolDe(k); const pat = pool.filter(p => p.p !== 'G').sort((a, b) => (b.pt || 0) - (a.pt || 0)).slice(0, 2), g = pool.filter(p => p.p === 'G').sort((a, b) => (b.gp || 0) - (a.gp || 0))[0]; return [...pat, g].filter(Boolean); };
-  const cote = (k, qui) => { const c = CLUBS[k]; return `<div class="aff-club" style="--vif:${c.vif}"><span class="et">${qui}</span>${ecusson(k, 54)}<b>${esc(c.court)}</b><small>${esc(c.saison)}</small>${visages(tetes(k), 'grande')}<small class="qui">${esc(noms(tetes(k), ', '))}</small></div>`; };
+  const cote = (k, qui) => { const c = CLUBS[k]; return `<div class="aff-club" style="--vif:${c.vif}"><span class="et">${qui}</span>${ecusson(k, 54)}<b>${esc(c.court)}</b><small>${esc(c.saison)}</small></div>`; };
   const liste = (qui, choisi, autre) => CLUBS.map((c, k) => `<button type="button" class="club ${k === choisi ? 'choisi' : ''}" data-a="${qui}" data-v="${k}" ${k === autre ? 'disabled' : ''} aria-pressed="${k === choisi}" style="--vif:${c.vif}">${ecusson(k, 26)}<span><b>${esc(c.tag)}</b><small>${c.saison}</small></span></button>`).join('') + `<button type="button" class="club hasard" data-a="hasard" data-v="${qui}" aria-label="${qui === 'moi' ? 'Ton club au hasard' : 'L\'adversaire au hasard'}"><span><b>Au hasard</b><small>un des ${CLUBS.length}</small></span></button>`;
   const soir = SOIRS[E.soir], dom = E.local === 'A';
   return `<div class="avant">
     <header class="av-tete"><h1>Le match à cartes <small>un essai</small></h1><span class="av-b"><button type="button" class="aide-b" data-a="collection" aria-label="Ta collection">🃏</button><button type="button" class="aide-b" data-a="regles" aria-label="Les règles">?</button>${fermerBtn}</span></header>
     ${E.erreur ? '<p class="aide">Une saison n\'a pas pu se charger. Vérifie la connexion, puis rouvre le mode.</p>' : ''}
-    <section class="affiche">${cote(E.moi, dom ? 'Toi, à domicile' : 'Toi, sur la route')}<span class="vs">contre</span>${cote(E.lui, dom ? 'Eux, en visite' : 'Eux, chez eux')}</section>
+    <section class="affiche">${faceAFaceHtml([E.moi, E.lui].map(k => ({ joueurs: pret(k) ? poolDe(k) : [], vif: CLUBS[k].vif })))}${cote(E.moi, dom ? 'Toi, à domicile' : 'Toi, sur la route')}<span class="vs">contre</span>${cote(E.lui, dom ? 'Eux, en visite' : 'Eux, chez eux')}</section>
     <section class="bloc soir"><h2>Ce soir <small>une situation par match</small></h2><p class="soir-nom"><b>${esc(soir.nom)}</b><em>${esc(soir.chiffre)}</em></p><p class="note">${esc(soir.texte)}</p>
       <div class="lieu" role="group" aria-label="Où se joue le match"><button type="button" class="${dom ? 'choisi' : ''}" data-a="lieu" data-v="A" aria-pressed="${dom}">À domicile</button><button type="button" class="${dom ? '' : 'choisi'}" data-a="lieu" data-v="B" aria-pressed="${!dom}">Sur la route</button></div>
       <p class="note">${dom ? 'À domicile, aux arrêts, tu vois l\'unité que leur coach s\'apprête à envoyer.' : 'Sur la route, tu joues ta carte sans voir leur unité, et ils lisent ton genre de jeu.'} Le lieu alterne d'un match à l'autre.</p></section>
@@ -186,10 +186,11 @@ function lancerDirect() {
       E.phase = 'fin'; E.feuille = null; rendre(); },
     moteur: {
       borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t), humain: M.humain || 'A',
-      onArret: (reprendre, glace) => { E.reprendre = reprendre; E.glace = glace; E.feuille = { sorte: 'moment' }; rendre(); },
+      onArret: (reprendre, glace) => { E.reprendre = reprendre; E.glace = glace; E.feuille = { sorte: 'moment' }; rendre(); distribuer(el); },
       auBout: () => { let garde = 0; while (!M.fini && garde++ < 60) avancer(M, M.attente ? 'coach' : null); E.feuille = null; E.reprendre = null; rendre(); },
     } });
   brancherLeBanc(surClic);
+  coupDEnvoi([E.moi, E.lui].map(k => ({ vif: ctx.band(CLUBS[k].tag, CLUBS[k].saison).bg, ecusson: ecusson(k, 120) })));
 }
 
 /*

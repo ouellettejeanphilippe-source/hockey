@@ -18,6 +18,9 @@
  */
 import { autoRoster, jouerExhibition, copieDeJoueur, nouvelleGraine, periodeDe, tirsTotal } from './sim.js';
 import { diffuserMatch } from './direct.js';
+import { actionsDisponibles, faceAFaceHtml } from './actions.js';
+import { couleurVive } from './logos.js';
+import { coupDEnvoi } from './mouvement.js';
 import { NOM_PERIODE } from './recit.js';
 import { estD, pct3 as pct, varsEquipe, auHasard, points as pts, pluriel, nomCourt, cap, phraseDeClubs } from './util.js';
 
@@ -156,8 +159,11 @@ async function dessiner() {
       ${ouvert === k ? await selecteur(k) : ''}
     </section>`;
   const pret = choix.vis && choix.loc;
+  await actionsDisponibles();
+  const camp = async k => ({ joueurs: (await ctx.shard(choix[k].saison)).byTeam[choix[k].club] || [], vif: couleurVive(choix[k].club, choix[k].saison) });
   el.innerHTML = `<div class="exh-feuille">
     <header class="exh-tete">
+      ${pret ? faceAFaceHtml([await camp('vis'), await camp('loc')]) : ''}
       <div>
         <h2 class="exh-titre">🏟 Exhibition</h2>
         <p class="exh-sous">N'importe quels clubs, toutes les époques. Le vrai moteur, pour le fun : rien ne compte pour ta partie.</p>
@@ -399,4 +405,5 @@ function regarder() {
     ctx: ctx.direct,
     onTermine: () => { if (el) el.style.display = ''; },
   });
+  coupDEnvoi([r.A, r.B].map(T => ({ vif: ctx.band(T.tag, T).bg, ecusson: ctx.logo(T.tag, 120, T) })));
 }

@@ -28,7 +28,7 @@ import { sceneDe, nomDOption } from './histoires.js';
 import { motsDe } from './effets.js';
 import { carteHtml } from './cartes.js';
 import { jouerSon } from './sons.js';
-import { notable, pic } from './mouvement.js';
+import { notable, pic, entrerEnScene, coupDEnvoi, distribuer } from './mouvement.js';
 import { esc, mouvementReduit, nomCourt } from './util.js';
 import { garderOuDire } from './stockage.js';
 import { ouvertureNeuve, gesteDOuverture, jusDeLOuverture } from './ouverture.js';
@@ -156,8 +156,13 @@ function montrer(html, { rouge = false, page = null } = {}) {
     const cible = memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici]') || ou.querySelector('.rn-bas :is(.go, .rn-combat):not(:disabled)') || ou.querySelector('.rn-bas .rn-bt:not(:disabled)');
     if (cible) cible.focus({ preventScroll: true });
   }
+  // Une page neuve entre du côté de son onglet ; une scène refaite ne rejoue rien.
+  if (!meme && page && !pause) entrerEnScene(plan, sensDe(pageVue, page));
   pageVue = page;
 }
+/* D'un onglet du bureau à l'autre, le côté d'où la page arrive ; ailleurs, sur place. */
+const ORDRE_DES_ONGLETS = ['bureau', 'alignement', 'masse', 'ligue', 'club'];
+const sensDe = (avant, apres) => { const [a, b] = [avant, apres].map(p => ORDRE_DES_ONGLETS.indexOf(String(p).split(':')[0])); return a < 0 || b < 0 ? 0 : Math.sign(b - a); };
 /* Charger chaque saison, `LOT` à la fois (IndexedDB les garde après la première visite) ; l'attente dit où on en est. */
 /*
  * SANS RÉSEAU (la revue du 21 déc. 2026 : un visiteur neuf qui perd le réseau restait sur « 6 saisons sur 55… », sans bouton,
@@ -529,7 +534,10 @@ function lancerLeMatch() {
   rendre();
   diffuserMatch({ feuille: M.f, A: M.A, B: M.B, ...affiche, graine: `direct:${R.graine}:${R.matchs.length}`, avant: M.avant, ctx: CTX_DU_DIRECT, tireurs: true, aSurveiller: duelsDuSoirHtml(M),
     pauses: res.duel ? [20, 40] : null, sansSortie: res.duel, passeFerme: !res.duel, onTermine: () => { if (S === seance) apresLeMatch(res); } });
+  envoi(M.A, M.B);
 }
+/* Le coup d'envoi du soir : les deux clubs dans l'ordre du bandeau du direct. */
+const envoi = (...clubs) => coupDEnvoi(clubs.map(T => ({ vif: T.isPlayer ? couleurVive(T.tag, T) : getTeamBand(T.tag, T).bg, ecusson: getTeamLogoHtml(T.tag, 120, T) })));
 function apresLeMatch(res) {
   clearTimeout(minuterie);
   jouerSon(res.gagne ? 'recompense' : 'arriere');
@@ -592,11 +600,12 @@ function ouvrirLeMatchACartes() {
     moteur: {
       carton: () => { siffler(); return C ? cartonDeFin(S.R.apres, C.M, S.R.apres && S.R.apres.sorte === 'serie' && S.R.series ? S.R.series.moi : null) : ''; },
       borne: () => (M.fini ? Infinity : M.horloge), fini: () => !!M.fini, lignes: () => lignesDeCartes(M), surTemps: t => majBanc(t), jeu: t => lectureDuJeu(M, t), humain: M.humain || 'A',
-      onArret: (reprendre, glace) => { C.reprendre = reprendre; C.glace = glace; C.feuille = { sorte: 'moment' }; rendreLaCouche(); },
+      onArret: (reprendre, glace) => { C.reprendre = reprendre; C.glace = glace; C.feuille = { sorte: 'moment' }; rendreLaCouche(); distribuer(couche); },
       // Un soir ordinaire, le coach joue chaque arrêt qui reste (gardés comme les tiens) ; un gros match n'a pas de « Passer à la fin ».
       auBout: ordinaire ? () => { let garde = 0; while (!M.fini && garde++ < 80) { noterLeGeste(S, M, { carte: 'coach' }); avancer(M, 'coach'); } garder(); C.feuille = null; C.reprendre = null; rendreLaCouche(); siffler(); } : null,
     } });
   brancherLeBanc(surLaCouche);
+  if (!M.horloge) envoi(M.A.T, M.B.T);   // une reprise retombe droit au match
 }
 
 /* ---------- finir la saison ---------- */

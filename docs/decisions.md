@@ -6357,3 +6357,12 @@ JP : *je trouve le card game dans les matchs confondant* ; *ya trop d'informatio
 - **Une seule chance** : « part 45 % · but 1 sur 5 » faisait multiplier de tête, à tort : la chance de but compte déjà celle que la carte parte. Il n'en reste qu'une.
 - **Défait, par ce choix** : « le verso de C » (18 déc., on lisait tout sans toucher), les quatre chiffres au choix de l'Alignement (3 déc.), la ligne des pochettes et le banc à Ce soir (V34).
 - **Accepté par JP** : les détails demandent un toucher de plus.
+
+## Des photos en couleur et des écrans qui bougent (28 déc. 2026)
+
+JP, 5 h 36 UTC : *Cette nuit, améliorer les animations encore et sprites, joueurs, environnements, tout le visuel, les menus*. Le jeu a plus de cinq mille photos de match en couleur ; l'accueil en montrait une, passée au gris puis au bleu, et le mur du 82-0 était gris aussi.
+
+- **Défait** : « une photo de match sous la couleur de ton club » et le mur des visages en gris au titre. Les photos sortent en pleine couleur, et le noir du bas porte le texte. Le « 01 / 03 » des affiches part : les points le disaient déjà.
+- **Parti du match à cartes, avant le match** : les trois petits visages et les trois noms de chaque club, remplacés par une photo de chaque côté.
+- **Essayé et écarté** : les deux couleurs vives au coup d'envoi (un club bleu foncé sortait en gris) ; elles sont maintenant celles du bandeau du direct. Un écusson au centre de la patinoire : le direct ne sait pas toujours qui est chez lui, il aurait menti une fois sur deux.
+- **La bobine de la roulette ne touche pas au hasard du jeu** : les clubs qui passent se tirent du vestiaire déjà sorti.
