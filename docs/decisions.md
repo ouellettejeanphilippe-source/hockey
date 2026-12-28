@@ -6,6 +6,10 @@ JP : *Tenir deuxième doigt égal poke check*. À une main, tenir le deuxième d
 
 Mesuré avec une main simulée, 14 matchs de chaque côté : les rondelles volées au harpon passent de 2,6 à 4,6 par match, les punitions de 0,7 à 1,35, les buts ne bougent pas au-delà du bruit. Les réglages du harpon n'ont pas changé.
 
+### Rogue : les trois portes et les départs sur un écran (28 déc. 2026)
+
+JP a choisi « Un écran lié ». Dès 1 200 px, les trois offres restent à gauche pendant qu’on choisit qui sort. Chaque départ indique l’espace après signature. À droite, on compare les deux joueurs, leurs salaires, la case, les partenaires et les comptes du banc. « Voir l’échange » reprend le duo pour confirmation. Seul « Signer » conclut l’échange.
+
 ### Rogue : prévoir les deux achats du marché (28 déc. 2026)
 
 JP a choisi *Aperçu lié*. Une pièce sélectionnée reclasse les montées selon le banc projeté. La ligne bleue passe de 7,5 à 8 avec Klingberg. Le marché montre les trois tirs par match, le prix des deux achats et le solde avant de prendre la pièce ou de monter le joueur. Chacun des deux boutons paie sa part.
