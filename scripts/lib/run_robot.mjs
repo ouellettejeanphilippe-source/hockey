@@ -294,3 +294,13 @@ export async function jouerLaRun(robot, graine, { espion = () => {}, donnees = D
     signatures, relances, payees, montees, pochettes, forces: [...forces, forceDe(S)], banc: tonBanc(S).map(x => ({ cle: x.cle, n: x.n, marche: x.marche })), bancDuDepart, jetons: R.jetons,
     s: Math.round((Date.now() - t0) / 1000), R, S };
 }
+/*
+ * DES SOIRS À REJOUER : les `n` premiers soirs de la bêta du malin à cette graine (ceux que `garder` retient), gardés comme une sauvegarde
+ * juste avant leur match. `rouvrir` en refait une séance neuve : le même soir se rejoue autant de fois qu'un juge le veut.
+ */
+export async function soirsDuMalin(graine, n, garder = () => true) {
+  const assez = new Error('assez de soirs'), soirs = [];
+  try { await jouerLaRun('malin', graine, { beta: true, espion: (m, S) => { if (m !== 'soir' || !garder(S)) return; soirs.push(JSON.parse(JSON.stringify(figer(S)))); if (soirs.length >= n) throw assez; } }); } catch (e) { if (e !== assez) throw e; }
+  return soirs;
+}
+export const rouvrir = R => ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R)));

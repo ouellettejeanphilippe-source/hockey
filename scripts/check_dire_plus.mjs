@@ -3,20 +3,17 @@
  * disait mal ou pas du tout se dit, et vrai. Ce juge prouve, sans navigateur :
  *   1. le cran de la ligue dit les éditions que `habillerLaLigue` met vraiment à leurs joueurs, à chaque étape ;
  *   2. un match joué aux cartes se marque à la run (`ficheAuxCartes`), un soir simulé non ;
- *   3. aux trois premiers matchs, un point qui reste et une carte qu'il paie se disent sur le bouton (« Il te reste 1 point ·
- *      jouer quand même ») ; après, plus ; et jamais quand aucune carte de ta main ne se paie ;
- *   4. le carton de fin dit le pointage, le gain du soir et chacune de tes cartes qui a marqué, avec son marqueur.
- * La chance de but au dos d'une carte a son juge (check_chance_dite) ; Ce soir, la vue du quart et la cédule, check_scene.
+ *   3. le carton de fin dit le pointage, le gain du soir et chacune de tes cartes qui a marqué, avec son marqueur.
+ * La chance de but d'une carte a son juge (check_chance_dite) ; Ce soir, la vue du quart et la cédule, check_scene.
  *
  *   node scripts/check_dire_plus.mjs
  */
 import { exiger, informer, verdict } from './verdict.mjs';
-import { jouerLaRun, enLisant, DONNEES } from './lib/run_robot.mjs';
-import { ouvrirSeance, figer, entamerLeMatch, matchACartes, paquetDuMatch, cranDeLaLigue, ficheAuxCartes, RUN } from '../js/run.js';
+import { jouerLaRun, rouvrir } from './lib/run_robot.mjs';
+import { figer, matchACartes, cranDeLaLigue, ficheAuxCartes, RUN } from '../js/run.js';
 import { habillerLaLigue } from '../js/rogue.js';
 import { NOM_VARIANTE } from '../js/rarete.js';
-import { avancer } from '../js/combat.js';
-import { brancherLArret, feuilleHtml, cartonDeFin } from '../js/arret.js';
+import { cartonDeFin } from '../js/plan.js';
 
 /* 1. Le cran, contre l'habillage : trois joueurs de valeurs 3, 2, 1 (le haut, le milieu, le bas d'un club). */
 const mots = [];
@@ -42,33 +39,11 @@ try { await jouerLaRun('malin', 4, { beta: true, espion: (m, S) => { if (m !== '
 exiger('les matchs joués aux cartes se marquent à la run, et ta fiche aux cartes les compte', fiche && fiche.f.n > 0 && fiche.f.v + fiche.f.d === fiche.f.n && fiche.f.n <= fiche.n,
   fiche ? `${fiche.f.v}-${fiche.f.d} aux cartes sur ${fiche.n} matchs` : 'aucune fiche');
 
-/* 3. Le bouton des premiers matchs. */
-const X = { esc: s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`), mug: () => '', court: c => c, vif: () => '#000', E: null };
-brancherLArret(X);
-const ouvrir = R0 => { const S = ouvrirSeance(DONNEES, JSON.parse(JSON.stringify(R0))); entamerLeMatch(S, paquetDuMatch(S.R), S.R.charges || {}); return matchACartes(S); };
-let dits = 0, oublis = 0, faux = [], muetsApres = 0, arretsApres = 0;
-for (const [k, R0] of gardes.entries()) {
-  const M = ouvrir(R0), h = M.humain, lire = enLisant(`dire:${k}`), premiers = R0.matchs.length < 3;
-  for (let n = 0; !M.fini && n < 300; n++) {
-    if (!M.mineure) {
-      X.premiers = premiers; X.E = { M, feuille: { sorte: 'moment', pris: [] } };
-      const m = M.attente.m[h], html = feuilleHtml(M), dit = /Touche une carte, ou joue sans carte/.test(html);
-      const paie = m.options.some(o => o.sorte === 'carte' && (o.prix || 0) <= m.budget) && m.budget > 0;
-      if (premiers) { if (paie) { oublis++; if (dit) dits++; } else if (dit) faux.push(`soir ${R0.matchs.length + 1}, arrêt ${n + 1}`); }
-      else { arretsApres++; if (!dit) muetsApres++; }
-    }
-    avancer(M, lire(M));
-  }
-}
-exiger('aux trois premiers matchs, un point qui reste et une carte qu\'il paie se disent sur le bouton', oublis > 0 && dits === oublis && !faux.length, `${dits} sur ${oublis} arrêts${faux.length ? ` ; dit à tort : ${faux[0]}` : ''}`);
-exiger('après les trois premiers matchs, le bouton ne le dit plus', arretsApres > 0 && muetsApres === arretsApres, `${muetsApres} sur ${arretsApres} arrêts`);
-
-/* 4. Le carton de fin, sur des matchs joués jusqu'au bout. */
+/* 3. Le carton de fin, sur des matchs joués jusqu'au bout. */
 const mal = [];
 let avecCarte = 0;
-for (const [k, R0] of gardes.entries()) {
-  const M = ouvrir(R0), h = M.humain, lire = enLisant(`carton:${k}`);
-  for (let n = 0; !M.fini && n < 300; n++) avancer(M, lire(M));
+for (const R0 of gardes) {
+  const M = matchACartes(rouvrir(R0)), h = M.humain;
   const gf = M.pointage[h], ga = M.pointage[h === 'A' ? 'B' : 'A'], gagne = M.vainqueur === h;
   const A = { gagne, gf, ga, ot: false, pts: gagne ? 2 : 0, jetons: gagne ? 3 : 1, prime: 0 };
   const html = cartonDeFin(A, M), cartes = new Set(M.journal.buts.filter(b => b.cote === h && b.carte && !b.fusillade).map(b => b.carte));

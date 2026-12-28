@@ -833,9 +833,9 @@ function nouvelles(S) {
   if (!R.series && R.phase === 'bureau' && seriesPerdues(S)) lignes.push(l('rn-n-trou', 'voir-finir', '', 'Le proprio', '<b>Les séries sont hors d\'atteinte</b>', 'Finir la saison'));
   // Le destin (V35) : sa tuile de ce matin, dite par sa voix ; elle mène à la cédule.
   if (tuile) { const T = DESTIN.TUILES[tuile.cle]; lignes.push(l('rn-n-trou', 'onglet', 'ligue', esc(T.voix), `${T.ico} <b>${esc(T.nom)}</b> · ${esc(T.texte(avecArticle('le', clubCourt(tuile))))}`)); }
-  // L'ÉPURATION (V36, § 3.8) : la run rouverte dit une fois ce que ses cartes parties sont devenues ; elle mène au paquet.
+  // L'ÉPURATION (V36, § 3.8) : la run rouverte dit une fois ce que ses cartes parties sont devenues ; elle mène à ton plan.
   const cv = R.conversion;
-  if (cv && (cv.n || cv.parties)) lignes.push(l('rn-n-bon', 'vers-paquet', '', 'Ton paquet', `${cv.n ? `${pluriel(cv.n, 'carte')} ${cv.n > 1 ? 'sont devenues' : 'est devenue'} <b>${cv.devenues.slice(0, 3).map(k => esc(CARTES_JEU[k].nom)).join(', ')}${cv.devenues.length > 3 ? '…' : ''}</b>` : ''}${cv.n && cv.parties ? ' · ' : ''}${cv.parties ? `${cv.parties > 1 ? `${cv.parties} cartes mortes ont` : 'une carte morte a'} quitté la banque` : ''}`));
+  if (cv && (cv.n || cv.parties)) lignes.push(l('rn-n-bon', 'vers-paquet', '', 'Tes cartes', `${cv.n ? `${pluriel(cv.n, 'carte')} ${cv.n > 1 ? 'sont devenues' : 'est devenue'} <b>${cv.devenues.slice(0, 3).map(k => esc(CARTES_JEU[k].nom)).join(', ')}${cv.devenues.length > 3 ? '…' : ''}</b>` : ''}${cv.n && cv.parties ? ' · ' : ''}${cv.parties ? `${cv.parties > 1 ? `${cv.parties} cartes mortes ont` : 'une carte morte a'} quitté la banque` : ''}`));
   if (h) lignes.push(l('rn-n-hist', 'ouvrir-histoire', '', 'Histoire', `${esc(sceneDe(h.cle, h.f).de.nom)}, au sujet ${estElide(court(h.joueur)) ? 'd\'' : 'de '}<b>${esc(court(h.joueur))}</b>`));
   if (x) { const p = S.roster[x.trou.i], m = p && S.toi.injured.get(p); lignes.push(l('rn-n-trou', 'ballottage', '', 'Infirmerie', `${p ? `${esc(court(p))}${m ? `, ${pluriel(m, 'match')}` : ''} · ` : ''}<b>personne ne peut tenir sa case</b>`, 'Réclamer')); }
   const place = 4 - lignes.length - (retours.length ? 1 : 0), dits = blesses.length > place ? blesses.slice(0, Math.max(0, place - 1)) : blesses;
@@ -887,7 +887,7 @@ const VUES_DES_CLUBS = [['clubs', 'Les clubs'], ['surveiller', 'À surveiller']]
 /*
  * CE SOIR (V34, docs/refonte-v34.md ; JP, 7 déc. 2026 : *l'accueil est le match* ; 28 déc. : *trop d'information différentes en même temps*). Au
  * téléphone, ce qui se décide et rien d'autre : le proprio en une ligne, l'affrontement et ta chance, les nouvelles du matin, ton gardien, ce que tu fais du
- * match ; « Au match » sous le pouce, avec ce qu'il paie. Les pochettes sont à tes jetons et à la Masse, le banc et le paquet à l'Alignement, l'analyste à
+ * match ; « Au match » sous le pouce, avec ce qu'il paie. Les pochettes sont à tes jetons et à la Masse, le banc et ton plan à l'Alignement, l'analyste à
  * « Leurs lignes » ; un soir de duel, leur jeu garde sa porte. DÈS DEUX COLONNES, « Les deux clubs » est déjà ouvert à côté ; en large, TOI · LES CLUBS · LES JOUEURS.
  */
 function pageCeSoir(S, V) {

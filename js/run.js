@@ -2291,7 +2291,7 @@ export function apresLesPortes(S) { S.R.portes = null; S.pochette = null; return
  * DANS LA BÊTA, ELLE EST MIXTE (docs/refonte-v35-paquet.md ; JP, 12 déc. 2026 : *pack mixé de joueurs et d'autres cartes. Max
  * un joueur gardé, mais le reste, comme tu veux*) : ses joueurs (`MIXTE[cle].joueurs`) et trois cartes (js/collection.js
  * `tirerLesCartes` : de jeu, ou une charge d'adjoint). Tu signes un joueur au plus ; chaque carte se garde ou se laisse
- * (`garderLaCarte`) : gardée, elle entre au paquet de la run s'il a de la place, sinon elle attend à l'atelier. Sans limite
+ * (`garderLaCarte`) : gardée, elle est à la run et se pose au plan. Sans limite
  * par quart : le prix monte (`prixDeLaPochette`). Ce qu'elle montre va à ta collection (l'album, `J`) ; une charge va au
  * banc de la run, et les bonus de la run s'y consomment (`R.bonus`).
  */
@@ -2425,9 +2425,10 @@ export function nourrirLaRun(R, { r, ceinture }) {
 export function heriterDeLaCollection(R, x) {
   // LE PLAN DE MATCH (28 déc. 2026) : une run d'avant garde toutes ses cartes, celles de l'atelier comprises ; un match à cartes commencé
   // se rejoue du début.
-  const vieux = !!R && R.cartes && !R.plan;
+  if (!R || !R.cartes || R.phase === 'fin') return false;
+  const vieux = !R.plan;
   if (vieux) { R.plan = {}; delete R.enCours; R.paquet = Object.fromEntries(Object.keys({ ...paquetDeDepart(), ...(R.achetees || {}) }).map(cle => [cle, disponibles(R, cle)])); }
-  if (!R || !R.cartes || R.phase === 'fin' || 'charges' in R) return vieux;
+  if ('charges' in R) return vieux;
   const J = x && typeof x === 'object' ? x : {}, F = forceVide(), siens = new Set(cartesAuPaquet(R));
   for (const [k, n] of Object.entries(J.adjoints || {})) if (ADJOINTS[k] && n > 0) F.charges[k] = Math.floor(n);
   for (const [k, n] of Object.entries(J.maudites || {})) if (CARTES[k] && CARTES[k].sorte === 'maudite' && n > 0) F.maudites[k] = Math.floor(n);
@@ -2469,9 +2470,9 @@ export function porteurChezToi(S, cle) {
 
 /*
  * LA CONVERSION (V36, l'épuration, docs/refonte-v36-banque-de-cartes.md § 3.8 ; JP, 18 déc. 2026 : *remplacées par celle qui
- * l'absorbe*). Une run · bêta entamée avant l'épuration peut nommer des cartes parties, à son paquet, à ses achats, au match
- * entamé ou à la pochette ouverte. `table` : { clé partie: clé gardée } (data/cartes-absorbees.json). Chaque clé partie devient
- * sa carte gardée ; les exemplaires s'additionnent, deux au plus par carte et vingt au paquet (le surplus attend à l'atelier) ;
+ * l'absorbe*). Une run · bêta entamée avant l'épuration peut nommer des cartes parties, à ses cartes, à ses achats
+ * ou à la pochette ouverte. `table` : { clé partie: clé gardée } (data/cartes-absorbees.json). Chaque clé partie devient
+ * sa carte gardée ; les exemplaires s'additionnent, deux au plus par carte ;
  * une carte qu'aucune n'absorbe (les mortes par construction) quitte la run, sa place se libère. Pure ; rend ce qui a changé
  * ({ devenues: [clé gardée…], parties }), gardé dans `R.conversion` pour que Ce soir le dise une fois, ou null.
  */

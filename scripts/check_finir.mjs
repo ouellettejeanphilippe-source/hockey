@@ -4,8 +4,8 @@
  *
  *   le saut     js/run.js `pasDuSaut` (`finirLaSaison` quand les séries sont hors d'atteinte) ;
  *   les gestes  ce que l'écran fait (js/run-jeu.js, ses GESTES) quand on touche soir après soir le bouton qui ne prend rien
- *               — la vue du quart lue, ta chance comptée en tranches comme « Ce soir » la compte, « Simuler » (« Au
- *               combat » ; un gros match de la bêta : « Mise en jeu » sans carte à chaque arrêt), « Personne » au
+ *               — la vue du quart lue, ta chance comptée en tranches comme « Ce soir » la compte, « Simuler » (un gros match
+ *               de la bêta : « Jouer le match », le plan tel quel), « Personne » au
  *               ballottage, « Continuer », « Passer » à la pièce et aux portes (« Ne rien garder » à une pochette), le
  *               bilan, « Continuer » au marché. Écrits d'après les gestes, pas d'après le saut.
  *
@@ -23,9 +23,8 @@ import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import {
   RUN, CLUB, ouvrirSeance, figer, seriesPerdues, finirLaSaison, pasDuSaut, lireLeQuart, chanceCeSoir, ecrireLaChance, ouvrirLeBallottage, reclamer,
   jouerLeMatch, conclure, continuer, pieceReglee, passerLesPortes, apresLesPortes, apresLeBilan, quitterLeMarche, estUnDuel,
-  entamerLeMatch, paquetDuMatch, matchACartes, noterLeGeste, resDuMatchACartes,
+  matchACartes, resDuMatchACartes,
 } from '../js/run.js';
-import { avancer } from '../js/combat.js';
 import { chargerOrigines } from '../js/origines.js';
 
 const GRAINES = Number(process.env.GRAINES || 3);
@@ -47,12 +46,8 @@ function auxGestes(S) {
         ecrireLaChance(S, { v, n });
       }
       if (ouvrirLeBallottage(S, { match: true })) continue;    // `jouer` : le trou d'abord
-      if (R.cartes && estUnDuel(R.soir)) {                      // `jouer-cartes` : « Mise en jeu » sans carte, chaque arrêt
-        entamerLeMatch(S, paquetDuMatch(R), R.charges || {});
-        const M = matchACartes(S);
-        while (!M.fini) { noterLeGeste(S, M, { carte: 'coach' }); avancer(M, 'coach'); }
-        conclure(S, resDuMatchACartes(S, M));
-      } else conclure(S, jouerLeMatch(S));                       // `jouer` : lancerLeMatch
+      if (R.cartes && estUnDuel(R.soir)) conclure(S, resDuMatchACartes(S, matchACartes(S)));   // `jouer-plan` : le plan tel quel
+      else conclure(S, jouerLeMatch(S));                       // `jouer` : lancerLeMatch
     } else if (R.phase === 'ballottage') reclamer(S, null);    // « Personne »
     else if (R.phase === 'resultat') continuer(S);
     else if (R.phase === 'piece') pieceReglee(S);              // `piece-passee`
@@ -90,7 +85,7 @@ for (const beta of [false, true]) {
     let mi = null, tard = null, perdu = false; jouees++;
     const r = await jouerLaRun('chiffre', 7100 + g, { beta, espion: (m, S) => {
       const R = S.R;
-      if (m !== 'bureau' || R.phase !== 'bureau' || !R.soir || R.enCours || R.series) return;
+      if (m !== 'bureau' || R.phase !== 'bureau' || !R.soir || R.series) return;
       if (seriesPerdues(S)) perdu = true;
       if (!mi && R.matchs.length >= 41 && !seriesPerdues(S)) mi = copie(figer(S));
       if (!tard && R.matchs.length >= 66) tard = copie(figer(S));

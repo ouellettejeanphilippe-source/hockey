@@ -322,8 +322,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
   const src = f => lire(f);
   const { AXES } = await import('../js/niveaux.js');
   const { MATCH } = await import('../js/physique.js');
-  const { REGLE } = await import('../js/combat.js');
-  const { COLLECTION } = await import('../js/collection.js');
+  const { MOMENTS_DU_PLAN } = await import('../js/combat.js');
   const imposes = Object.values(RUN.IMPOSES).reduce((a, b) => a + b, 0), effectif = Number((src('js/run.js').match(/EFFECTIF = (\d+);/) || [])[1]);
   // les durées offertes à l'avant-match (le pas « Le match », 19 déc. 2026 : `pas_('periode', [60, 120, 180, 300].map(s => [s, …`)
   const periodes = ((src('js/sur-glace.js').match(/pas_\('periode', \[([\d, ]+)\]\.map\(s => \[s, /) || [])[1] || '').split(',').map(Number);
@@ -339,15 +338,12 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     [`${effectif - imposes} tours (jusqu'à ${effectif} si ton cartable est vide), à chacun le vestiaire d'un vrai club de toute la ligue`, JSON.stringify(RUN.REPECHAGE.BANDE) === '[0,1]', 'le repêchage de la run'],
     [`${ouvertes} sont ouvertes, les autres s'ouvrent en médailles au Club`, ouvertes > 0 && ouvertes < Object.keys(COACHS).length, 'les philosophies ouvertes'],
     ['rien ne se décide aux entractes. Dans la <strong>bêta à cartes</strong>, un gros match se joue au match à cartes', !/data-a="(plan|entracte)/.test(src('js/run-scenes.js')), 'les entractes de La saison, et la bêta'],
-    // À cartes : les clubs du mode, le budget d'un arrêt et l'élan, le dernier changement, le paquet.
+    // À cartes : les clubs du mode, le plan et ses moments, le dernier changement.
     [`deux des ${clubsAuxCartes.length} clubs-saisons du mode`, clubsAuxCartes.length > 1, 'les clubs du match à cartes'],
-    [`${REGLE.BUDGET} points au plus (un de plus quand l'élan est plein)`, // Le mode À cartes ne passe pas de budget de run : l'arrêt garde `REGLE.BUDGET`, plus un à l'élan plein (la bêta peut le monter, #581).
-      /budget: (REGLE\.BUDGET|\(S\.budget \?\? REGLE\.BUDGET\)) \+ \(S\.elanPlein \? 1 : 0\)/.test(src('js/combat.js')) && !/budgets/.test((src('js/match-cartes.js').match(/creerMatch\(\{[^}]*\}/) || [''])[0]), 'le budget d\'un arrêt'],
-    // La bêta : le budget qui monte (RUN.BUDGET_DU_QUART), donné au club du joueur par la run, et la pige qui le suit (`pigeDe`).
-    [`et un budget de ${RUN.BUDGET_DU_QUART.join(', ')} points par quart, autant de pigées`,
-      RUN.BUDGET_DU_QUART[0] === REGLE.BUDGET && REGLE.PIGE === REGLE.BUDGET && /budgets: R\.cartes \? \{ \[h\]: budgetDuQuart\(R\) \}/.test(src('js/run.js')) && /export const pigeDe = S => REGLE\.PIGE \+ Math\.max\(0, \(S\.budget \?\? REGLE\.BUDGET\) - REGLE\.BUDGET\)/.test(src('js/combat.js')) && /k < pigeDe\(S\)/.test(src('js/combat.js')), 'le budget qui monte dans la bêta'],
-    ['Chez toi, tu vois ce qu\'ils jouent avant de choisir ; sur la route, leur coach lit le genre de ta carte', /function montrerLeurChoix/.test(src('js/combat.js')) && /LIT_CLASSE/.test(src('js/combat.js')), 'le dernier changement'],
-    [`${COLLECTION.PAQUET_MAX} cartes au plus`, true, 'le paquet de la bêta'],
+    [`une carte à chacun des ${Object.keys(MOMENTS_DU_PLAN).length} moments du match`, Object.keys(MOMENTS_DU_PLAN).length === 10, 'le plan de match'],
+    ['rien ne s\'arrête : à son moment, ta carte part toute seule', /export function jouerLeMatchACartes/.test(src('js/combat.js')) && !/export function avancer/.test(src('js/combat.js')), 'le match d\'un trait'],
+    ['Le banc du club local répond à la carte du visiteur', /repondre\(M, x\.m\[M\.local\], classesDuChoix/.test(src('js/combat.js')), 'le dernier changement'],
+    ['avec toutes les cartes de ta run, et ton plan reste d\'un match à l\'autre', /cartesDeLaRun\(R\), \.\.\.base/.test(src('js/run.js')) && /plans: \{ \[h\]: R\.plan/.test(src('js/run.js')), 'le plan de la bêta'],
     // Sur glace : les périodes au choix, la prolongation, les tirs de barrage (js/physique.js `MATCH`).
     [`Trois périodes de ${periodes[0] / 60} à ${periodes.at(-1) / 60} minutes (${MATCH.periode / 60} par défaut, même pour un réglage d'avant), puis ${MATCH.prolongation / 60} minutes de prolongation à ${MATCH.surglaceOT} contre ${MATCH.surglaceOT} et ${MATCH.rondesFusillade} tirs de barrage`, periodes.length > 1 && /periode: m\.deuxMinutes && m\.periode \|\| MATCH\.periode, deuxMinutes: true/.test(src('js/sur-glace.js')), 'les périodes de Sur glace'],
     // Rien ne compte pour ta partie : Sur glace n'écrit que ses deux clés (l'affiche, le match qui attend), et n'importe ni la partie ni la run.
@@ -367,6 +363,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     [/vingt-trois tours|du bas de l'échelle/, 'dix-sept imposés, le repêchage dans toute la ligue'],
     [/prestige en ouvre/, 'les philosophies s\'ouvrent en médailles'],
     [/feuille du soir|la feuille :|ouverture du quart|feuille du duel/i, 'la feuille du soir et l\'ouverture du quart, parties à la V34'],
+    [/budget de 2, 3, 3, 4|20 cartes au plus|s'arrête à des rendez-vous/, 'le plan de match : plus d\'arrêt, plus de budget, plus de paquet de vingt'],
     [/« Les raretés »/, 'la rareté n\'est plus un mot du jeu : l\'édition'],
     [/<strong>Exhibition<\/strong>, dans le menu/, 'le match au plateau est le match rapide'],
   ];

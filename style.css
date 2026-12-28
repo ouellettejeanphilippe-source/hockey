@@ -5982,7 +5982,6 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) .cj-maudite { filter: grayscale(0.5) drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
 #cartesModal .cj-table { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); padding: var(--esp-1) 0; }
 #runModal .rn-regles { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--encre-2); }
-#runModal .rn-x { flex: none; width: 44px; height: 44px; margin: -10px -10px -6px 0; font: 700 var(--t-4)/1 var(--corps); color: var(--carte-encre-2); }
 /* L'infirmerie d'un match. */
 #cartesModal .inf { display: flex; flex-direction: column; gap: var(--esp-1); }
 #cartesModal .inf li { display: flex; align-items: center; gap: var(--esp-2); min-height: 44px; }

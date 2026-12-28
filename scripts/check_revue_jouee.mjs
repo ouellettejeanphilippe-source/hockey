@@ -10,15 +10,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exiger, verdict } from './verdict.mjs';
 import * as RUN from '../js/run.js';
-import * as ARRET from '../js/arret.js';
-import { CARTES, PHASES } from '../js/combat.js';
 import { apresMatch } from '../js/apres-match.js';
 import { COLLECTION, collectionNeuve, tirerLesCartes } from '../js/collection.js';
 import { getHiddenRatings, SLOTS } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url)), lire = f => fs.readFileSync(path.join(ICI, '..', f), 'utf8').replace(/\r\n/g, '\n');
-const scenes = lire('js/run-scenes.js'), arret = lire('js/arret.js'), run = lire('js/run.js');
+const scenes = lire('js/run-scenes.js'), run = lire('js/run.js');
 const corps = (src, nom) => { const i = src.indexOf(`function ${nom}(`); return i < 0 ? '' : src.slice(i, src.indexOf('\n}\n', i)); };
 
 /* ---------- le repêchage : un seul chiffre, celui que le tour peut dépenser ---------- */
@@ -27,15 +25,6 @@ const corps = (src, nom) => { const i = src.indexOf(`function ${nom}(`); return 
   exiger('le repêchage ne dit qu\'un montant à dépenser, celui du tour (`budgetDuTour` : la retenue et le plancher des cases qui restent comptés)',
     rep.includes('budgetDuTour(S)') && !/R\.plafond - RUN\.ESPACE - masseDe\(S\)/.test(rep) && (rep.match(/budgetDuTour\(S\)/g) || []).length === 1,
     `${argent} montant(s) écrits ; ${/R\.plafond - RUN\.ESPACE - masseDe/.test(rep) ? 'l\'en-tête compte sans la retenue ni le plancher' : 'un seul, celui du tour'}`);
-}
-
-/* ---------- la mise en jeu : la phase de l'arrêt ne prend jamais les mots du moment d'une carte ---------- */
-{
-  const m = arret.match(/On (joue )\$\{PHASES\[m\.phase\]\}/), avant = m ? m[1] : null;
-  const dites = avant == null ? [] : Object.values(PHASES).map(p => `${avant}${p}`.toLowerCase());
-  const confondues = Object.entries(CARTES).filter(([, d]) => d.quand && dites.some(x => d.quand.toLowerCase().includes(x))).map(([k]) => k);
-  exiger('la ligne de l\'arrêt dit sa phase sans les mots d\'un moment de carte (« mise en jeu dans leur zone » allumait La mise en jeu, qui restait éteinte)',
-    avant != null && !confondues.length, avant == null ? 'la ligne de la phase est introuvable' : confondues.length ? `« ${dites.find(x => CARTES[confondues[0]].quand.toLowerCase().includes(x))} » est aussi le moment de ${confondues.join(', ')}` : `« ${dites.join(' » · « ')} »`);
 }
 
 /* ---------- le titre après les tirs de barrage : jamais un marqueur vide ---------- */
@@ -67,8 +56,6 @@ exiger('une victoire ne met jamais le rang en rouge ; avant le premier match, pa
 
 /* ---------- les textes ---------- */
 {
-  const d = ARRET.duelDeLaLecture ? ARRET.duelDeLaLecture([['ton 1er trio · jambes', 73], ['après', 81]]) : '';
-  exiger('une carte qui rend des jambes se lit « jambes 73 → 81 » (« jambes 73 contre après 81 »)', d === 'jambes 73 → 81', d || 'pas de lecture avant-après');
   const vraie = (scenes.match(/const vraie = [^\n]*/) || [''])[0];
   exiger('« Cette année-là » accorde ses nombres (« 1 buts »)', /pluriel\(p\.g \|\| 0, 'but'\)/.test(vraie) && /pluriel\(p\.w \|\| 0, 'victoire'\)/.test(vraie), vraie.includes('pluriel') ? 'buts, points, matchs, victoires au pluriel juste' : '« ${p.g} buts »');
   exiger('au ballottage, un joueur sans cote sur 20 le dit (« — sur 20 »)', !/\|\| '—'\}<\/b> sur 20/.test(scenes), /\|\| '—'\}<\/b> sur 20/.test(scenes) ? '« — sur 20 »' : '« sans cote »');
