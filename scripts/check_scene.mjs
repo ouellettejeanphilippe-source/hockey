@@ -70,7 +70,7 @@ const LARGEUR = 390, HAUTEUR = 844, GRAINES_MAX = 4;
  * Les sauvegardes voulues, et les gestes qui mènent de chacune à d'autres scènes : [la scène, ses gestes]. Un geste est
  * [a] ou [a, v]. En mouvement réduit, « Au match » va droit au résultat : le direct (js/direct.js) s'éprouve dans `essai_run`.
  */
-const ONGLETS = [['l\'alignement', [['onglet', 'alignement']]], ['l\'alignement, un joueur tenu', [['case']]], ['l\'alignement, deux joueurs face à face', [['case', '3']]], ['le banc', [['seg-a', 'banc']]], ['la masse', [['onglet', 'masse']]],
+const ONGLETS = [['l\'alignement', [['onglet', 'alignement']]], ['l\'alignement, un joueur tenu', [['case']]], ['l\'alignement, deux joueurs face à face', [['case', '3']]], ['l\'alignement, tous les chiffres', [['lacher'], ['chiffres', 'tout']]], ['le banc', [['seg-a', 'banc']]], ['la masse', [['onglet', 'masse']]],
   ['le classement', [['onglet', 'ligue']]], ['les meneurs', [['seg-l', 'meneurs']]], ['les meneurs, triés par le +/−', [['tri-l', 'pm']]], ['les gardiens de la ligue', [['seg-l', 'gardiens']]], ['la cédule', [['seg-l', 'cedule']]],
   ['la page d\'un club', [['seg-l', 'classement'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mon club, trié par les buts', [['tri', 'b']]],
   ['mes gardiens', [['seg-c', 'gardiens']]], ['mes matchs', [['seg-c', 'matchs']]], ['un match passé', [['match-vu', '0']]], ['un match passé, sa feuille', [['seg-m', 'feuille']]],
@@ -192,7 +192,7 @@ async function mesurer(page, nom, { garde = true } = {}) {
       plan: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], dehors, bords,
       ecusson: (() => { const e = plan.querySelector('.rn-hud > :first-child'); return e ? [Math.round(boite(e).left), Math.round(boite(e).top)] : null; })(),
       hud: rc ? [Math.round(rc.left), Math.round(rc.top), re ? Math.round(re.left) : 0, re ? Math.round(re.top) : 0] : null,
-      cadre: bc ? { glisse: !!tab.querySelector('.rn-large'), lignes: tab.querySelectorAll('.rn-l:not(.rn-tete):not(.rn-unite):not(.rn-coupe)').length, coupe: !!tab.querySelector('.rn-coupe'), moiVu: bm ? bm.top >= bc.top && bm.bottom <= bc.bottom : null } : null };
+      cadre: bc ? { glisse: !!tab.querySelector('.rn-large'), lignes: tab.querySelectorAll('.rn-l:not(.rn-tete):not(.rn-unite):not(.al-groupe):not(.rn-coupe), .al-joueur').length, coupe: !!tab.querySelector('.rn-coupe'), moiVu: bm ? bm.top >= bc.top && bm.bottom <= bc.bottom : null } : null };
   }, { L, H });
   if (!m) { fautes.defile.push(`${nom} : aucune scène`); return null; }
   const ecran = `${L} × ${H}`, ici = garde ? nom : `${nom} à ${ecran}`;
@@ -322,7 +322,7 @@ for (const [cle, suites] of Object.entries(SUITES)) {
     if (m && m.cadre) tableaux[nom] = m.cadre;
     // Un tableau de stats glisse de côté dans sa boîte : glissé au bout, sa dernière colonne se lit, le nom n'a pas bougé, la tête non plus.
     if (m && m.cadre && m.cadre.glisse) tableaux[nom].fige = await page.$eval('#runModal .rn-boite', el => {
-      const b = el.getBoundingClientRect(), l = el.querySelector('.rn-l:not(.rn-tete)'), t = el.querySelector('.rn-tete');
+      const b = el.getBoundingClientRect(), l = el.querySelector('.rn-l:not(.rn-tete):not(.al-groupe)'), t = el.querySelector('.rn-tete');
       if (!l || !t || el.scrollWidth <= el.clientWidth + 1) return false;
       el.scrollLeft = el.scrollWidth; el.scrollTop = 40;
       const nomB = l.firstElementChild.getBoundingClientRect(), fin = l.lastElementChild.getBoundingClientRect(), tete = t.getBoundingClientRect();
@@ -416,8 +416,8 @@ const lire = page => page.evaluate(() => {
     // Ce qui décide est à l'écran : la tuile qui mène aux autres joueurs, les réponses d'une histoire dans le bas, ce que « Signer » dit.
     tuileVue: (() => { const t = plan.querySelector('.rn-plie'); if (!t) return null; const r = t.getBoundingClientRect(), c = t.closest('[data-defile]').getBoundingClientRect(); return r.top >= c.top - 1 && r.bottom <= Math.min(c.bottom, innerHeight) + 1; })(),
     reponses: [plan.querySelectorAll('.rn-bas [data-a="reponse"]').length, plan.querySelectorAll('.rn-milieu .rn-deux > div').length], signer: ((plan.querySelector('.rn-bas [data-a="signer"] small') || {}).textContent || ''),
-    boites: Object.fromEntries([...plan.querySelectorAll('[data-defile]')].map(x => [x.dataset.defile, { haut: x.scrollHeight > x.clientHeight + 1, cote: x.scrollWidth > x.clientWidth + 1, lignes: x.querySelectorAll('.rn-l:not(.rn-tete):not(.rn-unite):not(.rn-coupe)').length, colonnes: x.querySelector('.rn-tete') ? x.querySelector('.rn-tete').children.length : 0 }])),
-    coupes: [...plan.querySelectorAll('.rn-large .rn-l:not(.rn-tete) > :first-child, .rn-alig .rn-l:not(.rn-tete):not(.rn-unite) > :nth-child(2)')].filter(coupe).length };
+    boites: Object.fromEntries([...plan.querySelectorAll('[data-defile]')].map(x => [x.dataset.defile, { haut: x.scrollHeight > x.clientHeight + 1, cote: x.scrollWidth > x.clientWidth + 1, lignes: x.querySelectorAll('.rn-l:not(.rn-tete):not(.rn-unite):not(.al-groupe):not(.rn-coupe), .al-joueur').length, colonnes: x.querySelector('.rn-tete') ? x.querySelector('.rn-tete').children.length : 0 }])),
+    coupes: [...plan.querySelectorAll('.rn-large .rn-l:not(.rn-tete) > :first-child, .al-nom, .al-pts')].filter(coupe).length };
 });
 if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
   const cle = `${ecran[0]} × ${ecran[1]}`, page = await ouvrir(saves.resultat, null, null, ecran), complet = ECRANS.includes(ecran);
@@ -513,8 +513,8 @@ const beta = { pochette: null, fiche: null };
         // Rien ne dépasse ni ne s'écrase : chaque carte tient son texte dans sa hauteur, et aucune ne chevauche sa voisine.
         return { n: c.length, chez: c.filter(x => /Chez toi : \S/.test(x.textContent)).length, deborde: tous.filter((x, i) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1 || (i && r(x).top < r(tous[i - 1]).bottom - 1)).map(x => x.textContent.slice(0, 30)) }; });
       await mesurer(page, 'la pochette ouverte · bêta');
-      // Alignement › Paquet, une carte touchée : sa fiche.
-      if (await geste(page, 'rien-signer') && await geste(page, 'onglet', 'alignement') && await geste(page, 'seg-a', 'paquet') && await geste(page, 'voir-jeu')) {
+      // Alignement › Cartes, une famille ouverte, une carte touchée : sa fiche.
+      if (await geste(page, 'rien-signer') && await geste(page, 'onglet', 'alignement') && await geste(page, 'seg-a', 'paquet') && await geste(page, 'famille') && await geste(page, 'voir-jeu')) {
         beta.fiche = await page.evaluate(() => { const f = document.querySelector('#runModal .fj'); if (!f) return null; const d = [...f.querySelectorAll('.fj-faits div')].find(x => /Chez toi/.test(x.textContent));
           return { chez: d ? d.querySelector('dd').textContent : null, deborde: d ? d.scrollWidth > d.clientWidth + 1 : false }; });
         await mesurer(page, 'Alignement, le paquet · bêta');
@@ -538,12 +538,13 @@ exiger('rien du site ne dépasse : ni en-tête, ni barre du site', !fautes.dehor
 exiger('une boîte qui défile reste à sa place, jamais dans une autre ; de côté, seulement un tableau de stats', !fautes.cadre.length, fautes.cadre.slice(0, 4).join(' · ') || `${Object.keys(tableaux).length} tableaux`);
 const C = tableaux['le classement'];
 exiger('le classement montre les trente-deux clubs et la ligne des séries, et s\'ouvre sur ton club', !!C && C.lignes === 32 && C.coupe && C.moiVu === true, C ? `${C.lignes} clubs, la ligne ${C.coupe ? 'tracée' : 'absente'}, ton club ${C.moiVu ? 'à l\'écran' : 'hors du cadre'}` : 'pas de tableau');
-const GL = ['le classement', 'les meneurs', 'les meneurs, triés par le +/−', 'les gardiens de la ligue', 'la page d\'un club', 'mon club', 'mon club, trié par les buts', 'mes gardiens'].map(n => [n, tableaux[n]]);
+const GL = ['le classement', 'les meneurs', 'les meneurs, triés par le +/−', 'les gardiens de la ligue', 'la page d\'un club', 'mon club', 'mon club, trié par les buts', 'mes gardiens', 'l\'alignement, tous les chiffres'].map(n => [n, tableaux[n]]);
 exiger('un tableau de stats glisse de côté dans son cadre, le nom figé à gauche et la tête en haut', GL.every(([, t]) => t && t.glisse && t.fige === true), GL.map(([n, t]) => `${n} : ${t && t.glisse ? (t.fige ? 'figé' : 'le nom ou la tête bouge') : 'ne glisse pas'}`).join(' · '));
 const FM = tableaux['le résultat, la feuille'];
 exiger('le résultat est le sommaire du match : sa feuille dit les patineurs des deux clubs', !!FM && FM.patineurs.length === 2 && FM.patineurs.every(n => n >= 15), FM ? `${FM.patineurs.join(' et ')} patineurs` : 'pas de feuille');
 const MP = tableaux['un match passé, sa feuille'], MM = tableaux['mes matchs'];
 exiger('un match passé se rouvre de Mon club : sa feuille de match gardée dit encore les patineurs des deux clubs', !!MP && MP.patineurs.length === 2 && MP.patineurs.every(n => n >= 15) && !!MM && MM.lignes >= 1, MP ? `${MP.patineurs.join(' et ')} patineurs` : 'pas de feuille');
+exiger('« Tous les chiffres » montre les mêmes vingt-trois, en tableau', !!tableaux['l\'alignement, tous les chiffres'] && tableaux['l\'alignement, tous les chiffres'].lignes === tableaux['l\'alignement'].lignes, tableaux['l\'alignement, tous les chiffres'] ? `${tableaux['l\'alignement, tous les chiffres'].lignes} lignes` : 'pas de tableau');
 exiger('l\'alignement montre tes vingt-trois', !!tableaux['l\'alignement'] && tableaux['l\'alignement'].lignes >= 23, tableaux['l\'alignement'] ? `${tableaux['l\'alignement'].lignes} lignes` : 'pas de tableau');
 exiger('aucun bloc ni aucune cible ne passe sous les boutons du bas ni sous les onglets, aucune réponse d\'histoire n\'est coupée', !fautes.couvert.length, fautes.couvert.slice(0, 4).join(' · '));
 exiger('l\'en-tête dit où tu en es sans le couper, à chaque écran et à 320 × 568', !fautes.acte.length && !etroit.coupe.length && etroit.vu === 2, [...etroit.coupe, ...fautes.acte].slice(0, 4).join(' · ') || `à 320 × 568 : ${etroit.vu} scène(s) lue(s)`);
@@ -595,7 +596,7 @@ exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs a
   exiger('… à la souris, une ligne qu\'on survole répond', !!survol && survol[0] !== survol[1], survol ? survol.join(' → ') : 'pas mesuré');
   const coupes = ECRANS.map(([l, h]) => `${l} × ${h}`).map(k => [k, (e(k, 'le classement') || {}).coupes, (e(k, 'l\'alignement') || {}).coupes]);
   exiger('aucun nom de club coupé au classement, à aucun écran', coupes.every(([, c]) => c === 0), coupes.map(([k, c]) => `${k} : ${c}`).join(' · '));
-  informer('les noms de joueurs coupés à l\'Alignement', coupes.map(([k, , a]) => `${k} : ${a}`).join(' · '));
+  informer('les noms et les points coupés à l\'Alignement', coupes.map(([k, , a]) => `${k} : ${a}`).join(' · '));
 }
 // ---- ce qui s'ouvre du soir (V31, tranche 2) ----
 {

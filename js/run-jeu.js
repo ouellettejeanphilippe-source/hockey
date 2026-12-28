@@ -400,7 +400,7 @@ function rendre() {
       case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.page || 0}`];
       // Le bureau : son onglet, et à « Ce soir » sa vue (le quart tant qu'il n'est pas lu) ; un soir de duel, Ce soir est en rouge. Un soir neuf repart du haut.
       case 'bureau': case 'series': { const quart = !R.series && (!R.quart.lu || V.vue === 'quart'), ceSoir = !V.onglet || V.onglet === 'bureau';
-        return [sceneBureau(S, V), ceSoir && !quart && !!R.soir && enDuel(R.soir), `${V.onglet || 'bureau'}:${ceSoir ? `${R.matchs.length}:${quart ? 'quart' : V.vue || ''}` : ''}:${V.segA || ''}:${V.segS || ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}:${V.ranger ? 1 : 0}`]; }
+        return [sceneBureau(S, V), ceSoir && !quart && !!R.soir && enDuel(R.soir), `${V.onglet || 'bureau'}:${ceSoir ? `${R.matchs.length}:${quart ? 'quart' : V.vue || ''}` : ''}:${V.segA || ''}:${V.chiffres ? 'chiffres' : ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}:${V.ranger ? 1 : 0}`]; }
       case 'ballottage': return [sceneBallottage(S, V), false, 'ballottage'];
       case 'feuille': return [sceneDuSoir(S, V), true, `serie:${V.vue || ''}`];
       case 'resultat': return [sceneResultat(S, V), false, `resultat:${V.segR || ''}`];
@@ -753,7 +753,9 @@ const GESTES = {
   onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
   'seg-a': v => { V.segA = v; V.tenu = null; V.vise = null; V.carte = null; },
-  // Alignement › Paquet : une carte touchée ouvre sa fiche (touchée encore, elle la ferme) ; la fiche en met une de plus au paquet, ou en sort une.
+  // Alignement › Cartes : une famille se plie et se déplie ; une carte touchée ouvre sa fiche (touchée encore, elle la ferme) ; « + » en met une au paquet, « − » en sort une.
+  famille: v => { V.famille = V.famille === v ? null : v; V.carte = null; },
+  chiffres: v => { V.chiffres = v === 'tout'; },
   'voir-jeu': v => { V.carte = V.carte === v ? null : v; V.tenu = null; V.vise = null; },
   'paquet-plus': v => { if (mettreAuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
   'paquet-moins': v => { if (sortirDuPaquet(S, v)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },

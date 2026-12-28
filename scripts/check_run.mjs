@@ -41,7 +41,7 @@
 import { SLOTS, getPersonKey, getPlayerKey, getPositionPenalty, penaliteAdaptee, compterFeuilles, jambesGardien, activeLineup, PART_AUX_MIN, PART_AUX_MAX } from '../js/sim.js';
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, MISSIONS, missionDuMoment, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
-  garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, encercler, soirsAPoser, affichesLibres, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
+  rangerAuMieux, garderLaCarte, prixDeLaPochette, placesDeRun, atelierDe, paquetDuMatch, mettreAuPaquet, sortirDuPaquet, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, encercler, soirsAPoser, affichesLibres, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { creerLaRun } from '../js/run.js';
@@ -351,6 +351,15 @@ const V34 = {};
     if (S.R.phase === 'bureau' && !S.R.quart.lu) lireLeQuart(S);
   };
   if (G.ordinaire) {
+    // « Ranger au mieux » (JP, 28 déc. 2026 : *deux gars bon trio, mais mauvaise position*) : tes lignes brouillées, le bouton remet
+    // chacun à sa position ; jamais, dans une ligne, deux joueurs qu'un échange placerait mieux.
+    const S = ouvrir(G.ordinaire.R), cases = SLOTS.filter(s => S.roster[s.i] && !s.scratch && s.group !== 'G'), mal = (p, s) => getPositionPenalty(p, s);
+    const ratees = () => cases.flatMap((s, i) => cases.slice(i + 1).filter(t => t.group === s.group && t.unit === s.unit).filter(t => { const p = S.roster[s.i], q = S.roster[t.i]; return mal(p, t) + mal(q, s) < mal(p, s) + mal(q, t); }));
+    for (const g of ['F', 'D']) { const c = cases.filter(s => s.group === g), j = c.map(s => S.roster[s.i]); c.forEach((s, i) => { S.roster[s.i] = j[(i + 1) % j.length]; }); }
+    const brouillees = ratees().length, range = rangerAuMieux(S), hors = cases.filter(s => mal(S.roster[s.i], s) > 0).length;
+    V34.ranger = [range && brouillees > 0 && !ratees().length && hors <= 1, `${brouillees} échanges à faire avant, ${ratees().length} après, ${hors} hors position`];
+  }
+  if (G.ordinaire) {
     // Le soir porte ses gestes : l'affiche, l'auxiliaire, ta chance ; une pochette ouverte puis réglée, gardé puis relu, le soir est le même.
     const S = ouvrir(G.ordinaire.R), ne = !!S.R.soir && S.R.soir.k === S.R.matchs.length && S.R.soir.sorte === 'match' && !S.R.soir.chance;
     const a = JSON.stringify(figer(S));
@@ -472,6 +481,7 @@ exiger('devant le filet : ce que Ce soir dit de chaque gardien (son départ de s
 exiger('« Leur alignement » nomme le gardien que le match envoie, en saison comme en séries', ok('leurFilet') && A.vu.leursFilets >= 82, dit('leurFilet') || `${A.vu.leursFilets} matchs, le même gardien annoncé et joué`);
 exiger('leur filet : en saison, le numéro un de chaque club garde sa vraie part des matchs (de la moitié à 88 %), jamais l\'auxiliaire tous les soirs ; en séries, leur numéro un garde chaque match', ok('rotation') && !!A.vu.filetsUn && A.vu.filetsUn[2] >= 31 && A.vu.numerosUn > 0, dit('rotation') || `${A.vu.filetsUn ? `${A.vu.filetsUn[2]} clubs : de ${Math.round(100 * A.vu.filetsUn[0])} à ${Math.round(100 * A.vu.filetsUn[1])} % des matchs` : 'aucune saison finie'} ; ${A.vu.numerosUn} matchs de séries`);
 exiger('le soir porte ses gestes : une affiche posée, l\'auxiliaire et ta chance survivent à une pochette ouverte et à garder-relire', !!V34.gestes && V34.gestes[0], V34.gestes ? V34.gestes[1] : 'aucun soir ordinaire gardé');
+exiger('« Ranger au mieux » met chacun à sa position : dans une ligne, aucun échange de deux joueurs ne ferait mieux', !!V34.ranger && V34.ranger[0], V34.ranger ? V34.ranger[1] : 'aucun soir ordinaire gardé');
 exiger('poser puis retirer une affiche laisse la sauvegarde identique', !!V34.affiche && V34.affiche[0], V34.affiche ? V34.affiche[1] : 'aucun soir ordinaire gardé');
 exiger('à la cédule, un soir du quart se pose d\'avance et se retire (la même sauvegarde), jamais le rival, l\'élite ni un autre quart, jamais plus que le quart n\'en a ; le soir venu, il est en affiche', !!V34.cedule && V34.cedule[0], V34.cedule ? V34.cedule[1] : 'aucun soir ordinaire gardé');
 exiger('ta chance s\'écrit une fois : ni le gardien, ni un échange de cases ne la changent ; le soir suivant naît sans elle', !!V34.chance && V34.chance[0], V34.chance ? V34.chance[1] : 'aucun soir ordinaire gardé');

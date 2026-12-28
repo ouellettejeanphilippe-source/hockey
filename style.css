@@ -4341,8 +4341,6 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
   .tb-tour { letter-spacing: 0; }
   .t-titre { min-width: 0; }
   .t-titre > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rn-alig .rn-l .rn-vis { display: none; }
-  .rn-alig .rn-l .rn-qui { max-width: 100%; }
 }
 .live-filtre { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); flex-wrap: wrap; padding: var(--esp-2) var(--esp-3) 0; font-size: var(--t-1); color: var(--encre-3); }
 .live-filtre .btn { flex: none; font-size: var(--t-2); }
@@ -6021,14 +6019,50 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) .fj-faits > div { display: flex; justify-content: space-between; gap: var(--esp-2); padding: 3px 0; border-top: 1px solid color-mix(in srgb, var(--noir-pur) 14%, transparent); }
 :is(#cartesModal, #runModal) .fj-faits dt { color: var(--carte-encre-2); }
 :is(#cartesModal, #runModal) .fj-faits dd { margin: 0; font: 700 var(--t-3)/1.2 var(--display); text-align: right; }
-/* Alignement › Paquet, au bureau : ton paquet sur une table, quatre cartes de front au téléphone, ses places vides ; la fiche de la carte touchée, sous la table. */
-#runModal .cj-table { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; margin-bottom: 12px; }
-#runModal .cj-vide { aspect-ratio: 5 / 7; border-radius: var(--r-1); box-shadow: inset 0 0 0 1.5px var(--filet); }
-#runModal .rn-table { padding: 8px; }
+/*
+ * ALIGNEMENT › CARTES (JP, 28 déc. 2026) : le compte du paquet, puis une boîte par famille, à la couleur de ses cartes ;
+ * pliée, les noms ; ouverte, une rangée par carte, « − » et « + » sous le pouce.
+ */
+.pq { padding: 0 10px 10px; }
+.pq-compte { display: flex; align-items: center; gap: 14px; padding: 12px 2px 8px; }
+.pq-compte > b { flex: none; font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; }
+.pq-compte b small { font-size: var(--t-4); color: var(--encre-3); }
+.pq-compte span > * { display: block; }
+.pq-compte strong { font: 700 var(--t-3)/1.2 var(--display); }
+.pq-compte span small { font-size: var(--t-1); color: var(--encre-2); }
+.pq-jauge { height: 5px; margin-bottom: 10px; overflow: hidden; border-radius: var(--r-1); background: var(--fond-3); }
+.pq-jauge i { display: block; height: 100%; background: var(--club-vif); }
+.pq-familles { columns: 3 320px; column-gap: 8px; }
+.pq-famille { --bande: var(--carte-maudite); break-inside: avoid; margin-bottom: 8px; overflow: hidden; border-radius: var(--r-2); background: var(--fond-2); box-shadow: inset 4px 0 0 var(--bande); }
+.pq-famille.fam-att { --bande: var(--carte-att); }
+.pq-famille.fam-def { --bande: var(--carte-def); }
+.pq-famille.fam-rob { --bande: var(--carte-rob); }
+.pq-famille.fam-jeu { --bande: var(--carte-jeu); }
+.pq i { font-style: normal; }
+.rn-racine .pq-ouvrir { display: block; width: 100%; text-align: left; }
+.pq-tete { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px 0 16px; font: 600 var(--t-2)/1 var(--display); color: var(--encre-2); }
+.pq-tete b { margin-right: auto; font: 700 var(--t-3)/1 var(--display); color: var(--encre); }
+.pq-noms { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px 16px; }
+.pq-noms > span { display: flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: var(--r-1); background: var(--fond-1); font: 600 var(--t-2)/1 var(--display); color: var(--encre-2); }
+.pq-noms b { color: var(--or); }
+.pq-noms .pq-hors { background: transparent; box-shadow: inset 0 0 0 1px var(--filet); }
+.pq-rang { display: flex; align-items: center; min-height: 52px; padding: 0 8px 0 16px; border-top: 1px solid var(--filet-2); }
+.pq-rang > b { flex: none; width: 28px; text-align: center; font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
+.pq-rang > small { flex: none; padding-right: 6px; font-size: var(--t-1); }
+.rn-racine .pq-carte { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 52px; text-align: left; }
+.pq-carte i { flex: none; font-size: var(--t-4); }
+.pq-carte span { min-width: 0; }
+.pq-carte :is(b, small) { display: block; }
+.pq-carte b { font: 700 var(--t-3)/1.15 var(--display); }
+.pq-carte small { font-size: var(--t-1); line-height: 1.25; color: var(--encre-2); }
+.pq-carte[aria-pressed="true"] b { color: var(--or); }
+.pq-hors > .pq-carte { opacity: 0.75; }
+.rn-racine .pq-geste { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-1); background: var(--fond-3); font: 700 var(--t-4)/1 var(--display); }
+.rn-racine .pq-geste:disabled { opacity: 0.3; }
+#runModal .fj-corps { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--esp-3); align-items: start; }
 #runModal .rn-regles { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--encre-2); }
 #runModal .fj { align-self: center; width: min(100% - 12px, 680px); max-height: 46%; overflow-y: auto; }
 #runModal .rn-x { flex: none; width: 44px; height: 44px; margin: -10px -10px -6px 0; font: 700 var(--t-4)/1 var(--corps); color: var(--carte-encre-2); }
-#runModal .fj-gestes { position: sticky; bottom: calc(-1 * var(--esp-3)); display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin: 0 calc(-1 * var(--esp-3)) calc(-1 * var(--esp-3)); padding: var(--esp-2) var(--esp-3) var(--esp-3); background: var(--carte-papier); }
 /* La pile de Ce soir (bêta) : ton paquet, à côté des pochettes. */
 #cartesModal .btn.brasser { width: 100%; border: 1.5px dashed var(--or); color: var(--or); background: color-mix(in srgb, var(--or) 10%, var(--fond-1)); }
 /* Les listes d'une feuille : unités, joueurs, badges, cartes jouées. */
@@ -6255,7 +6289,7 @@ body.run-ouverte { overflow: hidden; }
    c'est un tableau de stats plus large qu'elle. Des vues côte à côte (`.rn-cote`) : une boîte de stats garde la largeur de ses colonnes, sa voisine prend le reste. */
 .rn-tables { display: flex; flex-direction: column; gap: 8px; padding: 6px 8px 8px; }
 .rn-tables > * { flex: none; }
-.rn-tables > :is(.rn-seg, .rn-outils, .rn-panneau, .rn-plaque, .rn-cellules) { margin-inline: 6px; }
+.rn-tables > :is(.rn-seg, .al-tete, .rn-panneau, .rn-plaque, .rn-cellules) { margin-inline: 6px; }
 .rn-boite { position: relative; overflow-x: auto; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
 .rn-tables > :is(.rn-boite, .rn-cote, .rn-pilier), .rn-pilier > .rn-boite { flex: 1 1 0; min-height: 0; }
 .rn-cote { display: flex; gap: 10px; min-width: 0; }
@@ -6448,19 +6482,59 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-racine .rn-tete .rn-on { color: var(--or); }
 /* À l'Alignement, le joueur tenu ouvre sa fiche de la tête du tableau : son nom, à gauche, à l'or de ce qu'on touche. */
 /* L'Alignement : le visage d'une ligne ouvre la fiche (un bouton par-dessus, la ligne garde son geste), et le joueur tenu a son bandeau. */
-.rn-rang { position: relative; }
-.rn-racine .rn-vers-fiche { position: absolute; left: 37px; top: 0; width: 44px; height: 100%; border-radius: var(--r-1); }
+.al-rang { display: grid; }
+.al-rang > * { grid-area: 1 / 1; min-width: 0; }
+.rn-racine .al-rang > .rn-vers-fiche { position: sticky; z-index: 1; justify-self: start; }
+.rn-racine .rn-vers-fiche { position: absolute; left: 0; top: 0; width: 44px; height: 100%; border-radius: var(--r-1); }
 .rn-racine .rn-vers-fiche:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--blanc) 45%, transparent); }
 .rn-alig .rn-l { gap: 8px; }
-.rn-alig .rn-rang .rn-l { min-height: 46px; }
-.rn-alig .rn-rang b { font: 700 var(--t-4)/1 var(--display); }
+.al-rang .rn-l { min-height: 46px; }
+.al-rang b { font: 700 var(--t-4)/1 var(--display); }
 /* Sous le nom, une ligne seulement quand ça presse (blessé, ce qui cloche). Les deux se coupent proprement. */
 .rn-alig .rn-qui { display: inline-flex; flex-direction: column; gap: 3px; max-width: calc(100% - 34px); vertical-align: middle; line-height: 1; text-align: left; }
 .rn-alig .rn-qui > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rn-alig .rn-qui > .rn-rg { white-space: normal; }
-/* Les vues de l'Alignement. */
-.rn-outils { display: flex; flex-wrap: wrap; gap: 8px; }
-.rn-outils > .rn-seg { flex: 1 1 300px; }
+/*
+ * LE COUP D'ŒIL (JP, 28 déc. 2026) : tes lignes comme sur la glace. Une tuile, de haut en bas : le visage, le nom, ses points
+ * et sa cote, ses badges ou le mot qui presse, et ses jambes, le trait du bas.
+ */
+.al-tete { display: flex; align-items: center; gap: 16px; padding: 0 8px; }
+.rn-racine .al-tete button { height: 44px; font: 600 var(--t-2)/1 var(--display); white-space: nowrap; color: var(--encre-2); }
+.rn-racine .al-tete .rn-on { color: var(--encre); box-shadow: inset 0 -3px 0 var(--club-vif); }
+.rn-racine .al-tete .al-ranger { margin-left: auto; color: var(--or); }
+.rn-racine .al-tete .rn-arme { color: var(--attention); }
+.al-unite { padding: 0 8px; }
+.al-unite:last-child { padding-bottom: 8px; }
+.al-unite h5 { display: flex; justify-content: space-between; gap: 8px; margin: 4px 2px 1px; font: 700 var(--t-1)/1.1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
+.al-unite em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; letter-spacing: 0.02em; text-transform: none; color: var(--or); }
+.al-unite > div { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; }
+.al-case { container-type: inline-size; position: relative; min-width: 0; overflow: hidden; border-radius: var(--r-1); background: var(--fond-2); }
+.al-case.al-presse { box-shadow: inset 0 0 0 1px var(--mauvais); }
+.al-case.rn-on { box-shadow: inset 0 0 0 2px var(--or); }
+.al-case.rn-non { opacity: 0.45; }
+.al-vide { display: grid; place-items: center; min-height: 58px; font: 600 var(--t-1)/1.2 var(--display); color: var(--encre-3); }
+.rn-racine .al-joueur { display: grid; grid-template: "v n n" auto "v p c" auto "m m m" 15px / 30px minmax(0, 1fr) auto; column-gap: 5px; align-items: center; width: 100%; padding: 3px 6px 4px; text-align: left; }
+.al-joueur .rn-vis { grid-area: v; width: 30px; height: 30px; margin: 0; }
+.al-joueur > :is(.al-nom, .al-pts, .al-mot) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-nom { grid-area: n; font: 700 var(--t-2)/1.2 var(--display); }
+.al-pts { grid-area: p; font: 500 var(--t-1)/1.1 var(--display); color: var(--encre-2); }
+.al-joueur > b { grid-area: c; font: 700 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
+.al-mot { grid-area: m; font: 600 var(--t-1)/1 var(--display); }
+.al-mot i { margin-right: 4px; }
+.al-joueur i { font-style: normal; }
+/* Une tuile étroite tait la case (sa place dans le trio la dit) pour garder ses points entiers ; une tuile large grossit tout. */
+@container (max-width: 125px) { .al-place { position: absolute; opacity: 0; } }
+@container (min-width: 190px) {
+  .rn-racine .al-joueur { grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 10px; padding: 7px 12px 9px; }
+  .al-joueur .rn-vis { width: 44px; height: 44px; }
+  .al-nom { font-size: var(--t-3); }
+  .al-pts { font-size: var(--t-2); }
+  .al-joueur > b { font-size: var(--t-5); }
+}
+.al-jambes { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--bon); }
+.al-usees { background: var(--or); }
+.al-lourdes { background: var(--mauvais); }
+.al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
 /* Après un échange : ce qui a bougé, et « Défaire » à droite. */
 .rn-bouge { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; }
 .rn-racine .rn-bouge .rn-bt { flex: none; width: auto; height: 44px; padding-inline: 16px; }
@@ -6751,8 +6825,6 @@ button.rn-carte-p { cursor: pointer; }
 .rn-bande .rn-md { margin-left: 0; height: auto; padding: 0; border: 0; }
 .rn-seg, .rn-crans { display: flex; gap: 6px; }
 /* À l'Alignement, « Ranger au mieux » à côté des deux vues : un geste, pas une vue ; armé, il demande un second toucher. */
-.rn-racine .rn-seg button.rn-agir { background: transparent; border: 1px dashed var(--filet); }
-.rn-racine .rn-seg button.rn-agir.rn-arme { border: 1px solid var(--attention); color: var(--attention); }
 .rn-racine .rn-seg button, .rn-racine .rn-crans button { flex: 1; min-width: 0; height: 44px; display: grid; place-items: center; align-content: center; gap: 3px; border-radius: var(--r-1); background: var(--fond-2); font: 600 var(--t-2)/1 var(--display); letter-spacing: 0.02em; text-align: center; color: var(--encre-2); }
 .rn-racine .rn-seg .rn-on, .rn-racine .rn-crans .rn-on { background: var(--club-vif); color: var(--sur-club-vif); }
 .rn-racine .rn-crans button { font-size: var(--t-1); }
