@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : le coup d'œil, et chacun à sa position (28 déc. 2026)
+
+JP, le jour même des écrans allégés : *je veux coup d'œil plus facile, pas perte d'info*. La leçon : alléger un écran, c'est mieux ranger, jamais retirer. L'Alignement montre des tuiles par trio, et un onglet garde tous les chiffres ; la page des cartes passe d'une table de vingt cartes à quatre familles (choisie pliée, sur maquettes ; écartée : tout ouvert au téléphone). Devis : docs/refonte-v37-coup-d-oeil.md.
+
+*Trios par défaut met parfois deux gars bon trio, mais mauvaise position* : « Ranger au mieux » prenait le glouton de l'IA (`autoRoster`), qui comble une case sans revenir sur la précédente. Mesuré sur 80 vrais clubs : 69 avaient au moins deux joueurs d'une même ligne qu'un échange aurait mieux placés. Le bouton prend maintenant le rangement du départ. Le glouton reste aux clubs de l'IA et aux robots : le corriger les rendrait un peu plus forts, donc ça se demande.
+
 ### Sur glace : une seule IA, la rondelle libre, l'horloge de vingt minutes (27 déc. 2026)
 
 JP, trois demandes le même soir : *plus d'interception quand rondelles libres et cpu de l'équipe du joueur va les faire récupérer* ; *faudrait que l'ia de l'équipe joueur et équipe ordi soient pareils, foncent au filet, cycle, etc* ; *toujours avoir le temps en 20 minutes accélère*.

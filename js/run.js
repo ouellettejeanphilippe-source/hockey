@@ -689,6 +689,12 @@ function rangerParLeCouplage(S) {
   for (const p of tous.filter(x => !assis.has(x)).sort((a, b) => (b.p === 'G') - (a.p === 'G'))) { const x = civils.find(y => !S.roster[y.i] && fits(p, y)); if (x) S.roster[x.i] = p; }
   return true;
 }
+/* Les meilleurs trios, chacun à sa position : au départ de la run et à « Ranger au mieux ». */
+function rangerChacunASaPosition(S) {
+  const poser = r => { for (const s of CASES) S.roster[s.i] = r[s.i] || null; };
+  poser(trioAuMieux(effectifDe(S), { parClub: false }));
+  if (rangerAuxPositions(S)) poser(trioAuMieuxASaPosition(S.roster));
+}
 const offrable = (S, p, vus) => !vus.has(getPersonKey(p)) && groupeOuvert(S, groupeDe(p)) && positionOuverte(S, p);
 /*
  * La roulette : un vestiaire de la bande où au moins `CHOIX` joueurs s'offrent et tiennent ; sinon, le secours (les moins chers
@@ -730,9 +736,7 @@ export function repecher(S, p) {
   asseoir(S, p);
   R.rep.tour++; R.rep.k = 0;
   if (R.rep.tour < EFFECTIF) { rebatir(S); tirerLeVestiaire(S); figer(S); return true; }
-  const range = trioAuMieux(effectifDe(S), { parClub: false });
-  for (const s of CASES) S.roster[s.i] = range[s.i] || null;
-  if (rangerAuxPositions(S)) { const mieux = trioAuMieuxASaPosition(S.roster); for (const s of CASES) S.roster[s.i] = mieux[s.i] || null; }
+  rangerChacunASaPosition(S);
   R.rep = null;
   rebatir(S);
   ouvrirLaLigue(S);
@@ -2126,7 +2130,7 @@ export function signer(S, p, sortant, { auMieux = false, geste = false } = {}) {
   R.anciens.push(getPlayerKey(sortant));
   R.derniere = { sort: getPlayerKey(sortant), entre: getPlayerKey(neuf) };
   if (R.phase === 'portes' && !(R.portes && R.portes.pochette)) faireLaMission(R, 'signer');
-  if (auMieux) rangerSousLePlafond(S);
+  if (auMieux) rangerSousLePlafond(S, rangerParValeur);
   rebatir(S);
   return true;
 }
@@ -2232,16 +2236,24 @@ export function caseApresSignature(S, p, sortant) {
   const r = { ...S.roster, [cas.i]: p }, s = cas;
   return { cas: s, avec: s.scratch || s.group === 'G' ? [] : HABILLES.filter(x => x.group === s.group && x.unit === s.unit && x !== s).map(x => r[x.i]).filter(Boolean) };
 }
-/* Tout l'alignement refait, sauf si le club-école ferait alors déborder le plafond : on garde l'alignement d'avant. */
-function rangerSousLePlafond(S) {
-  const avant = CASES.map(s => S.roster[s.i]), r = autoRoster(effectifDe(S), new Set(), { parClub: false });
-  for (const s of CASES) S.roster[s.i] = r[s.i] || null;
+/*
+ * Tout l'alignement refait, sauf si le club-école ferait alors déborder le plafond : on garde l'alignement d'avant. Les robots
+ * (`signer`, `auMieux`) prennent le glouton de l'IA ; ton bouton, chacun à sa position (JP, 28 déc. 2026 : *trios par défaut
+ * met parfois deux gars bon trio, mais mauvaise position* : le glouton comble une case sans revenir sur la précédente).
+ */
+function rangerSousLePlafond(S, ranger) {
+  const avant = CASES.map(s => S.roster[s.i]);
+  ranger(S);
   if (masseDe(S) <= S.R.plafond) return true;
   CASES.forEach((s, n) => { S.roster[s.i] = avant[n]; });
   return false;
 }
+function rangerParValeur(S) {
+  const r = autoRoster(effectifDe(S), new Set(), { parClub: false });
+  for (const s of CASES) S.roster[s.i] = r[s.i] || null;
+}
 export function rangerAuMieux(S) {
-  const ok = rangerSousLePlafond(S);
+  const ok = rangerSousLePlafond(S, rangerChacunASaPosition);
   rebatir(S);
   figer(S);
   return ok;
@@ -2395,7 +2407,7 @@ function ajouterAuPaquet(R, cle) {
   R.paquet = { ...p, [cle]: k + 1 };
   return true;
 }
-/* Alignement › Paquet : la fiche d'une carte en met un exemplaire de plus au paquet, ou en sort un. */
+/* Alignement › Cartes : « + » met un exemplaire de plus au paquet, « − » en sort un. */
 export const mettreAuPaquet = (S, cle) => !!S.R.cartes && ajouterAuPaquet(S.R, cle);
 export function sortirDuPaquet(S, cle) {
   const R = S.R, p = { ...paquetDe(R) };
