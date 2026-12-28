@@ -1,5 +1,15 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur glace : une seule IA, la rondelle libre, l'horloge de vingt minutes (27 déc. 2026)
+
+JP, trois demandes le même soir : *plus d'interception quand rondelles libres et cpu de l'équipe du joueur va les faire récupérer* ; *faudrait que l'ia de l'équipe joueur et équipe ordi soient pareils, foncent au filet, cycle, etc* ; *toujours avoir le temps en 20 minutes accélère*.
+
+- **La rondelle libre.** Le joueur que tu tiens comptait parmi ceux qui la chassent : dès que tu étais le plus près, tes coéquipiers te la laissaient. Le premier d'entre eux y va maintenant, que tu y ailles ou non (`vaRecuperer`), coupe sa route au point que donne la poursuite d'Apollonius (`rencontre`, la même que le changement de joueur) et y arrive lancé au lieu de freiner. Chez l'adversaire, un avant : les défenseurs tiennent leur bleue.
+- **Une seule IA.** Ce qui séparait les deux clubs : la montée de front, l'homme devant le filet, les défenseurs qui suivent et la pression n'étaient qu'à ton club ; le relais du cycle, qu'à l'ordinateur. Tout est aux deux, dans la même fonction (`appuisDe`). En cycle : un au relais, un devant le filet. `check_cycle` met le même porteur entre tes mains puis entre celles de l'ordinateur : ses quatre coéquipiers vont à la même place, à 0,8 m près (1,6 à 2,0 avant). L'enclave s'y juge maintenant en part du temps où tu as la rondelle, 90 % au moins (JP, 28 déc., sur carte ; 86 % avant, 99,7 % maintenant) : comptée en montées d'une seconde, une rondelle volée passait pour un coéquipier absent.
+- **Ce qui reste à part, exprès** : les aides de la difficulté (`AIDE`), pour le joueur que tu tiens et sur les retours ; rien à Difficile.
+- **Les échappées** passaient de 4,2 à 8,2 par match, IA contre IA : la pression des deux bords collait les défenseurs à la bleue. Ils contiennent et reculent maintenant pendant que les avants pressent 3,5 s (6 avant), et suivent d'un peu plus loin (`SUIT` 8 et 14 m, 6 et 10 avant) : environ 5. Écartés, mesurés : la pression raccourcie seule (6,5), le portier avant seulement (7,6), sans la montée (6,6).
+- **L'horloge.** Une période se lit toujours sur 20:00 et défile à l'allure de sa vraie durée (`enVingt`) ; la prolongation à trois contre trois, sur 5:00. Une mineure se lit 2:00, une majeure 5:00, à leur propre allure : à celle de l'horloge, la mineure d'un cinquième de période se serait lue 4:00.
+
 ### Sur glace : les défenseurs à leur bleue, le gauche-droite qui s'use (27 déc. 2026)
 
 JP, après un 6-1 : *trop facile de déjouer en gauche-droite de loin, pis les défenseurs adverses sont devant le but avant même que le jeu passe la rouge*. Les deux se mesurent.

@@ -3465,20 +3465,21 @@ function pas(etat, entrees, ev, aveugles) {
  * couché se relève d'abord. Hors d'atteinte dans l'horizon : l'horizon, plus la distance qui reste.
  */
 export const ARRIVEE = { pas: 0.1, horizon: 3, elan: 0.3, part: 0.85, lame: 1.0 };
-function tempsDArrivee(etat, s) {
+export function rencontre(etat, s) {
   const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
   const o = p || R, v = hyp(o.vx, o.vy), ux = v ? o.vx / v : 0, uy = v ? o.vy / v : 0;
   const frein = p ? 0 : RONDELLE.frottement * G, arret = frein ? v / frein : Infinity;
   const x0 = s.x + s.vx * ARRIVEE.elan, y0 = s.y + s.vy * ARRIVEE.elan, sol = Math.max(0, s.auSol || 0);
-  let reste = Infinity;
+  let reste = Infinity, x = o.x, y = o.y;
   for (let t = 0; t <= ARRIVEE.horizon + 1e-9; t += ARRIVEE.pas) {
     const tt = Math.min(t, arret), d = v * tt - frein * tt * tt / 2;
-    const x = clamp(o.x + ux * d, -L / 2, L / 2), y = clamp(o.y + uy * d, -W / 2, W / 2);
+    x = clamp(o.x + ux * d, -L / 2, L / 2); y = clamp(o.y + uy * d, -W / 2, W / 2);
     reste = hyp(x - x0, y - y0) - ARRIVEE.lame - s.p.vMax * ARRIVEE.part * Math.max(0, t - sol);
-    if (reste <= 0) return t;
+    if (reste <= 0) return { t, x, y };
   }
-  return ARRIVEE.horizon + reste / (s.p.vMax * ARRIVEE.part);
+  return { t: ARRIVEE.horizon + reste / (s.p.vMax * ARRIVEE.part), x, y };
 }
+const tempsDArrivee = (etat, s) => rencontre(etat, s).t;
 const arrivees = (etat, eq) => surGlace(etat, eq).map(s => [s.id, tempsDArrivee(etat, s)]).sort((a, b) => a[1] - b[1]);
 export const premiersArrives = (etat, eq) => arrivees(etat, eq).map(x => x[0]);
 /*

@@ -1,0 +1,3 @@
+### 27 décembre 2026 — Sur glace : une seule IA, la rondelle libre, l'horloge de vingt minutes
+
+Trois demandes de JP le même soir. Tes coéquipiers vont chercher la rondelle libre, que tu y ailles ou non (`vaRecuperer`). Les deux clubs jouent la même IA autour du porteur : la montée de front, le relais du cycle, l'homme devant le filet, la pression (`appuisDe`, `PRESSION`). L'horloge compte toujours des périodes de vingt minutes, en accéléré (`enVingt`). Exigences neuves dans `check_cycle` (les deux IA pareilles) et `essai_glace_feuille` (l'horloge). Les mesures sont dans docs/decisions.md. À surveiller à son essai : l'ordinateur attaque mieux, et les échappées.
