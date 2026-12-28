@@ -7,6 +7,7 @@ JP : *cette nuit, améliorer les animations encore et sprites, joueurs, environn
 - **Le poids** : une seule grande image par aréna au lieu de huit ; elle se peint en 0,45 s ici, comme avant.
 - **Les gardiens** (`data/glace-poses.bin`, onze poses retouchées une fois) : le manche en bois prenait la couleur du club, la lame de profil était en lambeaux.
 - **La chute, la fête et la bagarre** (`bouger`, js/glace-poses.js) : une seule image glissait d'un bout à l'autre du geste. Les genoux plient, une jambe lève, les bras montent depuis l'épaule ; il rebondit et tourne sur la glace en tombant, se relève en trois temps, saute après s'être ramassé, arme son coup avant de frapper.
+- **Les gardiens et ceux qui attendent** : en garde, il respire ; de côté, il piétine ; il se ramasse avant l'arrêt et le papillon, saute la mitaine en l'air quand il gagne, s'affaisse quand il perd. Un patineur arrêté souffle, chacun à son rythme.
 - **Les caméras en relief** : la même foule et du texte sur les annonces.
 - **Le plan large** (js/glace-arene.js) : les mêmes annonces que dans le match, lisibles d'où qu'on les voie, des marches dans les allées ; et au dessin « Nouveau », la glace y était vide : les joueurs, les gardiens et les officiels y sont (`peuplerEnNouveau`).
 

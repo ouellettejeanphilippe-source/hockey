@@ -3400,6 +3400,8 @@ function poseNouvelle(s,pose,now) {
     const age=now-(s.anim?.leve ?? now);
     pli=8*clampN(1-age/CHUTE_TEMPS.redresse,0,1);
   } else if (pose.startsWith('decu')) pli=6;
+  // Arrêté, il attend penché et il souffle : jamais une statue. Chacun son souffle.
+  else if (!calme && s.surGlace && Math.hypot(s.vx,s.vy)<.3 && /^(repos|glisse|mej)/.test(pose)) pli=1.2+1.2*Math.sin(now*.0042+(s.numero||0)*1.7);
   const rotation=nouveau.angle(index,dir,s.p?.main ?? s.mainTir ?? s.cote ?? -1,s,pli);
   return {index,rotation,sx,sy};
 }
