@@ -2632,7 +2632,7 @@ function affiches() {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d', { willReadFrequently: true }), im = ecusson?.im;
     g.fillStyle = '#f3f2ec'; g.fillRect(0, 0, w, h); g.fillStyle = fond; g.fillRect(5, 0, w - 10, h);
-    g.fillStyle = encre; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `800 ${Math.round(h * 1.3)}px "Barlow Condensed", sans-serif`;
+    g.fillStyle = encre; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `800 ${Math.round(h * (/[À-Ý]/.test(mot) ? 1.06 : 1.3))}px "Barlow Condensed", sans-serif`;   // un accent demande sa place au-dessus de la lettre
     if (mot) g.fillText(mot, w / 2, h * 0.96, w - 20);
     else if (im?.complete && im.naturalWidth) { const l = Math.round(h * im.naturalWidth / im.naturalHeight); g.imageSmoothingQuality = 'high'; for (const x of [0.25, 0.5, 0.75]) g.drawImage(im, Math.round(w * x - l / 2), 0, l, h); }
     const a = { data: g.getImageData(0, 0, w, h).data, w, h };

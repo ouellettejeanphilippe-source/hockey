@@ -13,6 +13,6 @@ JP : *cette nuit, améliorer les animations encore et sprites, joueurs, environn
 
 **Les juges** : `check_foule` et `check_arena_art` jugent les nouveaux dessins, mêmes bornes ; un juge de plus suit le tour de l'aréna sans saut.
 
-**À trancher par JP** : `essai_glace_nom` et `essai_glace_ecran` sont rouges, pour la même raison : ils exigent que rien d'autre que les noms ne soit écrit sur la glace, et ils comptent le texte des annonces de la bande. Les juges n'ont pas été touchés.
+**Tranché par JP** (28 déc., sur carte : « Pousser, avec le texte ») : `essai_glace_nom` et `essai_glace_ecran` exigeaient que rien d'autre que les noms ne soit écrit sur la glace. Ils laissent maintenant passer les mots des annonces, et eux seulement, quand ils s'écrivent sur leur panneau ; tout autre texte les fait encore rougir.
 
 **Reste** : la fluidité sur le vrai téléphone de JP, jamais mesurée ici.
