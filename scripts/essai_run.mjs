@@ -147,10 +147,17 @@ async function leSoirPorteSesGestes() {
   const etat = async () => {
     await D.auMatch();
     const R = await run();
-    const ecran = await page.evaluate(() => ({ affiche: !!document.querySelector('#runModal .rn-geste.rn-on[data-a="affiche"]'), aux: !!document.querySelector('#runModal .rn-filet button[data-v="partant"]'), chance: (document.querySelector('#runModal .rn-chance b') || {}).textContent || '' }));
+    const ecran = await page.evaluate(() => {
+      const aux = document.querySelector('#runModal .rn-filet button[data-v="aux"][aria-pressed="true"] b');
+      return { affiche: !!document.querySelector('#runModal .rn-geste.rn-on[data-a="affiche"]'),
+        aux: !!aux && document.querySelector('#runModal [data-a="jouer"]').textContent.includes(aux.textContent.split(' · ')[0]),
+        chance: document.querySelector('#runModal .rn-chance b')?.textContent || '' };
+    });
     return JSON.stringify([R.soir.sorte, R.soir.filet || 'partant', R.soir.chance, ecran]);
   };
   const R0 = await run(), avant = JSON.parse(await etat());
+  exiger('Ce soir : les trois comptes du quart et deux gardiens dont un choisi', await page.$eval('#runModal', e =>
+    e.querySelectorAll('.rn-proprio > span').length === 3 && e.querySelectorAll('.rn-filet button').length === 2 && e.querySelectorAll('.rn-filet [aria-pressed="true"]').length === 1));
   await toucher('affiche', '1', 500);
   const aux = await toucher('filet', 'aux', 300);
   const pose = await etat(), [sorte, filet, chance, ecran] = JSON.parse(pose);

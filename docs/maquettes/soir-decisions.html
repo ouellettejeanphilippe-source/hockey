@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr-CA">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rogue · Deux façons de préparer le match</title>
+<style>
+@font-face{font-family:Barlow;src:url(../../fonts/BarlowCondensed-700-latin.woff2)}
+@font-face{font-family:Manrope;src:url(../../fonts/Manrope-latin.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#252326;color:#faf6f1;font:14px Manrope,sans-serif;--club:#ff913e;--gain:#55d7a1;--muted:#c7bec0}
+main{display:flex;justify-content:center;flex-wrap:wrap;gap:32px;padding:16px 0}
+article{width:min(390px,100%)}
+h1,h2,strong,b,button,nav,header{font:18px Barlow,sans-serif;margin:0}
+h1{font-size:26px;margin:0 12px 12px}
+h2{font-size:23px}
+section{height:844px;background:#100e0e;display:flex;flex-direction:column}
+header,nav,.row,button,.choice{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header,nav{background:#070606;padding:0 14px;height:56px;flex:none}
+header span:first-child{flex:1;color:var(--club)}
+header span:last-child,.warn{color:#ff8886}
+nav{font-size:15px;color:var(--muted)}
+nav span{color:var(--club);border-top:3px solid;padding:16px 0}
+small,label{display:block;font:13px Manrope;color:var(--muted)}
+label{font:15px Barlow;letter-spacing:1px;text-transform:uppercase;color:var(--club)}
+.area{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding:0 14px;gap:6px}
+.banner{height:204px;position:relative;display:flex;align-items:end;justify-content:space-between;padding:12px 14px;background:#171516;isolation:isolate}
+.banner:before,.banner:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 25%,#100e0e 100%),url(../../img/actions/8476999.webp) center 28% /cover;right:46%}
+.banner:after{left:46%;right:0;clip-path:polygon(16% 0,100% 0,100% 100%,0 100%);background-image:linear-gradient(transparent 25%,#100e0e 100%),url(../../img/actions/8477492-2013-14.webp)}
+.banner b{font-size:27px;text-shadow:0 1px 4px black}
+.banner small{color:white}
+.banner b:last-child{text-align:right}
+.projection{background:#231f1d;padding:11px 14px}
+.projection strong{color:#ffce85;font-size:23px}
+.track{height:5px;background:#433b35;margin:10px 0 0}
+.track:before{display:block;content:"";width:28.57%;height:100%;background:var(--club)}
+button{cursor:pointer;color:inherit;background:#252120;border:1px solid #49403b;min-height:48px;border-radius:7px;padding:9px;text-align:left}
+button:hover{filter:brightness(1.17)}
+button[aria-pressed=true]{background:#3b271a;border-color:var(--club)}
+.choice button{flex:1;display:block;position:relative}
+.choice button[aria-pressed=true]:after{content:"✓";color:var(--club);position:absolute;right:8px;top:8px}
+img{width:48px;height:48px;object-fit:contain}
+.choice img{display:block;width:76px;height:76px;margin:auto}
+.choice{margin-top:9px}
+.bet{width:100%}
+.bet i{width:22px;height:22px;border:2px solid var(--muted);border-radius:50%}
+.bet[aria-pressed=true] i{background:var(--club);box-shadow:inset 0 0 0 4px #392719}
+.bet span{flex:1}
+.bet b{font-size:16px;color:#ffce85}
+output{display:block;margin:8px 14px 10px;padding:7px;text-align:center;border-radius:7px;background:var(--gain);color:#081911;font:21px Barlow}
+output small{color:#113f30;font-weight:700}
+.sheet{border-top:3px solid var(--club);background:#221d19;padding:12px}
+.sheet b{font-size:32px}
+.sheet .row{padding:7px 0;border-bottom:1px solid #483e37}
+.sheet .row:last-child{border:0;padding-bottom:0}
+.sheet strong{color:#ffc783}
+.list button{width:100%;margin-top:6px;padding:4px 10px}
+.list span{flex:1}
+.list button[aria-pressed=true]:after{content:"Partant";color:var(--club)}
+.list button[aria-pressed=false]:after{content:"Choisir"}
+aside{padding:8px 14px;color:#ddd6cf;line-height:1.6}
+aside p{margin:8px 0}
+@media(max-width:811px){main{gap:22px}}
+</style>
+<main></main>
+<script>
+const match = `<div class="banner"><b>NHL Stars<small>Chez toi · 4-0-0</small></b><b>Avalanche<small>2013-14 · 1-3-0</small></b></div>
+<div class="projection row"><strong>65 %</strong><small>Chance de gagner avant tes choix du soir</small></div>`;
+const quart = `<div><div class="row"><label>Le proprio · 1 objectif à tenir</label><b>8 / 28 points</b></div><div class="track"></div></div>`;
+const feuille = `<div class="sheet"><label>Quart I · 1 objectif sur 3 à tenir</label>
+<div class="row"><b>8 / 28 points</b><small>17 matchs à jouer</small></div>
+<div class="row">Battre les Capitals<strong>Match 18</strong></div>
+<div class="row">28 mises en échec ou plus<strong>7 soirs visés</strong></div></div>
+<div class="row"><img alt="" src="../../img/logos/COL.svg"><div><h2>Avalanche 2013-14</h2><small>Chez toi · 4-0-0 contre 1-3-0</small></div><div><b>65 %</b><small>Au départ</small></div></div>
+<div class="row"><span>Tes 4 derniers matchs</span><b style="color:var(--gain)">V &nbsp; V &nbsp; V &nbsp; V</b></div>`;
+for(const a of [true,false]){
+  const article=document.createElement('article');
+  article.innerHTML=`<h1>${a?'A · Le duel des gardiens':'B · La feuille du DG'}</h1>
+  <section><header><span>NHL Stars</span>5 / 82　 2ᵉ · 8 pts　 50 jetons <span>♥ ♥ ♥</span></header>
+  ${a?match:''}<div class="area">${a?quart:feuille}
+  <div><label>Devant le filet</label><h2>${a?'Un cinquième départ pour Ullmark ?':'Qui part ce soir ?'}</h2>
+  <div class="${a?'choice':'list'}">
+  <button aria-pressed="true"><img alt="" src="../../img/mugs/8476999.webp"><span>Ullmark · 20/20<small class="warn">5ᵉ de suite · jambes 90</small></span></button>
+  <button aria-pressed="false"><img alt="" src="../../img/mugs/8478971.webp"><span>Ingram · 11/20<small>Au repos depuis 4 matchs</small></span></button></div></div>
+  <div><button class="bet" aria-pressed="false"><i></i><span>En faire une affiche<small>Si tu gagnes : 18 jetons et 3 portes</small></span><b>2 pour 16 soirs</b></button></div>
+  </div><output aria-live="polite"></output>
+  <nav><span>Ce soir</span>Alignement　 Masse　 Ligue　 Mon club</nav></section>
+  <aside>${(a?['La photo identifie le match. La projection reste à part pour dater le calcul.','Le quart tient sur une ligne. Les deux autres objectifs se consultent dans sa vue.','Les deux gardiens se comparent côte à côte avant de toucher à l’un d’eux.']:['Le quart ouvre l’écran. Les trois façons de le réussir restent visibles.','L’écusson remplace le face-à-face pour laisser voir la séquence du club.','Les gardiens sont sur deux lignes pour lire la fatigue près du nom.']).concat(['L’affiche précède le départ pour comparer ce que rapporte une victoire.','Le bas confirme le gardien et les gains. Les onglets gardent leur place.']).map(s=>`<p>${s}</p>`).join('')}</aside>`;
+  document.querySelector('main').append(article);
+  const [u,i,bet]=article.querySelectorAll('button');
+  function show(){
+    article.querySelector('output').innerHTML=`Au match avec ${u.ariaPressed==='true'?'Ullmark':'Ingram'}<small>Si tu gagnes : 2 points · ${bet.ariaPressed==='true'?'18 jetons et 3 portes':'3 jetons'}</small>`;
+  }
+  for(const g of [u,i])g.onclick=()=>{u.ariaPressed=String(g===u);i.ariaPressed=String(g===i);show()};
+  bet.onclick=()=>{bet.ariaPressed=String(bet.ariaPressed!=='true');show()};
+  show();
+}
+</script>
+</html>

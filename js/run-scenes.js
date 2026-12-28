@@ -110,7 +110,7 @@ function hud(S, { titre = null, petit = null, rang = true, bourse = true, pause 
   const place = rang && L && !enSerie ? rangDe(S, 0) : null;
   return `<header class="rn-hud">${logo('YOU', 34)}
     <span class="rn-acte">${nom}${R.cartes ? ' · Bêta' : ''}${sous ? `<small>${sous}</small>` : ''}</span>
-    ${place ? `<span class="rn-cible${place <= RUN.LIGUE.PLACES ? ' rn-on' : ''}"><b>${rangTxt(place)}</b><small>${pointsDe(L.fiches[0], S.R)} pts</small></span>` : ''}
+    ${place ? `<span class="rn-cible${n && place <= RUN.LIGUE.PLACES ? ' rn-on' : ''}"><b>${n ? rangTxt(place) : '—'}</b><small>${pointsDe(L.fiches[0], S.R)} pts</small></span>` : ''}
     ${!bourse ? '' : etal ? `<button type="button" class="rn-jt" data-a="etal" aria-label="${pluriel(R.jetons, 'jeton')} : les pochettes"><i class="rn-piece"></i>${R.jetons}</button>` : `<span class="rn-jt"><i class="rn-piece"></i>${R.jetons}</span>`}
     <span class="rn-coeurs" role="img" aria-label="${R.coeurs} cœur${R.coeurs > 1 ? 's' : ''} sur ${controleDe(R).coeurs}">${Array.from({ length: controleDe(R).coeurs }, (_, i) => coeur(i < R.coeurs)).join('')}</span>
     ${pause ? `<button type="button" class="rn-pause" data-a="pause" aria-label="Pause"><i>${ico('i-menu')}</i></button>` : ''}
@@ -741,7 +741,7 @@ const CLES_DITES = {
   gardienFaible: x => `${court(x.p)} n'arrête que ${pct3(x.sv)} des tirs, ${ord(x.r)} sur ${x.sur} gardiens. Lance de partout.`,
   dos: () => 'Ton club a joué hier. Les jambes ne seront pas neuves en troisième.',
   leurDos: () => 'Ils ont joué hier. Fais-les patiner tôt.',
-  suiteToi: x => (x.n > 0 ? `Ton club a gagné ses ${x.n} derniers matchs. Ne change rien.` : `Ton club a perdu ses ${-x.n} derniers matchs. Ça prend une victoire laide pour casser ça.`),
+  suiteToi: x => (x.n > 0 ? `Ton club a gagné ses ${x.n} derniers matchs.` : `Ton club a perdu ses ${-x.n} derniers matchs.`),
   tirs: x => `Ils lancent ${virgule(x.v)} fois par match, ${ord(x.r)} de la ligue. Ton gardien aura du travail.`,
   jeu: (x, jeu) => ({ tirs: 'C\'est un club de tireurs. Ça va lancer de partout.', durs: 'C\'est un club de durs. Ça va frapper.', gardien: 'Leur force est devant le filet. Chaque chance compte.' }[jeu] || ''),
 };
@@ -799,25 +799,28 @@ const tonBancCeSoir = S => `<section class="rn-panneau"><div class="rn-k">Ton ba
   <div class="rn-pieces">${S.R.banc.map(k => `<div>${carteP(k)}<div class="rn-t"><b>${esc(PIECES[k].nom)}</b> <span class="rn-gris">· ${ligneCourte(S, k).replace('<br>', '</span><br><span class="rn-gris">')}</span></div></div>`).join('')}</div></section>`;
 const RONDES = ['Première ronde', 'Deuxième ronde', 'Demi-finale', 'La finale'];
 const etatDeLaSerie = ({ w, l }) => (w === l ? (w ? `Série égale ${w}-${l}` : 'La série commence') : w > l ? `Tu mènes ${w}-${l}` : `Tu tires de l'arrière ${l}-${w}`);
-/*
- * LE PROPRIO, EN TÊTE : une ligne, ce qu'il attend ; la toucher ouvre la vue du quart, où ses trois demandes ont leur compte (JP, 28 déc. 2026 :
- * *trop d'information différentes en même temps*). C'est lui qui peut finir la run : il est là chaque soir. En séries, elle porte la série.
- */
-function rangeeDuProprio(S) {
-  const R = S.R, Q = R.quart, X = R.series;
-  if (X) return `<div class="rn-proprio"><em>${RONDES[X.ronde]} · match ${X.moi.w + X.moi.l + 1}</em><span><span><b>${etatDeLaSerie(X.moi)}</b></span></span></div>`;
-  const os = Q.objectifs.map(o => ({ ...o, ...etatDeLObjectif(S, o) })), acquis = os.filter(o => o.tenu && o.sorte !== 'place').length >= controleDe(R).tenir;
-  // La première run (V34, tranche 4) : la mission du moment prend la place du titre, sans une ligne de plus.
-  const mi = missionDuMoment(S);
-  return `<button type="button" class="rn-proprio" data-a="vue" data-v="quart"><em${mi ? ' class="rn-or"' : acquis ? ' class="rn-vert"' : ''}>${mi ? `Le proprio : ${esc(mi.dit)}` : acquis ? 'Le quart est acquis' : titreDuProprio(R)}</em>
-    <i>›</i></button>`;
+/* Les trois comptes se lisent ensemble. Une place au classement peut encore se perdre. */
+function feuilleDuQuart(S) {
+  const { series: X, quart: Q } = S.R;
+  if (X) return `<div class="rn-proprio"><em>${RONDES[X.ronde]} · match ${X.moi.w + X.moi.l + 1}</em><b>${etatDeLaSerie(X.moi)}</b></div>`;
+  let gagnes = 0;
+  const lignes = Q.objectifs.map(o => {
+    const etat = etatDeLObjectif(S, o), fixe = etat.tenu && o.sorte !== 'place';
+    if (fixe) gagnes++;
+    const compte = o.sorte === 'place' && !S.R.matchs.length ? '—' : etatDit({ ...o, ...etat }, Q.rivalBattu != null);
+    return `<span><span>${objectifDit(S, o)}</span><b${fixe ? ' class="rn-vert"' : ''}>${fixe ? '✓ ' : ''}${compte}</b></span>`;
+  });
+  const acquis = gagnes >= controleDe(S.R).tenir;
+  return `<button type="button" class="rn-proprio" data-a="vue" data-v="quart"><em${acquis ? ' class="rn-vert"' : ''}>${acquis ? 'Le quart est acquis' : titreDuProprio(S.R)} ›</em>${lignes.join('')}</button>`;
 }
-/*
- * LA PREMIÈRE RUN (V34, tranche 4, docs/refonte-v34-4.md) : la mission du moment, au titre de la rangée du proprio (une
- * rangée en tête des trois joueurs et du marché) ; l'invite, une fois, près de ce qu'elle présente, que « Compris » range au
- * carnet. Elle prend la place de ce qui se lit sans décider (ton banc, ton plafond, un en-tête, la liste de ton club) : aucun écran ne défile.
- */
-const ligneDeMission = S => { const m = missionDuMoment(S); return m ? `<div class="rn-mission"><small>Le proprio te demande</small><span>${esc(m.dit)}</span></div>` : ''; };
+/* La mission guide la première run, sans compter dans les demandes du quart. */
+function ligneDeMission(S) {
+  const m = missionDuMoment(S);
+  if (!m) return '';
+  const c = S.R.soir;
+  if ((m.cle === 'filet' && c.filet === 'aux') || (m.cle === 'affiche' && c.sorte === 'affiche') || (m.cle === 'elite' && c.enjeu)) return '';
+  return `<div class="rn-mission"><small>Tutoriel</small><span>${esc(m.dit)}</span></div>`;
+}
 const inviteHtml = (S, k) => `<div class="rn-invite" role="note"><b>Nouveau · ${esc(INVITES[k].nom)}</b><p>${esc(INVITES[k].texte(S.R))}</p><button type="button" data-a="compris" data-v="${k}">Compris</button></div>`;
 /*
  * L'AFFRONTEMENT : les deux écussons, leurs fiches, et TA CHANCE, le seul gros chiffre de l'écran. Elle s'écrit une fois par
@@ -835,8 +838,8 @@ function affrontement(S, V) {
   const lui = S.clubs.find(x => x.s === c.s && x.t === c.t), photos = faceAFaceHtml([{ joueurs: Object.values(S.roster).filter(p => p && !S.toi.injured.has(p)), vif: 'var(--club-vif)' }, { joueurs: lui.pool, vif: couleurVive(c.t, c.s) }]);
   return `<section class="rn-affront">${photos}<div class="rn-k">${marque}${c.visiteur ? 'Chez eux' : 'Chez toi'}${dos}</div>
     <div class="rn-vs">${club('YOU', 'Ton club', ficheMot(F[0]), serie ? null : ['onglet', 'alignement', 'Tes lignes'])}
-      <div class="rn-chance" role="img" aria-label="${pc == null ? 'Ta chance se calcule' : `Ta chance : ${pc} %${fc ? ', simulée sans les cartes' : ''}`}, la ligue au cran ${cran.e}"><b>${pc == null ? '…' : pc}<span>%</span></b><small>Ta chance</small></div>
-      ${club(c.t, esc(surnom(c.t)), `${esc(`${c.s.slice(2, 4)}-${c.s.slice(5)}`)} · ${serie ? '' : `${rangTxt(rangDe(S, c.i))} · `}${ficheMot(F[c.i])}`, etroit(V) ? ['vue', 'clubs', 'Leurs lignes'] : serie ? null : ['club-vu', c.i, 'Leur page'])}</div></section>`;
+      <div class="rn-chance" role="img" aria-label="${pc == null ? 'Ta chance se calcule' : `Ta chance avant tes choix : ${pc} %${fc ? ', simulée sans les cartes' : ''}`}, la ligue au cran ${cran.e}"><b>${pc == null ? '…' : pc}<span>%</span></b><small>Ta chance<br>avant tes choix${fc ? '<br>sans cartes' : ''}</small></div>
+      ${club(c.t, esc(surnom(c.t)), `${esc(`${c.s.slice(2, 4)}-${c.s.slice(5)}`)} · ${serie || !R.matchs.length ? '' : `${rangTxt(rangDe(S, c.i))} · `}${ficheMot(F[c.i])}`, etroit(V) ? ['vue', 'clubs', 'Leurs lignes'] : serie ? null : ['club-vu', c.i, 'Leur page'])}</div></section>`;
 }
 /*
  * LES NOUVELLES (JP, 7 déc. 2026 : *une ligne s'il y a du neuf*) : une ligne par nouvelle, le matin où elle est neuve — une
@@ -868,15 +871,18 @@ function nouvelles(S) {
   if (retours.length) lignes.push(l('rn-n-bon', 'onglet', 'alignement', 'De retour', qui(retours)));
   return lignes.join('');
 }
-/*
- * DEVANT LE FILET : celui qui part ce soir, en une ligne ; la toucher envoie l'autre. Sa cote, ou, s'il est usé, ses jambes en rouge (`etatDuFilet`,
- * js/run.js : ce que le moteur lira). Ses % d'arrêts sont à sa fiche (JP, 28 déc. 2026). Le jeu ne les fait pas tourner pour toi.
- */
-function devantLeFilet(S) {
-  const [un, deux] = SLOTS.filter(s => s.group === 'G' && !s.scratch).map(s => S.roster[s.i]), aux = S.toi._filetMatch === 'aux', g = (aux && deux) || un || deux, autre = g === un ? deux : un;
-  if (!g) return '';
-  const e = etatDuFilet(g), change = !!autre && !S.toi.injured.has(autre), etat = S.toi.injured.has(g) ? '<em class="rn-rg">blessé</em>' : e.jambes < 100 ? `<em class="rn-rg">${ord(e.depart)} de suite · jambes ${e.jambes}</em>` : `<em>${coteDe(S, g)} sur 20</em>`;
-  return `<section class="rn-filet"><div class="rn-k">Devant le filet</div><button type="button" data-a="filet" data-v="${aux ? 'partant' : 'aux'}"${change ? ` aria-label="${esc(court(g))} part ce soir, ${coteDe(S, g)} sur 20 ; envoyer ${esc(court(autre))}, ${coteDe(S, autre)} sur 20"` : ' disabled'}><b>${esc(court(g))}</b>${etat}${change ? '<i>changer ›</i>' : ''}</button></section>`;
+/* Chaque bouton garde la même valeur après le choix, y compris au clavier. */
+function choixDuFilet(S) {
+  const gardiens = SLOTS.filter(s => s.group === 'G' && !s.scratch).map(s => S.roster[s.i]).filter(Boolean);
+  const choisi = gardiens[S.toi._filetMatch === 'aux' ? 1 : 0];
+  const boutons = gardiens.map((g, i) => {
+    const blesse = S.toi.injured.has(g), e = etatDuFilet(g), actif = g === choisi && !blesse;
+    const etat = blesse ? 'Blessé' : `${e.depart > 1 ? `${ord(e.depart)} de suite · ` : ''}jambes ${e.jambes}`;
+    return `<button type="button" data-a="filet" data-v="${i ? 'aux' : 'partant'}" aria-pressed="${actif}"${blesse ? ' disabled' : ''}>
+      ${visage(g)}<b>${esc(court(g))} · ${coteDe(S, g)}/20</b><em${blesse || e.jambes < 100 ? ' class="rn-rg"' : ''}>${etat}</em></button>`;
+  }).join('');
+  return { nom: choisi && !S.toi.injured.has(choisi) ? esc(court(choisi)) : '',
+    html: boutons ? `<section class="rn-filet"><div class="rn-k">Devant le filet</div>${boutons}</section>` : '' };
 }
 /*
  * CE QUE TU FAIS DE CE MATCH, à la même place chaque soir : l'affiche à poser un soir ordinaire (ce qu'elle paie au chiffre,
@@ -910,7 +916,7 @@ function lignePochettes(S) {
 const VUES_DES_CLUBS = [['clubs', 'Les clubs'], ['surveiller', 'À surveiller']];
 /*
  * CE SOIR (V34, docs/refonte-v34.md ; JP, 7 déc. 2026 : *l'accueil est le match* ; 28 déc. : *trop d'information différentes en même temps*). Au
- * téléphone, ce qui se décide et rien d'autre : le proprio en une ligne, l'affrontement et ta chance, les nouvelles du matin, ton gardien, ce que tu fais du
+ * téléphone : l'affrontement et ta chance, les comptes du proprio, les nouvelles du matin, tes gardiens, ce que tu fais du
  * match ; « Au match » sous le pouce, avec ce qu'il paie. Les pochettes sont à tes jetons et à la Masse, le banc et le paquet à l'Alignement, l'analyste à
  * « Leurs lignes » ; un soir de duel, leur jeu garde sa porte. DÈS DEUX COLONNES, « Les deux clubs » est déjà ouvert à côté ; en large, TOI · LES CLUBS · LES JOUEURS.
  */
@@ -920,16 +926,17 @@ function pageCeSoir(S, V) {
   const paie = serie ? (renfortDu(S) ? 'D\'abord le renfort' : 'Quatre victoires pour passer') : `Gagné : 2 points, ${jetons}${c.sorte === 'rival' || (c.sorte === 'elite' && c.enjeu) ? ', une pièce' : ''}${duel ? ', trois portes' : ''}`;
   const petit = p => (!c.chance ? 'Ta chance se calcule…' : trou ? `D'abord le ballottage · 2 points, ${jetons}` : p);
   // LA BÊTA (V35, § 3.3) : un soir ordinaire au choix, « Simuler » (le match d'aujourd'hui) ou « Au match » aux cartes ; un gros match, aux cartes seulement.
-  const jouer = !R.cartes ? [bt(duel ? 'Au combat' : 'Au match', 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: petit(paie) })]
-    : duel ? [bt('Au combat', 'jouer-cartes', { cls: 'rn-combat', off: !c.chance, petit: petit(paie) })]
-      : [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · environ 9 arrêts') })];
+  const filet = choixDuFilet(S), avec = filet.nom && !trou && !serie ? ` avec ${filet.nom}` : '';
+  const jouer = R.cartes && !duel
+    ? [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · environ 9 arrêts') })]
+    : [bt((duel ? 'Au combat' : 'Au match') + avec, R.cartes ? 'jouer-cartes' : 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: petit(paie) })];
   const pied = bas(...(serie ? [bt('Le tableau', 'retour-tableau')] : []), ...jouer);
   const vues = duel ? [...VUES_DES_CLUBS, ['duel', 'Le duel']] : VUES_DES_CLUBS, vue = vues.some(x => x[0] === V.vue) ? V.vue : null;
   const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle), surveiller = surveillerHtml(S, T, vedette), leurs = leurAlignement(S, club, jeu);
   // L'invite de ce soir (une au plus), à côté de ce qu'elle présente, dans l'ordre de lecture ; les séries n'en ont pas.
   const geste = { match: 'affiche', affiche: 'affiche', rival: 'rival', elite: 'elite' }[c.sorte] || null, fc = R.cartes ? ficheAuxCartes(R) : null;
   const inv = serie ? null : inviteDe(['proprio', trou ? 'ballottage' : null, 'filet', geste, 'pochettes'], V.carnet || [], V.compris === R.matchs.length);
-  const decide = `${rangeeDuProprio(S)}${affrontement(S, V)}${nouvelles(S)}${devantLeFilet(S)}${gesteDuMatch(S)}`;
+  const decide = `${affrontement(S, V)}${feuilleDuQuart(S)}${nouvelles(S)}${filet.html}${gesteDuMatch(S)}${ligneDeMission(S)}`;
   // Ce que ta chance compte (V35 : elle se simule sans les cartes), et ta fiche aux cartes : à « Les clubs », plus sous le chiffre.
   const compte = fc ? `<div class="rn-t rn-gris">Ta chance est simulée sans les cartes.${fc.n ? ` Aux cartes : ${fc.v}-${fc.d}.` : ''}</div>` : '';
   if (!etroit(V)) {
