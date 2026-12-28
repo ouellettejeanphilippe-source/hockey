@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : le joueur visé à Ce soir (28 déc. 2026)
+
+JP a choisi *A avec fiche ciblée*. Quand le Lightning suit Boschman, le gérant voit ses accords et sa contribution aux Cols bleus juste sous l’intention de Tampa. « Essayer un échange » ouvre sa case dans le plan. En séries, le bouton ouvre sa fiche. Les objectifs restent sous la photo et le banc à droite sur PC.
+
 ### Rogue : le plan et l’effectif liés (28 déc. 2026)
 
 JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de match](refonte-rogue-pc.md), le gérant retrouve sa sélection après un tri ou une visite au banc. Un échange entre Boschman et Granlund déplace trois accords du deuxième trio au premier. Le comparatif les regroupe et vérifie les quatre trios, puisque la dernière paire en accompagne deux. Un refus annule la destination précédente.

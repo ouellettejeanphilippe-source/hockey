@@ -6564,7 +6564,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
-.al-bureau,.rn-banc-plan { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
 .al-bureau .al-case { border-radius: var(--r-0); }
 .al-bureau .al-case.al-presse { box-shadow: none; }
@@ -6649,7 +6649,30 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* CE SOIR (V34, docs/refonte-v34.md ; JP, 7 déc. 2026 : *l'accueil est le match*). De haut en bas, ce que tu décides : le proprio, l'affrontement et ta chance, les
    nouvelles du matin, devant le filet, ce que tu fais du match, les pochettes, la porte de « Les deux clubs », ton banc. Dès deux colonnes, « Les deux clubs » est
    ouvert à côté ; en large, trois colonnes : toi (bornée à 400 px, ses boutons ne s'étirent pas), les clubs, les joueurs. */
-.rn-c-soir:has(> :nth-child(3)) { grid-auto-columns: auto; grid-template-columns: minmax(0, 400px) minmax(0, 1fr) minmax(0, 1fr); }
+.rn-c-soir:has(> :nth-child(3)) { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 22px; padding: 16px 20px 0; }
+.rn-c-soir .rn-col { gap: 4px; font-variant-numeric: tabular-nums; }
+.rn-c-soir .rn-col > :is(.rn-panneau,.rn-proprio,.rn-nouv,.rn-geste,.rn-filet,.rn-mission) { background: transparent; border: 0; border-radius: 0; padding: 8px 4px; border-bottom: 1px solid var(--filet); }
+.rn-c-soir .rn-nouv > i { grid-column: -2; }
+.rn-c-soir .rn-col > .rn-duel-soir { background: var(--fond-1); padding: 8px 4px; }
+.rn-c-soir .rn-col :is(.rn-k,.rn-proprio em,.rn-lignes span,.rn-fl b,.rn-mesure span,.rn-tetiere,.rn-mission b,.rn-geste b) { text-transform: none; letter-spacing: 0; font: 500 var(--t-2)/1.4 var(--corps); }
+.rn-c-soir .rn-col :is(.rn-k,.rn-tetiere,.rn-proprio em) { font-weight: 750; color: var(--encre); margin-bottom: 4px; }
+.rn-c-soir .rn-col .rn-fl { min-height: 32px; grid-template-columns: minmax(116px,28%) minmax(0,1fr) auto; }
+.rn-c-soir .rn-col .rn-fl:has(small) { padding-block: 4px; }
+.rn-c-soir .rn-col .rn-mesure { min-height: 28px; }
+.rn-c-soir .rn-col .rn-affront { max-height: 310px; }
+.rn-c-soir .rn-mesure b { font: 700 var(--t-3) var(--corps); }
+.rn-c-soir .rn-leurs { grid-template-columns: minmax(0,1fr) 23%; }
+.rn-c-soir .rn-leurs > .rn-c { grid-area: 1 / 2; width: 100%; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-fl:has(small) { padding-block: 2px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-pieces > div { padding-block: 1px; }
+.rn-c-soir .rn-lignes > div { min-height: 24px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-lignes { gap: 2px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-lignes > div { min-height: 20px; }
+.rn-racine .rn-vise { display: grid; grid-template-columns: 54px minmax(0,1fr); width: 100%; align-items: center; gap: 5px 12px; text-align: left; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--filet); font: 500 var(--t-2)/1.5 var(--corps); }
+.rn-vise .rn-vis { width: 54px; height: 54px; }
+.rn-vise > span:nth-child(n+3) { grid-column: 1 / -1; }
+.rn-vise b { font-size: var(--t-3); }
+.rn-racine .rn-vise:hover { background: var(--fond-2); }
 /* Au téléphone, l'accueil serre son rythme : un soir ordinaire, un duel, un matin d'une nouvelle tiennent sans défiler à 390 × 844. */
 .rn-accueil { gap: 8px; padding-bottom: 8px; }
 /* La clé de l'analyste tient en deux lignes à l'accueil : la porte l'ouvre en entier (« Les deux clubs »), et un matin d'une nouvelle ne défile pas pour une clé longue. */
@@ -6741,7 +6764,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
    à droite de l'affiche, ce qu'il t'en reste. Le rival ne se décide pas : sa marque, en rouge. */
 .rn-geste, .rn-racine button.rn-geste { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 12px; border: 2px dashed color-mix(in srgb, var(--or) 70%, transparent); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 6%, transparent); text-align: left; color: var(--encre); }
 .rn-racine .rn-geste.rn-on { border-style: solid; border-color: var(--or); background: color-mix(in srgb, var(--or) 16%, transparent); }
-.rn-racine .rn-geste.rn-fixe { border: 1px solid color-mix(in srgb, var(--mauvais) 60%, transparent); background: color-mix(in srgb, var(--mauvais) 8%, transparent); }
+.rn-racine .rn-accueil .rn-geste.rn-fixe { border: 1px solid color-mix(in srgb, var(--mauvais) 60%, transparent); background: color-mix(in srgb, var(--mauvais) 8%, transparent); }
 .rn-racine .rn-geste:disabled { border-color: var(--filet); background: none; opacity: 0.6; }
 .rn-geste > i { flex: none; width: 30px; font: 800 var(--t-5)/1 var(--display); text-align: center; color: var(--or); }
 .rn-geste > .rn-rond { height: 30px; border: 3px solid var(--or); border-radius: 50%; }

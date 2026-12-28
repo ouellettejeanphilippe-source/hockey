@@ -10,6 +10,8 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 
 ## 3. Les règles du jeu
 
+Ce soir : JP a choisi « A avec fiche ciblée ». Les objectifs restent sous la photo. Le comparatif descend quand une intention vise un joueur. Le raccourci prépare sa case dans le plan sans modifier les lignes. En séries, depuis la feuille qui ne porte pas les onglets, son nom ouvre la fiche. Le banc reste dans la colonne des joueurs sur PC.
+
 Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression et l’apport du joueur choisi. L’intention adverse se lit quand elle est connue. La fiche de droite reste ouverte quand le gérant passe à l’effectif, trie ou revient aux trios. Un joueur tenu puis un autre préparent un échange. Les partenaires de la ligne sont repérables sur les deux vues. La fiche indique les accords de départ et d’arrivée. Échanger confirme ; Défaire annule. Le banc donne le détail de chaque pièce et ses contributeurs.
 
 ## 4. Les chiffres
@@ -26,7 +28,7 @@ Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refu
 
 ## 7. Ce qui part
 
-`quiCompte` et `.rn-lebanc-liste` cèdent la place au plan détaillé avec la totalité des apports. `pageAlignement` et `bandeauDuTenu` cèdent leur place aux deux vues liées et au comparatif commun. Les cartes du jeu, le geste de confirmation, les refus et le rangement restent pour éviter toute signature ou permutation accidentelle.
+`quiCompte` et `.rn-lebanc-liste` cèdent la place au plan détaillé avec la totalité des apports. `pageAlignement` et `bandeauDuTenu` cèdent leur place aux deux vues liées et au comparatif commun. `leurJeuHtml` et `pageCeSoir` cèdent la place à la lecture de l’adversaire reliée aux lignes. Les cartes du jeu, le geste de confirmation, les refus et le rangement restent pour éviter toute signature ou permutation accidentelle.
 
 ## 8. Les réglages
 

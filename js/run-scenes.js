@@ -379,7 +379,7 @@ const comptoir = (nom, offre, toi) => milieu(`${colonne(`${nom}-offre`, offre)}$
  */
 export function sceneBureau(S, V) {
   const R = S.R, ici = V.onglet || 'bureau', page = { alignement: alignementDuSoir, masse: pageMasse, ligue: pageLigue, club: pageMonClub }[ici];
-  const corps = page ? page(S, V) : R.series ? pageSeries(S, V) : !R.quart.lu || V.vue === 'quart' ? vueDuQuart(S) : pageCeSoir(S, V);
+  const corps = page ? page(S, V) : R.series ? pageSeries(S, V) : !R.quart.lu || V.vue === 'quart' ? vueDuQuart(S) : accueilDuSoir(S, V);
   return `${hud(S, { etal: !R.series })}${onglets(S, V)}${corps}`;
 }
 const MARQUE = { rival: '<span class="rn-puce rn-r">Le rival</span>', elite: '<span class="rn-puce rn-o">◆ L\'élite</span>', affiche: '<span class="rn-puce rn-o">Affiche</span>' };
@@ -906,21 +906,30 @@ function leurAlignement(S, club, jeu) {
     ${eux.paires.map((ps, u) => `<div${or(ps)}><b>D${u + 1}</b><span>${noms(ps)}</span></div>`).join('')}
     ${g ? `<div><b>G</b><span>${esc(court(g))} · ${pct3(g.sv || 0)}</span></div>` : ''}</div></div></section>`;
 }
-/*
- * LE DUEL (une affiche, le rival, l'élite avec son enjeu, les séries) : leur jeu ce soir et ce qu'il te coûte en vraies
- * stats, puis ton banc, pièce par pièce ; en séries, leur banc. Aucun plan à choisir (V29) : ta réponse est le banc que tu
- * as bâti. Leur intention et son coût se lisent une fois par soir (`V.intention`, `V.leurJeu` : js/run-jeu.js).
- */
+/* L'intention déjà annoncée au gérant : jamais de cible inventée un soir ordinaire. */
 function leurJeuDit(V) {
   const I = V.intention && INTENTIONS[V.intention.cle], vise = V.intention && V.intention.cible ? court(V.intention.cible) : 'ta vedette';
   return I ? `${I.ico} ${esc(ditDeLIntention(V.intention.cle, vise))}` : '';
 }
 /* Ce que leur jeu te coûte, en vraies stats ; en une ligne (`n` 1, la porte de l'accueil), ce qu'il te coûte d'abord, sinon ce qu'il te laisse. */
 const coutDuJeu = (V, n = 3) => { const ms = motsDeStats(V.leurJeu, 3); return (n === 1 ? [ms.find(m => !m.bon) || ms[0]].filter(Boolean) : ms).map(m => `<span class="${m.bon ? 'rn-vert' : 'rn-rg'}">${esc(m.txt)}</span>`).join(' · '); };
-function leurJeuHtml(S, V, jeu) {
+function joueurVise(S, p) {
+  const s = p && SLOTS.find(x => S.roster[x.i] === p);
+  if (!s) return '';
+  const x = S.R.stats[getPlayerKey(p)] || [], liens = accordsDe(S).flat().filter(a => a.a === p || a.b === p);
+  const ou = s.scratch ? 'Réserve' : s.group === 'G' ? 'Gardien' : s.group === 'F' ? `${ord(s.unit + 1)} trio` : `${ordF(s.unit + 1)} paire`;
+  const chiffres = p.p === 'G' ? pluriel(x[STATS_G.V] || 0, 'victoire') : `${pluriel(x[STATS.B] || 0, 'but')} · ${pluriel(x[STATS.A] || 0, 'aide')}`;
+  const banc = s.extra ? [] : S.R.banc.filter(k => apportDe(k, p)).map(k => `${esc(PIECES[k].nom)} : +${compteDuBanc(apportDe(k, p))} sur ${compteDuBanc(etatPiece(S, k).n)}`);
+  const fiche = S.R.series || s.extra;
+  return `<button type="button" class="rn-vise" data-a="${fiche ? 'fiche' : 'viser-lignes'}" data-v="${fiche ? esc(getPlayerKey(p)) : s.i}">
+    ${visage(p)}<span><b>${esc(p.n)} · ${ou}</b><br>${chiffres} · Jambes ${jambesDe(p)}</span>
+    ${liens.length ? `<span class="rn-vert">${[...new Set(liens.map(a => esc(a.aff.nom)))].join(' · ')}</span>` : ''}
+    ${banc.length ? `<span>${banc.join(' · ')}</span>` : ''}<span class="rn-or">${fiche ? 'Voir sa fiche' : 'Essayer un échange'} ›</span></button>`;
+}
+function duelDuSoir(S, V, jeu) {
   const dit = leurJeuDit(V), leur = leurBanc(S);
-  return `<section class="rn-panneau"><div class="rn-k">Leur jeu ce soir · ${esc(jeu.mot)}</div>
-      <div class="rn-t rn-pied">${dit ? `<span class="rn-rg">${dit}</span><br>${coutDuJeu(V) || '<span class="rn-gris">Rien qui se voie à la feuille</span>'}` : '<span class="rn-gris">Ils ne montrent rien avant le match.</span>'}</div></section>
+  return `<section class="rn-panneau rn-duel-soir"><div class="rn-k">Leur jeu ce soir · ${esc(jeu.mot)}</div>
+      <div class="rn-t rn-pied">${dit ? `<span class="rn-rg">${dit}</span><br>${coutDuJeu(V) || '<span class="rn-gris">Rien qui se voie à la feuille</span>'}` : '<span class="rn-gris">Ils ne montrent rien avant le match.</span>'}</div>${dit ? joueurVise(S, V.intention.cible) : ''}</section>
     ${leur ? `<section class="rn-panneau"><div class="rn-k">Leur banc · il compte leurs joueurs${` · leur coach : ${esc(COACHS[leur.cle].nom)}`}</div>${leur.banc.length ? `<div class="rn-banc rn-petit">${leur.banc.map(x => `<span class="${x.marche ? 'rn-joue' : 'rn-eteinte'}">${carteP(x.cle)}</span>`).join('')}</div>` : '<div class="rn-t rn-gris rn-pied">Aucune pièce à cette ronde.</div>'}</section>` : ''}`;
 }
 const tonBancCeSoir = S => `<section class="rn-panneau"><div class="rn-k">Ton banc ce soir</div>
@@ -1048,7 +1057,7 @@ const VUES_DES_CLUBS = [['clubs', 'Les clubs'], ['surveiller', 'À surveiller']]
  * match ; « Au match » sous le pouce, avec ce qu'il paie. Les pochettes sont à tes jetons et à la Masse, le banc et le paquet à l'Alignement, l'analyste à
  * « Leurs lignes » ; un soir de duel, leur jeu garde sa porte. DÈS DEUX COLONNES, « Les deux clubs » est déjà ouvert à côté ; en large, TOI · LES CLUBS · LES JOUEURS.
  */
-function pageCeSoir(S, V) {
+function accueilDuSoir(S, V) {
   const R = S.R, c = R.soir, serie = c.sorte === 'serie', duel = estDuel(c), club = S.clubs.find(x => x.s === c.s && x.t === c.t), jeu = styleDe(S, c), T = faitsDuSoir(S), vedette = vedettesDe(club)[0];
   const trou = !serie && trouDuSoir(S), jetons = c.sorte === 'elite' && c.enjeu ? (c.J != null ? `${c.J} jetons` : 'des jetons') : `${c.jetons} jetons`;
   const paie = serie ? (renfortDu(S) ? 'D\'abord le renfort' : 'Quatre victoires pour passer') : `Gagné : 2 points, ${jetons}${c.sorte === 'rival' || (c.sorte === 'elite' && c.enjeu) ? ', une pièce' : ''}${duel ? ', trois portes' : ''}`;
@@ -1059,26 +1068,33 @@ function pageCeSoir(S, V) {
     ? [bt('Simuler', 'jouer', { off: !c.chance, petit: petit(paie) }), bt('Au match', 'jouer-cartes', { cls: 'go', off: !c.chance, petit: petit('aux cartes · environ 9 arrêts') })]
     : [bt((duel ? 'Au combat' : 'Au match') + avec, R.cartes ? 'jouer-cartes' : 'jouer', { cls: duel ? 'rn-combat' : 'go', off: !c.chance, petit: petit(paie) })];
   const pied = bas(...(serie ? [bt('Le tableau', 'retour-tableau')] : []), ...jouer);
-  const vues = duel ? [...VUES_DES_CLUBS, ['duel', 'Le duel']] : VUES_DES_CLUBS, vue = vues.some(x => x[0] === V.vue) ? V.vue : null;
-  const comparatif = comparatifHtml(S, T), forme = formeHtml(S, T), cles = clesHtml(T, jeu.cle), surveiller = surveillerHtml(S, T, vedette), leurs = leurAlignement(S, club, jeu);
-  // L'invite de ce soir (une au plus), à côté de ce qu'elle présente, dans l'ordre de lecture ; les séries n'en ont pas.
-  const geste = { match: 'affiche', affiche: 'affiche', rival: 'rival', elite: 'elite' }[c.sorte] || null, fc = R.cartes ? ficheAuxCartes(R) : null;
-  const inv = serie ? null : inviteDe(['proprio', trou ? 'ballottage' : null, 'filet', geste, 'pochettes'], V.carnet || [], V.compris === R.matchs.length);
-  const decide = `${affrontement(S, V)}${feuilleDuQuart(S)}${nouvelles(S)}${filet.html}${gesteDuMatch(S)}${ligneDeMission(S)}`;
-  // Ce que ta chance compte (V35 : elle se simule sans les cartes), et ta fiche aux cartes : à « Les clubs », plus sous le chiffre.
+  const fc = R.cartes && ficheAuxCartes(R);
   const compte = fc ? `<div class="rn-t rn-gris">Ta chance est simulée sans les cartes.${fc.n ? ` Aux cartes : ${fc.v}-${fc.d}.` : ''}</div>` : '';
-  if (!etroit(V)) {
-    const banc = inv ? inviteHtml(S, inv) : duel ? tonBancCeSoir(S) : '', leurJeu = duel ? leurJeuHtml(S, V, jeu) : '';
-    return `${milieu(large(V) ? `${colonne('toi', decide, banc)}${colonne('clubs', leurJeu, comparatif, compte, forme, cles)}${colonne('joueurs', leurs, surveiller)}` : `${colonne('toi', decide, surveiller, banc)}${colonne('clubs', leurJeu, comparatif, compte, forme, leurs, cles)}`, 'rn-colonnes rn-c-soir')}${pied}`;
+  const clubs = () => comparatifHtml(S, T) + compte + formeHtml(S, T), leurs = () => leurAlignement(S, club, jeu);
+  const cles = () => clesHtml(T, jeu.cle), joueurs = () => surveillerHtml(S, T, vedette);
+  const intention = () => duel ? duelDuSoir(S, V, jeu) : '', banc = () => duel ? tonBancCeSoir(S) : '';
+  const vues = duel ? [...VUES_DES_CLUBS, ['duel', 'Le duel']] : VUES_DES_CLUBS;
+  if (etroit(V) && vues.some(([k]) => k === V.vue)) {
+    const contenu = V.vue === 'surveiller' ? cles() + joueurs() : V.vue === 'duel' ? intention() + banc() : clubs() + leurs();
+    return milieu(retour(segment('vue', V.vue, vues)) + contenu, 'rn-lecture', `clubs-${V.vue}`) + pied;
   }
-  if (vue) return `${milieu(`${retour(segment('vue', vue, vues))}${vue === 'surveiller' ? cles + surveiller : vue === 'duel' ? leurJeuHtml(S, V, jeu) + tonBancCeSoir(S) : comparatif + compte + forme + leurs}`, 'rn-lecture', `clubs-${vue}`)}${pied}`;
-  // Un soir de duel, la porte du duel : leur jeu ce soir et ce qu'il te coûte.
+  const geste = c.sorte === 'match' ? 'affiche' : c.sorte;
+  const inv = !serie && inviteDe(['proprio', trou ? 'ballottage' : null, 'filet', geste, 'pochettes'], V.carnet || [], V.compris === R.matchs.length);
+  const aide = inv ? inviteHtml(S, inv) : '';
+  const decide = affrontement(S, V) + feuilleDuQuart(S) + nouvelles(S) + filet.html + gesteDuMatch(S) + ligneDeMission(S);
+  if (!etroit(V)) {
+    const pc = large(V);
+    const gauche = colonne('toi', decide, pc ? aide : joueurs() + banc());
+    const centre = colonne('clubs', intention(), clubs(), pc ? '' : leurs(), cles(), pc ? '' : aide);
+    const droite = pc ? colonne('joueurs', leurs(), joueurs(), banc()) : '';
+    return milieu(gauche + centre + droite, 'rn-colonnes rn-c-soir') + pied;
+  }
   const cout = duel ? coutDuJeu(V, 1) : '', dit = duel ? leurJeuDit(V) : '';
   const porte = duel ? `<button type="button" class="rn-porte" data-a="vue" data-v="duel"><small>Leur jeu ce soir · le duel</small><span>${dit ? `${dit}${cout ? ` : ${cout}` : ''}` : 'Ils ne montrent rien avant le match.'}</span><i>›</i></button>` : '';
-  return `${milieu(`${decide}${porte}${inv ? inviteHtml(S, inv) : ''}`, 'rn-lecture rn-accueil', 'soir')}${pied}`;
+  return milieu(decide + porte + aide, 'rn-lecture rn-accueil', 'soir') + pied;
 }
 /* Le match de série : la même page que Ce soir, en duel, sans onglets ; « Le tableau » ramène à celui des séries. */
-export const sceneDuSoir = (S, V) => `${hud(S)}${pageCeSoir(S, V)}`;
+export const sceneDuSoir = (S, V) => hud(S) + accueilDuSoir(S, V);
 /* ---------- le match au direct, son résultat ---------- */
 /*
  * CE QUE LE BANDEAU DU DIRECT DIT DE CE SOIR (js/direct.js : `titre`, `sousTitre`, `etat`, et `tally`, les victoires de la

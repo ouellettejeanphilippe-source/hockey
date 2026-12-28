@@ -54,7 +54,7 @@ import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { ciblesTropPetites } from './lib/cibles.mjs';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
-import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, RUN } from '../js/run.js';
+import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN } from '../js/run.js';
 import { SLOTS } from '../js/sim.js';
 
 const require = createRequire(import.meta.url);
@@ -100,13 +100,18 @@ const FACULTATIVES = ['histoire', 'ballottage', 'elite', 'trou'];
 const saves = {}, copie = x => JSON.parse(JSON.stringify(x));
 const garde = (nom, S) => { if (nom in SUITES && !saves[nom]) saves[nom] = copie(figer(S)); };
 // Le résultat d'un soir ordinaire attend le lendemain matin : il se garde si ce matin-là n'a aucune nouvelle (Ce soir se mesure d'abord sans elles).
-let candidat = null;
+let candidat = null, duelCible = null;
 for (let g = 1; g <= GRAINES_MAX && Object.keys(SUITES).some(k => k !== 'pieces' && !saves[k]); g++) {
   await jouerLaRun('malin', g, { espion: (m, S) => {
     const R = S.R;
     if (m === 'repeche' && R.rep && R.rep.tour === 6) garde('repechage', S);
     else if (m === 'quart' && R.quart.n === 1) garde('quart', S);
     else if (m === 'bureau' && !R.series && R.soir) {
+      if (!duelCible && R.soir.sorte === 'rival' && R.quart.lu) {
+        const cible = intentionCeSoir(S)?.cible;
+        const cas = cible && SLOTS.find(s => !s.extra && S.roster[s.i] === cible);
+        if (cas) duelCible = { run: copie(figer(S)), i: cas.i, nom: cible.n };
+      }
       if (candidat) { if (!saves.resultat && !histoireDuJour(S) && !retoursDuJour(S).length && !trouDuSoir(S)) saves.resultat = candidat; candidat = null; }
       // Le soir est né : un trou (sa ligne rouge), l'élite, une histoire au fil des nouvelles.
       if (trouDuSoir(S)) garde('trou', S);
@@ -419,6 +424,16 @@ const lire = page => page.evaluate(() => {
     boites: Object.fromEntries([...plan.querySelectorAll('[data-defile]')].map(x => [x.dataset.defile, { haut: x.scrollHeight > x.clientHeight + 1, cote: x.scrollWidth > x.clientWidth + 1, lignes: x.querySelectorAll('.rn-l:not(.rn-tete):not(.rn-unite):not(.al-groupe):not(.rn-coupe), .al-joueur').length, colonnes: x.querySelector('.rn-tete') ? x.querySelector('.rn-tete').children.length : 0 }])),
     coupes: [...plan.querySelectorAll('.rn-large .rn-l:not(.rn-tete) > :first-child, .al-nom, .al-pts')].filter(coupe).length };
 });
+if (duelCible) {
+  const page = await ouvrir(duelCible.run, null, null, [1440, 900]);
+  const lire = () => page.evaluate(() => localStorage.getItem('cap82_run'));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('cap82_run')).soir.chance);
+  const avant = await lire(), cible = page.locator('.rn-vise');
+  const vu = await cible.count() === 1 && (await cible.innerText()).includes(duelCible.nom);
+  const ouvert = await geste(page, 'viser-lignes', String(duelCible.i));
+  exiger('le joueur visé ouvre sa case sans modifier la run', vu && ouvert && await page.locator('.al-case.rn-on .al-joueur').getAttribute('data-v') === String(duelCible.i) && avant === await lire(), duelCible.nom);
+  await page.close();
+} else exiger('un rival a visé un joueur dans les saisons de l’essai', false);
 if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
   const cle = `${ecran[0]} × ${ecran[1]}`, page = await ouvrir(saves.resultat, null, null, ecran), complet = ECRANS.includes(ecran);
   E[cle] = {};
