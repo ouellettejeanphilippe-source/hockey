@@ -10,6 +10,8 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 
 ## 3. Les règles du jeu
 
+Résultat et matchs passés : JP a choisi « A puis B ». Sur PC, le bilan reste à gauche. Les étoiles et les buts occupent le centre, les chiffres la droite. « Feuille » donne ces deux colonnes aux patineurs, ceux du gérant en premier. Le joueur annoncé avant le match porte la mention « Visé » pendant la consultation du résultat. Cette mention reste dans la vue, sans ajout aux archives. Les matchs passés gardent les données dont ils disposent.
+
 Ce soir : JP a choisi « A avec fiche ciblée ». Les objectifs restent sous la photo. Le comparatif descend quand une intention vise un joueur. Le raccourci prépare sa case dans le plan sans modifier les lignes. En séries, depuis la feuille qui ne porte pas les onglets, son nom ouvre la fiche. Le banc reste dans la colonne des joueurs sur PC.
 
 Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression et l’apport du joueur choisi. L’intention adverse se lit quand elle est connue. La fiche de droite reste ouverte quand le gérant passe à l’effectif, trie ou revient aux trios. Un joueur tenu puis un autre préparent un échange. Les partenaires de la ligne sont repérables sur les deux vues. La fiche indique les accords de départ et d’arrivée. Échanger confirme ; Défaire annule. Le banc donne le détail de chaque pièce et ses contributeurs.
@@ -24,9 +26,13 @@ Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refu
 
 ## 6. Ce qu’il touche
 
+`js/bilan.js` accepte le club à montrer en premier sur la feuille des patineurs. Le compte des buts et le tableau gardent leur ordre.
+
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`vueDuSommaire` laisse la place aux colonnes du résultat et à la feuille qui en occupe deux.
 
 `quiCompte` et `.rn-lebanc-liste` cèdent la place au plan détaillé avec la totalité des apports. `pageAlignement` et `bandeauDuTenu` cèdent leur place aux deux vues liées et au comparatif commun. `leurJeuHtml` et `pageCeSoir` cèdent la place à la lecture de l’adversaire reliée aux lignes. Les cartes du jeu, le geste de confirmation, les refus et le rangement restent pour éviter toute signature ou permutation accidentelle.
 

@@ -6564,7 +6564,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
-.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
 .al-bureau .al-case { border-radius: var(--r-0); }
 .al-bureau .al-case.al-presse { box-shadow: none; }
@@ -6824,6 +6824,26 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* Ton banc du soir garde la taille de ses cartes, et un carton du sommaire prend sa boîte entière (au bilan du 82-0, ils vont deux ou trois de front). */
 .rn-soir .rn-banc { max-width: 362px; }
 .rn-somm .ent-carte { flex-basis: 100%; }
+.rn-resultat-pc { gap: 16px; padding-inline: 12px; font-variant-numeric: tabular-nums; }
+.rn-resultat-pc > :first-child { flex: 0 0 33%; }
+.rn-resultat-pc .rn-boite { border: 0; background: transparent; border-radius: 0; }
+.rn-resultat-pc .rn-somm { padding-inline: 4px; }
+.rn-resultat-pc .rn-une { margin-inline: 0; height: clamp(120px,18vh,180px); }
+.rn-resultat-pc .ent-carte { background: var(--fond-1); box-shadow: none; border: none; padding: 12px; }
+.rn-resultat-pc :is(.rn-k,.rn-cellules small,.som-per-head,.som-tirs,.som-feuille-club) { font: 650 var(--t-2)/1.4 var(--corps); text-transform: none; letter-spacing: 0; }
+.rn-resultat-pc .som-feuille > .som-per-head { display: none; }
+.rn-resultat-pc .som-feuille-table :is(td,.lien-joueur,.fname,.lname) { font: 600 var(--t-2)/1.3 var(--corps); text-transform: none; letter-spacing: 0; }
+.rn-resultat-pc .som-feuille-table :is(.fname,.lname) { display: inline; }
+.rn-resultat-pc .som-feuille-table tr:hover td { background: var(--fond-3); }
+.rn-resultat-pc .rn-soir .rn-banc { max-width: 230px; }
+.rn-resultat-pc .rn-cellules > div { background: transparent; border: 0; }
+.rn-resultat-pc .ent-carte h4 { text-transform: none; font: 700 var(--t-3)/1.25 var(--corps); }
+.rn-resultat-pc .ent-kicker { color: var(--encre-2); text-transform: none; letter-spacing: 0; }
+.rn-racine .rn-resultat-pc .rn-seg button { background: transparent; font: 600 var(--t-2)/1.3 var(--corps); border-radius: 0; border-bottom: 2px solid var(--filet); }
+.rn-racine .rn-resultat-pc .rn-seg button.rn-on { color: var(--or); border-color: currentColor; }
+.rn-cible-match { display: none; }
+.som-feuille-table .rn-cible-match { display: inline; margin-left: 8px; color: var(--bon); font: 600 var(--t-1) var(--corps); }
+.rn-resultat-pc .som-feuille-table tr:has(.rn-cible-match) td { background: color-mix(in srgb, var(--bon) 14%, var(--fond-1)); }
 .rn-ailleurs > div { display: grid; grid-template-columns: 1fr 52px 1fr; gap: 6px; align-items: center; min-height: 26px; font: 600 var(--t-2)/1 var(--display); }
 .rn-ailleurs b { text-align: center; }
 .rn-ailleurs span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

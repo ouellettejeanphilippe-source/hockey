@@ -1139,17 +1139,17 @@ const gainsDuMatch = a => [a.pts ? `<span class="rn-vert">+${a.pts} point${a.pts
 const VUES_DU_RESULTAT = [['sommaire', 'Sommaire'], ['chiffres', 'Chiffres'], ['feuille', 'Feuille']];
 /* Une vue du sommaire d'un match (`sommaireHtml`, js/bilan.js). Sous « Sommaire », les périodes ne montrent que leurs buts (sans `som-plus`) ; sous « Chiffres », que leurs punitions et leurs coups (`som-seuls`). */
 const som = (html, cls = ' som-plus') => `<div class="som-racine${cls}">${html}</div>`;
-const vueDuSommaire = (P, vue, tete, soir = '') => (vue === 'chiffres' ? som(`${P.tableau}${P.glace}${P.gardiens}<div class="som-seuls">${P.periodes}</div>`) : vue === 'feuille' ? som(P.feuille) : `${tete}${som(P.saillants + P.lignes + soir + P.etoiles + P.periodes, '')}`);
-/*
- * LES VUES D'UN MATCH, À L'ÉCRAN. Au téléphone, un segment à trois et une boîte qui défile. En large, le Sommaire reste à
- * gauche (qui a gagné, ton soir) et un segment à deux ouvre le reste à droite : les chiffres, la feuille.
- * `geste` : le geste du segment ; `fin` : ce qui suit le Sommaire (les autres pointages de la ligue).
- */
+/* Le bilan reste à gauche quand la feuille prend la place des buts et des chiffres. */
 function vuesDuMatch(P, V, geste, choix, tete, soir = '', fin = '') {
-  const vue = VUES_DU_RESULTAT.some(([k]) => k === choix) ? choix : 'sommaire', dans = html => `<div class="rn-somm">${html}</div>`;
-  if (!large(V)) return `${segment(geste, vue, VUES_DU_RESULTAT)}${boite('vue', dans(`${vueDuSommaire(P, vue, tete, soir)}${vue === 'sommaire' ? fin : ''}`))}`;
-  const droite = vue === 'sommaire' ? 'chiffres' : vue;
-  return cote(boite('sommaire', dans(`${vueDuSommaire(P, 'sommaire', tete, soir)}${fin}`)), pile(segment(geste, droite, VUES_DU_RESULTAT.slice(1)), boite('vue', dans(vueDuSommaire(P, droite, '')))));
+  const vue = VUES_DU_RESULTAT.some(([k]) => k === choix) ? choix : 'sommaire', feuille = vue === 'feuille';
+  const bloc = (nom, html) => boite(nom, `<div class="rn-somm">${html}</div>`);
+  const bilan = P.saillants + P.lignes + soir, buts = P.etoiles + P.periodes;
+  const detail = () => som(feuille ? P.feuille : `${P.tableau}${P.glace}${P.gardiens}<div class="som-seuls">${P.periodes}</div>`);
+  if (!large(V)) return segment(geste, vue, VUES_DU_RESULTAT) + bloc('vue', vue === 'sommaire' ? tete + som(bilan + buts, '') + fin : detail());
+  const gauche = bloc('sommaire', tete + som(bilan, '') + fin);
+  const centre = feuille ? '' : bloc('buts', som(buts, ''));
+  const onglets = segment(geste, feuille ? 'feuille' : 'chiffres', [['chiffres', 'Buts et chiffres'], ['feuille', 'Feuille']]);
+  return `<div class="rn-cote rn-resultat-pc">${gauche}${centre}${pile(onglets, bloc(vue === 'sommaire' ? 'chiffres' : vue, detail()))}</div>`;
 }
 /* Ce qui fait d'une ligne de match une ligne qui rouvre sa feuille de match : rien, pour un match d'avant les archives. */
 const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.b.vieux ? { a: 'match-vu', v: k } : {}; };
@@ -1161,7 +1161,7 @@ const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.
  */
 export function sceneMatchVu(S, V) {
   const k = V.matchVu, m = S.R.matchs[k], M = matchPasse(S, k), serie = m.sorte === 'serie';
-  const P = sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts;
+  const P = sommaireHtml({ f: M.f, A: M.A, B: M.B, premierClub: large(V) ? S.toi : M.A, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts;
   const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? esc(aLaVille(m.t)) : `contre ${esc(leClub(m.t))}`}</div>`;
   return `${hud(S)}${onglets(S, V, true)}${milieu(vuesDuMatch(P, V, 'seg-m', V.segM, tete), 'rn-tables')}${bas(bt('Retour', 'fermer-match-vu'))}`;
 }
@@ -1182,7 +1182,8 @@ export function sceneResultat(S, V) {
   // Tes cartes de ce soir (la bêta) : chacune dit ce qu'elle a donné, un but en vert, rien en gris ; celles qui ont marqué d'abord.
   const cartes = a.cartes && a.cartes.length ? `<div class="rn-k">Tes cartes ce soir</div><div class="rn-t">${a.cartes.map(d => ({ d, b: bilanDeLaCarte(d) })).sort((x, y) => y.b.marque - x.b.marque || x.b.rien - y.b.rien).map(({ d, b }) => `<b>${esc((CARTES_JEU[d.cle] || { nom: d.cle }).nom)}</b>${d.n > 1 ? ` ×${d.n}` : ''} <span class="${b.marque ? 'rn-vert' : 'rn-gris'}">· ${esc(b.texte)}</span>`).join('<br>')}</div>` : '';
   const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}${cartes}</div>`;
-  const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien: (p, t, html) => nomQuiOuvre(p, html), court: true }).parts : null;
+  const lien = (p, t, html) => nomQuiOuvre(p, large(V) && V.cibleDuSoir && getPlayerKey(p) === getPlayerKey(V.cibleDuSoir) ? `${html}<small class="rn-cible-match">Visé</small>` : html);
+  const P = M ? sommaireHtml({ f: M.f, A: M.A, B: M.B, premierClub: large(V) ? S.toi : M.A, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche: serie ? null : { v: F[0], d: F[1], pr: F[2] }, lien, court: true }).parts : null;
   const verdict = laUne(M, `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? esc(aLaVille(a.t)) : `contre ${esc(leClub(a.t))}`}</div>`);
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';
   // Une run gardée avant le 25 nov. 2026 n'a pas la feuille de son dernier match : le pointage et le soir, sans le sommaire.

@@ -444,6 +444,15 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     if (!ok) { fautes.ecrans.push(`${nom} à ${cle} : un geste manque (${gestes.map(x => x[0]).join(', ')})`); continue; }
     await mesurer(page, nom, { garde: false });
     E[cle][nom] = await lire(page);
+    if (ecran[0] >= 1200 && ['un match passé', 'le résultat du soir'].includes(nom)) {
+      const gesteVue = nom === 'un match passé' ? 'seg-m' : 'seg-r';
+      const score = () => page.locator('.rn-resultat-pc .som-lignes').allTextContents();
+      const avant = await score(), buts = page.locator('.rn-resultat-pc [data-defile="buts"]');
+      const resume = avant.length === 1 && await buts.count() === 1;
+      const feuille = await geste(page, gesteVue, 'feuille') && await page.locator('.som-feuille-table').count() === 2 && !(await buts.count());
+      const stable = (await score())[0] === avant[0];
+      exiger(`${nom} à ${cle} : les buts puis la feuille des deux clubs, même pointage au retour`, resume && feuille && stable && await geste(page, gesteVue, 'chiffres') && await buts.count() === 1 && (await score())[0] === avant[0]);
+    }
     if (nom === "l'alignement" && ecran[0] >= 1200) {
       const ordre = () => page.locator('.al-glace .rn-vers-fiche').evaluateAll(l => l.map(b => b.dataset.v).join(','));
       const avant = await ordre();

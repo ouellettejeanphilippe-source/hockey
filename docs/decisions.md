@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : les buts puis la feuille (28 déc. 2026)
+
+JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
+
 ### Rogue : le joueur visé à Ce soir (28 déc. 2026)
 
 JP a choisi *A avec fiche ciblée*. Quand le Lightning suit Boschman, le gérant voit ses accords et sa contribution aux Cols bleus juste sous l’intention de Tampa. « Essayer un échange » ouvre sa case dans le plan. En séries, le bouton ouvre sa fiche. Les objectifs restent sous la photo et le banc à droite sur PC.
