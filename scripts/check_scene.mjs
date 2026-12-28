@@ -429,6 +429,29 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     if (!ok) { fautes.ecrans.push(`${nom} à ${cle} : un geste manque (${gestes.map(x => x[0]).join(', ')})`); continue; }
     await mesurer(page, nom, { garde: false });
     E[cle][nom] = await lire(page);
+    if (nom === "l'alignement" && ecran[0] >= 1200) {
+      const ordre = () => page.locator('.al-glace .rn-vers-fiche').evaluateAll(l => l.map(b => b.dataset.v).join(','));
+      const avant = await ordre();
+      const choix = async () => page.locator('.al-portrait .rn-face button').evaluateAll(l => l.map(b => b.dataset.v).join(','));
+      await geste(page, 'case', '0');
+      await geste(page, 'case', '3');
+      const duo = await choix();
+      await geste(page, 'chiffres', 'tout');
+      await geste(page, 'tri-effectif', '6');
+      const tri = await page.locator('.al-effectif .al-rang').count() >= 23 && await choix() === duo;
+      await geste(page, 'chiffres', '');
+      await geste(page, 'apport');
+      await geste(page, 'seg-a', 'lignes');
+      const garde = await choix() === duo && duo.split(',').length === 2;
+      const lisible = await page.locator('.al-portrait .rn-cmp').evaluate(el => [...el.children].every(c => c.scrollWidth <= c.clientWidth + 1));
+      await geste(page, 'case', '18');
+      const refus = await page.locator('.al-portrait [data-a="echanger"]').isDisabled();
+      await geste(page, 'case', '3');
+      await geste(page, 'echanger');
+      const bouge = await ordre() !== avant;
+      await geste(page, 'defaire');
+      exiger(`plan et effectif à ${cle} : tri, banc, refus, échange et retour`, tri && garde && lisible && refus && bouge && await ordre() === avant, JSON.stringify({ tri, garde, lisible, refus, bouge }));
+    }
     if (nom === 'le banc') {
       const pieces = page.locator('#runModal .rn-plan-piece');
       const n = await pieces.count();

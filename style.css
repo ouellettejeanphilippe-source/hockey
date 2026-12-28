@@ -95,6 +95,13 @@
   /* La lumière et l'ombre pures : un reflet sur un bouton, une ombre dedans, l'impression. */
   --blanc: #fff;
   --noir-pur: #000;
+  --ardoise: #101419;
+  --ardoise-fiche: #171e26;
+  --ardoise-case: #1b232d;
+  --ardoise-active: #324151;
+  --ardoise-filet: #303b47;
+  --menthe: #81dbb4;
+  --abricot: #ffbd79;
   /* Les paliers d'un badge (refonte 1) : le métal, sans emoji (🥉🥈🥇💎 nomment les packs). Quatre teintes qu'on
      ne confond pas sur une icône de 14 px (oct., JP : *or pis bronze sont trop similaires, surtout page alignement*) :
      le bronze, un cuivre foncé ; l'or, un jaune franc — pas l'or du sens (#d7b171, tout près du bronze), que les
@@ -6557,6 +6564,53 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
+.al-bureau,.rn-banc-plan { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
+.al-bureau .al-case { border-radius: var(--r-0); }
+.al-bureau .al-case.al-presse { box-shadow: none; }
+.al-bureau .al-case.rn-on { background: color-mix(in srgb, var(--or) 14%, var(--ardoise)); box-shadow: inset 3px 0 var(--or); }
+.al-bureau .al-jambes { height: 2px; opacity: .55; }
+.al-bureau .al-mot,.al-bureau .al-pts,.al-bureau .al-unite h5,.al-bureau .al-portrait h3 { font-family: var(--corps); text-transform: none; letter-spacing: 0; }
+.al-bureau .al-unite em { color: var(--encre-2); font-weight: 500; }
+.al-bureau .al-portrait .rn-face { grid-template-columns: 1fr 1fr; }
+.al-bureau .al-portrait .rn-tenu .rn-face > button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
+.al-bureau .rn-face .rn-vis { position: relative; flex: 0 0 36px; width: 36px; height: 36px; }
+.al-bureau .al-portrait .rn-face > button > b,.al-bureau .rn-cmp em { font: 600 var(--t-2)/1.25 var(--corps); text-transform: none; letter-spacing: 0; }
+.al-bureau .al-portrait .rn-cmp { grid-area: 2 / 1 / 3 / -1; grid-template-columns: 1fr 45% 1fr; }
+.al-menu,.al-contexte,.al-pieces { display: flex; gap: 10px; align-items: center; }
+.al-menu .rn-seg { flex: 0 0 30%; }
+.al-menu .al-tete { flex: 1; }
+.al-contexte { justify-content: space-between; padding: 4px 12px; color: var(--or); }
+.al-contexte > span { color: var(--encre-2); }
+.al-pieces { align-items: stretch; }
+.rn-racine .al-pieces button { flex: 1; min-height: 48px; background: var(--fond-1); border-left: 2px solid var(--filet); padding: 4px 10px; font: 500 var(--t-2)/1.4 var(--corps); text-align: left; }
+.al-bureau .rn-cote > :last-child { flex: 0 0 32%; }
+.al-bureau .rn-cote > :first-child { flex: 1 1 0; }
+.al-glace { display: grid; grid-template-rows: minmax(0, min-content) minmax(0, 1fr); gap: 4px; overflow-y: auto; }
+.al-glace .rn-boite { border: none; background: transparent; }
+.al-glace .al-unite { display: grid; grid-template-columns: 88px minmax(0,1fr); gap: 8px; padding: 2px 0; }
+.al-glace .al-unite h5 { flex-direction: column; justify-content: center; margin: 0; gap: 3px; }
+.al-glace .al-unite em { white-space: normal; }
+.rn-racine .al-glace .al-joueur { grid-template: "v n p" auto "v m c" auto / 44px minmax(0,1fr) auto; column-gap: 8px; padding: 5px 10px 6px 4px; }
+.al-glace .al-joueur .rn-vis { width: 44px; height: 44px; }
+.al-glace .al-joueur > b { font-size: var(--t-4); justify-self: end; }
+.al-glace .al-nom { font: 700 var(--t-2)/1.3 var(--corps); }
+.al-bureau .al-partenaire { background: color-mix(in srgb, var(--bon) 16%, var(--fond-1)); box-shadow: inset 3px 0 var(--bon); }
+.al-bureau .al-observe { box-shadow: inset 3px 0 var(--or); }
+.al-portrait { padding: 12px; font-variant-numeric: tabular-nums; }
+.rn-racine .al-portrait > button,.al-portrait > div { display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; padding: 6px; text-align: left; }
+.rn-racine .al-portrait > button { min-height: 44px; border-bottom: 1px solid var(--filet); }
+.rn-racine .al-portrait > .al-identite { justify-content: start; gap: 14px; padding-bottom: 12px; }
+.al-identite b { font: 700 var(--t-5)/1.3 var(--display); }
+.al-identite .rn-vis { width: 64px; height: 64px; }
+.al-portrait .rn-tenu { margin: 4px 0; padding: 4px; }
+.al-portrait h3 { margin: 16px 6px 4px; font-size: var(--t-3); }
+.rn-racine .al-effectif .rn-l { gap: 1px; font-family: var(--corps); font-size: var(--t-1); font-weight: 500; }
+.rn-racine .al-effectif .rn-tete > span:first-child button { text-align: left; }
+.rn-racine .al-menu button { font: 600 var(--t-2) var(--corps); }
+.rn-racine .al-menu .rn-seg button.rn-on { background: var(--fond-3); color: var(--encre); }
+.al-effectif .rn-tete { letter-spacing: 0; }
+.rn-racine .al-effectif .rn-tete button { font-size: var(--t-1); text-transform: none; }
 /* Après un échange : ce qui a bougé, et « Défaire » à droite. */
 .rn-bouge { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; }
 .rn-racine .rn-bouge .rn-bt { flex: none; width: auto; height: 44px; padding-inline: 16px; }

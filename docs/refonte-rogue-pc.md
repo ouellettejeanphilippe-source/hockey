@@ -1,0 +1,47 @@
+# Rogue sur PC · le plan et l’effectif
+
+## 1. Ce que JP a dit
+
+28 déc. 2026 : *Refais le rogue en fonction de pc, avec détails dignes de ehm et slay the spire, puis on révise comment le montrer sur mobile*. Sur les maquettes du match 18 : *A et B liées*.
+
+## 2. Ce que le joueur ressent
+
+Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, le coût de son contrat et ce qui arriverait en l’envoyant sur un autre trio. Le soir ordinaire, je peux aussi me contenter de voir mes lignes et jouer.
+
+## 3. Les règles du jeu
+
+Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression et l’apport du joueur choisi. L’intention adverse se lit quand elle est connue. La fiche de droite reste ouverte quand le gérant passe à l’effectif, trie ou revient aux trios. Un joueur tenu puis un autre préparent un échange. Les partenaires de la ligne sont repérables sur les deux vues. La fiche indique les accords de départ et d’arrivée. Échanger confirme ; Défaire annule. Le banc donne le détail de chaque pièce et ses contributeurs.
+
+## 4. Les chiffres
+
+La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 pour Boschman). Les accords viennent de chaque unité. Les pièces comptent tous les signés : 13,5 sur 15 dont 4 pour Boschman, même en réserve. Le gain, en stats par match, vient des effets de la marche avec la maîtrise du coach. À la troisième marche, le compte reste visible.
+
+## 5. Les cas limites
+
+Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refus de position ou de plafond sans engagement. Pas de prime de saison en séries. Les fonctions du téléphone restent accessibles pendant la refonte PC. Le détail du banc a son propre Retour au téléphone.
+
+## 6. Ce qu’il touche
+
+`js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
+
+## 7. Ce qui part
+
+`quiCompte` et `.rn-lebanc-liste` cèdent la place au plan détaillé avec la totalité des apports. `pageAlignement` et `bandeauDuTenu` cèdent leur place aux deux vues liées et au comparatif commun. Les cartes du jeu, le geste de confirmation, les refus et le rangement restent pour éviter toute signature ou permutation accidentelle.
+
+## 8. Les réglages
+
+Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
+
+## 9. Les critères d’acceptation
+
+- `check_scene` : les 23 joueurs à 1440 × 900, le tri conserve les deux cases, chaque compte est la somme des apports.
+- `essai_run` : le parcours du quart et les ouvertures ; `check_refonte` : les anciennes fonctions partent.
+- À juger par JP : lire un échange sans parcourir trois onglets.
+
+## Les tranches
+
+1. Alignement, effectif, banc et interactions du soir (`check_scene`).
+2. Bureau, objectifs, adversaire, résultat et historique du match (`essai_run`).
+3. Construction du club : départ, repêchage, masse, portes, marché et pochettes (`check_run`).
+4. Saison, ligue, séries, collection, cartes et décisions en match (`check_scene`, `check_pouvoirs`).
+5. Revue mobile avec JP une fois les fonctions PC établies, en vérifiant leur parité.

@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : le plan et l’effectif liés (28 déc. 2026)
+
+JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de match](refonte-rogue-pc.md), le gérant retrouve sa sélection après un tri ou une visite au banc. Un échange entre Boschman et Granlund déplace trois accords du deuxième trio au premier. Le comparatif les regroupe et vérifie les quatre trios, puisque la dernière paire en accompagne deux. Un refus annule la destination précédente.
+
 ### Rogue : comparer avant de repêcher (28 déc. 2026)
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
