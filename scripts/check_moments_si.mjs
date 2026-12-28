@@ -17,7 +17,7 @@
  *      face, ta suite, la bête noire, l'infirmerie, le dos-à-dos lu dans la cédule de sa ligue). Un écart se NOMME, avec sa
  *      raison, et le juge échoue s'il cesse d'être vrai (`RARES_DANS_LA_RUN`, `TROP_DANS_LA_RUN`).
  *
- *   node scripts/check_moments_si.mjs        (GRAINES=1,2,3,4,5 par défaut : une saison par graine, une minute et demie)
+ *   node scripts/check_moments_si.mjs        (GRAINES=1 à 15 par défaut : une saison par graine, deux minutes)
  */
 import { MOMENTS_SI, effetsDeSaison, autoRoster, registerHiddenRatings, createTeam, creerLigue, jouerJusqua } from '../js/sim.js';
 import { equipeReelle } from './lib/vestiaires.mjs';
@@ -30,7 +30,7 @@ const MIN_PAR_RUN = 3;
 const PART_MAX = 0.75;
 // Cinq saisons (deux jusqu'au 5 déc. 2026) : l'infirmerie fait 2, 24, 2, 24, 17, 31, 5 et 66 soirs aux graines 1 à 8 ; la
 // médiane de deux ou trois saisons tirait au sort.
-const GRAINES = (process.env.GRAINES || '1,2,3,4,5').split(',').map(Number);
+const GRAINES = (process.env.GRAINES || '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15').split(',').map(Number);
 /*
  * UN ÉCART NOMMÉ : un moment rare dans une run (`RARES_DANS_LA_RUN`) ou vrai presque tous les soirs (`TROP_DANS_LA_RUN`), avec sa
  * raison. Aucun : l'infirmerie (deux blessés à la fois), rare sur une run de vingt soirs, revient une huitaine de fois dans une

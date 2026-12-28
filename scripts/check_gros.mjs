@@ -150,7 +150,7 @@ console.log(`\n  Les gros matchs mis en scène (S70) · ${LIGUES} ligues\n`);
     `${marques.length} clubs au style marqué sur ${adversaires.length}`);
   exiger(`leur banc, ronde par ronde : ${BANC_DES_SERIES.join(', ')} pièces`, adversaires.every(t => BANC_DES_SERIES.every((n, r) => persoAdverse(t, r).banc.length === n)), `${adversaires.length} clubs`);
   // En paires : le même match de séries, les mêmes dés, leur banc de la ronde contre aucun.
-  const N_LEUR = Number(process.env.N_LEUR ?? 40);
+  const N_LEUR = Number(process.env.N_LEUR ?? 400);
   const vest = t => ({ tag: t.tag, s: t.season, un: equipeReelle(t.season, t.tag) });
   const v0 = vest(teams[0]), parRonde = BANC_DES_SERIES.map(() => ({ d: 0, n: 0, notes: 0, attendues: 0, fausses: 0 }));
   // La première ronde qui porte un banc (depuis la V30, la toute première n'en porte aucun), et la finale.

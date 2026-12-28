@@ -2352,6 +2352,8 @@ export function poserLancees(T, Lx) {
     p._lancee = c === 'avance' ? avanceDe(p) : c === 'dette' ? DETTE.rend : c ? LANCEE[c] : null;
     p._surveille = !!vu && vu.p === p;
   }
+  // Celui qui sort de l'alignement (blessé, laissé de côté) perd sa marque : jamais deux surveillés dans un club.
+  if (T.courbe) { const la = new Set(Object.values(Lx)); for (const p of Object.values(T.roster)) if (p && p._surveille && !la.has(p)) p._surveille = false; }
 }
 
 /*

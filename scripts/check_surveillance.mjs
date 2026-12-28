@@ -9,7 +9,7 @@
  *   5. la règle étale : moins de dizaines de matchs où un seul joueur fait 30 % des buts ;
  *   6. le total de buts d'un club bouge peu.
  *
- *   node scripts/check_surveillance.mjs          # une minute
+ *   node scripts/check_surveillance.mjs          # trois minutes, dix-huit saisons
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,7 +56,7 @@ function saison(seed, courbe, effet = true) {
   const marques = teams.reduce((a, t) => a + Object.values(t.roster).filter(p => p && p._surveille).length, 0);
   return { vus, soirs, buts, marques, fiche: teams.map(t => `${t.W}-${t.L}-${t.OTL}`).join(' '), parClub: teams.map(t => Object.values(t.roster).filter(p => p && p._surveille).length) };
 }
-const SEEDS = [11, 23, 37], moy = l => l.reduce((a, x) => a + x, 0) / Math.max(1, l.length), d = x => x.toFixed(3).replace('.', ',');
+const SEEDS = [11, 23, 37, 41, 53, 67, 71, 83, 97, 51, 52, 60, 54, 55, 56, 57, 58, 59], moy = l => l.reduce((a, x) => a + x, 0) / Math.max(1, l.length), d = x => x.toFixed(3).replace('.', ',');
 const avec = SEEDS.map(s => saison(s, true)), sans = SEEDS.map(s => saison(s, true, false)), classique = saison(SEEDS[0], false), encore = saison(SEEDS[0], true);
 exiger('le 82-0 n\'a pas de vedette surveillée : aucun joueur ne porte la marque', classique.marques === 0, `${classique.marques}`);
 exiger('la même graine rejoue la même saison', encore.fiche === avec[0].fiche && encore.buts === avec[0].buts, `${encore.buts} buts`);
