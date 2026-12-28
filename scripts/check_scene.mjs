@@ -444,6 +444,13 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     if (!ok) { fautes.ecrans.push(`${nom} à ${cle} : un geste manque (${gestes.map(x => x[0]).join(', ')})`); continue; }
     await mesurer(page, nom, { garde: false });
     E[cle][nom] = await lire(page);
+    if (nom === 'la masse' && ecran[0] >= 1200) {
+      const contrats = page.locator('[data-a="contrat"]'), k = await contrats.nth(3).getAttribute('data-v');
+      const choisi = () => page.locator('.mc-fiche [data-a="fiche"]').getAttribute('data-v');
+      const aller = await geste(page, 'contrat', k) && await geste(page, 'contrats', 'sorties') && await choisi() === k;
+      const retour = await geste(page, 'contrats', 'salaires') && await choisi() === k;
+      exiger(`Masse à ${cle} : les 23 contrats, le même joueur après un aller-retour`, aller && retour && await contrats.count() === 23);
+    }
     if (ecran[0] >= 1200 && ['un match passé', 'le résultat du soir'].includes(nom)) {
       const gesteVue = nom === 'un match passé' ? 'seg-m' : 'seg-r';
       const score = () => page.locator('.rn-resultat-pc .som-lignes').allTextContents();

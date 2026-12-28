@@ -799,6 +799,12 @@ const GESTES = {
   'vers-banc': () => { Object.assign(V, { onglet: 'alignement', segA: 'banc', vue: null }); },
   'viser-lignes': v => {
     if (!S.roster[v] || S.roster[v] !== V.intention?.cible) return;
+    GESTES['contrat-lignes'](v);
+  },
+  contrat: v => { V.contrat = v; },
+  contrats: v => { V.contrats = v; },
+  'contrat-lignes': v => {
+    if (!S.roster[v]) return;
     GESTES.onglet('alignement'); GESTES['seg-a']('lignes'); GESTES.chiffres(''); GESTES.examiner(v);
   },
   // Tenir un joueur, puis en viser un autre (son bandeau les compare) ; « Échanger » confirme (JP, 30 nov. 2026).

@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : les contrats et les remplacements liés (28 déc. 2026)
+
+JP a choisi *A et B liées*. Dans Masse sur PC, les contrats s’ouvrent en premier. Le joueur reste sélectionné quand on passe aux remplacements. Le calcul retire sa case sur une copie de l’effectif et applique la retenue. Il indique l’espace après le départ. À la signature, les effets liés au joueur qui entre sont recalculés.
+
 ### Rogue : les buts puis la feuille (28 déc. 2026)
 
 JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
