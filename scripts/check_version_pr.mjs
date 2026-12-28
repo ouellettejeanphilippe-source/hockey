@@ -32,7 +32,7 @@ if (ref) {
   exiger('… dans les deux fichiers, et rien d\'autre ne bouge', [[sw, pose.sw], [js, pose.js]].every(([a, b]) => a !== b && a.replace(avant, pose.version) === b));
   const refuse = (...a) => { try { poserLaVersion(...a); return false; } catch { return true; } };
   exiger('un fichier illisible arrête tout, rien n\'est posé à moitié', refuse('rien', js) && refuse(sw, 'rien'));
-  const bloc = lire('.github/workflows/verifier.yml').split('\n  fusionner:\n')[1] || '';
+  const bloc = lire('.github/workflows/verifier.yml').replace(/\r\n/g, '\n').split('\n  fusionner:\n')[1] || '';
   exiger('le travail `fusionner` pose la version après la fusion', bloc.indexOf('gh pr merge') > 0 && bloc.indexOf('node scripts/poser_version.mjs') > bloc.indexOf('gh pr merge'));
 }
 verdict('Le numéro de version se pose à la fusion');

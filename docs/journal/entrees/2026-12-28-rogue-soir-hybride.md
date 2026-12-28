@@ -1,0 +1,2 @@
+**Ce soir, compare tes deux gardiens et suis tes trois objectifs sous la photo du match** (JP : *hybride*). Le tutoriel et le proprio ont chacun leur place. `js/run-scenes.js`, `style.css` ; `essai_run`, `check_scene`, `check_refonte`.
+Sous Windows, `scripts/lib/terrains.mjs` résout le chemin du dépôt avec `fileURLToPath` ; `check_terrains` et `check_version_pr` lisent aussi les fins de ligne CRLF de `verifier.yml`.

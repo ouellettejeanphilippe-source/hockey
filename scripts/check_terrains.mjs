@@ -54,7 +54,7 @@ exiger('aucun juge lancé deux fois', !doubles.length, doubles.join(', ') || `${
 exiger('un juge tourne quand le mode qu\'il lit change', !aveugles.length, aveugles.join(' ; '));
 
 /* ---------- verifier.yml ---------- */
-const yml = fs.readFileSync(path.join(RACINE, '.github/workflows/verifier.yml'), 'utf8');
+const yml = fs.readFileSync(path.join(RACINE, '.github/workflows/verifier.yml'), 'utf8').replace(/\r\n/g, '\n');
 const besoins = (yml.match(/\n {2}verifier:\n {4}needs: \[([^\]]+)\]/) || [, ''])[1].split(',').map(x => x.trim());
 const manque = [];
 for (const [g, G] of Object.entries(GROUPES)) {

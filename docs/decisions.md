@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : choisir son gardien en voyant les deux (28 déc. 2026)
+
+JP : *hybride* devant les [deux maquettes](maquettes/soir-decisions.html). Au cinquième match de l’essai, l’analyste disait « Ne change rien » après quatre victoires et le tutoriel demandait de reposer Ullmark. L’analyste rapporte maintenant la séquence. Le tutoriel porte son nom et les trois demandes du proprio ont chacune leur compte. Les gardiens se comparent avant de toucher à l’un d’eux. La chance reste celle du début du soir : elle le dit même après un changement de gardien. Le [devis](refonte-soir-hybride.md) garde le face-à-face de A et les objectifs de B.
+
 ### Rogue : le coup d'œil, et chacun à sa position (28 déc. 2026)
 
 JP, le jour même des écrans allégés : *je veux coup d'œil plus facile, pas perte d'info*. La leçon : alléger un écran, c'est mieux ranger, jamais retirer. L'Alignement montre des tuiles par trio, et un onglet garde tous les chiffres ; la page des cartes passe d'une table de vingt cartes à quatre familles (choisie pliée, sur maquettes ; écartée : tout ouvert au téléphone). Devis : docs/refonte-v37-coup-d-oeil.md.
