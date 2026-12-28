@@ -127,6 +127,46 @@ export async function ouvrirGestes() {
       g.imageSmoothingEnabled=true;
       g.fillStyle='#13265136'; g.beginPath(); g.ellipse(0,0,largeur,7,0,0,Math.PI*2); g.fill();
     }
+    // Le même dessin en mouvement, par rangs et par colonnes entières : les genoux plient de `pli` pixels, une jambe lève (`pas` :
+    // moins, la gauche ; plus, la droite) et chaque bras monte ou descend depuis l'épaule. Les patins restent sur la glace.
+    function bouger(im,i,{pli=0,pas=0,gauche=0,droite=0}) {
+      if(!pli && !pas && !gauche && !droite)return im;
+      const cle=`${pli}:${pas}:${gauche}:${droite}`;
+      // Ses pixels se relisent une seule fois : relire un canevas coûte cher sur un téléphone.
+      if(!mouvements.has(im))mouvements.set(im,{faits:new Map(),src:new Uint32Array(im.getContext('2d').getImageData(0,0,160,160).data.buffer)});
+      const {faits,src}=mouvements.get(im);
+      if(faits.has(cle))return faits.get(cle);
+      const c=document.createElement('canvas');c.width=c.height=160;
+      const g=c.getContext('2d'),image=g.createImageData(160,160),dest=new Uint32Array(image.data.buffer),[milieu,sol]=reperes[i],hanche=sol-46;
+      for(let x=0;x<160;x++) {
+        const u=x-milieu,bras=Math.round((u<0 ? gauche : droite)*Math.min(1,Math.max(0,(Math.abs(u)-15)/14)));
+        const leve=Math.round(Math.max(0,u<0 ? -pas : pas)*Math.min(1,Math.abs(u)/12));   // rien au milieu : la palette du gardien ne se casse pas
+        for(let y=0;y<160;y++) {
+          let de=y-pli;
+          if(y>hanche+pli)de=hanche+Math.round((y-hanche-pli)*(160-hanche)/(160-hanche-pli-leve));
+          else de-=Math.round(bras*Math.min(1,Math.max(0,(hanche-de)/26)));
+          if(de>=0 && de<160)dest[y*160+x]=src[de*160+x];
+        }
+      }
+      g.putImageData(image,0,0);faits.set(cle,c);
+      return c;
+    }
+    // Trois pixels à la fois : quelques dessins par geste, comme des images clés, et la mémoire reste petite.
+    const cran=v=>Math.round(v/3)*3;
+    // Le corps du gardien, image par image : il respire en garde, il piétine en se déplaçant, il se ramasse avant de partir et s'écrase en se posant.
+    function gesteDuGardienNeuf(pose,t,profil,now) {
+      const phase=now*.019;
+      if(/^(garde|regarde|attend)/.test(pose))return {pli:Math.round(1.5+1.5*Math.sin(now*.005))};
+      if(pose==='gglisse')return {pli:cran(4*Math.abs(Math.cos(phase))),pas:profil ? 0 : cran(8*Math.sin(phase))};
+      if(/^(mitaine|bloqueur)/.test(pose))return {pli:[0,5,0,3][t]};
+      if(/^(papillon1|plonge[DG]1|remonte3)/.test(pose))return {pli:6};
+      if(/^(papillon3|remonte2)/.test(pose))return {pli:3};
+      if(pose.startsWith('tape'))return {pli:t%2 ? 0 : 3};
+      if(/^(joue|pique)/.test(pose))return {pli:[0,3,7,3][t]};
+      if(pose.startsWith('decu'))return {pli:t%2 ? 9 : 12};
+      if(pose.startsWith('gagne'))return {pli:cran(8*Math.max(0,-Math.sin(now*.011)))};
+      return {};
+    }
     function gardien(g,p,k,club,numero,pose,dir,main,now,calme,masque=false) {
       const t=Number(pose.at(-1)) || 2, profil=dir===0 || dir===4, dos=dir===6;
       const plonge=pose.startsWith('plonge') && (t===2 || t===3);
@@ -140,8 +180,11 @@ export async function ouvrirGestes() {
       const gant=pose.startsWith('mitaine') ? 1 : pose.startsWith('bloqueur') ? -1 : 0;
       const i=plonge ? 14 : profil ? gant && t===2 ? gant>0 ? 12 : 13 :
         /^(joue|pique)/.test(pose) ? 15 : 8+bas : (dos ? 4 : 0)+bas;
-      const arret=!profil && gant ? (dos ? -gant : gant)*([0,4,18,8][t] || 0) : 0;
-      const im=caseDe(i,club,numero,inverse,false,arret), [ancre,sol,echelle]=reperes[i];
+      // Après une victoire, la mitaine monte au ciel et redescend entre deux sauts.
+      const joie=pose.startsWith('gagne') && !calme ? cran(12+8*Math.sin(now*.011)) : 0;
+      const arret=profil ? 0 : gant ? (dos ? -gant : gant)*([0,4,18,8][t] || 0) : dos ? -joie : joie;
+      const [ancre,sol,echelle]=reperes[i],dessin=caseDe(i,club,numero,inverse,false,arret);
+      const im=calme || plonge ? dessin : bouger(dessin,i,gesteDuGardienNeuf(pose,t,profil,now));
       placer(g,p,k/52*echelle,inverse,bas===2 || plonge ? 58 : 38);
       const cote=vers*(inverse ? -1 : 1);
       if(!calme) {
@@ -155,7 +198,7 @@ export async function ouvrirGestes() {
           if(!pose.startsWith('plonge'))g.translate(0,t===1 ? 1 : 4);
         }
         if(/^(regarde|attend|gglisse|garde)/.test(pose)) g.rotate(.025*Math.sin(now*.009)+(/regarde/.test(pose) ? cote*.08 : 0));
-        if(pose==='gglisse')g.translate(4*Math.sin(now*.019),2);
+        if(pose==='gglisse')g.translate(4*Math.sin(now*.019),0);
         if(pose.startsWith('tape'))g.rotate((t%2 ? -.055 : .06)*(dos ? -1 : 1));
         if(pose.startsWith('joue'))g.rotate([0,-.09,.14,.05][t]);
         if(pose.startsWith('pique')) {
@@ -164,7 +207,8 @@ export async function ouvrirGestes() {
           g.rotate(profil ? avance*.012 : -.045);
         }
         if(/^(couvre|decuG)/.test(pose)) g.rotate(.07*Math.sin(t*.9));
-        if(pose.startsWith('gagne')) g.translate(0,-Math.abs(Math.sin(now*.009))*7);
+        if(pose.startsWith('gagne')) g.translate(0,-Math.max(0,Math.sin(now*.011))*12);
+        if(pose.startsWith('decu')) g.rotate(profil ? .1 : .05*Math.sin(now*.002));
       }
       const y=3-sol;
       if(plonge) {
@@ -188,32 +232,6 @@ export async function ouvrirGestes() {
       }
       g.restore();
     }
-    // Le même dessin en mouvement, par rangs et par colonnes entières : les genoux plient de `pli` pixels, une jambe lève (`pas` :
-    // moins, la gauche ; plus, la droite) et chaque bras monte ou descend depuis l'épaule. Les patins restent sur la glace.
-    function bouger(im,i,{pli=0,pas=0,gauche=0,droite=0}) {
-      if(!pli && !pas && !gauche && !droite)return im;
-      const cle=`${pli}:${pas}:${gauche}:${droite}`;
-      // Ses pixels se relisent une seule fois : relire un canevas coûte cher sur un téléphone.
-      if(!mouvements.has(im))mouvements.set(im,{faits:new Map(),src:new Uint32Array(im.getContext('2d').getImageData(0,0,160,160).data.buffer)});
-      const {faits,src}=mouvements.get(im);
-      if(faits.has(cle))return faits.get(cle);
-      const c=document.createElement('canvas');c.width=c.height=160;
-      const g=c.getContext('2d'),image=g.createImageData(160,160),dest=new Uint32Array(image.data.buffer),[milieu,sol]=reperes[i],hanche=sol-46;
-      for(let x=0;x<160;x++) {
-        const u=x-milieu,bras=Math.round((u<0 ? gauche : droite)*Math.min(1,Math.max(0,(Math.abs(u)-15)/14)));
-        const leve=u<0 ? Math.max(0,-pas) : Math.max(0,pas);
-        for(let y=0;y<160;y++) {
-          let de=y-pli;
-          if(y>hanche+pli)de=hanche+Math.round((y-hanche-pli)*(160-hanche)/(160-hanche-pli-leve));
-          else de-=Math.round(bras*Math.min(1,Math.max(0,(hanche-de)/26)));
-          if(de>=0 && de<160)dest[y*160+x]=src[de*160+x];
-        }
-      }
-      g.putImageData(image,0,0);faits.set(cle,c);
-      return c;
-    }
-    // Trois pixels à la fois : quelques dessins par geste, comme des images clés, et la mémoire reste petite.
-    const cran=v=>Math.round(v/3)*3;
     function celebrer(g,p,k,club,numero,pose,dir,now,calme) {
       const i=[37,38,39,38,37,36,36,36][dir],inverse=dir>=3 && dir<=5,[ancre,sol,echelle]=reperes[i];
       const profil=dir===0 || dir===4,tour=now/560,t=tour%1,cote=Math.floor(tour)%2 ? 1 : -1;
