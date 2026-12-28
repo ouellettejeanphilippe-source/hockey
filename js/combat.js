@@ -587,6 +587,25 @@ export function poserAuPlan(S, k, cle, qui = null, max = Infinity) {
   S.R.plan = P;
   return true;
 }
+/* La même répartition pour l'aperçu et le match. Les choix explicites passent avant ceux du coach.
+ * Une carte brisée libère sa place ; un joueur absent cède la sienne au meilleur porteur disponible. */
+export function completerLePlan(M, S, poses) {
+  const reste = S.paquet.map(x => x.cle), tien = {};
+  for (const [k, x] of Object.entries(poses || {})) {
+    if (!x || !MOMENTS_DU_PLAN[k] || !vaAuMoment(x.cle, k)) continue;
+    const n = reste.indexOf(x.cle), base = n < 0 && x.cle === CARTE_DU_MOMENT[k];
+    if (n < 0 && !base) continue;
+    if (!base) reste.splice(n, 1);
+    const L = porteursAuPlan(M, S.c, x.cle), p = L.find(y => getPlayerKey(y.p) === x.qui) || L[0];
+    tien[k] = { cle: x.cle, ...(p ? { qui: getPlayerKey(p.p) } : {}), ...(base ? { base } : {}) };
+  }
+  const plan = { ...planDOffice(M, S.c, reste, tien), ...tien };
+  for (const [k, x] of Object.entries(plan)) {
+    const carte = S.paquet.find(y => y.cle === x.cle && y.compte);
+    plan[k] = { id: `${S.c}:${k}`, ...x, ...(carte ? { compte: carte.compte } : {}) };
+  }
+  return plan;
+}
 /*
  * CE QUE TU SAIS DE LEUR PLAN, avant le match (docs/refonte-v43-plan-de-match.md ; il remplace le brouillard sur leurs cotes, parti avec l'arrêt) :
  * leur carte d'un moment se lit si quelqu'un l'a vue. Ton rival déjà affronté et Les chiffres à ton plan montrent tout ; un club déjà
@@ -622,16 +641,7 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
   avecHasardIsole(`${graine}:ouvrir`, () => ouvrirLeMatch(M));
   // LE PLAN DES DEUX CLUBS : le tien tel que tu l'as posé, complété d'office ; ce qu'une maudite prend ne joue pas ce soir.
   if (cartes) for (const S of [A, B]) {
-    const reste = S.paquet.map(x => x.cle), compteDe = cle => { const x = S.paquet.find(y => y.cle === cle && y.compte); return x ? { compte: x.compte } : {}; }, tien = {};
-    // Une carte de ton plan que tu n'as plus (brisée) ne se joue pas : son moment repart d'office.
-    for (const [k, x] of Object.entries((plans && plans[S.c]) || {})) { const n = x ? reste.indexOf(x.cle) : -1, base = n < 0 && x && x.cle === CARTE_DU_MOMENT[k];
-      if ((n < 0 && !base) || !MOMENTS_DU_PLAN[k] || !vaAuMoment(x.cle, k)) continue;
-      if (!base) reste.splice(n, 1);
-      // Le joueur que tu as nommé, s'il peut la jouer ce soir ; sinon son meilleur porteur.
-      const L = porteursAuPlan(M, S.c, x.cle), p = L.find(y => getPlayerKey(y.p) === x.qui) || L[0];
-      tien[k] = { cle: x.cle, ...(p ? { qui: getPlayerKey(p.p) } : {}), ...(base ? { base } : {}) }; }
-    const office = planDOffice(M, S.c, reste, tien);
-    S.plan = Object.fromEntries(Object.entries({ ...office, ...tien }).map(([k, x]) => [k, { id: `${S.c}:${k}`, ...x, ...compteDe(x.cle) }]));
+    S.plan = completerLePlan(M, S, plans?.[S.c]);
     S.maudits = (maudites && maudites[S.c]) || {};
   }
   return M;

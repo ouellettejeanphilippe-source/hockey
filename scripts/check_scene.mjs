@@ -646,6 +646,62 @@ if (saves.resultat) {
   if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/ecran-320x568-en-tete.png` });
   await page.close();
 }
+/* Le même soir par les deux entrées du plan. Une consultation n'écrit rien ; un choix se confirme une fois. */
+async function verifierPlanDuSoir(page) {
+  const racine = page.locator('#runModal'), lire = () => page.evaluate(() => localStorage.getItem('cap82_beta'));
+  const colonne = racine.locator('.rn-plan-cartes'), carte = colonne.locator('.pm-choix .pm-ici'), joueurs = colonne.locator('.pm-qui button');
+  const moments = colonne.locator('ol.pm-plan .pm-rang'), taille = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.waitForSelector(width < 700 ? '.pm-milieu' : '.rn-plan-cartes');
+  };
+  await page.waitForSelector('#runModal [data-a="jouer-cartes"]:enabled');
+  await geste(page, 'onglet', 'alignement'); await geste(page, 'seg-a', 'paquet');
+  await page.waitForSelector('.pm-plan');
+  const tailles = [[700, 390], [820, 1180], [1366, 650], [1440, 900]], fautes = [];
+  for (const [L, H] of tailles) {
+    await taille(L, H);
+    await mesurer(page, 'Les cartes du plan', { garde: false });
+    const bon = await colonne.evaluate(el => {
+      const [g, d] = el.querySelectorAll('.rn-col');
+      return g && d && g.getBoundingClientRect().right < d.getBoundingClientRect().left
+        && !document.querySelector('.pm-feuille, .pm-voile') && d.querySelector('.pm-eux') && d.querySelector('.pm-detail')
+        && [...el.querySelectorAll('.rn-col, .pm-qui, .pm-quand, .pm-carte, button')].every(x => x.scrollWidth <= x.clientWidth + 1);
+    });
+    if (!bon || await moments.count() !== 10 || await joueurs.count() < 2) fautes.push(L);
+  }
+  exiger('Alignement › Cartes : les dix moments à gauche, les cartes et les joueurs à droite, sans débordement', !fautes.length, fautes.length ? `à revoir à ${fautes.join(', ')} px` : tailles.map(t => t.join(' × ')).join(', '));
+  const avant = await lire(), autre = await colonne.locator('.pm-choix .pm-carte:not(.pm-ici)').first().getAttribute('data-v');
+  await geste(page, 'plan-carte', autre);
+  const bloque = !await racine.locator('[data-a="onglet"]:enabled, [data-a="seg-a"]:enabled, [data-a="plan-moment"]:enabled').count();
+  await taille(390, 844);
+  const feuille = await racine.evaluate(el => !!el.querySelector('.pm-milieu[inert]') && !!document.activeElement.closest('.pm-feuille') && el.querySelector('.pm-feuille .pm-ici')?.dataset.v);
+  await taille(820, 1180);
+  const retour = await carte.getAttribute('data-v');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-a="plan-moment"]:enabled');
+  exiger('le choix passe du PC au téléphone et revient ; Échap l’annule sans quitter ni enregistrer', bloque && feuille === autre && retour === autre && avant === await lire() && !await racine.locator('.rn-pauseur, [data-a="plan-garder"]').count(), `${autre} → ${feuille} → ${retour}`);
+  const cle = await carte.getAttribute('data-v'), qui = await colonne.locator('.pm-qui button[aria-pressed="false"]').last().getAttribute('data-v');
+  await geste(page, 'plan-qui', qui); await geste(page, 'plan-carte', cle);
+  const apercu = await moments.locator('.pm-carte').allTextContents();
+  await geste(page, 'plan-garder');
+  const pose = JSON.parse(await lire()).plan?.p1;
+  await geste(page, 'onglet', 'bureau'); await geste(page, 'jouer-cartes');
+  await taille(1440, 900);
+  await mesurer(page, 'Le plan avant de jouer', { garde: false });
+  const relu = await moments.locator('.pm-carte').allTextContents();
+  exiger('le joueur nommé dans Alignement reste dans le plan de Ce soir, avec toutes les cartes annoncées', pose?.qui === qui && pose.cle === cle && apercu.join() === relu.join() && await colonne.locator('.pm-qui [aria-pressed="true"]').getAttribute('data-v') === qui, `${cle} · ${qui}`);
+  await geste(page, 'plan-carte', autre);
+  const jouer = racine.locator('[data-a="jouer-plan"]'), confirmer = racine.locator('[data-a="plan-garder"]'), interdit = await jouer.isDisabled(), place = await confirmer.boundingBox();
+  await confirmer.focus(); await page.keyboard.press('Enter');
+  const focus = await page.evaluate(() => document.activeElement.dataset.a);
+  await page.keyboard.press('Enter');
+  const partie = await jouer.boundingBox();
+  exiger('une confirmation suivie d’une deuxième pression ne joue pas le match', interdit && focus === 'plan-moment' && partie && place.x + place.width <= partie.x && await jouer.isEnabled() && JSON.parse(await lire()).plan?.p1?.cle === autre, `focus : ${focus}`);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#runModal [data-a="jouer-cartes"]:enabled');
+  await page.setViewportSize({ width: LARGEUR, height: HAUTEUR });
+}
+
 /* LA BÊTA À CARTES : la pochette ouverte et le plan de match disent qui porte une carte chez toi. */
 const beta = { pochette: null, plan: null, sequence: null };
 {
@@ -664,6 +720,7 @@ const beta = { pochette: null, plan: null, sequence: null };
     await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
     await page.click('#menuDepart [data-menu="beta"]');
     await page.waitForSelector('#runModal .rn-plan [data-a]', { timeout: 90000 });
+    await verifierPlanDuSoir(page);
     if (await geste(page, 'etal') && await geste(page, 'pochette')) {
       await page.waitForTimeout(600);
       beta.pochette = await page.evaluate(() => { const c = [...document.querySelectorAll('#runModal .rn-carte-p[data-a="garder-carte"]')];

@@ -50,7 +50,7 @@ import {
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
 import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
-import { planHtml, choixHtml } from './plan.js';
+import { planHtml, choixHtml, colonnesDuPlan } from './plan.js';
 import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
 
 /* ---------- les petites briques ---------- */
@@ -476,45 +476,53 @@ function planDeMatch(S, V) {
 /* Les trois vues d'Alignement ; la troisième, dans la run aux cartes seulement. */
 const vuesDAlignement = (R, seg) => segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc'], ...(R.cartes ? [['paquet', 'Cartes']] : [])]);
 /*
- * TON PLAN DE MATCH (docs/refonte-v43-plan-de-match.md ; JP, 28 déc. 2026, sur maquettes), à deux portes : « Au match » l'ouvre juste avant
- * de jouer, et Alignement › Cartes le garde sous la main. `M` : le match de ce soir, prêt et pas joué ; `V.vu`, le moment ouvert.
- */
-const choixDuPlan = (S, M, V) => (!V.vu ? '' : V.vu.k === 'sequence' ? choixSequenceHtml(S, V.vu) : choixHtml(M, V.vu, headshotHtml));
-/*
  * TA SÉQUENCE, sous les dix moments (V43 ; JP, 28 déc. 2026, sur carte : *une séquence à la fois*) : celle qui court et ce qu'il en reste, ou la
  * place libre, qui ouvre les trois cartes. Le chiffre vient de js/run.js `sequencesPour`, ce que le moteur donnera par match.
  */
 const enFeu = x => x.eux.map(p => esc(court(p))).join(', ');
 const gainDe = x => (x.cle === 'substitut' ? `−${Math.round(x.gain * 100)} %` : `+${virgule(x.gain, 2)}`);
 const cartonDeSequence = (cle, p, dit, fx, { cls = '', attr = '' } = {}, balise = 'button') => `<${balise}${balise === 'button' ? ' type="button"' : ''} class="pm-carte fam-${SEQUENCES[cle].famille}${cls}" ${attr}>${p ? `<span class="pm-vis">${headshotHtml(p)}</span>` : ''}<span class="pm-nom"><b>${esc(SEQUENCES[cle].nom)}</b><small>${dit}</small></span>${fx ? `<em>${fx}</em>` : ''}</${balise}>`;
-function sequenceHtml(S) {
+function sequenceHtml(S, choisie) {
   const x = sequenceEnCours(S), offre = !x && Object.keys(SEQUENCES).some(cle => sequencesPour(S, cle).length);
   const carte = x ? cartonDeSequence(x.cle, x.eux[0], `${enFeu(x)} en feu`, '', {}, 'div')
-    : offre ? '<button type="button" class="pm-carte pm-vide" data-a="sequence-ouvrir">Choisir une séquence</button>' : '<div class="pm-carte pm-vide">Personne à lancer ce soir</div>';
+    : offre ? `<button type="button" class="pm-carte pm-vide" data-a="sequence-ouvrir" aria-pressed="${choisie}">Choisir une séquence</button>` : '<div class="pm-carte pm-vide">Personne à lancer ce soir</div>';
   return `<div class="pm-plan pm-sequence"><div class="pm-rang"><span class="pm-quand"><b>Séquence</b><small>${x ? `encore ${pluriel(x.reste, x.cle === 'substitut' ? 'départ' : 'match')}` : 'plusieurs matchs, puis il refroidit'}</small></span>${carte}</div></div>`;
 }
-function choixSequenceHtml(S, vu) {
-  const offres = Object.keys(SEQUENCES).map(cle => ({ cle, L: sequencesPour(S, cle) })), cle = vu.cle || (offres.find(o => o.L.length) || offres[0]).cle;
+function choixSequenceHtml(S, vu, pc) {
+  const offres = Object.keys(SEQUENCES).map(cle => ({ cle, L: sequencesPour(S, cle) })), cle = vu.cle;
   const mot = x => (x.cle === 'substitut' ? `${enFeu(x)} · buts accordés, ${x.matchs} départs` : `${enFeu(x)} · but${x.gain >= 2 ? 's' : ''} par match, ${x.matchs} matchs`);
   const detail = x => (x.cle === 'substitut' ? `${esc(court(x.p))} garde comme un bon partant pendant ${x.matchs} départs. Ensuite, il en accorde plus qu'à son habitude, tant qu'il n'a pas rendu les buts épargnés.`
     : `${x.eux.length > 1 ? 'Chacun marque' : `${esc(court(x.p))} marque`} au rythme d'un premier trio pendant ${x.matchs} matchs. Ensuite, ${x.eux.length > 1 ? 'chacun' : 'il'} refroidit tant qu'il n'a pas rendu les buts en trop, séries comprises.`);
-  const une = ({ cle: c, L }) => {
-    const ici = c === cle, x = (ici && L.find(y => getPlayerKey(y.p) === vu.qui)) || L[0];
+  const { L } = offres.find(o => o.cle === cle), choisi = L.find(y => getPlayerKey(y.p) === vu.qui) || L[0];
+  const joueurs = L.map(y => `<button type="button" data-a="plan-en-feu" data-v="${esc(getPlayerKey(y.p))}" aria-pressed="${y === choisi}"><span class="pm-vis">${headshotHtml(y.p)}</span><b>${y.u != null ? `${y.u ? `${y.u + 1}e` : '1er'} trio` : esc(court(y.p))}</b><small>${gainDe(y)}</small></button>`).join('');
+  const suite = `<p class="pm-detail" aria-live="polite">${detail(choisi)}</p>${pc ? '<h3>Qui part en feu</h3>' : ''}<div class="pm-qui" role="group" aria-label="Qui part en feu"${pc ? '' : ` data-defile="sequence-${cle}"`}>${joueurs}</div>`;
+  const liste = offres.map(({ cle: c, L }) => {
+    const ici = c === cle, x = ici ? choisi : L[0];
     if (!x) return cartonDeSequence(c, null, c === 'substitut' ? 'Tes gardiens sont déjà bons, blessés ou en dette' : 'Ne sert à personne chez toi en ce moment', '', { attr: 'disabled' });
-    const joueurs = ici && L.length > 1 ? `<div class="pm-qui" role="group" aria-label="Qui part en feu">${L.slice(0, 12).map(y => `<button type="button" data-a="plan-qui" data-v="${esc(getPlayerKey(y.p))}" aria-pressed="${y === x}"><span class="pm-vis">${headshotHtml(y.p)}</span><b>${y.u != null ? `${y.u ? `${y.u + 1}e` : '1er'} trio` : esc(court(y.p))}</b><small>${gainDe(y)}</small></button>`).join('')}</div>` : '';
-    return `${cartonDeSequence(c, x.p, mot(x), gainDe(x), { cls: ici ? ' pm-ici' : '', attr: `data-a="plan-carte" data-v="${c}" aria-pressed="${ici}"` })}${ici ? `<p class="pm-detail">${detail(x)}</p>${joueurs}` : ''}`;
-  };
-  return `<div class="pm-voile" data-a="plan-fermer"></div><section class="pm-feuille" role="dialog" aria-modal="true" aria-label="Séquence"><header><h3>Séquence</h3><button type="button" class="pm-x" data-a="plan-fermer" aria-label="Fermer">✕</button><p>Une à la fois. Lancée, elle ne s'arrête plus.</p></header>
-    <div class="pm-choix" data-defile="plan-choix">${offres.map(une).join('')}</div><button type="button" class="btn gold pm-garder" data-a="plan-garder">Lancer ${esc(SEQUENCES[cle].nom)}</button></section>`;
+    return cartonDeSequence(c, x.p, mot(x), gainDe(x), { cls: ici ? ' pm-ici' : '', attr: `data-a="plan-sequence" data-v="${c}" aria-pressed="${ici}"` }) + (ici && !pc ? suite : '');
+  }).join('');
+  const regle = 'Une à la fois. Lancée, elle ne s’arrête plus.';
+  if (pc) return `<h3>Séquence<small>${regle}</small></h3><div class="pm-choix">${liste}</div>${suite}`;
+  return `<div class="pm-voile" data-a="plan-fermer"></div><section class="pm-feuille" role="dialog" aria-modal="true" aria-label="Séquence"><header><h3>Séquence</h3><button type="button" class="pm-x" data-a="plan-fermer" aria-label="Fermer">✕</button><p>${regle}</p></header>
+    <div class="pm-choix" data-defile="plan-choix">${liste}</div><button type="button" class="btn gold pm-garder" data-a="plan-garder">Lancer ${esc(SEQUENCES[cle].nom)}</button></section>`;
 }
-export function scenePlan(S, V, M) {
-  const c = S.R.soir, h = M.humain, eux = M[h === 'A' ? 'B' : 'A'];
-  return `<header class="pm-tete"><button type="button" data-a="quitter-plan" aria-label="Retour à Ce soir">‹</button><span><b>Ce soir · contre ${esc(leClub(eux.tag))}</b><small>Une carte par moment. Elle part toute seule.</small></span>${logo(eux.tag, 38, c.s)}</header>
-    ${milieu(planHtml(M, headshotHtml) + sequenceHtml(S), 'pm-milieu', 'plan')}
-    ${bas(bt(estDuel(c) ? 'Au combat' : 'Jouer le match', 'jouer-plan', { cls: estDuel(c) ? 'rn-combat' : 'go', petit: 'Le plan reste pour les prochains matchs' }))}${choixDuPlan(S, M, V)}`;
-}
-function pagePlan(S, V) {
-  return `${milieu(`${vuesDAlignement(S.R, 'paquet')}${V.plan ? `<div class="rn-k">Ton plan de match · ${pluriel(nombreDeCartes(S.R), 'carte')} à toi</div>${planHtml(V.plan, headshotHtml)}${sequenceHtml(S)}` : rien('Ton plan de match se prépare…')}`, 'pm-milieu', 'plan')}${V.plan ? choixDuPlan(S, V.plan, V) : ''}`;
+/* Un même plan dans Alignement › Cartes et juste avant de jouer. Seule cette deuxième entrée lance le match. */
+export function scenePlan(S, V, M = V.plan) {
+  const soir = V.ecran === 'plan', c = S.R.soir, vues = soir ? '' : vuesDAlignement(S.R, 'paquet');
+  if (!M) return milieu(vues + rien('Ton plan de match se prépare…'), 'pm-milieu', 'plan');
+  const eux = M[M.humain === 'A' ? 'B' : 'A'], attente = V.vu?.cle, cartes = `${pluriel(nombreDeCartes(S.R), 'carte')} à toi`;
+  const sequence = V.vu?.k === 'sequence', place = sequenceHtml(S, sequence);
+  const tete = soir ? `<header class="pm-tete"><button type="button" data-a="quitter-plan" aria-label="Retour à Ce soir">‹</button><span><b>Ce soir · contre ${esc(leClub(eux.tag))}</b><small>Une carte par moment. Elle part toute seule.</small></span>${logo(eux.tag, 38, c.s)}</header>` : '';
+  const jouer = soir ? bt(estDuel(c) ? 'Au combat' : 'Jouer le match', 'jouer-plan', { cls: estDuel(c) ? 'rn-combat' : 'go', off: !!attente, petit: attente ? 'Confirme ou annule ton choix' : 'Le plan reste pour les prochains matchs' }) : '';
+  if (etroit(V)) {
+    const titre = soir ? '' : `<div class="rn-k">Ton plan de match · ${cartes}</div>`;
+    const feuille = sequence ? choixSequenceHtml(S, V.vu, false) : V.vu ? choixHtml(M, V.vu, headshotHtml) : '';
+    return tete + milieu(vues + titre + planHtml(M, headshotHtml) + place, 'pm-milieu', 'plan') + (soir ? bas(jouer) : '') + feuille;
+  }
+  const { actif, choix, liste } = sequence ? { actif: 'sequence', choix: choixSequenceHtml(S, V.vu, true), liste: planHtml(M, headshotHtml) } : colonnesDuPlan(M, V, headshotHtml);
+  const gauche = colonne('plan', `<h3>Plan de match<small>${soir ? '10 moments' : cartes}</small></h3>`, liste, place);
+  const actions = attente ? bt('Annuler', 'plan-fermer') + bt(sequence ? 'Lancer' : 'Confirmer', 'plan-garder', { cls: 'gold', petit: esc((sequence ? SEQUENCES : CARTES_JEU)[attente].nom) }) : '';
+  return tete + milieu(vues + cote(gauche, colonne(`choix-${actif}`, choix)), 'rn-plan-cartes') + (soir || attente ? bas(actions, jouer) : '');
 }
 /* Ce qui joue sans se poser au plan, sous ton banc : tes charges d'adjoint, ta règle de saison, ta carte de run et tes bonis. */
 function sousLeBanc(R) {
@@ -572,7 +580,7 @@ function portraitDuPlan(S, V, p, liens) {
 }
 function alignementDuSoir(S, V) {
   const R = S.R, seg = V.segA || 'lignes';
-  if (seg === 'paquet' && R.cartes) return pagePlan(S, V);
+  if (seg === 'paquet' && R.cartes) return scenePlan(S, V);
   if (seg === 'banc') return planDeMatch(S, V);
   const tenu = V.tenu, pc = large(V), cases = SLOTS.filter(s => S.roster[s.i]);
   const joueurs = cases.map(s => S.roster[s.i]);

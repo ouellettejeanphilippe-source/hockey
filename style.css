@@ -5919,6 +5919,56 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 .pm-qui b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 var(--t-2)/1.1 var(--display); }
 .pm-qui small { font: 600 var(--t-1)/1.1 var(--display); color: var(--encre-2); }
 .pm-garder { flex: none; min-height: 48px; }
+/* Rogue, tablette et PC : les dix moments restent à gauche pendant le choix de la carte et de son porteur. */
+.rn-plan:has(.rn-plan-cartes) .pm-tete { padding: 12px 24px; gap: 16px; }
+.rn-plan:has(.rn-plan-cartes) .pm-tete b { font-size: var(--t-5); }
+.rn-plan:has(.rn-plan-cartes) .pm-tete small { font: 500 var(--t-3) var(--corps); }
+.rn-plan > .rn-plan-cartes { display: flex; flex-direction: column; gap: 8px; padding: 14px clamp(12px, 2vw, 28px) 0; max-width: 1600px; font: 500 var(--t-3)/1.35 var(--corps); font-variant-numeric: tabular-nums; }
+.rn-plan-cartes > .rn-seg { flex: none; }
+.rn-plan-cartes > .rn-cote { flex: 1; min-height: 0; gap: clamp(12px, 2vw, 28px); }
+.rn-plan-cartes .rn-col { container-type: inline-size; gap: 0; }
+.rn-plan-cartes .rn-col:first-child { flex: 0 0 max(47%, 292px); }
+.rn-plan-cartes h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding: 12px 0 14px; font: 700 var(--t-5)/1.2 var(--display); }
+.rn-plan-cartes :is(.pm-quand, .pm-nom, h3, .pm-qui) small { font: 500 var(--t-2)/1.35 var(--corps); color: var(--encre-2); }
+.rn-plan-cartes .pm-plan { display: block; margin: 0; padding: 0; max-width: none; }
+.rn-plan-cartes :is(.pm-rang, .pm-choix .pm-carte, .pm-qui button) { padding: 6px 10px; min-height: 56px; border-top: 1px solid var(--filet); }
+.rn-plan-cartes .pm-rang { position: relative; grid-template-columns: max(100px, 32%) minmax(0, 1fr); }
+.rn-plan-cartes .pm-rang button::after { content: ""; position: absolute; inset: 0; }
+.rn-plan-cartes :is(.pm-carte, .pm-qui button) { gap: 9px; color: var(--encre); background: none; border-left: none; border-radius: 0; box-shadow: none; overflow-wrap: anywhere; }
+.rn-plan-cartes .pm-rang .pm-carte { min-height: 44px; padding: 0; }
+.rn-plan-cartes .pm-carte.pm-ici:not(:focus-visible) { outline: none; }
+.rn-plan-cartes :is(.pm-nom b, .pm-quand b, .pm-qui b, em) { font: 700 var(--t-3)/1.3 var(--corps); }
+.rn-plan-cartes .pm-vis { width: 34px; height: 34px; }
+.rn-plan-cartes :is(.pm-choix, .pm-qui) { display: grid; gap: 0 12px; overflow: visible; padding: 0; }
+.rn-plan-cartes .pm-choix { grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.rn-plan-cartes .pm-detail { padding: 14px 16px; margin: 16px 0 0; background: var(--fond-1); line-height: 1.5; }
+.rn-plan-cartes .pm-detail b, .rn-plan-cartes .pm-prise b { color: var(--or); }
+.rn-plan-cartes .pm-qui { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.rn-plan-cartes .pm-qui button { display: flex; width: 100%; align-items: center; min-height: 48px; }
+.rn-plan-cartes .pm-qui b { white-space: normal; text-align: left; }
+.rn-plan-cartes .pm-qui small { margin-left: auto; font-weight: 700; flex: none; }
+.rn-plan-cartes .pm-qui .pm-vis { width: 28px; height: 28px; }
+.rn-plan-cartes :is(.pm-ici, .pm-rang:has([aria-pressed="true"]), .pm-qui button[aria-pressed="true"]) { background: var(--fond-3); }
+.rn-plan-cartes :is(.pm-ici, .pm-rang:has([aria-pressed="true"]), .pm-qui button[aria-pressed="true"]) b { color: var(--or); }
+/* « Jouer » garde sa place, même après un double clic sur « Confirmer ». */
+.rn-plan > .rn-plan-cartes + .rn-bas:has([data-a="jouer-plan"]) { display: grid; grid-template-columns: 1fr 1.6fr 2.6fr; }
+.rn-plan-cartes + .rn-bas [data-a="jouer-plan"] { grid-column: 3; }
+@media (hover: hover) {
+  .rn-plan-cartes :is(.pm-rang:has(:enabled:hover), .pm-choix button:hover, .pm-qui button:hover) { background: var(--fond-2); }
+}
+@media (min-width: 1050px) {
+  .rn-plan-cartes .rn-col:first-child { flex-basis: 40.5%; }
+}
+@container (min-width: 380px) and (max-width: 599px) {
+  .rn-plan-cartes .pm-qui { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rn-plan-cartes .pm-qui button { gap: 5px; padding-inline: 5px; }
+}
+@container (max-width: 410px) {
+  .rn-plan-cartes .pm-rang { padding-inline: 4px; }
+  .rn-plan-cartes .pm-rang .pm-carte { flex-wrap: wrap; gap: 2px 6px; }
+  .rn-plan-cartes .pm-rang .pm-nom { flex-basis: 108px; }
+  .rn-plan-cartes .pm-rang em { margin-left: auto; }
+}
 /* Sous la glace : la carte partie, puis tes dix moments ; en pause, les jambes des deux clubs. */
 .pm-grande { display: flex; align-items: center; gap: var(--esp-3); min-height: 74px; padding: var(--esp-2) var(--esp-3); border: 3px solid var(--bande, var(--carte-base)); border-radius: var(--r-2); background: linear-gradient(var(--carte-dos), var(--carte-dos-2)); color: var(--carte-encre); }
 .pm-grande .pm-vis { width: 54px; height: 54px; }
@@ -6422,7 +6472,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
-.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue,.rn-c-series,.ab-filtres) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-plan-cartes,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue,.rn-c-series,.ab-filtres) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
 .al-bureau .al-case { border-radius: var(--r-0); }
 .al-bureau .al-case.al-presse { box-shadow: none; }

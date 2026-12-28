@@ -47,7 +47,7 @@ import {
   preparerAuxCartes, matchACartes, resDuMatchACartes, garderLaCarte, heriterDeLaCollection, convertirLaRun,
   seriesPerdues, pasDuSaut, CHANCE_DU_SOIR,
 } from './run.js';
-import { lectureDuJeu, poserAuPlan } from './combat.js';
+import { lectureDuJeu } from './combat.js';
 import { cartonDeFin, gestesDuPlan, suivreLePlan } from './plan.js';
 import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection } from './collection.js';
@@ -147,17 +147,22 @@ function montrer(html, { rouge = false, page = null } = {}) {
     // Les cartons du sommaire (les trois étoiles, les chiffres du match) se feuillettent : js/entracte.js les branche.
     if (b.querySelector('.som-racine')) brancherEntractes(b);
   }
-  const pause = plan.querySelector('.rn-pauseur');
-  for (const el of plan.children) el.inert = !!pause && el !== pause;
+  const pause = plan.querySelector('.rn-pauseur'), feuille = plan.querySelector('.pm-feuille');
+  if (pause || feuille) {
+    for (const el of plan.children) el.inert = pause ? el !== pause : el !== feuille && !el.matches('.pm-voile');
+  } else if (V.vu?.cle) {
+    for (const b of plan.querySelectorAll('button:not([data-a^="plan-"], [data-a="pause"]), [data-a="plan-moment"]')) b.disabled = true;
+  }
   const champ = tenu?.dataset.filtre && plan.querySelector(`[data-filtre="${tenu.dataset.filtre}"]`);
   if (champ && !pause) {
     champ.focus({ preventScroll: true });
     if (champ.type === 'search') champ.setSelectionRange(tenu.selectionStart, tenu.selectionEnd);
-  } else if (document.body.classList.contains('nav-clavier')) {
-    const ou = pause || plan, memeBouton = geste && [...ou.querySelectorAll(`[data-a="${geste[0]}"]`)].find(b => !b.disabled && (b.dataset.v || '') === (geste[1] || ''));
-    // Dans cet ordre : « Reprendre » sous la pause ; là où la scène pose le focus (une porte, une pièce : jamais « Passer ») ; le bouton qui avance ; sinon le premier du bas.
-    const cible = memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici]') || ou.querySelector('.rn-bas :is(.go, .rn-combat):not(:disabled)') || ou.querySelector('.rn-bas .rn-bt:not(:disabled)');
-    if (cible) cible.focus({ preventScroll: true });
+  } else if (feuille || document.body.classList.contains('nav-clavier')) {
+    const ou = pause || feuille || plan, memeBouton = geste && [...ou.querySelectorAll(`button[data-a="${geste[0]}"]`)].find(b => !b.disabled && (b.dataset.v || '') === (geste[1] || ''));
+    // Après Confirmer, le moment reprend le focus : une deuxième pression sur Entrée ne joue pas le match.
+    const moment = V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`);
+    const cible = memeBouton || ou.querySelector('.rn-menu .rn-on, [data-ici], .pm-x') || moment || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.rn-bas .rn-bt:enabled');
+    if (cible) cible.focus({ preventScroll: !moment || cible !== moment });
   }
   // Une page neuve entre du côté de son onglet ; une scène refaite ne rejoue rien.
   if (!meme && page && !pause) entrerEnScene(plan, sensDe(pageVue, page));
@@ -395,6 +400,7 @@ function rendre() {
   // QUI LA PORTE (V36, tranche 4) : les cartes du bureau comptent tes Européens et tes vétérans ; leurs origines se chargent une fois, puis la scène se redessine.
   if (S && S.R.cartes && !originesDemandees) { originesDemandees = true; chargerOrigines().then(() => { originesLues = true; if (S) rendre(); }); }
   V.largeur = largeurDe();
+  if (V.largeur !== 'etroit' && V.vu && !V.vu.cle) V.vu = null;
   V.hauteur = hauteurDe();
   if (V.ecran === 'solde' && V.solde) return montrer(sceneSolde(V.solde));
   if (V.ecran === 'club' && V.club) return montrer(sceneClub(V.club, V), { page: `club:${V.club.page}:${V.club.rayon || ''}:${V.club.album ? `${V.club.album.seg}:${V.club.album.page}` : ''}` });
@@ -580,11 +586,7 @@ function matchDuSoir() {
   if (!prets || prets.cle !== cle) prets = { cle, M: preparerAuxCartes(S) };
   return prets.M;
 }
-const gestesPlan = gestesDuPlan(() => V, () => matchDuSoir(), (k, cle, qui) => {
-  if (k === 'sequence') { jouerSon(poserLaSequence(S, cle, qui) ? 'valide' : 'refus'); garder(); return; }
-  poserAuPlan(S, k, cle, qui, matchDuSoir()[matchDuSoir().humain].paquet.filter(x => x.cle === cle).length || Infinity);
-  jouerSon('valide'); garder();
-});
+const gestesPlan = gestesDuPlan(() => V, matchDuSoir, () => S.R, () => { jouerSon('valide'); garder(); });
 /* Le pays et la carrière des joueurs (V35) sont lus par des cartes : chargés avant de montrer le plan. */
 function ouvrirLePlan() {
   const seance = S;
@@ -868,9 +870,16 @@ const GESTES = {
     ouvrirLePlan();
     return false;
   },
-  'jouer-plan': () => { if (V.ecran === 'plan') lancerAuxCartes(); return false; },
+  'jouer-plan': () => { if (V.ecran === 'plan' && !V.vu) lancerAuxCartes(); return false; },
   'quitter-plan': () => { entrer(); return false; },
   ...gestesPlan,
+  'plan-sequence': cle => { if (cle !== V.vu.cle) V.vu = { k: 'sequence', cle }; },
+  'plan-en-feu': qui => { V.vu.qui = qui; },
+  'plan-garder': () => {
+    if (V.vu?.k !== 'sequence') return gestesPlan['plan-garder']();
+    const { cle, qui } = V.vu; V.vu = null;
+    jouerSon(poserLaSequence(S, cle, qui) ? 'valide' : 'refus'); garder();
+  },
   // l'ouverture d'une pochette ou d'une récompense : déchirer, retourner, tout retourner, puis la suite
   'ouvrir-dechirer': v => ouvrirUnPeu('ouvrir-dechirer', v),
   'ouvrir-retourner': v => ouvrirUnPeu('ouvrir-retourner', v),
