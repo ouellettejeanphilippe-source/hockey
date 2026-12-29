@@ -1,0 +1,1 @@
+**Le Palmarès montre ce qu’il te manque pour le prochain rang et ce que chaque cran demande et rapporte** (JP : *B · Tableau et fiche*). `js/rogue.js`, `js/club.js`, `js/run-scenes.js`, `js/run-jeu.js`, `style.css` : cinq rangs et quatre crans, sans achat ni changement du départ. `check_meta`, `check_scene`, `essai_run`, `check_refonte docs/refonte-rogue-pc.md`.
