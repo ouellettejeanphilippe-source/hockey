@@ -337,9 +337,11 @@ let gagnees = 0, parties = 0;
 await essai('À deux doigts, la rondelle gagnée en tenant ne part pas au lever', sansRondelle, async () => {
   await gauche(); await poser(2, DROITE.x, DROITE.y); await attendre(500);
   const recoit = await p.evaluate(async () => { const { recoitUnePasse } = await import('/js/physique.js'), e = globalThis.__sg(); return !!recoitUnePasse(e, e.patineurs.find(q => q.id === e.controles[e.humains[0]])); });
-  await poserLaRondelle(); await attendre(150);
+  const v0 = await p.evaluate(() => window.__vib.length); await poserLaRondelle(); await attendre(150);
   const a = await p.evaluate(() => { const e = globalThis.__sg(); return { mien: e.rondelle.porteur === e.controles[e.humains[0]], vib: window.__vib.length }; });
   await attendre(250); await lever(2); await attendre(150);
+  // partie aussitôt prise, elle n'était déjà plus à toi à la lecture, et l'essai ne la comptait pas (29 déc. 2026)
+  if (!recoit && !a.mien && (await vibsDepuis(v0)).includes(TIR)) { gagnees++; parties++; }
   if (!a.mien || recoit) return;
   gagnees++; if ((await vibsDepuis(a.vib)).some(v => [TIR, VIB.passe, VIB.frappe].includes(v))) parties++;
 }, () => true);

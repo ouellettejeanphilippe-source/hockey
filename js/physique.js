@@ -1794,7 +1794,10 @@ function rondelle(etat, entrees, ev) {
         // LE TIR SUR RÉCEPTION (une-temps) : le bouton tenu quand la passe arrive, le lancer part tout de suite, aussi fort
         // et aussi juste qu'un frappé chargé (`BATON.uneTemps`, `uneTempsEcart` ; JP, 18 déc. 2026 : *comme NHL 94*, l'arme
         // reine) ; du revers aussi, au prix du revers (`REVERS`).
-        const tirTenu = e && e.tir;
+        // … sauf un coup de bâton du doigt tenu (`harpon`, js/sur-glace.js `tenirLeHarpon`) : il gagne la rondelle et la garde, le lâcher ne tire pas
+        // (29 déc. 2026 : prise au milieu de l'image du coup, elle partait en tir à l'image d'après)
+        const coup = !!(e && e.tir && e.harpon), tirTenu = e && e.tir && !coup;
+        if (coup) s.leve = true;
         const tirTampon = !tirTenu && etat.t - s.tamponTir <= TAMPON;
         const vise = passeAMoi && (tirTenu || tirTampon) ? viseeAssistee(etat, s, s.cap, e && hyp(e.x || 0, e.y || 0) > 0.1 ? e : null) : null;
         if (vise != null) {
@@ -3405,7 +3408,7 @@ function pas(etat, entrees, ev, aveugles) {
       if (s.passePerdue > 0 && s.passePerdue <= etat.t) { s.passePerdue = -1; if (s.tamponPasse >= 0 && tenu) ev.push({ type: 'refus', qui: s.id, geste: 'passe' }); }
       if (s.tirPerdu > 0 && s.tirPerdu <= etat.t) { s.tirPerdu = -1; if (s.tamponTir >= 0 && tenu) ev.push({ type: 'refus', qui: s.id, geste: 'tir' }); }
       if (e && e.passe && !s.tenaitPasse && !etat.changeTenu[s.equipe]) s.tamponPasse = etat.t + vol;
-      if (e && e.tir && !s.tenaitTir) s.tamponTir = etat.t + vol;
+      if (e && e.tir && !s.tenaitTir && !e.harpon) s.tamponTir = etat.t + vol;
     }
     if (s.harpon > 0) { harponner(etat, s, ev); s.harpon -= PAS; }
     if (s.harponRepos > 0) s.harponRepos -= PAS;

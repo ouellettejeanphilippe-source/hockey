@@ -1684,9 +1684,11 @@ function armerLeDroit() { droit.tenu = true; vibrer(etat.humains[0], 'bouton'); 
 /* Le deuxième doigt `d` est tenu sans la rondelle : il harponne. Vrai tant que c'est lui qui tient le bâton. */
 function tenirLeHarpon(d) {
   const eq = etat.humains[0], moi = etat.patineurs.find(q => q.id === etat.controles[eq]);
+  // armé pour une passe qui ne vient plus : il redevient le bâton, sinon la rondelle gagnée plus tard partait au lever (29 déc. 2026)
+  if (moi && d.tenu && d.passe && !toiLePorteur() && !recoitUnePasse(etat, moi)) { d.tenu = d.passe = false; d.poke = true; }
   if (!moi || d.fait || d.tenu || etat.arret || etat.mej || (etat.match && etat.match.bagarre)) return false;
-  if (toiLePorteur()) { if (d.poke) d.fait = true; return false; }   // la rondelle gagnée : ce doigt a fini, il ne tire ni ne passe
-  if (recoitUnePasse(etat, moi)) { if (d === droit) d.poke = false; return !!d.poke; }   // une passe s'en vient : le pouce droit tenu arme le tir sur réception
+  if (toiLePorteur()) { if (d.poke) d.fait = true; d.passe = false; return false; }   // la rondelle gagnée : ce doigt a fini, il ne tire ni ne passe
+  if (recoitUnePasse(etat, moi)) { if (d === droit) { d.poke = false; d.passe = true; } return !!d.poke; }   // une passe s'en vient : le pouce droit tenu arme le tir sur réception
   const debut = !d.poke;
   if (debut) {
     if (performance.now() - (d.t0 ?? d.trace[0].t) < DROIT.tenir || glissade(d.trace)) return false;
@@ -1819,7 +1821,7 @@ function entrees() {
   const out = {};
   for (const eq of etat.humains) {
     const p = manettes[eq];
-    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null, pouce = false;
+    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null, pouce = false, coup = false;
     if (p) {
       const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
       if (Math.hypot(ax, ay) > 0.15) { sx = ax; sy = ay; }
@@ -1834,7 +1836,7 @@ function entrees() {
         if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); pouce = true; }   // `pouce` : la relance au doigt (`RELANCE`)
       }
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
-      const poke = droit ? tenirLeHarpon(droit) : second && uneMain() && tenirLeHarpon(second);
+      const poke = coup = droit ? tenirLeHarpon(droit) : second && uneMain() && tenirLeHarpon(second);
       if (droit && !poke && !droit.fait && !etat.arret && !batonDuDroit() && !droit.tenu && performance.now() - droit.t0 >= DROIT.tenir) armerLeDroit();
       // la charge passe du poignet au frappé : le vibreur le dit, même le pouce déjà levé
       if (deuxDoigts()) {
@@ -1878,7 +1880,7 @@ function entrees() {
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.
     const arret = !!(etat.match && (etat.arret || etat.mej));
     const sC = etat.patineurs.find(p => p.id === ctl), pied = !!(changer && !porte && !arret && sC && dansLesPatins(etat, sC));
-    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce, dose: true };
+    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, harpon: eq === etat.humains[0] && !!coup, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce, dose: true };
     if (eq === etat.humains[0] && porte && droit && droit.baton && !droit.tenu && !droit.fait) { const m2 = mainsDuBaton(droit.baton); out[ctl].mains = versGlace(m2.x, m2.y); }
   }
   return out;
