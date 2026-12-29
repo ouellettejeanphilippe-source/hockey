@@ -6503,3 +6503,7 @@ JP : *Je veux un full broadcast package avec avant match, entre période, post m
 - **D'où partent les tirs** : le moteur compte un tir au but à l'arrêt ou au but, pas au lancer. L'écran garde d'où le lancer est parti et n'écrit sa marque que si le moteur l'a compté ; un arrêt et le retour au fond dans le même pas font deux tirs. Autant de marques que de tirs (`check_diffusion`).
 - **Plus long** : la présentation garde ses durées (4,5 s, puis 1,6 s), mais deux plans de 4 s la suivent, un seul dans la même visite. « Au jeu » passe tout dès la première image.
 - **Couché** : deux façons de jouer posées à JP, « Ni l'un ni l'autre », puis : *Je veux pas qu'on change la disposition, c'est plus pour les menus en dehors du match*. La vue de jeu n'est pas touchée ; seulement les menus, qui défilaient sur deux à trois écrans.
+
+## Sur glace : Nouveau au départ, 60 images par seconde (29 déc. 2026)
+
+JP : *plus naturel, plus fluide […] moins de ressources de puissance*. Devant une vidéo côte à côte, sur cartes : « Pousser, Nouveau au départ » et « 60, avec 120 au choix ». Nouveau remplace Lisse au départ parce que le bâton et le poids du corps s'y lisent mieux et que les gestes adoucis y vivent ; il demande un peu plus de processeur que Lisse. Un choix de Pixels est gardé. La limite à 60 vaut pour un écran d'environ 105 Hz et plus ; à 90 Hz, une image sur deux en ferait 45 : il garde sa cadence.
