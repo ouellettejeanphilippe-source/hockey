@@ -67,6 +67,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : comparer les contrats et les clubs au doigt (29 déc. 2026)
+
+JP a choisi *A · Côte à côte* sur tablette et *B · Aperçu au bas* au téléphone. Au match 18 contre Vegas, les petits écrans montraient vingt matchs, les huit derniers et les douze suivants. On retrouve les 82 et les tris des 32 clubs à toutes les largeurs. On peut ouvrir les joueurs de Vegas ou la feuille du match 8, puis revenir à la comparaison. En séries, le numéro du match repart à un à chaque ronde et le lien garde le numéro de la bonne archive.
+
+À la Masse, Bourque coûte 10 050 000 $. Son départ libère 5 025 000 $, qui s’ajoutent aux 287 500 $ libres. Les 5 312 500 $ disponibles se lisent avant l’arrivée du remplaçant : une carte de run peut changer le salaire qui compte au plafond quand il arrive. Le détail distingue le salaire, la charge au plafond et la retenue. Le calcul d’une signature reste à l’échange. [Devis et essais](refonte-rogue-pc.md).
+
 ### Rogue : le banc, la saison et les exigences au départ (28 déc. 2026)
 
 JP a choisi *A · Ensemble* pour [le départ](refonte-rogue-pc.md). À 1 440 × 900, il fallait descendre de 639 px pour passer des entraîneurs au bas des réglages de la bêta. Les trois colonnes montrent maintenant le banc, les choix de saison et ce qu’on aura au repêchage. À la tablette, les choix de saison suivent le banc, les chiffres restent à droite. Le Rogue ordinaire garde le banc et les chiffres.
