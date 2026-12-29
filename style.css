@@ -4894,7 +4894,7 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .result .score { font: 800 var(--t-7)/1 var(--display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; background: var(--chiffre-or); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 18px color-mix(in srgb, var(--club-vif) 55%, transparent)); animation: score-pop 700ms var(--e-ressort) 120ms backwards; }
 @keyframes score-pop { from { opacity: 0; transform: scale(0.5); } }
 .result .score.perfect { background: linear-gradient(180deg, var(--or-pale) 10%, var(--or) 70%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 4px 22px color-mix(in srgb, var(--or) 70%, transparent)); }
-.result-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; max-width: 640px; margin: var(--esp-3) auto 0; background: var(--filet); border: 1px solid var(--filet); }
+.result-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; max-width: 640px; margin: var(--esp-3) auto 0; background: var(--filet); border: 1px solid var(--filet); }
 .rs-cell { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: var(--esp-2) var(--esp-1); background: var(--fond-1); }
 .rs-cell .k { max-width: 100%; font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rs-cell b { max-width: 100%; font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4905,6 +4905,16 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .result-actions { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: var(--esp-4); }
 .result-actions .btn { flex: 1 1 150px; min-height: 48px; padding-inline: var(--esp-2); }
 #playoffsBtn { flex-basis: 100%; }
+/* Au téléphone debout (lot 40) : la fiche et le rang se disent une fois, dans le bilan et pas aussi dans l'en-tête ; les six chiffres
+   tiennent sur une rangée, et les trois boutons secondaires aussi, avec leur mot court. */
+@media (max-width: 639.98px) {
+  body[data-zone="jeu"]:has(#game.bilan):not(.au-repechage) .tete-chiffres { display: none; }
+  .rs-cell { padding-inline: 2px; }
+  .rs-cell .k { letter-spacing: 0.06em; }
+  .rs-cell b { font-size: var(--t-3); }
+  .result-actions .btn:not(#playoffsBtn) { flex: 1 1 0; font-size: var(--t-3); white-space: nowrap; }
+  .result-actions .btn:not(#playoffsBtn) .ico, .result-actions .mot-long { display: none; }
+}
 
 /* ---- Les volets : un par onglet, jamais tous à la fois ---- */
 .result-pane[hidden] { display: none; }
@@ -5126,6 +5136,18 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .rs-cell b { font-siz
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions { margin-top: var(--esp-3); }
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions .btn { display: none; }
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #playoffsBtn { display: inline-flex; flex: 0 1 auto; min-height: 44px; padding: 0 var(--esp-4); font-size: var(--t-2); }
+/* La Ligue au téléphone debout (lot 41) : les cinq onglets entrent, « Jouer les séries » est à côté de la fiche, et le classement
+   coule dans la page au lieu de défiler dans sa petite fenêtre ; ses colonnes de droite se glissent toujours de côté. */
+@media (max-width: 639.98px) {
+  body[data-section="ligue"] .sousnav { gap: 0; margin-top: 0; }
+  body[data-section="ligue"] .soustab { flex: 1 0 auto; padding-inline: var(--esp-1); font-size: var(--t-3); letter-spacing: 0; text-transform: none; }
+  body[data-zone="jeu"][data-section="ligue"] #game.bilan .result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  body[data-zone="jeu"][data-section="ligue"] #game.bilan .result > .result-pane { grid-column: 1 / -1; min-width: 0; }
+  body[data-zone="jeu"][data-section="ligue"] #game.bilan .result-hero { padding: 0; border: 0; }
+  body[data-zone="jeu"][data-section="ligue"] #game.bilan .result-actions { margin: 0; }
+  body[data-section="ligue"] .classement-general { max-height: none; overflow-y: hidden; }
+  body[data-section="ligue"] .classement-general table.data td { padding-block: 6px; }
+}
 
 /* ---- L'écran des équipes (#pageEquipes) : la barre d'outils et le bandeau du club sont ancrés, seul .eq-scroll défile ---- */
 .eq-retour { display: inline-flex; align-items: center; gap: var(--esp-1); min-height: 44px; padding: 0 var(--esp-3) 0 var(--esp-2); border: 1px solid color-mix(in srgb, var(--encre) 14%, var(--fond-3)); border-radius: var(--r-1); background: var(--fond-3); color: var(--encre); font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.01em; }
@@ -5194,7 +5216,6 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 
 /* ---- Les points de rupture ---- */
 @media (min-width: 640px) {
-  .result-strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   #playoffsBtn { flex-basis: 150px; }
     .eq-tete { flex-wrap: nowrap; }
   .eq-tete-fiche { flex: 0 0 auto; text-align: right; white-space: nowrap; }

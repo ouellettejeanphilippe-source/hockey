@@ -37,6 +37,14 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Le rail glisse de côté au téléphone** (« jamais un glissement de côté » y est défaite, par la maquette choisie) et s'arrête sur chaque affiche ; dès 900 px, les trois se voient d'un coup. On arrive devant l'affiche de la partie en cours.
 - **L'image d'une affiche vient du jeu, en pleine couleur** (28 déc. 2026) : une photo de match, le mur de ceux qu'on repêche, et pour « Un match » l'image de la façon qu'on tient (Sur glace en pixels, le plateau, les cartes, une photo) ; jamais une image empruntée d'ailleurs, jamais un voile de couleur qui l'éteint — essai_ecrans (le mur couvre son affiche).
 
+## La Ligue du 82-0 au téléphone (29 déc. 2026)
+
+- **Le classement coule dans la page**, jamais dans une petite fenêtre qui défile : les seize clubs des séries se voient d'un coup à 390 × 844, et ses colonnes de droite se glissent de côté. Les cinq onglets de la Ligue entrent dans la largeur — `smoke`.
+
+## Le bilan du 82-0 au téléphone (29 déc. 2026)
+
+- **La fiche et le rang se disent une fois** : dans le bilan, l'en-tête n'a que le club ; pendant les séries, il les reprend. Les six chiffres et les trois boutons secondaires tiennent sur une rangée chacun, et l'histoire de la saison commence dans les 480 premiers pixels — `smoke`.
+
 ## Les Lignes au téléphone (29 déc. 2026)
 
 - **Une tuile par joueur, tout le club d'un coup d'œil** (`tuileEl`, js/alignement.js) : les 18 patineurs entiers à l'écran à 390 × 844, un joueur mal placé cerclé de rouge avec sa zone ; toucher un joueur met « Sa carte · Retirer · Lâcher » à la place des onglets, sans que rien ne bouge — `smoke`.
