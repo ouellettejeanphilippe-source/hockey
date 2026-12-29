@@ -40,6 +40,8 @@ import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { figer, trouDuSoir, RUN } from '../js/run.js';
+import { PRIX_PIECE } from '../js/actes.js';
+import { CASES_DU_BANC, poserLaPiece } from '../js/pieces.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -226,12 +228,31 @@ async function pas({ affiches = true } = {}) {
   }
   if (await la('passer')) {
     vu.portes++;
-    if (await toucher('vers-echange')) { if (await toucher('signer', null, 400)) { vu.signes++; return 'signé'; } await toucher('fermer-echange'); }
+    if (await toucher('vers-echange', null, 450)) { if (await toucher('signer', null, 450)) { vu.signes++; return 'signé'; } await toucher('fermer-echange', null, 450); }
     await toucher('passer', null, 300);
     return 'portes';
   }
   if (await la('apres-bilan')) { vu.bilans++; await photo(`bilan-${vu.bilans}`); return (await toucher('apres-bilan', null, 300)) && 'bilan'; }
-  if (await la('quitter-marche')) { vu.marches++; await toucher('acheter-piece'); await toucher('monter-au-marche'); return (await toucher('quitter-marche', null, 400)) && 'marché'; }
+  if (await la('quitter-marche')) {
+    vu.marches++;
+    const avant = await run(), piece = avant.marche.pieces[0], sort = avant.banc.length === CASES_DU_BANC ? avant.banc.at(-1) : null;
+    await toucher('voir-piece', piece);
+    if (sort) {
+      if (!await la('piece-sort')) await toucher('banc-marche');
+      await toucher('piece-sort', sort);
+    }
+    const joueur = await page.locator('#runModal [data-a=choix-montee]').first().getAttribute('data-v');
+    await toucher('choix-montee', joueur);
+    const gratuit = JSON.stringify(await run()) === JSON.stringify(avant);
+    const piecePayee = await toucher('acheter-piece'), apres = await run();
+    const montee = await toucher('monter-au-marche', joueur), fin = await run();
+    exiger('Au marché, essayer la pièce et la montée ne coûte rien, chaque achat se paie à part', gratuit
+      && piecePayee === (avant.jetons >= PRIX_PIECE) && apres.marche.piece === piecePayee && apres.jetons === avant.jetons - (piecePayee ? PRIX_PIECE : 0)
+      && apres.banc.join() === (piecePayee ? poserLaPiece(avant.banc, piece, sort) : avant.banc).join()
+      && montee === (apres.jetons >= RUN.MONTER) && fin.marche.montee === montee && fin.jetons === apres.jetons - (montee ? RUN.MONTER : 0),
+    `${avant.jetons} → ${apres.jetons} → ${fin.jetons} jetons`);
+    return (await toucher('quitter-marche', null, 400)) && 'marché';
+  }
   if (await la('jouer', null, BAS)) {
     const R = await run(), c = R.soir, ordinaire = c.sorte === 'match' && R.phase === 'bureau';
     vu.allumes.push(!!c.chance);
@@ -418,15 +439,14 @@ if (tardive) {
     r.ferme = !(await directVisible());
     if (auResultat) r.resultat = await auResultat();
     if (double) {
-      // Deux touchers rapprochés au même endroit : le second tombe sur « Au match », encore éteint.
+      // Deux touchers rapprochés au même endroit : les onglets du bureau remplacent le bas du résultat.
       const b = await (await d2.la('continuer')).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
       await p2.touchscreen.tap(x, y); d2.n++;
       await p2.waitForTimeout(120);
       await p2.touchscreen.tap(x, y);
       await p2.waitForTimeout(1500);
       const R2 = await lu();
-      // (À Ce soir, les onglets sont là où « Continuer » était : le second toucher en ouvre un, qui ne change rien à la run. On revient à Ce soir, hors compte.)
-      r.double = { matchs: R2.matchs.length - r.n0, phase: R2.phase, direct: await directVisible(), ou: await p2.$eval('#runModal .rn-onglets .rn-on', el => el.textContent.trim()).catch(() => 'Ce soir') };
+      r.double = { matchs: R2.matchs.length - r.n0, phase: R2.phase, direct: await directVisible(), ou: await p2.$eval('#runModal .rn-onglets .rn-on', el => el.dataset.v).catch(() => '') };
       if (!(await p2.$(`#runModal ${BAS} [data-a="jouer"]`))) await clic('#runModal .rn-onglets [data-a="onglet"][data-v="bureau"]', 300);
     } else await d2.toucher('continuer', null, 400);
     r.n = d2.n - t0;
@@ -456,7 +476,16 @@ if (tardive) {
     },
     auResultat: async () => {
       const auResultat = await pointageVu(p2), garde = pointageGarde(await lu()), vues = [];
-      for (const v of ['chiffres', 'feuille', 'sommaire']) { await clic(`#runModal [data-a="seg-r"][data-v="${v}"]`, 250); vues.push(await p2.$eval('#runModal [data-defile="vue"]', el => el.querySelectorAll('.som-racine').length === 1 && el.scrollWidth <= el.clientWidth + 1)); }
+      for (const v of ['chiffres', 'feuille', 'sommaire']) {
+        await clic(`#runModal [data-a="seg-r"][data-v="${v}"]`, 250);
+        const boite = v === 'sommaire' ? 'buts' : v;
+        const lisible = await p2.$eval('#runModal .rn-resultat', (el, nom) => {
+          const b = el.querySelector(`[data-defile="${nom}"]`);
+          return b && el.querySelectorAll('.som-racine').length === 1 && el.scrollWidth <= el.clientWidth + 1 &&
+            (nom === 'feuille' ? b.querySelectorAll('.som-feuille-table').length === 2 : b.scrollWidth <= b.clientWidth + 1);
+        }, boite);
+        vues.push(lisible && await pointageVu(p2) === garde);
+      }
       if (DOSSIER) await p2.screenshot({ path: `${DOSSIER}/essai-sommaire.png` });
       // Un nom du sommaire ouvre sa fiche, par-dessus la scène.
       await clic('#runModal .som-racine [data-a="fiche"]', 600);
@@ -470,7 +499,7 @@ if (tardive) {
   exiger('au téléphone, la vitesse, la pause et la fin tiennent sur une rangée', A.direct.mise.rangee);
   exiger('un tir montre le visage de son tireur sur la glace', A.direct.tireur);
   exiger('le résultat dit le pointage que la run garde', !!A.resultat.garde && A.resultat.auResultat === A.resultat.garde, `le résultat ${A.resultat.auResultat}, la run ${A.resultat.garde}`);
-  exiger('le résultat ouvre ses trois vues (les chiffres, la feuille, le sommaire), sans glisser de côté', A.resultat.vues.length === 3 && A.resultat.vues.every(Boolean), A.resultat.vues.map(x => (x ? 'oui' : 'non')).join(' '));
+  exiger('Chiffres, Feuille et Match gardent le pointage, seule la feuille peut glisser de côté', A.resultat.vues.length === 3 && A.resultat.vues.every(Boolean), A.resultat.vues.map(x => (x ? 'oui' : 'non')).join(' '));
   if (A.quart && !A.auBout && !A.reclames) exiger(`le premier soir d'un quart tient en ${TOUCHERS_MAX + 1} touchers, comptés au direct : sa vue, « Au match », « Passer à la fin », « Continuer »`, A.n === TOUCHERS_MAX + 1 && A.ferme, `${A.n} touchers`);
   else informer('le premier soir d\'un quart', `pas compté : ${A.quart ? '' : 'sa vue ne s\'est pas ouverte ; '}${A.auBout ? 'un gros match ; ' : ''}${A.reclames ? 'un trou' : ''}`);
   exiger('la vue du deuxième quart s\'ouvre toute seule, une fois', A.quart && (await lu()).quart.lu === true && !(await p2.$(`#runModal ${BAS} [data-a="vue"]`)));
@@ -485,7 +514,7 @@ if (tardive) {
     if (sorte === 'match' && !r.reclames && !r.auBout) comptes.push(r);
   }
   exiger(`un soir ordinaire tient en ${TOUCHERS_MAX} touchers, comptés au direct : « Au match », « Passer à la fin » (qui mène droit au résultat), « Continuer »`, comptes.length === 2 && comptes.every(r => r.n === TOUCHERS_MAX && r.ferme), comptes.map(r => `${r.n} touchers`).join(', ') || 'aucun soir ordinaire en six soirs');
-  exiger('deux touchers rapprochés sur « Continuer » ne lancent pas le match suivant', !!double && double.matchs === 1 && double.phase === 'bureau' && !double.direct, double ? `${double.matchs} match joué, phase ${double.phase}${double.direct ? ', le direct ouvert' : ''} ; le second toucher : ${double.ou}` : 'jamais essayé');
+  exiger('deux touchers sur « Continuer » laissent Ce soir ouvert sans lancer le match suivant', !!double && double.matchs === 1 && double.phase === 'bureau' && double.ou === 'bureau' && !double.direct, double ? `${double.matchs} match joué, phase ${double.phase}${double.direct ? ', le direct ouvert' : ''} ; le second toucher : ${double.ou}` : 'jamais essayé');
   // Un gros match (une affiche posée, ou l'enjeu mis à l'élite, ou le rival) : il va au bout ; le direct, le résultat et la run disent le même pointage.
   let G = null;
   for (let k = 0; k < 6 && !G; k++) {
@@ -530,14 +559,14 @@ if (tardive) {
     await clic('#runModal .rn-boite [data-a="match-vu"]', 500);
     const rouvert = await pointageVu(p2), vuesDuMatch = await p2.$$eval('#runModal [data-a="seg-m"]', l => l.length);
     await clic('#runModal [data-a="seg-m"][data-v="feuille"]', 300);
-    const patineurs = await p2.$$eval('#runModal .som-feuille-table', l => l.map(t => t.querySelectorAll('tbody tr').length));
+    const patineurs = await p2.$$eval('#runModal .som-feuille-table', l => l.map(t => t.querySelectorAll('tbody tr').length)), surFeuille = await pointageVu(p2);
     // D'un seul match : les minutes et les secondes, un +/− entier ; et aucun point de carrousel quand il n'y a qu'un carton.
     const cellules = await p2.$$eval('#runModal .som-feuille-table', l => l.flatMap(t => { const pm = [...t.querySelectorAll('th')].findIndex(x => x.textContent === '+/−'); return [...t.querySelectorAll('tbody tr')].map(r => [r.children[1].textContent, pm < 0 ? '0' : r.children[pm].textContent]); }));
     await clic('#runModal [data-a="seg-m"][data-v="chiffres"]', 300);
-    const seuls = await p2.$$eval('#runModal .ent-points', l => l.filter(x => x.children.length < 2).length);
+    const seuls = await p2.$$eval('#runModal .ent-points', l => l.filter(x => x.children.length < 2).length), surChiffres = await pointageVu(p2);
     exiger('la feuille d\'un match : le temps de glace en minutes et secondes, un +/− entier ; aucun point de carrousel isolé', cellules.length >= 30 && cellules.every(([tg, pm]) => /^(\d+:\d\d|—)$/.test(tg) && /^(0|[+−]\d+)$/.test(pm)) && !seuls, cellules.slice(0, 2).map(x => x.join(' ')).join(' · '));
     await clic('#runModal [data-a="fermer-match-vu"]', 300);
-    exiger('un match passé se rouvre de « Matchs » : le pointage que la run garde, ses trois vues, la feuille des deux clubs ; « Retour » ramène à la liste', rouvert === pointageGarde(await lu()) && vuesDuMatch === 3 && patineurs.length === 2 && patineurs.every(n => n >= 15) && !!(await p2.$('#runModal .rn-boite [data-a="match-vu"]')), `${rouvert} ; ${patineurs.join(' et ')} patineurs`);
+    exiger('un match passé se rouvre de « Matchs » : le pointage que la run garde, ses trois vues, la feuille des deux clubs ; « Retour » ramène à la liste', rouvert === pointageGarde(await lu()) && surFeuille === rouvert && surChiffres === rouvert && vuesDuMatch === 3 && patineurs.length === 2 && patineurs.every(n => n >= 15) && !!(await p2.$('#runModal .rn-boite [data-a="match-vu"]')), `${rouvert} ; ${patineurs.join(' et ')} patineurs`);
     await clic('#runModal [data-a="onglet"][data-v="bureau"]', 300);
   }
   // Quitter la page pendant le direct. Le match est compté ; rouvrir reprend à son résultat, le sommaire avec.

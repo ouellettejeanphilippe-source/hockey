@@ -1,6 +1,18 @@
-# Rogue sur PC · le plan et l’effectif
+# Rogue · première phase sur PC, tablette et téléphone
 
 ## 1. Ce que JP a dit
+
+29 déc., trois joueurs au téléphone : **A · Les départs**. Après ce choix, JP me confie les décisions qui restent pour finir la première phase. Je garde la même liste de départs pour les pochettes, avec toutes leurs cartes, et la même confirmation. Avec le quatrième joueur du Contrôle, les quatre cartes tiennent de front au téléphone debout. À 568 × 320, les offres se lisent en liste à gauche des départs.
+
+Marché tactile, 29 déc. : **A · Ensemble**. Sur la maquette du premier quart, les trois pièces restent au-dessus des joueurs. « Ton banc » donne accès aux cinq cases. Dès 700 px, les pièces et le banc restent à gauche, les montées à droite.
+
+Résultat tactile, 29 déc. : **A · Match**. Sur la maquette du match 28 à Boston, les étoiles et les buts viennent en premier. Le bilan du soir reste à gauche sur tablette. Les matchs passés suivent le même ordre avec ce que la run a gardé.
+
+Commandes au téléphone : JP a choisi **A · Avec les onglets**. Au bas de l’écran, Match, Chiffres, Feuille et Continuer tiennent sur une rangée. Dans un match passé, Retour occupe la place de Continuer. Le bouton de droite mesure 105 × 44 px à 390 px de large. À Boston, ça laisse 623 px pour lire le match, contre 559 px avec le bouton pleine largeur.
+
+Match passé sur tablette : JP a choisi **A · Étoiles à gauche**. Les gardiens suivent les étoiles à gauche. Les buts, les chiffres et les patineurs occupent la droite.
+
+29 déc. 2026, Alignement, maquettes au match 18 contre Vegas : *A · Garder les lignes*. À partir de 700 px, les lignes et la comparaison restent côte à côte.
 
 29 déc. 2026, match 18 contre Vegas, sur les maquettes de Masse pour les comparaisons du bureau : tablette *A · Côte à côte*, téléphone *B · Aperçu au bas*.
 
@@ -18,6 +30,14 @@ Pour le départ de la treizième run des Bûcherons : *A · Ensemble*.
 
 ## 2. Ce que le joueur ressent
 
+Je peux garder Reeds comme départ, essayer les trois joueurs et voir lequel passe sous le plafond. Je sais qui va jouer avec lui et ce que sa venue change pour mon banc avant de signer.
+
+Au marché, je peux essayer La ligne bleue et voir tout de suite qui la ferait marcher. Je sais si j’ai assez de jetons pour les deux achats avant de payer le premier.
+
+Le gérant voit pourquoi ses 37 tirs n’ont donné qu’un but : Baron en a arrêté 36. Il peut vérifier la deuxième période, lire les chiffres d’Aucoin puis retrouver sa place. Sur le téléphone actuel, les trois étoiles finissent à 967 px sur un écran de 844 et la feuille commence par le club qui recevait.
+
+Je tiens Hossa et j’essaie Marchment, puis Sutter, sans perdre les trios de vue. Je vois ce que je gagne et ce que je brise. Je peux relire chaque duo avant de confirmer.
+
 Je peux toucher Bourque puis Hossa pour voir lequel me laisserait le plus d’espace. Je peux aussi vérifier comment les prochains clubs se défendent contre moi en gardant le classement sous les yeux.
 
 Je compare les entraîneurs qui me sont offerts. Je garde Sorensen pour ses tireurs et je prends Les deux sens pour mes two-way. Je vois ce que l’avance me donne et ce qu’elle me coûte avant de commencer.
@@ -31,6 +51,32 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 Au Club, je peux garder Boudreau ou faire entrer Murray. Avant de dépenser mes médailles, je sais aussi que Quinn restera au choix dans les deux cas.
 
 ## 3. Les règles du jeu
+
+Fin de la phase : les rondes connues se consultent au téléphone dans l’ordre, avec l’aperçu du duel et « Détail », puis côte à côte sur tablette. « Ce soir » garde le véritable adversaire. Dans l’Album, les filtres et la recherche suivent la rotation. Toucher une carte au téléphone ouvre toutes ses gravures et son verrou. Le plan annonce quelle carte arrivera aux autres moments touchés.
+
+Toucher une offre garde le départ choisi pour ce groupe, même si ça dépasse. Un détour par les défenseurs retrouve le même avant au retour. Un départ proposé se recalcule pour chaque offre jusqu’à ce qu’on le touche ou qu’on ouvre la confirmation. La liste, le détail et la signature utilisent la masse recalculée pour chaque case admissible parmi les 23. La retenue est celle du départ. Le boni et l’adoucissant s’activent à la confirmation. Une nouvelle offre les désactive. Une relance oublie les deux joueurs.
+
+La pochette montre les joueurs accessibles en premier, puis tous les autres avec leur plus petit dépassement possible. On peut comparer chacun. Dans une pochette mixte, garder ou laisser une carte reste possible avant et après avoir signé l’unique joueur permis.
+
+Marché et renfort des séries : le même calcul classe les joueurs sur tous les écrans. Au départ, il lit le banc actuel. Toucher une pièce essaie le banc avec elle. La retoucher revient au banc actuel. Le premier joueur suit le classement tant que je n’en ai pas choisi un moi-même. Chaque ligne donne son édition avant et après, tout ce qui change au banc et les marches franchies en chiffres de match.
+
+Le total et ce qui reste ou manque se lisent au-dessus des trois boutons. « Prendre la pièce » et « Monter » paient chacun leur part. Après un achat, seul le prix de l’autre compte encore. « Continuer » quitte sans acheter ce qu’on essaie.
+
+Résultat : au téléphone, « Match » montre les étoiles, les buts par période, puis le bilan, le banc, les cartes jouées et les autres pointages. Le pointage des deux clubs, leurs tirs, le mouvement au classement, la fiche et les gains restent visibles sous l’en-tête. En séries, afficher la série à la place du rang. « Chiffres » donne les stats, la carte des tirs, les gardiens et les événements par période. « Feuille » commence par tes patineurs. Les noms ouvrent leur carte.
+
+Dès 700 px, le bilan reste à gauche ; « Buts », « Chiffres » et « Feuille » se partagent la droite. Dès 1 200 px, garder les trois colonnes approuvées et la grande feuille. On retrouve sa vue et le défilement de chaque tableau en changeant d’onglet. Un match rouvert montre son numéro et son verdict, sans y reporter les gains ou le rang du soir en cours.
+
+Après les relectures : dans un match passé sur tablette, les gardiens et les étoiles se lisent une seule fois, à gauche. Au téléphone couché à 568 × 320, réunir le pointage et le rang sur la même ligne, les trois onglets et le geste qui avance au bas. La photo reste dans le bilan. Un joueur qui a quitté le club ouvre la carte de sa saison d’origine. La marque « Visé » vaut pour toutes les largeurs jusqu’à la fermeture du résultat ; elle ne s’écrit pas dans la sauvegarde.
+
+Alignement : Plan de match et Effectif gardent les mêmes cases, même après un tri. Le visage ouvre la carte. Ailleurs sur le joueur, un premier toucher le tient, un deuxième joueur admissible le met en face. Retoucher le deuxième le retire, retoucher le premier lâche les deux. Toucher une autre case admissible change le deuxième. « Ranger au mieux » demande toujours deux touchers.
+
+Sous 700 px, garder les lignes ou le tableau à l’écran. L’aperçu fixe au bas ouvre « Détail » pour un joueur et « Comparer » pour deux. Il compte séparément les accords gagnés, perdus, déplacés et les duos modifiés. Le détail donne les chiffres, le nom des accords par trio, les partenaires et l’apport aux pièces, puis le contexte du soir et la masse. Retour ou Échap retrouve la liste et le duo. Dès 700 px, la fiche de droite défile séparément. Sur PC, le contexte et les pièces gardent leur place au-dessus des trios.
+
+« Échanger » seul déplace les joueurs. « Lâcher » abandonne la proposition. Les deux commandes restent accessibles dans le détail et au bas de la liste au téléphone, sous la fiche sur tablette et PC. Une fois l’échange fait, montrer les deux destinations et « Défaire ».
+
+Précisions après relecture : au repos, l’aperçu nomme le joueur observé, sans en tenir un. Une fois tenu, le texte indique qui toucher, y compris pour un blessé ou un réserviste. Comme sur PC, un refus enlève le deuxième choix, nomme le joueur et la raison et empêche de confirmer. Un prêt reste consultable, même depuis un accord, sans le tenir. Une blessure se voit aussi quand un échange ferait gagner un accord.
+
+Au téléphone, une pièce ouverte du détail y ramène. Fermer une carte retrouve la vue qui l’a ouverte. « Échanger » et « Lâcher » ramènent aux lignes ou à l’effectif, « Défaire » garde les deux joueurs à leur place d’origine. Au bas de la liste, le premier toucher ne doit pas déplacer la tuile. Au clavier, revenir du détail redonne le focus à la case choisie.
 
 Masse et Ligue : dès 700 px, la liste à gauche, le détail à droite. Avant 700 px, la liste avec un aperçu fixe au-dessus des cinq onglets. « Détail » donne les mêmes chiffres et gestes que la colonne de droite. Retour ou Échap remonte d’un niveau et retrouve la sélection dans la liste. Les pochettes et le contrat déchiré restent accessibles à la Masse.
 
@@ -78,6 +124,14 @@ Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression 
 
 ## 4. Les chiffres
 
+Au match 7, victoire 5-4 contre les Blues. Plafond de 95 500 000 $. Reeds laisse 875 000 $. Winchester dépasse de 25 000 $, Dubinsky laisse 150 000 $ et Gourde 200 000 $. Après la relance à huit jetons, Marotte pour Bourque laisse 25 000 $, Bouchard pour Bourque 900 000 $.
+
+Marché : dans la maquette à 64 jetons, monter Klingberg avec La ligne bleue fait passer le compte de 7,5 à 8, soit 3 tirs de plus par match. La pièce coûte 32 jetons, la montée 20. Il reste 12 jetons. Dans l’autre partie, à 42 jetons, il en manque 10 pour les deux.
+
+Résultat : au match 28, Boston 1981-82 gagne 3 à 1 aux tirs 29 à 37. Le club du gérant passe du 1er au 2e rang, fiche de 22-2-4, un jeton gagné. La feuille compte 18 patineurs de chaque côté.
+
+Avec Hossa et Marchment aux ailes gauches 1 et 2, `siTenu` compte trois accords gagnés au premier trio et cinq duos modifiés. Avec Sutter en deuxième choix, cinq accords gagnés et deux duos modifiés. Hossa donne toujours 2 aux Deux sens (23 sur 25) : changer de trio ne change pas les signés.
+
 Au match 18, les deux petits formats donnaient 12 soirs à venir et 8 joués. Le même soir, 95 500 000 $ de plafond − 95 212 500 $ de masse = 287 500 $ libres. Pour Bourque, sur 10 050 000 $, la moitié reste au plafond. Disponible après départ : 287 500 + 5 025 000 = 5 312 500 $. Avec un allègement, recalculer la masse sans le joueur avant de soustraire la retenue.
 
 Départ : dans la bêta à 1 440 × 900, l’ancienne colonne de 640 px demandait 1 409 px de hauteur pour 770 disponibles. Essai avec trois entraîneurs et une pièce au choix, quatre marches de budget et deux relances. L’avance sur salaire retire 3 M$ pour la saison (81,5 → 78,5 M$) et donne 40 jetons (40 → 80). La victoire à trois points paie 3, 2 ou 1 point selon le résultat. Le cran 2 ajoute 5 points à l’objectif du quart et une étape d’édition aux adversaires. Sa prime de médailles vaut ×1,30.
@@ -106,6 +160,16 @@ La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 
 
 ## 5. Les cas limites
 
+Une offre vide garde son club. Si aucune ne passe, on peut encore relancer ou passer. Une offre possible seulement avec la carte de run garde « Voir l’échange ». À 0 $ d’espace on peut signer, à 1 $ de trop le bouton donne le manque. Une double pression ne paie qu’une relance et n’accepte jamais une confirmation qui vient de s’ouvrir.
+
+Marché : banc plein, « Ton banc » devient « Qui sort ? ». Il ouvre les cinq cases en premier, même sur un petit téléphone. La liste lit le banc actuel tant que la sortie manque. On peut comparer une pièce trop chère, mais le bouton dit le manque et ne débite rien. Une carte Holo compte toujours au banc ; elle ne peut plus monter. Une rotation, le retour du banc et l’achat de la pièce gardent le choix du joueur. Après la montée, la liste cède sa place aux comptes des pièces. Une reprise garde les achats seulement.
+
+Garder le pointage dans l’ordre de la glace même quand le gérant joue à l’extérieur. Garder la marque « Visé » dans le résultat du duel seulement. Prévoir les prolongations, les tirs de barrage, les matchs de séries, la photo absente, les noms longs, les anciens matchs sans feuille complète et les archives sans détail des tirs. Retour doit retrouver la bonne rencontre dans la cédule, Mon club ou les séries. Aucun choix de consultation ne fait avancer la saison.
+
+La série se compte jusqu’au match lu : si tu viens de passer la première ronde 4-2, le résultat parle encore de cette ronde. Les tirs de barrage expliquent le but de plus au pointage sans donner un but au dernier marqueur. Un autre match repart en haut de sa propre vue.
+
+Alignement : refuser la mauvaise position et le dépassement du plafond dans l’aperçu comme dans la fiche. Un prêt se consulte, sans pouvoir prendre la case d’un signé. Garder le comparatif à la rotation, la sélection au retour du banc et le geste de retour sur écran court. Sur un téléphone couché, garder une zone de liste utilisable et les commandes en vue.
+
 La sélection suit la clé du joueur après un tri ou une permutation. S’il est parti, reprendre le premier contrat. Garder les montants négatifs et les cents, distinguer avances et allègements. Vérifier les réservistes, la première soirée sans statistiques, les séries, les vieilles archives, les noms longs, la rotation en plein détail et le retour d’une feuille de match.
 
 Une rotation en plein détail affiche les deux colonnes. Retourner au téléphone retrouve le détail si on n’a rien choisi d’autre. À chaque sélection sur tablette, la nouvelle fiche se lit du haut, même à 390 px de hauteur.
@@ -126,6 +190,16 @@ Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refu
 
 ## 6. Ce qu’il touche
 
+Séries, Album et plan : `js/run-scenes.js`, `js/run-jeu.js`, `js/plan.js`, `style.css`, `scripts/check_scene.mjs`. Les archives et le cartable se lisent tels quels.
+
+Signatures et pochettes : `js/run-scenes.js`, `js/run-jeu.js`, `style.css`, `js/run.js` (texte du tutoriel), `scripts/check_scene.mjs` et `scripts/essai_run.mjs`. Les choix de consultation et les positions de lecture vivent dans la vue.
+
+Marché tactile : `js/run-scenes.js` pour les offres, les montées et le solde, `js/run-jeu.js` pour les gestes et le retour, `js/run.js` pour le texte du tutoriel, `style.css`, `scripts/check_scene.mjs`, `scripts/essai_run.mjs`. Aucune nouvelle clé de sauvegarde. Le marché du quart et le renfort des séries partagent cet écran.
+
+Résultat tactile : `js/run-scenes.js`, `js/run-jeu.js`, `js/bilan.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/essai_run.mjs`, `.claude/rules/interface.md`, `.claude/rules/vocabulaire.md`. Garder les données de `sommaireHtml`, le déroulement du match et la sauvegarde.
+
+Alignement tactile : `js/run-scenes.js`, `js/run-jeu.js`, `style.css`, `scripts/check_scene.mjs`. Les chiffres et les permissions viennent du même calcul que sur PC. Les choix de consultation restent hors de la sauvegarde.
+
 Comparaisons : `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, règles d’interface. La sélection et le défilement restent dans la vue. Aucun changement aux calculs du moteur ni aux sauvegardes.
 
 Départ : `js/run-scenes.js`, `js/run-jeu.js`, `style.css`, `scripts/check_scene.mjs`. Le tirage, le budget, les points et la prime viennent des règles actuelles de la run et du Club.
@@ -145,6 +219,16 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`pointsDeSerie`, `.rn-ronde`, `.rn-series` et `.rn-pts` : le tableau à lecture seule limité à la ronde en cours. Garder les pointages complets et l’arbre de quatre colonnes sur PC. Retirer la limite des trois dernières gravures et la recherche réservée au PC.
+
+`scenePortes`, `scenePorte`, `.rn-sortants`, `.rn-compte`, `.rn-entre` : la fiche sans départs sur téléphone, la liste limitée aux joueurs abordables dans les pochettes et les miniatures sans montants de la confirmation. Garder les vrais cartons, le tutoriel, l’échange du siècle, les cartes à garder et la possibilité de changer de départ à la confirmation.
+
+`voir-montee`, `.rn-monter`, `listeDesMontees`, `.mq-titre` : le défilement des cartes une par une, la comparaison réservée au PC et le total qui disparaît après la montée. Garder les cartes de jeu, le tutoriel, les trois marches, le classement de la run et les deux achats séparés.
+
+`vuesDuMatch`, `partiesDuMatch`, `VUES_DU_RESULTAT` : le sommaire en un seul bloc qui repousse les étoiles, le pointage qui disparaît en consultant les chiffres, les deux ordres de patineurs selon la largeur. Garder les calculs du sommaire, la photo disponible et l’accès aux fiches.
+
+`comparerLesCases`, `portraitDuPlan`, `.al-presse` : le bandeau à deux cartes sous les lignes et la fiche réservée au PC cèdent la place à une seule comparaison, à son aperçu et à des commandes fixes. Les 15 colonnes triables, la carte du joueur, les refus, les accords et le geste de confirmation restent.
 
 `contratsDuClub`, `pageLigue`, `tableauLigue` et `faceAuClub` : les deux demi-listes de salaires arrondis, le classement sans tri et la cédule limitée à quelques soirs cèdent la place aux mêmes tableaux et calculs à toutes les tailles. Les colonnes détaillées du PC, les tris des meneurs et des gardiens et les feuilles de match restent.
 
@@ -168,6 +252,14 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 
 ## 8. Les réglages
 
+Trois offres, huit départs entiers à 390 × 844 dans le cas de Reeds, aperçu et « Comparer » sous la liste. À 700 px, les effets restent à droite, à 1 200 px les départs prennent la colonne centrale. Sur écran court, les offres défilent indépendamment. Les cartes d’une pochette mixte suivent les joueurs.
+
+Marché : trois pièces de front et six joueurs entiers à 390 × 844 dans le cas de la maquette. Au téléphone couché, placer les trois pièces à côté de la liste pour garder les joueurs accessibles. Dès 700 px, les deux colonnes défilent indépendamment. Les trois commandes restent au bas.
+
+Résultat : téléphone sous 700 px, deux colonnes de 700 à 1 199 px, PC dès 1 200 px. Seule la feuille glisse de côté dans sa boîte. Le geste qui avance reste au bas.
+
+Alignement : mêmes seuils de 700 et 1 200 px que le bureau ; cibles de 44 px au minimum. Aucun réglage de saison.
+
 Comparaisons : passer à la liste compacte sous 1 200 px. À 700 px la fiche reste à droite. Sur téléphone, garder les montants entiers et laisser les longs noms prendre deux lignes. Le classement glisse sous le nom fixe.
 
 Départ : trois colonnes dans la bêta dès 1 200 px, deux dès 700 px en réunissant les choix à gauche. Le Rogue ordinaire utilise deux colonnes dès 700 px. Sur téléphone, les mêmes choix se suivent, avec les boutons du bas toujours à portée.
@@ -185,6 +277,22 @@ Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile s
 Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
 
 ## 9. Les critères d’acceptation
+
+Ouvrir un autre duel puis retrouver sa série et sa feuille, du téléphone au PC. Dans l’Album, chercher un nom hors page, filtrer par édition, tourner l’écran et lire cinq gravures sur une même carte.
+
+Comparer l’espace de chaque ligne à la simulation, y compris les demi-points du banc, les réservistes, le boni et l’adoucissant. Aller à la confirmation, changer le départ, revenir par Échap, tourner le téléphone. Le duo et la position restent, la sauvegarde ne change qu’au geste confirmé. Vérifier la quatrième offre, les offres vides, les trois prix de relance, Passer et les deux types de pochette.
+
+À 320 × 568, « Quart I », « Bêta » et le numéro du match se lisent en entier. Avec de l’espace sous le plafond, « L’échange du siècle » annonce quatre joueurs quand les quatre sont offerts. Vérifier les quatre arrivées et les quatre départs, 23 contrats après l’échange et un seul versement de 30 jetons.
+
+Marché : comparer les clés, les éditions et les gains des candidats avec le banc projeté à toutes les largeurs. Choisir loin dans la liste, changer de pièce, ouvrir le banc et tourner l’écran. Vérifier les cinq sorties, la carte au sommet, les soldes juste en dessous et à chaque prix, les deux ordres d’achat, la reprise et le retour au match après le renfort. Les essais de pièces et de montées ne changent pas la sauvegarde.
+
+Résultat et archives : à 390 × 844, les trois étoiles et le premier but sont visibles dès l’ouverture. Vérifier les trois vues, le pointage dans chaque vue, les 36 noms dans le même ordre que sur PC, la dernière colonne, l’ouverture d’une carte et le retour au même joueur. À 320 × 568 et 568 × 320, garder des gestes de 44 px et une zone de lecture. À 700 × 390 et 820 × 1 180, le bilan défile indépendamment. Tourner dans la feuille, puis revenir. À 1 440 px, le bilan reste en place quand la feuille remplace les buts et les chiffres. Le direct, la sauvegarde et la feuille disent le même résultat.
+
+À 568 × 320, au moins 150 px de lecture au match 28. À 320 px de large, « Le bilan du proprio » doit se lire au complet. Deux touchers au bord de Feuille laissent le résultat ouvert. Vérifier la tête de la feuille et le nom à la dernière colonne dans les deux clubs. Chiffres puis Feuille retrouve les défilements à un pixel près. Vérifier un joueur parti, les tirs de barrage, une ronde gagnée, la bonne rencontre au retour et la sauvegarde inchangée.
+
+`check_scene` : du téléphone au PC, sélectionner deux joueurs, les retrouver après un tri et un tour au banc, refuser un gardien à l’aile, échanger et défaire les deux seules cases. À 390 px, le deuxième choix garde les trios à l’écran, le détail nomme les changements du résumé et Échap retrouve le duo après rotation. Essai à 320 × 568, 700 × 390 et 820 × 1 180. `essai_run` : le quart se joue encore au doigt.
+
+À 568 × 320 et 690 × 320, une rangée entière et les commandes d’échange restent visibles. À 360 × 640, la liste reste à un pixel près au premier toucher sur le dernier joueur. À 320 px, les deux cibles d’une tuile gardent chacune 44 px et « Ranger au mieux » tient aussi au deuxième toucher. Vérifier un accord perdu et un refus de plafond.
 
 `check_scene` : 23 contrats, même choix et mêmes montants des deux côtés de 700 px, retour du détail et passage aux lignes. Trier les 32 clubs par buts contre, rétablir le rang officiel et la ligne des séries, rouvrir les joueurs du club choisi, compter les 82 numéros distincts en saison. `essai_run` : à 360 px les points se lisent sans glisser, la ligne des pochettes mène à l’étal, les choix du soir tiennent.
 

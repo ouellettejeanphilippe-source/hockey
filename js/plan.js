@@ -63,7 +63,7 @@ function adversaire(M, k) {
 }
 /* Les mêmes offres triées pour la feuille et les deux colonnes. Le joueur choisi change son chiffre, jamais sa place. */
 export function choixHtml(M, vu, mug, pc = false) {
-  const S = M[M.humain], { k } = vu, pose = S.plan[k], cle = vu.cle || pose.cle, nom = esc(CARTES[cle].nom);
+  const S = M[M.humain], { k } = vu, pose = S.plan[k] || {}, cle = vu.cle || pose.cle || CARTE_DU_MOMENT[k], nom = esc(CARTES[cle].nom);
   const titre = esc(MOMENTS_DU_PLAN[k].nom), eux = adversaire(M, k), qui = vu.qui || (pose.cle === cle && pose.qui);
   const cartes = [...new Set([...S.paquet.map(x => x.cle), CARTE_DU_MOMENT[k]])].filter(c => vaAuMoment(c, k)).map(c => {
     const L = porteursAuPlan(M, M.humain, c), o = L[0]?.op || option(M, c);
@@ -72,8 +72,9 @@ export function choixHtml(M, vu, mug, pc = false) {
   const choix = cartes.find(x => x.c === cle), L = choix.L, porte = L.find(x => getPlayerKey(x.p) === qui) || L[0], o = porte?.op || choix.o;
   const cout = /^−/.test(o?.cout || '') ? ` Coûte ${o.cout.slice(1)}.` : '';
   const autres = (vu.changements || []).filter(m => m !== k);
-  const avertir = autres.length ? ` <b>Change aussi : ${autres.map(m => esc(MOMENTS_DU_PLAN[m].nom)).join(', ')}.</b>` : '';
-  const detail = `<p class="pm-detail" aria-live="polite">${esc((o?.texte || CARTES[cle].texte).replace(/([^.!?])$/, '$1.'))}${esc(cout)}${avertir}</p>`;
+  const avertir = autres.length ? ` <b>Change aussi : ${autres.map(m => `${esc(MOMENTS_DU_PLAN[m].nom)} (${vu.apres[m] ? esc(CARTES[vu.apres[m].cle].nom) : 'sans carte'})`).join(', ')}.</b>` : '';
+  const aucun = !L.length && CARTES[cle].badges ? ' Aucun joueur ne peut la porter ce soir.' : '';
+  const detail = `<p class="pm-detail" aria-live="polite">${esc((o?.texte || CARTES[cle].texte).replace(/([^.!?])$/, '$1.'))}${esc(cout)}${aucun}${avertir}</p>`;
   const joueurs = L.length > (pc ? 0 : 1) ? `<div class="pm-qui" role="group" aria-label="Qui la joue"${pc ? '' : ` data-defile="joueurs-${cle}"`}>${L.map(x => `<button type="button" data-a="plan-qui" data-v="${esc(getPlayerKey(x.p))}" aria-pressed="${x === porte}">${visage(x.p, mug)}<b>${esc(nomCourt(x.p))}</b><small>${enBref(x.op, cle).fx}</small></button>`).join('')}</div>` : '';
   const liste = cartes.map(x => {
     const ici = x === choix, op = ici ? o : x.o;
@@ -83,7 +84,7 @@ export function choixHtml(M, vu, mug, pc = false) {
   return `<div class="pm-voile" data-a="plan-fermer"></div><section class="pm-feuille" role="dialog" aria-modal="true" aria-label="${titre}">
     <header><h3>${titre}</h3><button type="button" class="pm-x" data-a="plan-fermer" aria-label="Fermer">✕</button><p>Tes cartes de ce moment, la plus forte pour ton club en premier.</p><p class="pm-eux">${eux}</p></header>
     <div class="pm-choix" data-defile="plan-choix">${liste}</div>
-    <button type="button" class="btn gold pm-garder" data-a="plan-garder">${pose.cle === cle ? 'Garder' : 'Prendre'} ${nom}</button></section>`;
+    <button type="button" class="btn gold pm-garder" data-a="plan-garder">${!pose.cle && !vu.poses ? 'Retour au plan' : `${pose.cle === cle ? 'Garder' : 'Prendre'} ${nom}`}</button></section>`;
 }
 export function colonnesDuPlan(M, V, mug) {
   const actif = momentLu(M, V), vu = V.vu || { k: actif };
@@ -93,7 +94,7 @@ export function colonnesDuPlan(M, V, mug) {
 /* Le moment lu survit au changement de largeur. Seul un choix à confirmer ouvre la feuille au retour au téléphone. */
 const enColonnes = e => e.largeur && e.largeur !== 'etroit';
 function essayer(e, M, poses, carte, joueur) {
-  const k = momentLu(M, e), S = M[M.humain], pose = S.plan[k], cle = carte || e.vu?.cle || pose.cle;
+  const k = momentLu(M, e), S = M[M.humain], pose = S.plan[k] || {}, cle = carte || e.vu?.cle || pose.cle || CARTE_DU_MOMENT[k];
   if (carte && carte === (e.vu?.cle || pose.cle)) return;
   const qui = joueur || (pose.cle === cle ? pose.qui : null);
   e.momentPlan = k;

@@ -68,8 +68,8 @@ export function teamLabel(t) {
  * Hockey-Reference (`teamSeasonUrl`, js/logos.js) : une adresse par
  * équipe-saison, pas la page de la ligue où il fallait ensuite la chercher.
  */
-function teamCell(t, taille = 15) {
-  const label = esc(teamLabel(t));
+function teamCell(t, taille = 15, texte = teamLabel(t)) {
+  const label = esc(texte);
   const url = t.isPlayer ? null : teamSeasonUrl(t.tag, t.season);
   const nom = url
     ? `<a class="team-link" href="${url}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de cette équipe sur Hockey-Reference">${label}</a>`
@@ -1412,6 +1412,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
    * le match, les buts sont pas au même moment* — le sommaire donnait le temps
    * écoulé (07:26) du but que le direct avait montré à 12:34.
    */
+  const incidents = [];
   const parPeriode = [1, 2, 3, 4].map(per => {
     const buts = f.buts.filter(b => periodeDe(b.instant) === per).map(b => ({ ...b, type: 'but', rang: rangs.get(b) }));
     const punitions = (f.punitions || []).filter(x => periodeDe(x.instant) === per).map(x => ({ ...x, type: 'punition' }));
@@ -1420,9 +1421,9 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
     // Le jeu physique (1.0) : coups marquants, bagarres, mêlées, aux mêmes instants que le direct. Les blocs (oct. 2026)
     // ne se racontent pas un à un : ils sont dans la feuille complète, dessous.
     const physique = (f.physique || []).filter(x => periodeDe(x.instant) === per && (x.type === 'coup' || x.type === 'bagarre' || x.type === 'melee'));
-    if (!buts.length && per === 4) return '';
+    if (per === 4 && !buts.length && !(court && f.ot)) return '';
     const items = [...buts, ...punitions, ...blessures, ...physique].sort((x, y) => x.instant - y.instant);
-    const lignes = items.map(b => {
+    const ligne = b => {
       const t = b.cote === 'A' ? A : B;
       // Chaque nom ouvre la fiche avec ses statistiques des SÉRIES.
       const lien = p => nomLie(p, t, `<strong>${formatName(p.n)}</strong>`);
@@ -1457,18 +1458,24 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
         ? `<span class="som-aides">${b.passeurs.map((p, k) => `${nomLie(p, t, esc(p.n))} <span class="som-xe">(${ordF(r.a[k] || 0)})</span>`).join(', ')}</span>`
         : '<span class="som-aides sans">sans aide</span>';
       const situation = b.an ? '<span class="som-sit an">AN</span>' : b.dn ? '<span class="som-sit dn">DN</span>' : '';
+      const pointage = `<span class="som-pt">${r.pt}</span>`;
       return `<div class="som-but but-eq" style="${varsEquipe(getTeamBand(t.tag, t))}">
         <span class="som-tps">${tempsRestant(b.instant, f.otLongue)}</span>
         <span class="som-eq">${getTeamLogoHtml(t.tag, 13, t)}</span>
-        <span class="som-qui"><span class="rond-visage som-visage" aria-hidden="true">${headshotHtml(b.marqueur)}</span>${situation}${lien(b.marqueur)} <span class="som-xe">(${ord(r.g)})</span> ${aides} <span class="som-pt">${r.pt}</span></span>
+        <span class="som-qui"><span class="rond-visage som-visage" aria-hidden="true">${headshotHtml(b.marqueur)}</span>${situation}${lien(b.marqueur)} <span class="som-xe">(${ord(r.g)})</span> ${aides}${court ? '' : pointage}</span>${court ? pointage : ''}
         <span class="som-recit som-extra">${esc(recitUnique(b))}</span>
         ${(c => (c ? `<span class="som-cause som-extra">Décisif : ${esc(c)}.</span>` : ''))(causeDuBut(b))}
       </div>`;
-    }).join('') || '<div class="som-vide">Aucun but.</div>';
-    return `<div class="som-per">
+    };
+    const periode = liste => `<div class="som-per">
       <div class="som-per-head"><span>${esc(NOM_PERIODE[per])}</span>
         <span class="som-tirs">tirs ${f.tirs.A[per]} — ${f.tirs.B[per]}</span></div>
-      ${lignes}</div>`;
+      ${liste.map(ligne).join('') || '<div class="som-vide">Aucun but.</div>'}</div>`;
+    if (!court) return periode(items);
+    // Le Rogue ouvre les buts et les chiffres côte à côte : une seule occurrence de chaque nom et de chaque fait.
+    const autres = items.filter(x => x.type !== 'but');
+    if (autres.length) incidents.push(periode(autres));
+    return periode(items.filter(x => x.type === 'but'));
   }).join('');
 
   const gard = (g, arrets, tirs, t) => g
@@ -1491,9 +1498,11 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
         .sort((x, y) => (estD(x.p) - estD(y.p)) || (y.tg - x.tg));
       // D'un seul match, comme à la LNH : les minutes et les secondes, un +/− entier (jamais la moyenne de `pmMatch`).
       const td = v => `<td>${v}</td>`, minutesSec = x => { const s = Math.round(x * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-      return `<div class="som-feuille-club" style="${varsEquipe(getTeamBand(t.tag, t))}">${getTeamLogoHtml(t.tag, 15, t)} <b>${esc(teamShort(t))}</b></div>
+      const club = `${getTeamLogoHtml(t.tag, 15, t)} <b>${esc(teamShort(t))}</b>`;
+      const titreClub = court ? '' : `<div class="som-feuille-club" style="${varsEquipe(getTeamBand(t.tag, t))}">${club}</div>`;
+      return `${titreClub}
         <div class="jr-scroll"><table class="jr-table som-feuille-table">
-          <thead><tr><th class="jr-col-nom">Joueur</th><th>TG</th><th>B</th><th>A</th><th>PTS</th>${avecPM ? '<th>+/−</th>' : ''}<th>T</th><th>MÉ</th><th>BL</th><th>PUN</th></tr></thead>
+          <thead><tr><th class="jr-col-nom">${court ? `<span class="som-feuille-club">${club}</span>` : 'Joueur'}</th><th>TG</th><th>B</th><th>A</th><th>PTS</th>${avecPM ? '<th>+/−</th>' : ''}<th>T</th><th>MÉ</th><th>BL</th><th>PUN</th></tr></thead>
           <tbody>${rangs.map(({ p, c, tg }) => `<tr${estD(p) ? ' class="som-feuille-def"' : ''}><td class="jr-col-nom">${nomLie(p, t, formatName(p.n))}</td>${td(tg ? minutesSec(tg) : '—')}${td(c.g || 0)}${td(c.a || 0)}${td(c.pts || 0)}${avecPM ? td(signe(c.pm || 0).replace('-', '−')) : ''}${td(c.sh || 0)}${td(c.coups || 0)}${td(c.blocs || 0)}${td(c.pim || 0)}</tr>`).join('')}</tbody>
         </table></div>`;
     };
@@ -1519,13 +1528,16 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
    * reste — le tableau du match, la glace, tes choix, les faits saillants, les récits et les causes, les punitions et
    * les blessures, les gardiens, la feuille — attend sous « Plus de détails » (`.som-extra`).
    */
+  const pointage = (t, buts, tirs) => {
+    const club = court ? teamCell(t, 36, teamShort(t).replace(/ (?:19|20)(\d\d-\d\d)$/, ' $1')) : teamCell(t);
+    const bande = court ? 'class="som-ligne"' : `class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(t.tag, t))}"`;
+    return `<div ${bande}><span>${club}</span><span>${buts}</span><span>${pluriel(tirs, 'tir')}</span></div>`;
+  };
   const parts = {
-    lignes: `<div class="som-lignes">
-      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(A.tag, A))}"><span>${teamCell(A, 15)}</span><span>${f.gfA}</span><span>${pluriel(tirsA, 'tir')}</span></div>
-      <div class="som-ligne som-ligne-eq" style="${varsEquipe(getTeamBand(B.tag, B))}"><span>${teamCell(B, 15)}</span><span>${f.gfB}</span><span>${pluriel(tirsB, 'tir')}</span></div>
-    </div>`,
+    lignes: `<div class="som-lignes">${pointage(A, f.gfA, tirsA)}${pointage(B, f.gfB, tirsB)}</div>`,
     etoiles: deck(etoiles, { cle: 'match' }),
     periodes: parPeriode,
+    incidents: incidents.join(''),
     tableau: deck(tableauDuMatch, { cle: 'match-tableau' }),
     // Une feuille de match gardée par le Rogue (`reduite`, js/run.js) n'a plus chaque lancer : ni carte des tirs, ni faits saillants.
     glace: f.reduite ? '' : glaceDuMatchHtml(f, { couleurs: { A: getTeamBand(A.tag, A).duel, B: getTeamBand(B.tag, B).duel } }),
