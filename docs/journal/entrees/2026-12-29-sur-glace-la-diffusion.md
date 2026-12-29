@@ -6,4 +6,4 @@ JP : *Je veux un full broadcast package avec avant match, entre période, post m
 - **Neuf, couché** : les clubs, les trios, le match et la pause rangés en largeur ; l'alignement entier se lit d'un coup.
 - **Écarté** : l'habillage au ruban, refusé par JP. Rien n'en reste dans le jeu.
 - **Juges** : `check_diffusion`, neuf ; `check_encadres`, `check_tele` et `essai_glace_encadres` suivent les plans neufs.
-- **Ouvert** : comment jouer couché. JP a dit « Ni l'un ni l'autre » aux deux maquettes ; la vue de jeu n'a pas bougé.
+- **Tranché** : la vue de jeu couchée reste comme elle est. JP : *Je veux pas qu'on change la disposition, c'est plus pour les menus en dehors du match*.

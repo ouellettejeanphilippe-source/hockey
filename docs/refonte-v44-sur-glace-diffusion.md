@@ -6,7 +6,7 @@ La télé de Sur glace garde son habillage et raconte tout le match : un avant-m
 
 JP, 29 déc. 2026 : *ui qui a du sens en paysage, plus de personnalité dans le package télé* ; puis *Je veux un full broadcast package avec avant match, entre période, post match, avec personnalité et variété*.
 
-Pour l'habillage, sur maquettes, il a d'abord pris « 2 : le ruban et le crayon » ; devant le vrai jeu filmé, il l'a refusé : *Le côté diffusion, il faut garder la version qu'on avait, mais ajouter features, pas changer le thème pour quelque chose de random*. **L'habillage aux couleurs des clubs reste donc tel quel.** Pour jouer couché, « Ni l'un ni l'autre » : **la vue de jeu n'est pas touchée ici**, elle attend sa réponse.
+Pour l'habillage, sur maquettes, il a d'abord pris « 2 : le ruban et le crayon » ; devant le vrai jeu filmé, il l'a refusé : *Le côté diffusion, il faut garder la version qu'on avait, mais ajouter features, pas changer le thème pour quelque chose de random*. **L'habillage aux couleurs des clubs reste donc tel quel.** Pour jouer couché, « Ni l'un ni l'autre » : **la vue de jeu n'est pas touchée** (*Je veux pas qu'on change la disposition, c'est plus pour les menus en dehors du match*).
 
 Ce qu'il avait déjà dit et qui tient : *des visuels plus simples, qu'on voit la glace en dessous* ; *face du joueur, nom, plus clean* ; *pas cacher le haut* ; *mettre les stats dans milieu de l'écran car sous les doigts sinon* ; *mettre face avec whole arena en background* ; *comparer fiches des équipes cette année-là* ; *alignement de toute l'équipe* (25 déc.).
 
@@ -69,4 +69,4 @@ Règles de `.claude/rules/sur-glace.md` : « L'entracte » devient « La diffusi
 
 ## Les tranches
 
-Une seule PR : la diffusion et les menus couchés. La vue de jeu couchée suivra, à part, quand JP aura dit ce qui cloche.
+Une seule PR : la diffusion et les menus couchés. La vue de jeu couchée reste comme elle est.
