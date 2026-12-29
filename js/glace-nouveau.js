@@ -6,15 +6,14 @@ function transition(f,id,grilles) {
   const champ=new Float32Array(760);
   for(let k=0;k<760;k++)champ[k]=(grilles[a+k]*(1-part)+grilles[b+k]*part)/16;
   const w=f.w+16,h=f.h+16,x=f.x-8,y=f.y-8;
-  const pixels=new Uint8Array(w*h);
+  const pixels=new Uint8Array(w*h),rang=new Float32Array(38);
+  // Le champ se fond d'abord en hauteur, une fois par rangée ; il ne reste qu'un mélange par pixel.
   for(let j=0;j<h;j++){
     const v=Math.max(0,Math.min(18.99,(y+j-8)/8)),l=v|0,r=v-l;
+    for(let k=0;k<38;k++)rang[k]=(1-r)*champ[l*38+k]+r*champ[l*38+38+k];
     for(let i=0;i<w;i++){
-      const u=Math.max(0,Math.min(17.99,(x+i-36)/8)),k=u|0,s=u-k;
-      const p=(l*19+k)*2;
-      const dx=(1-r)*((1-s)*champ[p]+s*champ[p+2])+r*((1-s)*champ[p+38]+s*champ[p+40]);
-      const dy=(1-r)*((1-s)*champ[p+1]+s*champ[p+3])+r*((1-s)*champ[p+39]+s*champ[p+41]);
-      const xx=Math.round(i-8-dx),yy=Math.round(j-8-dy);
+      const u=Math.max(0,Math.min(17.99,(x+i-36)/8)),k=(u|0)*2,s=u-(u|0);
+      const xx=Math.round(i-8-(1-s)*rang[k]-s*rang[k+2]),yy=Math.round(j-8-(1-s)*rang[k+1]-s*rang[k+3]);
       if(xx>=0&&xx<f.w&&yy>=0&&yy<f.h)pixels[j*w+i]=f.pixels[yy*f.w+xx];
     }
   }
@@ -130,6 +129,7 @@ function ajusterAppui(f,sol) {
 }
 // Quatre hauteurs du bâton sur le même cycle de 24 appuis, puis douze temps de glisse.
 const TEMPS = 4*24+12;
+const GARDES={patrons:1400,teintes:90};   // par club : un patron pèse environ 8 Ko, une teinte 30 et sa toile 100
 const VUES=48, APPUIS=25;
 // Un tour de 24 appuis, puis le dessin des deux lames posées.
 const pasDe = i => i>=96 ? 24 : i%24;
@@ -348,40 +348,32 @@ function appuisDuGeste(m,phase,hanches,pas) {
 // Trouver la séparation des jambières dans la planche une seule fois.
 // Si elles se cachent de profil, elles pivotent ensemble au lieu de
 // couper une lame en deux. Le haut du short reste soudé au chandail.
-function jambesDe(im,pixels) {
-  const w=im.width,haut=100-im.origineY,h=(im.height-2)/2-haut;
-  if(haut<=0 || h<12)return;
-  let milieu=112-im.origineX,ecart=0,n=0;
+function jambesDe(f,dessin) {
+  const {w}=f,haut=100-f.y,h=f.h-haut;
+  if(haut<=0 || h<12)return null;
+  let milieu=112-f.x,ecart=0,n=0;
   const limites=[];
   for(let y=0;y<h;y++) {
-    const debut=y*w;
+    const debut=(haut+y)*w;
     let a=0,b=w-1;
-    while(a<w && !pixels[debut+a])a++;
-    while(b>a && !pixels[debut+b])b--;
+    while(a<w && !dessin[debut+a])a++;
+    while(b>a && !dessin[debut+b])b--;
     let trou=0;
     for(let j=a+5;j<b-4;j++) {
-      if(pixels[debut+j])continue;
+      if(dessin[debut+j])continue;
       const i=j;
-      while(j<b && !pixels[debut+j])j++;
+      while(j<b && !dessin[debut+j])j++;
       if(j-i>trou && b-j>=4) {trou=j-i;milieu=(i+j)>>1;}
     }
     if(trou && y>8){ecart+=b-a;n++;}
     limites.push(milieu);
   }
   const deux=n>=6;
-  const c=document.createElement('canvas');
-  c.width=w;c.height=h*2+2;
-  const g=c.getContext('2d'),image=g.createImageData(w,c.height),dest=new Uint32Array(image.data.buffer);
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++) {
-    const ligne=deux && x>=limites[y] ? h+2+y : y;
-    dest[ligne*w+x]=pixels[y*w+x];
-  }
-  g.putImageData(image,0,0);
-  return {c,haut,h,deux,largeur:deux ? Math.min(32,ecart/n-9) : 0};
+  return {haut,h,deux,limites,largeur:deux ? Math.min(32,ecart/n-9) : 0};
 }
 
 function dessinerJambes(cx,im,x,r) {
-  const {c,h,deux,largeur}=im.jambes;
+  const {h,deux,largeur}=im.jambes,{c,w}=toileDe(im);
   const {pied,croise,lateral,leve,bassin}=r.jambes;
   const cote=r.miroir?-1:1;
   const mobile=pied*cote;
@@ -391,21 +383,18 @@ function dessinerJambes(cx,im,x,r) {
     cx.save();
     cx.translate(x+bassin*.45,-40);
     cx.transform(1,0,(dx-bassin)/40,1-dy/40,0,0);
-    cx.drawImage(c,0,d>0?h+2:0,c.width,h,0,0,c.width,h);
+    cx.drawImage(c,0,2*im.h+4+(d>0?h+2:0),w,h,0,0,w,h);
     cx.restore();
   }
   if(deux)jambe(-mobile,false);
   jambe(deux?mobile:-1,true);
 }
 
-function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
-  const c = document.createElement('canvas');
-  c.origineX=f.x;
-  c.origineY=f.y;
-  // Deux rangées transparentes empêchent le filtrage de copier le bas du
-  // patin au-dessus du casque en prélevant la couche des gants.
-  c.width=f.w; c.height=f.h*2+2;
-  const g=c.getContext('2d'), im=g.createImageData(f.w,c.height), pixels=new Uint32Array(im.data.buffer);
+// LA PLANCHE HABILLÉE D'UN CLUB : pour chaque pixel, le rang de sa couleur
+// (le motif du chandail, les gants). Sans numéro ni sens, tout le club la
+// partage ; elle ne se calcule qu'une fois. C'est la part lente de la teinture.
+function patronDe(f,vue,modele) {
+  const carte=new Uint8Array(f.pixels.length),gants=[];
   const sin=Math.sin(vue*Math.PI/24),cos=Math.cos(vue*Math.PI/24);
   // Les marges transparentes du regard et des vues intermédiaires ne font pas partie du torse.
   const centreX=f.nx || 112+sin*5,centreY=f.ny || f.y+(f.remonte||0)+33;
@@ -414,37 +403,101 @@ function teindre(f,tons,numero,club,vue,miroir,modele,arme) {
   for (let i=0;i<f.pixels.length;i++) {
     const code=f.pixels[i];
     if (!code) continue;
+    if(code&32)gants.push(i);
     const ton=code&31;
-    let couleur=tons[ton];
+    let rang=ton;
     const x=f.x+i%f.w,y=f.y+Math.floor(i/f.w);
     const gant=(code&32) && (ton>=26 && ton<=29 || ton>=5 && ton<=8) &&
       (Math.hypot(x-f.bx,y-f.by)<10 || Math.hypot(x-f.hx,y-f.hy)<10);
-    if (gant) couleur=tons[52+ton-(ton>=26?26:5)];
+    if (gant) rang=52+ton-(ton>=26?26:5);
     else if (ton>=11 && ton<=15 || ton>=26) {
       const u=x-centreX, v=y-centreY-pente*u;
       if (v>=-18 && v<=17) {
         const ombre=ton<=15 ? ton-11 : ton<30 ? ton-25 : ton-28;
-        couleur=tons[motif(modele,u,v,!!(code&32) || Math.abs(u)>18)+ombre];
+        rang=motif(modele,u,v,!!(code&32) || Math.abs(u)>18)+ombre;
       }
     }
-    pixels[i]=couleur;
-    if (code&32) pixels[i+f.pixels.length+2*f.w]=couleur;
+    carte[i]=rang;
   }
-  if(arme) {
-    degagerLesBras(f,pixels,tons,modele,{x:centreX,y:centreY,pente,demi:12+5*Math.abs(cos),evase:cos*cos});
-  }
-  g.putImageData(im,0,0);
-  // Garder le bas seulement, sans relire le canevas pendant un pivot.
-  c.bas=pixels.slice(Math.max(0,100-f.y)*f.w,f.w*f.h);
-  if (Math.abs(vue-24)<=3 && club.ecusson) {
-    g.save(); g.translate(112-f.x+(24-vue)*3,36+(f.remonte||0)); g.scale(miroir ? -1 : 1,1);
+  return {f,carte,gants,jambes:jambesDe(f,f.pixels),torse:{x:centreX,y:centreY,pente,demi:12+5*Math.abs(cos),evase:cos*cos}};
+}
+const enTon=hex=>{const [r,v,b]=hex.slice(1).match(/../g).map(c=>parseInt(c,16));return (255<<24|b<<16|v<<8|r)>>>0;};
+// L'écusson ou les lettres de la poitrine, relus une seule fois par club et par sens.
+const BLASON={l:48,h:28};
+function blasonDe(tenue,club,miroir) {
+  if(tenue.ecusson!==club.ecusson){tenue.ecusson=club.ecusson;tenue.blasons=[];}
+  return tenue.blasons[miroir ? 1 : 0] ||= (()=>{
+    const c=document.createElement('canvas');c.width=BLASON.l;c.height=BLASON.h;
+    const g=c.getContext('2d',{willReadFrequently:true});
+    g.translate(BLASON.l/2,BLASON.h/2);g.scale(miroir ? -1 : 1,1);
     g.imageSmoothingEnabled=false;
-    if(modele.inscription)poitrine(g,club,modele);
+    if(tenue.modele.inscription)poitrine(g,club,tenue.modele);
     else g.drawImage(insigne(club),-9,-7,18,14);
-    g.restore();
+    return g.getImageData(0,0,BLASON.l,BLASON.h).data;
+  })();
+}
+// Les pixels d'un joueur : le patron, ses couleurs, son écusson et son numéro.
+function teindre({f,carte,gants,jambes,torse},tenue,numero,club,vue,miroir,arme) {
+  const {tons,modele}=tenue,{w,h}=f,pixels=new Uint32Array(w*h);
+  for(let i=0;i<pixels.length;i++)pixels[i]=tons[carte[i]];
+  if(arme) {
+    degagerLesBras(f,pixels,tons,modele,torse);
+    jambes=jambesDe(f,pixels);
   }
-  if (f.nx && Number.isInteger(numero) && numero>=0 && numero<=99) dossard(g,f,numero,miroir,modele);
-  return c;
+  if (Math.abs(vue-24)<=3 && club.ecusson) {
+    const d=blasonDe(tenue,club,miroir),x0=112-f.x+(24-vue)*3-BLASON.l/2,y0=36+(f.remonte||0)-BLASON.h/2;
+    for(let j=0;j<BLASON.h;j++)for(let i=0;i<BLASON.l;i++) {
+      const k=(j*BLASON.l+i)*4,part=d[k+3]/255,x=x0+i,y=y0+j;
+      if(!part || x<0 || x>=w || y<0 || y>=h)continue;
+      const ici=y*w+x,sous=pixels[ici] || 0;
+      if(!sous && part<.5)continue;
+      const mele=n=>Math.round(sous ? d[k+n]*part+(sous>>>8*n&255)*(1-part) : d[k+n]);
+      pixels[ici]=(255<<24|mele(2)<<16|mele(1)<<8|mele(0))>>>0;
+    }
+  }
+  if (f.nx && Number.isInteger(numero) && numero>=0 && numero<=99) {
+    // Le même numéro que les gestes, posé dans les pixels au lieu d'un canevas.
+    dossard({fillStyle:'',fillRect(x,y,l,m) {
+      const ton=enTon(this.fillStyle);
+      for(let j=Math.max(0,y);j<Math.min(h,y+m);j++)for(let i=Math.max(0,x);i<Math.min(w,x+l);i++)pixels[j*w+i]=ton;
+    }},f,numero,miroir,modele);
+  }
+  return {w,h,origineX:f.x,origineY:f.y,pixels,carte,gants,tons,jambes,toile:null};
+}
+// LES CANEVAS SE REPRENNENT (JP, 29 déc. 2026 : *moins de lag sur tablette ou cell*). Un patineur change de dessin vingt fois par seconde :
+// un canevas neuf chaque fois en faisait plus de trois cents par seconde, et le téléphone passait son temps à les faire et à les jeter.
+// Tous en mémoire ordinaire (`willReadFrequently`) : ils sont remplis de pixels calculés, jamais dessinés par la carte graphique.
+const libres=[],brouillons=new Map();
+function ecrire(l,h,remplir,toile=null) {
+  l=Math.ceil(l/16)*16;h=Math.ceil(h/32)*32;
+  if(!toile) {
+    const i=libres.findIndex(t=>t.c.width===l && t.c.height===h);
+    if(i>=0)[toile]=libres.splice(i,1);
+    else {const c=libres.length>40 ? libres.shift().c : document.createElement('canvas');toile={c,g:c.getContext('2d',{willReadFrequently:true})};}
+  }
+  if(toile.c.width!==l || toile.c.height!==h){toile.c.width=l;toile.c.height=h;}
+  const cle=l*4096+h;
+  let b=brouillons.get(cle);
+  if(!b){const image=new ImageData(l,h);b={image,pixels:new Uint32Array(image.data.buffer)};brouillons.set(cle,b);}
+  b.pixels.fill(0);
+  remplir(b.pixels,l);
+  toile.g.putImageData(b.image,0,0);
+  return toile;
+}
+// Le corps, ses gants devant le manche, puis ses deux jambes. Des rangées transparentes empêchent le
+// filtrage de copier le bas du patin au-dessus du casque en prélevant la couche des gants.
+function toileDe(im) {
+  const {w,h,pixels,jambes}=im;
+  im.toile ||= ecrire(w+1,2*h+4+(jambes ? 2*jambes.h+2 : 0),(dest,l)=>{
+    for(let y=0;y<h;y++)dest.set(pixels.subarray(y*w,y*w+w),y*l);
+    for(const i of im.gants)dest[(h+2+(i/w|0))*l+i%w]=im.tons[im.carte[i]];
+    if(jambes)for(let y=0;y<jambes.h;y++) {
+      const de=(jambes.haut+y)*w,vers=(2*h+4+y)*l,coupe=jambes.deux ? Math.max(0,Math.min(w,jambes.limites[y])) : w;
+      dest.set(pixels.subarray(de,de+coupe),vers);
+      dest.set(pixels.subarray(de+coupe,de+w),vers+(jambes.h+2)*l+coupe);
+    }
+  });
+  return {c:im.toile.c,w};
 }
 
 export async function ouvrirNouveau() {
@@ -702,26 +755,68 @@ export async function ouvrirNouveau() {
   function habiller(club) {
     if (!clubs.has(club) || clubs.get(club).motif!==club.motif) {
       const modele=chandail(club);
-      clubs.set(club,{modele,motif:club.motif,tons:new Uint32Array(new Uint8Array(palette(modele).flat()).buffer),cache:new Map()});
+      clubs.set(club,{modele,motif:club.motif,tons:new Uint32Array(new Uint8Array(palette(modele).flat()).buffer),cache:new Map(),patrons:new Map(),teintes:new Map()});
     }
     return clubs.get(club);
   }
+  // Le dessin d'avant reste à 55 % sous le nouveau, à l'intérieur de la silhouette, le temps que la couleur se pose : dans
+  // les pixels, sur la seule toile du joueur. Le même dessin quatre images de suite : le mélange est fini.
+  function fondu(joueur,im,r,phase,club) {
+    const {w,h,pixels}=im;
+    let F=precedents.get(joueur);
+    if(!F)precedents.set(joueur,F={toile:null});
+    const pareil=F.im===im;
+    F.fixe=pareil ? F.fixe+1 : 0;
+    if(!pareil || F.fixe<=5) {
+      const delta=F.im ? Math.abs(Math.atan2(Math.sin(r.cap-F.cap),Math.cos(r.cap-F.cap))) : Math.PI;
+      const garde=F.fixe<5 && delta<.25 && F.club===club && Math.abs((phase-F.phase+36)%24-12)<3 && F.miroir===r.miroir;
+      let vus=pixels;
+      if(garde) {
+        vus=new Uint32Array(pixels);
+        const {im:A,vus:avant}=F,dx=im.origineX-A.origineX,dy=im.origineY-A.origineY;
+        for(let y=Math.max(0,-dy);y<Math.min(h,A.h-dy);y++)for(let x=Math.max(0,-dx),i=y*w+x,j=(y+dy)*A.w+x+dx;x<Math.min(w,A.w-dx);x++,i++,j++) {
+          const n=vus[i],a=avant[j];
+          if(!n || !a || n===a)continue;
+          const rb=((a&0xff00ff)*141+(n&0xff00ff)*115>>>8)&0xff00ff,v=((a>>>8&255)*141+(n>>>8&255)*115)&0xff00;
+          vus[i]=(0xff000000|rb|v)>>>0;
+        }
+      }
+      F.vus=vus;
+      F.toile=ecrire(w+1,h+1,(dest,l)=>{for(let y=0;y<h;y++)dest.set(vus.subarray(y*w,y*w+w),y*l);},F.toile);
+      Object.assign(F,{im,phase,cap:r.cap,miroir:r.miroir,club});
+    }
+    return F;
+  }
   function peindre(cx,index,p,club,numero,sx,sy,virage,r) {
-    const {tons,cache,modele}=habiller(club), f=cases[r.cle], sens=r.miroir ? -1 : 1;
+    const tenue=habiller(club), {tons,modele,patrons,teintes}=tenue, f=cases[r.cle], sens=r.miroir ? -1 : 1;
     const cle=(r.tir ? 1e8 : 0)+r.demi*5e7+((r.regard||0)+1)*1e7+(r.cle*101+(f.nx ? numero ?? 100 : 100))*4+(r.miroir ? 2 : 0)+(club.ecusson ? 1 : 0);
     const niveau=r.demi ? (f.sol+cases[r.cle+(r.vue===47 ? 1-VUES : 1)*APPUIS].sol)/2 : f.sol;
-    if (!cache.has(cle)) {
-      if (cache.size>=240) cache.delete(cache.keys().next().value);
-      let pose=f;
-      const diff=f[r.regard];
-      if(diff?.length){
-        const w=f.w+20,h=f.h+8,x=f.x-10,y=f.y-5,pixels=new Uint8Array(w*h);
-        for(let j=0;j<f.h;j++)pixels.set(f.pixels.subarray(j*f.w,(j+1)*f.w),(j+5)*w+10);
-        for(let j=0;j<diff.length;j+=3)pixels[(diff[j+1]-y)*w+diff[j]-x]=diff[j+2];
-        pose={...f,x,y,w,h,pixels,remonte:5};
+    let im=teintes.get(cle);
+    if (im)teintes.delete(cle);
+    else {
+      const clePatron=r.cle*6+((r.regard||0)+1)*2+r.demi;
+      let patron=patrons.get(clePatron);
+      if(patron)patrons.delete(clePatron);
+      else {
+        let pose=f;
+        const diff=f[r.regard];
+        if(diff?.length){
+          const w=f.w+20,h=f.h+8,x=f.x-10,y=f.y-5,pixels=new Uint8Array(w*h);
+          for(let j=0;j<f.h;j++)pixels.set(f.pixels.subarray(j*f.w,(j+1)*f.w),(j+5)*w+10);
+          for(let j=0;j<diff.length;j+=3)pixels[(diff[j+1]-y)*w+diff[j]-x]=diff[j+2];
+          pose={...f,x,y,w,h,pixels,remonte:5};
+        }
+        if(r.demi)pose=transition(pose,r.cle,cases.grilles);
+        patron=patronDe(ajusterAppui(pose,niveau),r.vue,modele);
       }
-      if(r.demi)pose=transition(pose,r.cle,cases.grilles);
-      cache.set(cle,teindre(ajusterAppui(pose,niveau),tons,numero,club,r.vue,r.miroir,modele,r.tir));
+      patrons.set(clePatron,patron);   // la plus récente à la fin : la plus vieille part la première
+      if(patrons.size>GARDES.patrons)patrons.delete(patrons.keys().next().value);
+      im=teindre(patron,tenue,numero,club,r.vue,r.miroir,r.tir);
+    }
+    teintes.set(cle,im);
+    if(teintes.size>GARDES.teintes) {
+      const [vieille,{toile}]=teintes.entries().next().value;
+      teintes.delete(vieille);if(toile)libres.push(toile);
     }
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx*sens,sy);
     cx.imageSmoothingEnabled=true;
@@ -733,57 +828,27 @@ export async function ouvrirNouveau() {
     // Stabiliser la couleur à l'intérieur de la silhouette courante seulement.
     // La palette, le manche et l'ombre ne font jamais partie de l'image mémorisée.
     const joueur=r.joueur;
+    const {w,h}=im,X0=im.origineX-112,Y0=im.origineY-140;
     function corps(devant) {
-      if(!devant && r.jambes) {
-        const im=cache.get(cle);
-        if(im.bas){im.jambes=jambesDe(im,im.bas);delete im.bas;}
-        if(im.jambes) {
-          const x=im.origineX-112,y=im.origineY-140,haut=im.jambes.haut;
-          dessinerJambes(cx,im,x,r);
-          cx.drawImage(im,0,0,im.width,haut,x,y+r.baisse,im.width,haut);
-          return;
-        }
+      if(!devant && r.jambes && im.jambes) {
+        const haut=im.jambes.haut;
+        dessinerJambes(cx,im,X0,r);
+        cx.drawImage(toileDe(im).c,0,0,w,haut,X0,Y0+r.baisse,w,haut);
+        return;
       }
       if (r.baisse) {
-        const im=cache.get(cle),w=im.width,h=(im.height-2)/2,sy=devant?h+2:0;
-        const x=im.origineX-112,y=im.origineY-140;
+        const {c}=toileDe(im),sy=devant?h+2:0;
         const taille=Math.min(h-1,Math.max(f.hy,f.by,f.y+48)-im.origineY+6);
-        if (!devant) {
-          cx.drawImage(im,0,taille,w,h-taille,x,y+taille,w,h-taille);
-        }
-        cx.drawImage(im,0,sy,w,taille,x,y+r.baisse,w,taille);
+        if (!devant)cx.drawImage(c,0,taille,w,h-taille,X0,Y0+taille,w,h-taille);
+        cx.drawImage(c,0,sy,w,taille,X0,Y0+r.baisse,w,taille);
         return;
       }
       if (!devant && joueur && joueur.dessinNeuf==null && !r.tir) {
-        const im=cache.get(cle),w=im.width,h=(im.height-2)/2;
-        const x=im.origineX,y=im.origineY;
-        const avant=precedents.get(joueur),phase=index%24;
-        const delta=avant ? Math.abs(Math.atan2(Math.sin(r.cap-avant.cap),Math.cos(r.cap-avant.cap))) : Math.PI;
-        const fixe=avant?.cle===cle && avant.club===club ? avant.fixe+1 : 0;
-        if (fixe>4) {
-          cx.drawImage(im,0,0,w,h,x-112,y-140,w,h);
-          return;
-        }
-        let g=avant?.autre;
-        if (!g) {
-          const c=document.createElement('canvas'); c.width=224; c.height=176;
-          g=c.getContext('2d');
-        }
-        g.clearRect(0,0,224,176);
-        g.drawImage(im,0,0,w,h,x,y,w,h);
-        if (delta<.25 && avant.club===club &&
-            Math.abs((phase-avant.phase+36)%24-12)<3 && avant.miroir===r.miroir) {
-          g.globalCompositeOperation='source-atop';
-          g.globalAlpha=.55;
-          g.drawImage(avant.g.canvas,0,0);
-          g.globalAlpha=1;g.globalCompositeOperation='source-over';
-        }
-        precedents.set(joueur,{autre:avant?.g,g,club,phase,cap:r.cap,miroir:r.miroir,cle,fixe});
-        cx.drawImage(g.canvas,-112,-140);
+        const {toile}=fondu(joueur,im,r,index%24,club);
+        cx.drawImage(toile.c,0,0,w,h,X0,Y0,w,h);
         return;
       }
-      const im=cache.get(cle),w=im.width,h=(im.height-2)/2;
-      cx.drawImage(im,0,devant?h+2:0,w,h,im.origineX-112,im.origineY-140,w,h);
+      cx.drawImage(toileDe(im).c,0,devant?h+2:0,w,h,X0,Y0,w,h);
     }
     const dos=Math.sin(r.cap)<-.36;
     if (!dos) corps(false);
