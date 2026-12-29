@@ -148,7 +148,7 @@ for(const main of [-1,1])for(let i=0;i<96;i++) {
     s.charge=force*BATON.charge;
     const k=rendu.choisir(s,nom,dir,ms<0,1+ms/1000,false,1000+ms);
     const a=rendu.angle(k,dir,main,s);
-    const reprise={dessinNeuf:k,balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,leveNeuf:a.leve};
+    const reprise={dessinNeuf:k,balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,leveNeuf:a.leve,lameNeuve:a.retard};
     const revu=rendu.angle(k,dir,main,reprise).tir;
     assert.equal(!!revu,!!a.tir);
     if(revu)for(const cle of Object.keys(a.tir))assert.ok(Math.abs(revu[cle]-a.tir[cle])<1e-6,'même frappé en reprise');
