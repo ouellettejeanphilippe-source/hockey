@@ -10,7 +10,9 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 
 ## 3. Les règles du jeu
 
-Plan de match de la bêta : JP a choisi *B · Deux colonnes*. Avant de jouer, le gérant retrouve à gauche les dix moments, à droite les cartes du moment puis les joueurs qui peuvent la jouer. Même plan depuis Alignement › Cartes. Un changement montre les autres moments touchés, y compris les choix automatiques. Confirmer inscrit la carte et son porteur ; Annuler ou Échap rétablit le plan. Le match ne peut pas partir pendant ce choix. La carte adverse garde le secret du moteur ; quand on la connaît, son porteur vient de leur club. En duel, leur intention remplace la carte à la mise en jeu de chaque période.
+Plan de match de la bêta : JP a choisi *B · Deux colonnes*. Avant de jouer, le gérant retrouve à gauche les dix moments, à droite les cartes du moment puis les joueurs qui peuvent les jouer. Même plan depuis Alignement › Cartes. Un changement montre les autres moments touchés, y compris les choix automatiques. Confirmer inscrit la carte et le joueur nommé ; Annuler ou Échap rétablit le plan. Le match ne peut pas partir pendant ce choix. Quand la carte adverse est connue, son porteur vient de leur club. En duel, leur intention remplace la carte à la mise en jeu de chaque période.
+
+Sous les dix moments, la séquence ouvre les trois cartes à droite et donne tous les candidats. Dans la partie contre les Panthers, le quinzième joueur, Tikkanen, est admissible lui aussi. Le gérant peut annuler jusqu’à ce qu’il touche « Lancer ». Une séquence en cours indique qui est en feu et pour combien de matchs ou de départs.
 
 Album : le nom et la position demandent les joueurs des saisons du cartable. Le club et l’édition permettent de restreindre les saisons à charger. Le tri du cartable reste le même après filtrage.
 

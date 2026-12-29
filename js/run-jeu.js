@@ -150,6 +150,11 @@ function montrer(html, { rouge = false, page = null } = {}) {
   const pause = plan.querySelector('.rn-pauseur'), feuille = plan.querySelector('.pm-feuille');
   if (pause || feuille) {
     for (const el of plan.children) el.inert = pause ? el !== pause : el !== feuille && !el.matches('.pm-voile');
+    const joueurs = feuille?.querySelector('.pm-qui');
+    if (joueurs && !places.has(joueurs.dataset.defile)) {
+      const joueur = joueurs.querySelector('[aria-pressed="true"]');
+      if (joueur) joueurs.scrollLeft = joueur.getBoundingClientRect().left - joueurs.getBoundingClientRect().left - (joueurs.clientWidth - joueur.clientWidth) / 2;
+    }
   } else if (V.vu?.cle) {
     for (const b of plan.querySelectorAll('button:not([data-a^="plan-"], [data-a="pause"]), [data-a="plan-moment"]')) b.disabled = true;
   }
@@ -160,8 +165,10 @@ function montrer(html, { rouge = false, page = null } = {}) {
   } else if (feuille || document.body.classList.contains('nav-clavier')) {
     const ou = pause || feuille || plan, memeBouton = geste && [...ou.querySelectorAll(`button[data-a="${geste[0]}"]`)].find(b => !b.disabled && (b.dataset.v || '') === (geste[1] || ''));
     // Après Confirmer, le moment reprend le focus : une deuxième pression sur Entrée ne joue pas le match.
-    const moment = V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`);
-    const cible = memeBouton || ou.querySelector('.rn-menu .rn-on, [data-ici], .pm-x') || moment || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.rn-bas .rn-bt:enabled');
+    const retourPlan = geste && ['plan-garder', 'plan-fermer'].includes(geste[0]);
+    const moment = (V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`))
+      || (retourPlan && (ou.querySelector('[data-a="plan-moment"]:enabled') || ou.querySelector('[data-a="quitter-plan"]:enabled')));
+    const cible = memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
     if (cible) cible.focus({ preventScroll: !moment || cible !== moment });
   }
   // Une page neuve entre du côté de son onglet ; une scène refaite ne rejoue rien.
@@ -259,7 +266,15 @@ export async function ouvrirRun(c = {}) {
     A.page = 0; A.vue = null;
     chargerLaPageDeLAlbum(); rendre();
   });
-  racine.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled && racine.contains(b) && performance.now() - dechireeAu > 600) geste(b.dataset.a, b.dataset.v); });
+  let feuilleFermee = -Infinity;
+  racine.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'), t = performance.now();
+    if (!b || b.disabled || !racine.contains(b) || t - dechireeAu <= 600) return;
+    // Au téléphone, le bouton de la feuille recouvre celui du match. Un double toucher ne doit pas faire les deux.
+    if (b.dataset.a === 'jouer-plan' && t - feuilleFermee < 400) return;
+    if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = t;
+    geste(b.dataset.a, b.dataset.v);
+  });
   // Un doigt posé : la scène ne se refait pas sous lui (`refaireQuandLibre`) ; levé, son toucher d'abord, puis la scène.
   // Posé sur une pochette scellée, il la déchire en glissant.
   racine.addEventListener('pointerdown', e => { doigtPose = true; const g = e.target.closest('[data-glisse]'); glisse = g ? { x: e.clientX, y: e.clientY, a: g.dataset.a } : null; });

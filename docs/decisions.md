@@ -57,6 +57,10 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue · bêta : comparer les cartes et leurs porteurs (28 déc. 2026)
+
+JP a choisi *B · Deux colonnes* pour le [plan sur PC et tablette](refonte-rogue-pc.md). Contre les Panthers, remplacer Hunter par Jones au premier moment change aussi le porteur de la deuxième période et celui de la mise en jeu. À gauche, les dix moments montrent ce que le match recevra. À droite, le gérant compare les cartes puis les joueurs et voit les autres moments touchés. Il peut encore annuler. Le bouton qui joue le match reste en place, à l’écart de la confirmation.
+
 ### Rogue · bêta : un plan de match, choisi avant (28 déc. 2026)
 
 JP : *le card game, ça devrait être de build des cartes ou sélectionner les « cartes du match » en amont, car c'est pas compréhensible pour le joueur in the game*. Mesuré ce jour-là : 8,8 arrêts par match, 9,4 options à lire à chacun, 11,7 cartes jouées. Trois maquettes, il prend *un plan de match* ; sur carte, *les 10 moments tout de suite* ; en mots, choisir le joueur doit *être un moyen de privilégier un joueur*. Le devis : `docs/refonte-v43-plan-de-match.md`.

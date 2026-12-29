@@ -43,7 +43,7 @@
  * Le ballottage et une histoire s'ouvrent si une des saisons jouées en garde une sauvegarde ; sinon ils s'impriment absents.
  * LA BÊTA À CARTES (V36, tranche 4, docs/refonte-v36-banque-de-cartes.md § 3.5 et § 9) : une run · bêta du robot, ouverte par
  * le menu ; la pochette ouverte dit sous chaque carte qui la porte chez toi (« Chez toi : … »), rien n'en dépasse ; la fiche
- * d'une carte d'Alignement › Paquet le dit aussi. Les deux scènes passent par les mêmes mesures que les autres.
+ * du plan dans Alignement › Cartes et avant de jouer : aperçu, confirmation, retour et séquence.
  *
  *   node scripts/check_scene.mjs http://localhost:8000 [dossier]     (neuf minutes ; une capture par scène dans le dossier,
  *                                                                     et une par scène et par écran ; `NETTETE=2` : nettes)
@@ -697,6 +697,26 @@ async function verifierPlanDuSoir(page) {
   await page.keyboard.press('Enter');
   const partie = await jouer.boundingBox();
   exiger('une confirmation suivie d’une deuxième pression ne joue pas le match', interdit && focus === 'plan-moment' && partie && place.x + place.width <= partie.x && await jouer.isEnabled() && JSON.parse(await lire()).plan?.p1?.cle === autre, `focus : ${focus}`);
+  const garde = await lire();
+  await geste(page, 'sequence-ouvrir');
+  const n = await joueurs.count(), dernier = await joueurs.last().getAttribute('data-v');
+  await geste(page, 'plan-en-feu', dernier);
+  const choisi = await colonne.locator('.pm-qui [aria-pressed="true"]').getAttribute('data-v');
+  const sequence = await colonne.locator('[data-a="plan-sequence"]').count() === 3 && await jouer.isDisabled();
+  await taille(390, 844);
+  await page.keyboard.press('ArrowDown');
+  const visible = await racine.locator('.pm-feuille .pm-qui [aria-pressed="true"]').evaluate(b => {
+    const r = b.getBoundingClientRect(), l = b.parentElement.getBoundingClientRect();
+    return document.activeElement.closest('.pm-feuille') && r.left >= l.left && r.right <= l.right && b.dataset.v;
+  });
+  await taille(820, 1180);
+  await geste(page, 'plan-fermer');
+  exiger('la séquence montre le dernier joueur choisi même au téléphone ; Annuler garde la place libre', sequence && n > 12 && choisi === dernier && visible === dernier && await lire() === garde && await jouer.isEnabled(), `${n} joueurs, ${choisi}`);
+  await taille(390, 844);
+  await geste(page, 'plan-moment', 'p1');
+  const bouton = await confirmer.boundingBox();
+  await page.mouse.dblclick(bouton.x + bouton.width / 2, bouton.y + bouton.height / 2);
+  exiger('au téléphone, deux pressions sur Garder ne lancent pas le match derrière la feuille', !await confirmer.count() && await jouer.count() === 1 && await lire() === garde);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#runModal [data-a="jouer-cartes"]:enabled');
   await page.setViewportSize({ width: LARGEUR, height: HAUTEUR });
