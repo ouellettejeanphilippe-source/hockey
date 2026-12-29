@@ -109,7 +109,7 @@ exiger('la vraie manette patine, même rangée derrière un appareil fantôme', 
 const F = cam.filet[0] ? cam.filet : [0, -1], baton = (u, t = 0) => [0, 0, F[0] * u - F[1] * t, F[1] * u + F[0] * t];
 
 /* Le bâton gauche : au repos usé, un petit coup, à fond. */
-const allure = async m => { await scene(false); await pad([], [F[0] * m, F[1] * m, 0, 0]); await dormir(900); const s = await lire(); await pad(); return s.v; };
+const allure = async m => { await scene(false, 0); await pad([], [F[0] * m, F[1] * m, 0, 0]); await dormir(900); const s = await lire(); await pad(); return s.v; };
 const v14 = await allure(0.14), v30 = await allure(0.3), v100 = await allure(0.95);
 exiger('un bâton usé qui repose à 0,14 ne patine pas', v14 < 0.3, `${v14.toFixed(1)} m/s`);
 exiger('un petit coup (0,3) patine doucement, à fond il file', v30 > 0.3 && v30 < v100 * 0.45, `${v30.toFixed(1)} contre ${v100.toFixed(1)} m/s`);
@@ -154,7 +154,8 @@ await scene(false); await pad([], baton(1)); await dormir(120); s = await lire()
 exiger('sans la rondelle : l\'élan de la mise en échec', s.elan > 0 || s.elanRepos > 0);
 await pad(); await dormir(100);
 await scene(false); await pad([RB]); await dormir(300);
-const g0 = await lire(); await pad([RB], baton(0, 1)); await dormir(300); const gA = await lire(); await pad([RB], baton(0, -1)); await dormir(350); const gB = await lire();
+const g0 = await lire(); await pad([RB], baton(0, 1)); await dormir(300); const gA = await lire(); await scene(false); await pad([RB], baton(0, -1));   // reposée : un coéquipier qui prend la rondelle fait rentrer le bâton
+  await dormir(350); const gB = await lire();
 exiger('RB tenu, le bâton droit pointe le poke check sans charger', g0.garde && gA.garde && gB.garde && gA.elan <= 0 && Math.abs(gA.lat - gB.lat) > 1, `lame à ${gA.lat.toFixed(1)} puis ${gB.lat.toFixed(1)} m`);
 await pad(); await dormir(100);
 
@@ -162,7 +163,7 @@ await pad(); await dormir(100);
 await scene(true); await pad([], [F[0], F[1], 0, 0]); await dormir(150); await pad();
 await p.evaluate(() => window.__brancher(false)); await dormir(200);
 exiger('la manette débranchée en plein jeu : la pause', (await lire()).pause);
-await voir('pause');
+await clic('.sg-pause [data-onglet="commandes"]'); await dormir(100); await voir('pause');
 await p.evaluate(() => window.__brancher(true)); await presser(START); await dormir(200);
 exiger('rebranchée, Start reprend', !(await lire()).pause);
 

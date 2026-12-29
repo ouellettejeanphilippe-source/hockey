@@ -99,6 +99,7 @@ js/glace-gestes.js   Sur glace, à l'écran seulement (24 déc. 2026), pur : les
 js/glace-allures.js  Sur glace, à l'écran seulement (25 déc. 2026) : le numéro et l'allure de chaque joueur (data/numeros.json, data/allures.json ; scripts/numeros.mjs, scripts/allures.mjs), le casque et la visière selon la saison ; check_glace_lisse
 js/glace-lumiere.js  Sur glace, l'image (24 déc. 2026), pur : l'éclairage, l'usure de la glace sous les lames, le coup à la caméra ; check_glace_lumiere
 js/glace-doigt.js    Sur glace, au doigt (24 déc. 2026), pur : le bâton qui suit le pouce, la visée du doigt qui file, la feinte au deuxième doigt ; check_doigt
+js/glace-manette.js  Sur glace, le bâton droit de la manette (29 déc. 2026), pur : le poignet, le frappé, la feinte, le nom des boutons ; essai_glace_manette
 js/glace-analyse.js   Sur glace, l'analyse de l'entracte (25 déc. 2026), pure : deux ou trois phrases tirées des comptes du match ; check_encadres
 js/glace-diffusion.js Sur glace, ce que la télé raconte avant, entre les périodes et après (29 déc. 2026), pur et sans dé ; check_diffusion
 js/glace-segments.js Sur glace, le dessin de ces plans, dans l'habillage de la télé (29 déc. 2026), pur ; check_diffusion, check_tele

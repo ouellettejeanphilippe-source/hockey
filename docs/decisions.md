@@ -6621,3 +6621,7 @@ Mesuré sur quatre matchs de l'IA, écran de 412 × 800, les pouces retirés ; �
 | 1,85, joueurs à 1,4 | 53 px | 3,02 | 52 % | 51 % |
 
 Écarté par JP : les joueurs grossis avec le recul (les mêlées se bouchent). Écarté avant la carte : les joueurs plus petits sans reculer (49 px, et pas un coéquipier de plus à l'écran).
+
+## Sur glace : la manette des jeux d'aujourd'hui (29 déc. 2026)
+
+JP, sur carte, entre trois : le même bâton qu'au téléphone sans toucher aux boutons (recommandé), les boutons des NHL d'aujourd'hui, ou aucun bâton droit. Il a pris le deuxième : RT passe et RB fait le poke check. A et X gardent leur geste. Le bâton droit se lit d'où il est, pas de sa course comme le pouce : il a un ressort, et son retour au centre passait pour un tir.
