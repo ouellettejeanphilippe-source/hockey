@@ -172,7 +172,7 @@ function montrer(html, { rouge = false, page = null } = {}) {
     const moment = (V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`))
       || (retourPlan && (ou.querySelector('[data-a="plan-moment"]:enabled') || ou.querySelector('[data-a="quitter-plan"]:enabled')));
     const cible = memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
-    if (cible) cible.focus({ preventScroll: cible !== moment && cible.dataset.a !== 'voir-voie' && !cible.closest('.tc-tenue') });
+    if (cible) cible.focus({ preventScroll: cible !== moment && !cible.closest('.ct-controle .rn-boite') });
   }
   // Une page neuve entre du côté de son onglet ; une scène refaite ne rejoue rien.
   if (!meme && page && !pause) entrerEnScene(plan, sensDe(pageVue, page));
@@ -761,6 +761,7 @@ const ENTRE_LES_RUNS = {
     if (v === 'variete') relireLaVariete(V.club);
   },
   'voir-atout': v => { Object.assign(V.club, { atout: v, remplace: null }); },
+  'voir-palmares': v => { V.club.palmares = v; },
   'choisir-sortie': v => { V.club.remplace = v || ''; },
   'choisir-entree': v => { V.club.atout = v; },
   'fermer-remplacement': () => { V.club.remplace = null; },

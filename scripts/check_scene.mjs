@@ -516,6 +516,63 @@ async function verifierTenue(riche) {
   }
 }
 
+/* Le Palmarès se consulte : rien n'y dépense de médailles ni ne modifie le cran du départ. */
+async function verifierPalmares(riche) {
+  const club = { ...riche, ecussons: 122, ecussonsAVie: 1127, jalons: { series: true, ronde: true, finale: true },
+    meilleur: { pts: 106, ronde: 4, coupe: true }, tirageDuDepart: { cap82_run: 'controle-pc' } };
+  const ouvrirPage = async m => {
+    const p = await ouvrir(null, m, null, [1440, 900]);
+    const b = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`);
+    const lire = () => p.evaluate(() => localStorage.cap82_rogue), avant = await lire();
+    const tirage = () => p.locator('#runModal .rn-vignette[data-coach]').getAttribute('data-coach'), coach = await tirage();
+    await b('club').click(); await b('page', 'palmares').click();
+    const fiche = () => p.locator('.ct-palmares [aria-live]').innerText().then(t => t.replace(/\s+/g, ' '));
+    return { p, b, lire, avant, tirage, coach, fiche, voir: v => b('voir-palmares', v) };
+  };
+  const { p, b, lire, avant, coach, tirage, fiche, voir } = await ouvrirPage(club);
+  const dynastie = await fiche();
+  exiger('Palmarès : après 12 runs, le record, les médailles à vie et les deux achats du prochain rang',
+    (await p.locator('.pa-record').innerText()).includes('La Coupe · 106 pts') && await voir().count() === 9 &&
+    /Dynastie.*Jouer la finale Fait.*1 127 sur 1 200.*73 médailles.*Royaux.*55 médailles.*Noir et or.*60 médailles/.test(dynastie), dynastie);
+  const noms = [];
+  for (const v of ['rang:0', 'rang:1', 'rang:2', 'rang:3', 'rang:4', 'cran:0', 'cran:1', 'cran:2', 'cran:3']) {
+    await voir(v).focus(); await p.keyboard.press('Enter');
+    if (await p.locator('.ct-palmares [data-ici][aria-pressed=true]:focus').count() === 1 && await voir(v).getAttribute('aria-pressed') === 'true')
+      noms.push(await p.locator('.ct-palmares [aria-live] h2').evaluate(h => h.firstChild.textContent));
+  }
+  exiger('les cinq rangs et les quatre crans s’ouvrent au clavier, une seule sélection à la fois',
+    noms.join() === 'Club de garage,Club de quartier,Club respecté,Puissance de la ligue,Dynastie,Cran 0,Cran 1,Cran 2,Cran 3' && (await fiche()).includes('10'), noms.join(' · '));
+  await voir('cran:2').click();
+  const cran = await fiche(), ecarts = [];
+  exiger('cran 2 : +5 points, une étape, 20 deviennent 26 avant la caisse', /par quart 5.*adversaires \+1 étape.*×1,30.*20.*Au cran 2 26.*caisse/.test(cran), cran);
+  for (const [width, height] of [[1366, 650], [1024, 768], [820, 1180], [700, 390], [390, 844], [360, 640], [320, 568], [1440, 900]]) {
+    await p.setViewportSize({ width, height });
+    await mesurer(p, 'Palmarès du Club', { garde: false });
+    const ok = await p.locator('.ct-palmares').evaluate(el => {
+      const [a, b] = [...el.querySelectorAll('.rn-boite')].map(x => x.getBoundingClientRect());
+      return (innerWidth < 700 ? b.top >= a.bottom : b.left >= a.right)
+        && [...el.querySelectorAll('.rn-boite, .ct-ligne, .ct-ligne > span')].every(x => x.scrollWidth <= x.clientWidth + 1);
+    });
+    if (!ok || (await fiche()) !== cran) ecarts.push(`${width} × ${height}`);
+  }
+  exiger('Palmarès : la sélection reste et les deux tableaux tiennent en largeur', !ecarts.length, ecarts.join(' · '));
+  await p.keyboard.press('Escape');
+  exiger('consulter les crans garde les médailles, le tirage et le cran choisi', avant === await lire() && coach === await tirage() && await b('cran', 1).getAttribute('aria-pressed') === 'true');
+  await p.close();
+  for (const [nom, options, attendu, exigence] of [
+    ['première run', { runs: 0, coupes: 0, meilleur: null, exigence: 0, ecussons: 0, ecussonsAVie: 0, jalons: {} }, /Aucune run finie.*Club de quartier.*120 médailles/, /première Coupe/],
+    ['ancien solde', { meilleur: null, exigence: 0, solde: { ...club.solde, rendu: 42 }, arret: { verse: 19 } }, /La Coupe.*42 médailles remboursées.*19 médailles à l’arrêt/, /Ouvert/],
+    ['dernier rang', { ecussonsAVie: 1300, exigence: 3, club: { pris: ['ecusson:couronne'] } }, /Dynastie.*Ton rang.*Royaux.*À toi/, /gagné la Coupe au dernier cran/],
+    ['exploit à faire', { coupes: 0, exigence: 0, ecussonsAVie: 1250, jalons: { series: true, ronde: true }, meilleur: { ronde: 2, pts: 91 } }, /2 rondes gagnées.*Dynastie.*Jouer la finale À faire/, /première Coupe/],
+  ]) {
+    const q = await ouvrirPage({ ...club, ...options });
+    const texte = `${await q.p.locator('[data-defile=palmares]').innerText()} ${await q.fiche()}`.replace(/\s+/g, ' ');
+    await q.voir(nom === 'dernier rang' ? 'cran:3' : 'cran:1').click();
+    exiger(`Palmarès : ${nom}`, attendu.test(texte) && exigence.test(await q.fiche()) && q.avant === await q.lire());
+    await q.p.close();
+  }
+}
+
 // Le départ : aucune run gardée.
 {
   const page = await ouvrir(null);
@@ -533,6 +590,7 @@ const meta = { present: [] };
   await verifierControle(RICHE);
   await verifierVariete(RICHE);
   await verifierTenue(RICHE);
+  await verifierPalmares(RICHE);
   // Son cartable : l'effectif d'une vraie saison (des éditions, des copies, des gravures), deux entraîneurs.
   const source = saves.portes || saves.resultat, eds = ['legendaire', 'rare', 'hors', 'peu'];
   const CARTABLE = { v: 1, migre: true, joueurs: Object.fromEntries(source.joueurs.map((j, i) => [j.k, { v: { [eds[i] || 'commune']: 1 }, n: 1 + (i % 5 === 0 ? 2 : 0),

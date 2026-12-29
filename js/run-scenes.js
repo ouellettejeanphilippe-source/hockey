@@ -25,7 +25,7 @@ import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, apportDe, compteDe, marcheDe, se
 import { COACHS, REGLES_DU_COACH, VOIES } from './coachs.js';
 import { rayonsDuClub, projeterTenue } from './club.js';
 import { sceneDe } from './histoires.js';
-import { PRESTIGES, EXIGENCES, voiesOuvertes, prixDeLaVoie, ecussonsAVie, cranOuvert, AMELIORATIONS, marcheDeLAmelioration, prixDeLAmelioration, projeterAmelioration, controleDuMeta, casesDe, activesDe, prochaineCase, verrousDe, famillesOuvertes } from './rogue.js';
+import { PRESTIGES, EXIGENCES, voiesOuvertes, prixDeLaVoie, ecussonsAVie, rangsDePrestige, cranOuvert, exigencesDe, ecussonsDesSeries, AMELIORATIONS, marcheDeLAmelioration, prixDeLAmelioration, projeterAmelioration, controleDuMeta, casesDe, activesDe, prochaineCase, verrousDe, famillesOuvertes } from './rogue.js';
 import { LEGENDES } from './cartable.js';
 import { motDuRang, niveauDuCoach } from './coachs-reels.js';
 import { NIVEAUX, nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './niveaux.js';
@@ -1601,6 +1601,8 @@ export function scenePause(S, V) {
 const medailles = n => `<span class="rn-jt rn-md"><i class="rn-medaille"></i>${n}</span>`;
 const PAGES_DU_CLUB = [['controle', 'Contrôle'], ['variete', 'Variété'], ['club', 'Ton club'], ['album', 'Album'], ['palmares', 'Palmarès']];
 const titreDuClub = (nom, note = '') => `<h2>${nom}<small>${note}</small></h2>`;
+const compteDuClub = (mot, valeur) => `<div><dt>${mot}</dt><dd>${valeur}</dd></div>`;
+const ecartsDuClub = (...lignes) => `<dl class="ct-ecarts">${lignes.join('')}</dl>`;
 /* Deux boîtes indépendantes : sur téléphone la fiche reste au-dessus du choix qu'on touche. */
 function comparerAuClub(V, pages, liste, fiche, pied, classe = '') {
   return milieu(pages + cote(etroit(V) ? fiche + liste : liste + fiche), `rn-tables ct-controle${classe}`) + pied;
@@ -1608,10 +1610,9 @@ function comparerAuClub(V, pages, liste, fiche, pied, classe = '') {
 export function sceneClub(C, V) {
   const haut = entete(esc(C.nom), esc(PRESTIGES[C.rang].nom), medailles(C.meta.ecussons || 0));
   const pages = `<div class="rn-seg">${PAGES_DU_CLUB.map(([k, mot]) => `<button type="button" class="${C.page === k ? 'rn-on' : ''}" aria-pressed="${C.page === k}" data-a="page" data-v="${k}">${mot}</button>`).join('')}</div>`;
-  if (C.page === 'controle') return haut + controleDuClub(C, V, pages);
-  if (C.page === 'variete') return haut + varieteDuClub(C, V, pages);
-  if (C.page === 'club') return haut + tenueDuClub(C, V, pages);
-  const [offre, toi, pied] = (C.page === 'album' ? pageAlbum : pagePalmares)(C, V);
+  const comparer = { controle: controleDuClub, variete: varieteDuClub, club: tenueDuClub, palmares: palmaresDuClub }[C.page];
+  if (comparer) return haut + comparer(C, V, pages);
+  const [offre, toi, pied] = pageAlbum(C, V);
   return haut + milieu(`${pages}<div class="rn-comptoir" data-defile="club">${colonne('club-offre', offre)}${colonne('club-toi', toi)}</div>`, 'rn-tables') + pied;
 }
 /* Le Contrôle (JP, A puis B) : les chiffres qui changent se lisent ensemble, les autres une seule fois. */
@@ -1656,10 +1657,10 @@ function controleDuClub(C, V, pages) {
     return `<td${diff && c !== 'solde' ? ` class="${diff > 0 ? 'rn-vert' : 'rn-or'}"` : ''}>${dire(c, x[c])}</td>`;
   };
   const comparaison = !lignes.length ? '' : echange
-    ? `<dl class="ct-ecarts">${lignes.map(c => { const x = colonnes[1][1][c], gain = c === 'tenir' ? x < maintenant[c] : x > maintenant[c]; return `<div><dt>${noms[c]}</dt><dd>${dire(c, maintenant[c])} → <b class="${gain ? 'rn-vert' : 'rn-or'}">${dire(c, x)}</b></dd></div>`; }).join('')}</dl>`
+    ? ecartsDuClub(...lignes.map(c => { const x = colonnes[1][1][c], gain = c === 'tenir' ? x < maintenant[c] : x > maintenant[c]; return compteDuClub(noms[c], `${dire(c, maintenant[c])} → <b class="${gain ? 'rn-vert' : 'rn-or'}">${dire(c, x)}</b>`); }))
     : `<table><thead><tr><th>Prochaine run</th>${colonnes.map(([mot]) => `<th>${mot}</th>`).join('')}</tr></thead><tbody>${lignes.map(c => `<tr><th scope="row">${noms[c]}</th>${colonnes.map(([, x]) => cellule(c, x)).join('')}</tr>`).join('')}</tbody></table>`;
   const reste = Object.keys(noms).filter(c => !lignes.includes(c) && c !== 'solde' && (maintenant[c] || c === 'relances'));
-  const bilan = `<h3>Le reste de ton départ</h3><dl>${reste.map(c => `<div><dt>${noms[c]}</dt><dd>${dire(c, maintenant[c])}</dd></div>`).join('')}</dl>`;
+  const bilan = `<h3>Le reste de ton départ</h3><dl>${reste.map(c => compteDuClub(noms[c], dire(c, maintenant[c]))).join('')}</dl>`;
   const dit = echange ? sort ? `Tu retires <b>${esc(A[sort].nom)}</b> pour activer <b>${esc(A[k].nom)}</b>.` : `Choisis ce que tu retires pour activer <b>${esc(A[k].nom)}</b>.`
     : attente ? `Cases pleines. ${achat.apres ? 'Cet achat restera au repos. ' : ''}${esc(A[k].dit)}` : esc(A[k].dit);
   const note = echange ? `Tu gardes tes <b>${pluriel(m.ecussons, 'médaille')}</b>.${sort ? ` ${esc(A[sort].nom)} reste à toi, au repos.` : ''}`
@@ -1718,7 +1719,7 @@ function varieteDuClub(C, V, pages) {
   const piece = PIECE_DU_COACH[voie], p = PIECES[piece], coach = C.apres ? C.apres.find(c => c.cle === voie) : x?.exemple;
   const priorite = achat.apres ? 'La dernière philosophie ouverte aura une place au prochain départ, en Rogue ou en bêta.'
     : COACHS[m.nouvelle] ? `<b>${esc(COACHS[m.nouvelle].nom)}</b> a une place au prochain départ, en Rogue ou en bêta.` : '';
-  const solde = achat.apres ? `<dl class="ct-ecarts"><div><dt>${achat.ok ? 'Tes médailles après l’achat' : 'Médailles manquantes'}</dt><dd>${achat.ok ? `${m.ecussons} → <span class="rn-or">${achat.apres.ecussons}</span>` : achat.manque}</dd></div></dl>` : '';
+  const solde = achat.apres ? ecartsDuClub(compteDuClub(achat.ok ? 'Tes médailles après l’achat' : 'Médailles manquantes', achat.ok ? `${m.ecussons} → <span class="rn-or">${achat.apres.ecussons}</span>` : achat.manque)) : '';
   const fiche = `<div class="ct-piece"><div class="ct-carte">${carteP(piece)}<div><h3>${esc(p.nom)}</h3><p>Compte ${esc(p.qui)}.</p><p>Marches à <b>${p.seuils.join(' · ')}</b>.</p></div></div>
     <div><h3>${nom}${x ? ` · ${pluriel(x.n, 'carte')}` : ''}</h3><p>${esc(a.mot)}${coach ? `<br>${esc(coach.n)} : ${esc(motDuRang(voie, coach.rang))}.` : ''} La maîtrise s’applique seulement à cette pièce.</p></div></div>`;
   const info = `${tirageDuClub(C, V.loto?.[V.coach]?.id)}${solde}${fiche}<p>Prime en saison régulière seulement, jusqu’à ${RUN.PRIME_DU_QUART} jetons par quart.</p>`;
@@ -1752,12 +1753,11 @@ function tenueDuClub(C, V, pages) {
   const face = (nom, x, y, dessin) => `<div><span>${nom}</span>${dessin}<b>${esc(x.nom)}</b><span>${esc(y.nom)}</span>${teintes(y)}</div>`;
   const faces = `<div class="tc-faces">${face('Maintenant', porte, teinte, porte.original)}${change ? face('À l’essai', c, p, c.apercu) : ''}</div>`;
   const total = projeterTenue(C.meta, { club: c.cle, palette: p.cle });
-  const cout = (mot, valeur) => `<div><dt>${mot}</dt><dd>${valeur}</dd></div>`;
-  const detail = (x, mot) => x.porte ? '' : cout(etroit(V) || V.hauteur === 'court' ? maj(mot) : `${esc(x.nom)} · ${mot}`, x.verrou ? `${esc(x.verrou)} · ${x.prix}` : x.prix || 'À toi');
-  const solde = total.manque ? cout('Médailles manquantes', total.manque) : total.prix && !total.verrou ? cout('Tes médailles après l’achat', `${C.meta.ecussons} → ${total.apres.ecussons}`) : '';
+  const detail = (x, mot) => x.porte ? '' : compteDuClub(etroit(V) || V.hauteur === 'court' ? maj(mot) : `${esc(x.nom)} · ${mot}`, x.verrou ? `${esc(x.verrou)} · ${x.prix}` : x.prix || 'À toi');
+  const solde = total.manque ? compteDuClub('Médailles manquantes', total.manque) : total.prix && !total.verrou ? compteDuClub('Tes médailles après l’achat', `${C.meta.ecussons} → ${total.apres.ecussons}`) : '';
   const note = duo && total.ok && pc && V.hauteur === 'haut' ? 'Si tu prends seulement l’écusson, les couleurs restent à l’essai.' : '';
   const comparaison = `<div aria-live="polite">${C.stockage ? '<p class="rn-or">Sauvegarde impossible. Libère de l’espace et réessaie.</p>' : ''}${titreDuClub('Ton club', 'Dans tous les modes')}${faces}${duo ? '<h3>Les deux ensemble</h3>' : ''}
-    <dl class="ct-ecarts">${detail(c, 'nom et écusson')}${detail(p, 'couleurs')}${solde}</dl>${note ? `<p>${note}</p>` : ''}</div>`;
+    ${ecartsDuClub(detail(c, 'nom et écusson'), detail(p, 'couleurs'), solde)}${note ? `<p>${note}</p>` : ''}</div>`;
   const bouton = (club, palette, mot, principal) => {
     const r = club && palette ? total : projeterTenue(C.meta, club ? { club } : { palette });
     const sujet = club && palette ? 'Les deux' : club ? 'L’écusson' : 'Les couleurs';
@@ -1808,18 +1808,55 @@ function pageAlbum(C, V) {
     vue ? `<section class="${pc ? 'ab-fiche' : 'rn-panneau rn-on'}">${pc ? carte(vue) : ''}${detail(vue)}</section>` : '',
     bas(bt('Retour', 'fermer-club'), bt('‹', 'album-page', { v: '-1', off: page <= 0, dit: 'Page précédente' }), bt(`${page + 1} / ${pages} ›`, 'album-page', { v: '1', cls: 'go', off: page >= pages - 1, dit: `Page suivante, tu es à la ${page + 1} sur ${pages}` }))];
 }
-/* Palmarès : tes runs, l'échelle du prestige (le rang d'après dit ce qui manque), tes exigences, la trace du solde. */
-function pagePalmares(C) {
-  const m = C.meta, M = m.meilleur, cran = cranOuvert(m);
-  const meilleur = !M ? 'Aucune run finie' : M.coupe ? 'La Coupe' : M.ronde ? `${M.ronde} ronde${M.ronde > 1 ? 's gagnées' : ' gagnée'} en séries` : `${M.pts} points dans la run`;
-  const echelon = (P, i) => `<div class="rn-recap"><span>${i + 1}</span><span${i > C.rang ? ' class="rn-gris"' : ''}>${esc(P.nom)}<small>${i <= C.rang ? esc(P.texte) : `${P.min} médailles à vie${P.exploit ? ` · ${P.exploit}` : ''}`}</small></span><span class="${i === C.rang ? 'rn-or' : 'rn-gris'}">${i === C.rang ? 'Ton rang' : i < C.rang ? 'Fait' : ''}</span></div>`;
-  return [`<div class="rn-cellules"><div><b>${m.runs || 0}</b><small>Runs</small></div><div><b>${m.coupes || 0}</b><small>Coupes</small></div><div><b class="rn-or">${ecussonsAVie(m)}</b><small>Médailles à vie</small></div></div>
-    <section class="rn-panneau"><div class="rn-k">Le prestige</div>${PRESTIGES.map(echelon).join('')}</section>`,
-    `<section class="rn-panneau">
-    <div class="rn-recap"><span>Record</span><span>${esc(meilleur)}</span><span></span></div>
-    <div class="rn-recap"><span>Exigence</span><span>${(m.coupes || 0) > 0 ? `Cran ${m.exigence || 0} gagné<small>Le cran ${cran} est ouvert${cran ? ` : ${esc(EXIGENCES[cran - 1].texte)}` : ''}</small>` : 'Fermée<small>La première Coupe ouvre le cran 1</small>'}</span><span></span></div>
-    ${m.solde && (m.solde.rendu || m.arret) ? `<div class="rn-recap"><span>Solde</span><span>L'ancien Rogue<small>${m.solde.rendu} médailles remboursées${m.arret && m.arret.verse ? `, ${m.arret.verse} versées à l'arrêt` : ''}</small></span><span></span></div>` : ''}
-  </section>`, bas(bt('Retour', 'fermer-club'))];
+/* Palmarès : le solde du jour reste en tête. Le prestige, lui, compte toutes les médailles gagnées. */
+const entier = n => Number(n || 0).toLocaleString('fr-CA');
+function carriereDuClub(m) {
+  const M = m.meilleur, titre = M?.coupe ? 'La Coupe' : M?.ronde ? `${pluriel(M.ronde, 'ronde')} gagnée${M.ronde > 1 ? 's' : ''}` : '';
+  const record = M ? [titre, M.pts != null && `${M.pts} pts`].filter(Boolean).join(' · ') : m.coupes ? 'La Coupe' : m.runs ? 'Non consignée' : 'Aucune run finie';
+  const solde = [m.solde?.rendu ? `${pluriel(m.solde.rendu, 'médaille')} remboursée${m.solde.rendu > 1 ? 's' : ''}` : '',
+    m.arret ? `${pluriel(m.arret.verse || 0, 'médaille')} à l’arrêt` : ''].filter(Boolean);
+  return `<dl class="pa-record">${compteDuClub('Runs', entier(m.runs))}${compteDuClub('Coupes', entier(m.coupes))}${compteDuClub('Meilleure run', esc(record))}${compteDuClub('Médailles à vie', entier(ecussonsAVie(m)))}</dl>${solde.length ? `<p>Ancien Rogue : ${esc(solde.join(', '))}.</p>` : ''}`;
+}
+function ficheDuRang(m, p, i, rang) {
+  const achats = rayonsDuClub(m).flatMap(r => r.objets.filter(o => o.rang === i));
+  const objet = o => `<div class="pa-article">${o.nuance ? teintes(o) : o.apercu}<div><b>${esc(o.nom)}</b><small>${o.nuance ? 'Couleurs' : 'Nom et écusson'}</small></div><b>${o.acquis ? 'À toi' : pluriel(o.prix, 'médaille')}</b></div>`;
+  const exploits = p.exploits.map(x => compteDuClub(maj(x), 'À faire'));
+  if (p.exploit && !p.exploits.includes(p.exploit)) exploits.push(compteDuClub(maj(p.exploit), 'Fait'));
+  const bilan = ecartsDuClub(...exploits,
+    compteDuClub('Médailles à vie', `${entier(ecussonsAVie(m))}${p.min ? ` sur ${entier(p.min)}` : ''}`));
+  const etat = i === rang ? 'Ton rang' : p.acquis ? 'Acquis' : i === rang + 1 ? 'Prochain rang' : 'À atteindre';
+  const reste = p.manque ? `<p class="pa-suite">Gagner encore ${pluriel(p.manque, 'médaille')}.</p>` : '';
+  return `${titreDuClub(esc(p.nom), etat)}<p>${esc(p.texte)}</p>${bilan}${reste}
+    <p>Dépenser tes médailles ne ralentit pas ta progression.</p><h3>${i ? 'En vente à ce rang' : 'Dès le départ'}</h3>${achats.map(objet).join('')}<p>Tu peux les essayer dans Ton club.</p>`;
+}
+const primeDuCran = e => `×${virgule(e.medailles, 2)}`;
+function ficheDuCran(e, etat) {
+  const n = e.n, exemple = ecussonsDesSeries(1, false), coupe = k => k ? `la Coupe au cran ${k}` : 'ta première Coupe';
+  const suite = etat === 'Fermé' ? `Gagne ${coupe(n - 1)} pour ouvrir le cran ${n}.` : n < EXIGENCES.length
+    ? etat === 'Gagné' ? `Le cran ${n + 1} est ouvert.` : `Gagne ${coupe(n)} pour ouvrir le cran ${n + 1}.`
+    : etat === 'Gagné' ? 'Tu as gagné la Coupe au dernier cran.' : 'Gagne la Coupe au dernier cran.';
+  return `${titreDuClub(`Cran ${n}`, etat)}<p>${n ? esc(EXIGENCES[n - 1].nom) : 'Les règles de départ'}</p>
+    ${ecartsDuClub(compteDuClub('Objectif du proprio · points de plus par quart', e.cible), compteDuClub('Éditions des adversaires', e.etapes ? `+${pluriel(e.etapes, 'étape')}` : 'Inchangées'), compteDuClub('Médailles des quarts et des séries', primeDuCran(e)))}
+    <p class="pa-suite">${suite}</p><h3>Pour ${exemple} médailles gagnées</h3>${ecartsDuClub(compteDuClub('Sans exigence', exemple), n ? compteDuClub(`Au cran ${n}`, Math.round(exemple * e.medailles)) : '')}
+    <p>Les jetons qui restent en caisse sont convertis après la prime.</p><p>Tu choisis ton cran au départ de la run.</p>`;
+}
+function palmaresDuClub(C, V, pages) {
+  const m = C.meta, rangs = rangsDePrestige(m), ouverts = cranOuvert(m), crans = Array.from({ length: EXIGENCES.length + 1 }, (_, i) => exigencesDe(i));
+  const vue = C.palmares || `rang:${Math.min(C.rang + 1, rangs.length - 1)}`, [type, i] = vue.split(':');
+  const etat = n => !n ? 'Sans exigence' : n > ouverts ? 'Fermé' : n <= m.exigence ? 'Gagné' : 'Ouvert';
+  const statut = (p, n) => n === C.rang ? 'Ton rang' : p.acquis ? 'Acquis' : p.manque ? `Il manque ${entier(p.manque)}` : 'Exploit à faire';
+  const tableau = (cle, titre, entete, valeurs) => {
+    const cellules = l => l.map(x => `<span${x === 'Ouvert' || x === 'Ton rang' ? ' class="rn-vert"' : ''}>${x}</span>`).join('');
+    const ligne = (l, n) => {
+      const v = `${cle}:${n}`, ici = v === vue;
+      return `<button type="button" class="ct-ligne" data-a="voir-palmares" data-v="${v}" aria-pressed="${ici}"${ici ? ' data-ici' : ''} aria-label="${l.map((x, k) => `${entete[k]} : ${x}`).join(', ')}">${cellules(l)}</button>`;
+    };
+    return `<section class="pa-${cle}">${titreDuClub(titre)}<div class="ct-ligne">${cellules(entete)}</div>${valeurs.map(ligne).join('')}</section>`;
+  };
+  const prestige = tableau('rang', 'Prestige', ['Rang', 'Médailles à vie', 'Exploit', 'État'], rangs.map((p, n) => [p.nom, entier(p.min), p.exploit ? maj(p.exploit) : '—', statut(p, n)]));
+  const exigences = tableau('cran', 'Exigences', ['Cran', 'Pts par quart', 'Éditions', 'Médailles', 'État'], crans.map(e => [e.n, e.cible ? `+${e.cible}` : '—', e.etapes ? `+${pluriel(e.etapes, 'étape')}` : '—', primeDuCran(e), etat(e.n)]));
+  const fiche = type === 'rang' ? ficheDuRang(m, rangs[i], Number(i), C.rang) : ficheDuCran(crans[i], !Number(i) && m.coupes ? 'Gagné' : etat(Number(i)));
+  return comparerAuClub(V, pages, boite('palmares', carriereDuClub(m) + prestige + exigences), boite(vue, `<div aria-live="polite">${fiche}</div>`), bas(bt('Retour', 'fermer-club')), ' ct-palmares');
 }
 /*
  * LE SOLDE DE L'ANCIEN ROGUE, une fois (`s` : { avant, rendu, familles, voies, arret, apres }) : ce que l'arrêt de la vieille

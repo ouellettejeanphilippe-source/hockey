@@ -60,12 +60,7 @@ export function lireMeta() {
 export function ecrireMeta(m) { try { localStorage.setItem(CLE_META, JSON.stringify(m)); return true; } catch { return false; } }
 
 /* ---------- le prestige ---------- */
-/*
- * LE PRESTIGE DU CLUB, UN TITRE (JP, 7 nov. 2026 : *variété seulement*). Il monte avec les médailles gagnées À VIE (jamais
- * celles qu'on dépense) ET un exploit à chaque rang, que la fin d'une run écrit (`jalons`) : jouer les séries, gagner une
- * ronde, jouer la finale. Il n'ouvre rien au jeu ; il s'écrit au Club et au Palmarès, et quelques écussons et couleurs le
- * demandent (js/club.js `rang`). Les multiples de taux des packs, le budget du classeur et les coachs par rang sont partis.
- */
+/* Le prestige donne un titre et accès à certains écussons et couleurs. Aucune force de plus (JP, 7 nov. 2026). */
 export const PRESTIGES = [
   { nom: 'Club de garage', min: 0, texte: 'Personne ne te connaît encore.' },
   { nom: 'Club de quartier', min: 120, texte: 'On commence à parler de toi au dépanneur.' },
@@ -75,13 +70,16 @@ export const PRESTIGES = [
 ];
 /* Les médailles gagnées à vie : le compte, ou, pour un méta d'avant ce compte, ce qu'on a plus ce qu'on avait dépensé. */
 export const ecussonsAVie = m => (m.ecussonsAVie != null ? m.ecussonsAVie : (m.ecussons || 0) + (m.deblocages || []).reduce((a, k) => a + (PRIX_D_AVANT[k] || 0), 0));
-/* Le rang d'un méta : les rangs se gagnent dans l'ordre, chacun ses médailles à vie ET son exploit. */
-export function rangDePrestige(m) {
-  const e = ecussonsAVie(m);
-  let r = 0;
-  while (r + 1 < PRESTIGES.length && e >= PRESTIGES[r + 1].min && (!PRESTIGES[r + 1].jalon || (m.jalons || {})[PRESTIGES[r + 1].jalon])) r++;
-  return r;
+/* Le Palmarès et les achats lisent les mêmes conditions, y compris les exploits des rangs précédents. */
+export function rangsDePrestige(m) {
+  const vie = ecussonsAVie(m), exploits = [];
+  return PRESTIGES.map(p => {
+    if (p.jalon && !m.jalons?.[p.jalon]) exploits.push(p.exploit);
+    const manque = Math.max(0, p.min - vie);
+    return { ...p, manque, exploits: [...exploits], acquis: !manque && !exploits.length };
+  });
 }
+export const rangDePrestige = m => Math.max(0, rangsDePrestige(m).findLastIndex(p => p.acquis));
 
 /* ---------- la variété ---------- */
 /*
