@@ -268,13 +268,11 @@ export const CARTES_DE_RUN = {
   adoucissant: { nom: 'L\'adoucissant', ico: '🍬', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR.JETONS} jetons : celui qui sort ne laisse que le quart de son salaire au plafond, au lieu de la moitié.` },
   bonis: { nom: 'Le gars des bonis', ico: '🤑', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
   avance: { nom: 'L\'avance sur salaire', ico: '🏧', texte: `${RUN.AVANCE.JETONS} jetons tout de suite ; 3 M$ de ton espace restent retenus toute la saison.` },
-  sequence: { nom: 'La séquence de sa vie', ico: '🔥', texte: `Une fois dans la run, à l'Alignement : un de tes patineurs marque ${RUN.SEQUENCE} matchs au rythme d'un premier trio. Ce qu'il marque en trop, il le doit ensuite : il finit à moitié tant que sa dette n'est pas rendue, séries comprises.` },
-  trio: { nom: 'Le trio de l\'heure', ico: '⏱', texte: `Une fois dans la run, à l'Alignement : les attaquants d'un de tes trios marquent ${RUN.TRIO} matchs au rythme d'un premier trio. Chacun doit ensuite ce qu'il a marqué en trop, séries comprises.` },
-  substitut: { nom: 'Le substitut qui vole le filet', ico: '🧤', texte: `Une fois dans la run, à l'Alignement : un de tes gardiens garde ${RUN.SUBSTITUT} départs comme un bon partant. Les buts qu'il épargne, il les doit ensuite : il en accorde plus tant que sa dette n'est pas rendue, séries comprises.` },
   directeur: { nom: 'Le directeur du club-école', ico: '🗂', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
 };
 export const cartesDuDepart = graine => Object.keys(CARTES_DE_RUN).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'posee', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
-export const carteDeRun = R => (R && R.regles && R.regles.posee) || null;
+/* Une run d'avant la V43 a pu prendre une carte de séquence au départ : elles sont à tous maintenant (`SEQUENCES`), sa place est vide. */
+export const carteDeRun = R => (R && R.regles && CARTES_DE_RUN[R.regles.posee] ? R.regles.posee : null);
 /* Les points d'un match dans la règle de la run : gagné (en prolongation ou non), ou perdu en prolongation. */
 const pointsDuMatch = (R, gagne, ot) => { const [v, vp, dp] = regleDeSaison(R).points; return gagne ? (ot ? vp : v) : ot ? dp : 0; };
 /*
@@ -2093,30 +2091,44 @@ export function signer(S, p, sortant, { auMieux = false, geste = false } = {}) {
   return true;
 }
 /*
- * LA SÉQUENCE DE SA VIE (V35, docs/refonte-v35-maths-a.md ; JP, 14 déc. 2026 : *Dale Weise premier buteur après dix matchs* ;
- * *tu dois choisir quand tu actives* ; 16 déc. : *une carte de run, au départ*). Une fois dans la run, sur un patineur que tu
- * tiens à l'Alignement : `RUN.SEQUENCE` matchs habillés d'avance, puis la dette (`DETTE`, js/sim.js). `sequencePour` dit ce
- * qu'elle lui donnerait : son vrai rythme, celui de l'avance, et si elle sert (un marqueur déjà à ce rythme n'y gagne rien).
- * Deux sœurs sur la même règle, chacune une carte de run : LE TRIO DE L'HEURE (`RUN.TRIO` matchs pour les attaquants d'un
- * trio, chacun sa dette) et LE SUBSTITUT QUI VOLE LE FILET (`RUN.SUBSTITUT` départs d'un gardien, `DETTE_G`, js/sim.js).
- * `R.sequence` dit que la carte a servi, quelle qu'elle soit ; `eux` : ceux qui reçoivent l'avance.
+ * LES CARTES DE SÉQUENCE (V43 ; JP, 28 déc. 2026 : *est-ce qu'il devrait pas avoir cartes pour un match et ceux de séquences et cie aussi ?*,
+ * puis, sur carte, *une séquence à la fois*). Une place à part, sous tes dix moments : un patineur, un trio ou un gardien part en feu
+ * quelques matchs habillés, puis rend ce qu'il a pris d'avance (`DETTE`, `DETTE_G`, js/sim.js ; docs/refonte-v35-maths-a.md : *Dale Weise
+ * premier buteur après dix matchs*). Finie, tu en poses une autre, sur quelqu'un qui ne doit rien. `R.sequence` : la carte qui court.
  */
-export function sequencePour(S, i) {
-  const R = S.R, p = i != null ? S.roster[i] : null, k = carteDeRun(R);
-  if (!['sequence', 'trio', 'substitut'].includes(k) || R.sequence || !p || p._dette || (p.p === 'G') !== (k === 'substitut')) return null;
-  const vrai = rythmeVrai(p);
-  if (k === 'sequence') return { cle: k, p, vrai, rythme: DETTE.rythme, matchs: RUN.SEQUENCE, eux: [p], sert: vrai < DETTE.rythme };
-  // Le substitut qui vole le filet : `gain`, la part de ses buts accordés que l'avance lui épargne.
-  if (k === 'substitut') { const gain = 1 - avanceDuGardien(p); return { cle: k, p, gain, matchs: RUN.SUBSTITUT, eux: [p], sert: gain >= 0.02 }; }
-  // Le trio de l'heure : les attaquants habillés de son trio à qui l'avance sert ; un marqueur déjà à ce rythme n'y gagne ni n'y doit rien.
-  const s = SLOTS.find(c => c.i === i), eux = s && s.group === 'F' && !s.scratch ? SLOTS.filter(c => c.group === 'F' && !c.scratch && c.unit === s.unit).map(c => S.roster[c.i]).filter(q => q && q.p !== 'G' && !q._dette && rythmeVrai(q) < DETTE.rythme) : [];
-  return s && s.group === 'F' && !s.scratch ? { cle: k, p, vrai, rythme: DETTE.rythme, matchs: RUN.TRIO, eux, sert: eux.length >= 2 } : null;
+export const SEQUENCES = {
+  sequence: { nom: 'La séquence de sa vie', famille: 'att', matchs: RUN.SEQUENCE },
+  trio: { nom: 'Le trio de l\'heure', famille: 'att', matchs: RUN.TRIO },
+  substitut: { nom: 'Le substitut', famille: 'def', matchs: RUN.SUBSTITUT },
+};
+const enSante = (S, p) => SLOTS.some(s => !s.scratch && S.roster[s.i] === p) && !S.toi.injured.has(p);
+/* Celle qui court : sa carte, ceux qui sont en feu, les matchs qu'il reste. Rien si personne d'habillé ne l'est encore : un blessé ne bloque pas la place. */
+export function sequenceEnCours(S) {
+  const eux = effectifDe(S).filter(p => p._dette && p._dette.n > 0);
+  if (!eux.some(p => enSante(S, p))) return null;
+  const cle = SEQUENCES[S.R.sequence] ? S.R.sequence : eux[0].p === 'G' ? 'substitut' : eux.length > 1 ? 'trio' : 'sequence';
+  return { cle, eux, reste: Math.max(...eux.map(p => p._dette.n)) };
 }
-export function poserLaSequence(S, i) {
-  const x = sequencePour(S, i);
-  if (!x || !x.sert) return false;
-  for (const q of x.eux) q._dette = { n: x.matchs, du: 0 };
-  S.R.sequence = getPlayerKey(x.p);
+/*
+ * À qui elle sert, le plus gros gain d'abord : `{ cle, p, eux, matchs, gain }`. `gain` : les buts de plus par match (un gardien : la part de
+ * ses buts accordés en moins). Un marqueur déjà au rythme d'un premier trio n'y gagne rien ; un trio en demande au moins deux.
+ */
+export function sequencesPour(S, cle) {
+  const libre = p => p && !p._dette && enSante(S, p), { matchs } = SEQUENCES[cle], deux = p => DETTE.rythme - rythmeVrai(p);
+  const L = cle === 'substitut' ? effectifDe(S).filter(p => p.p === 'G' && libre(p)).map(p => ({ p, eux: [p], gain: 1 - avanceDuGardien(p) })).filter(x => x.gain >= 0.02)
+    : cle === 'sequence' ? effectifDe(S).filter(p => p.p !== 'G' && libre(p) && deux(p) > 0).map(p => ({ p, eux: [p], gain: deux(p) }))
+      : [0, 1, 2, 3].map(u => SLOTS.filter(s => s.group === 'F' && !s.scratch && s.unit === u).map(s => S.roster[s.i]).filter(p => libre(p) && deux(p) > 0)).filter(eux => eux.length >= 2)
+        .map(eux => ({ u: SLOTS.find(s => S.roster[s.i] === eux[0]).unit, p: eux.reduce((m, p) => (deux(p) > deux(m) ? p : m)), eux, gain: eux.reduce((n, p) => n + deux(p), 0) }));
+  return L.map(x => ({ ...x, cle, matchs })).sort((a, b) => b.gain - a.gain);
+}
+/* La poser, sur celui que nomme `qui` (sa clé), ou sur le premier. Une seule à la fois : celle d'un blessé s'arrête là, sa dette reste. */
+export function poserLaSequence(S, cle, qui = null) {
+  if (!['bureau', 'feuille'].includes(S.R.phase) || !SEQUENCES[cle] || sequenceEnCours(S)) return false;
+  const L = sequencesPour(S, cle), x = qui ? L.find(y => getPlayerKey(y.p) === qui) : L[0];
+  if (!x) return false;
+  for (const p of effectifDe(S)) if (p._dette && p._dette.n > 0) { p._dette.n = 0; if (p._dette.du <= 0) delete p._dette; }
+  for (const p of x.eux) p._dette = { n: x.matchs, du: 0 };
+  S.R.sequence = cle;
   figer(S);
   return true;
 }

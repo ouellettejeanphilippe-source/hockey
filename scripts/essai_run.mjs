@@ -268,6 +268,8 @@ async function comparerAuTour() {
   await toucher('comparer');
   const fixe = await retenu(), noms = page.locator('#runModal [data-a="face-au-choix"]');
   await noms.nth(1).click();
+  // Le vis-à-vis se redessine après le toucher : sur une machine chargée, le lire tout de suite lisait celui d'avant.
+  await page.waitForFunction(() => [...document.querySelectorAll('#runModal .rn-commun')].some(x => x.textContent.includes('Les manieurs')), null, { timeout: 5000 }).catch(() => {});
   const commun = await page.locator('#runModal .rn-commun').allTextContents();
   exiger('Lindholm et McAvoy : une seule ligne pour les défenseurs et une pour les manieurs', commun.some(t => t.includes('Défenseurs')) && commun.some(t => t.includes('Les manieurs')), commun.join(' · '));
   await photo('comparer');

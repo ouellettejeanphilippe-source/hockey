@@ -337,7 +337,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     [`jusqu'à ${imposes} joueurs tirés de ton cartable`, imposes > 0, 'les imposés du cartable'],
     [`${effectif - imposes} tours (jusqu'à ${effectif} si ton cartable est vide), à chacun le vestiaire d'un vrai club de toute la ligue`, JSON.stringify(RUN.REPECHAGE.BANDE) === '[0,1]', 'le repêchage de la run'],
     [`${ouvertes} sont ouvertes, les autres s'ouvrent en médailles au Club`, ouvertes > 0 && ouvertes < Object.keys(COACHS).length, 'les philosophies ouvertes'],
-    ['rien ne se décide aux entractes. Dans la <strong>bêta à cartes</strong>, un gros match se joue au match à cartes', !/data-a="(plan|entracte)/.test(src('js/run-scenes.js')), 'les entractes de La saison, et la bêta'],
+    ['rien ne se décide aux entractes. Dans la <strong>bêta à cartes</strong>, un gros match se joue au match à cartes', !/data-a="(plan|entracte)"/.test(src('js/run-scenes.js')), 'les entractes de La saison, et la bêta'],
     // À cartes : les clubs du mode, le plan et ses moments, le dernier changement.
     [`deux des ${clubsAuxCartes.length} clubs-saisons du mode`, clubsAuxCartes.length > 1, 'les clubs du match à cartes'],
     [`une carte à chacun des ${Object.keys(MOMENTS_DU_PLAN).length} moments du match`, Object.keys(MOMENTS_DU_PLAN).length === 10, 'le plan de match'],
