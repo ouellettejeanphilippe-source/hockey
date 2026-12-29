@@ -65,7 +65,7 @@ function vers(s, tx, ty, arrivee = 1.5, cv = null) {
   const dx = tx - s.x, dy = ty - s.y, d = hyp(dx, dy);
   const v = hyp(s.vx, s.vy), vr = ((s.vx - (cv ? cv.vx : 0)) * dx + (s.vy - (cv ? cv.vy : 0)) * dy) / (d || 1);
   const stop = distanceDArret(vr) * ARRET_IA + arrivee * 0.3;
-  if (vr > PATIN.lent && v > PATIN.lent && d < stop) return { x: -s.vx / v, y: -s.vy / v };
+  if (vr > PATIN.lent && v > PATIN.lent && d < stop * (s.freine ? TIENT_IA : 1)) return { x: -s.vx / v, y: -s.vy / v };
   if (vr > PATIN.lent && d < stop * GLISSE_IA) return { x: dx / d * 0.12, y: dy / d * 0.12 };
   // Près du point, ce qui reste d'élan se reprend au bâton (à `lent` m/s, la moitié) : sinon il glisse au-delà.
   const m = d < arrivee ? d / arrivee : 1, ux = d < 0.15 ? 0 : dx / d * m, uy = d < 0.15 ? 0 : dy / d * m;
@@ -103,6 +103,7 @@ const CHARGE_IA = 0.85;   // la part de la fenêtre de l'élan où l'IA presse l
  * de son bâton : essayé, l'enclave et les trois couloirs de la zone neutre se vidaient (check_cycle, check_formation).
  */
 const GLISSE_IA = 2.8;
+const TIENT_IA = 1.3;   // l'hystérésis d'un frein (un thermostat) : mordu à une distance d'arrêt, il ne lâche qu'à `TIENT_IA` fois elle (29 déc. 2026)
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
 // La marge, m, que garde à la bleue celui qui attend que la rondelle entre (0,8, et 0,3 pour `retenir`, avant le 19 déc. 2026 :
 // avec l'erre, 0,87 hors-jeu par match contre 0,47 avant la physique façon NHL 94, presque tous des avants qui glissaient dedans).
@@ -129,6 +130,8 @@ function couloirOuvert(x0, y0, x1, y1, adv, marge = 1.2, jusqua = 1, depuis = 0.
   for (const o of adv) {
     const { t, ecart } = surLaLigne(o.x, o.y, x0, y0, x1, y1);
     if (t >= depuis && t <= jusqua && ecart < marge) return false;
+    // le bâton en garde (`GARDE`, js/physique.js) ferme la ligne lui aussi : il la voit
+    if (o.garde) { const b = lame(o), q = surLaLigne(b.x, b.y, x0, y0, x1, y1); if (q.t >= depuis && q.t <= jusqua && q.ecart < BATON.coupe) return false; }
   }
   return true;
 }
@@ -699,7 +702,7 @@ const chargeDuTir = dBut => clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.charge
  * `dosLent` (la charge par-derrière, c'est deux minutes). Il soulève le bâton `leve` fois sur un, harponne à la portée plus
  * `harponMarge` m `harpon` fois sur un, et s'élance à `charge` m au plus (un club qui frappe, plus loin).
  */
-const CHASSE_IA = { arrivee: 2.2, reculPres: 8, reculCap: 0.2, devant: 0.7, dos: 0.3, dosPres: 3.5, dosLent: 0.25, leve: 0.3, harponMarge: 0.3, harpon: 0.5, charge: 2.6 };
+const CHASSE_IA = { arrivee: 2.2, reculPres: 8, reculCap: 0.2, devant: 0.7, dos: 0.3, dosPres: 3.5, dosLent: 0.25, leve: 0.3, harponMarge: 0.3, harpon: 0.5, charge: 2.6, garde: 5 };
 /*
  * LE TEMPS DE LECTURE (20 déc. 2026 ; JP, sur carte : *un court temps de lecture*, « moins arcade »). Mesuré avant : à la
  * réception d'une passe, un adversaire était sur le receveur en 0,28 s, et une possession durait 2,4 s (≈ 4,8 s dans
@@ -1149,7 +1152,7 @@ const chance = (w, x) => 1 / (1 + Math.exp(-w.reduce((n, k, i) => n + k * (i ? x
 /* La place libre autour d'une ligne : l'adversaire le plus près d'elle, en m. */
 function degagee(x0, y0, x1, y1, adv) {
   let m = 9;
-  for (const o of adv) { const { t, ecart } = surLaLigne(o.x, o.y, x0, y0, x1, y1); if (t > 0.05 && t < 1) m = Math.min(m, ecart); }
+  for (const o of adv) { const { t, ecart } = surLaLigne(o.x, o.y, x0, y0, x1, y1); if (t > 0.05 && t < 1) m = Math.min(m, ecart); if (o.garde) { const b = lame(o), q = surLaLigne(b.x, b.y, x0, y0, x1, y1); if (q.t > 0.05 && q.t < 1) m = Math.min(m, q.ecart); } }
   return m;
 }
 const autour = (s, adv) => adv.reduce((m, o) => Math.min(m, hyp(o.x - s.x, o.y - s.y)), 9);
@@ -1775,6 +1778,7 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
       e = vers(s, cible.x, cible.y, contient ? 1 : CHASSE_IA.arrivee, contient ? { vx: porteur.vx, vy: porteur.vy * CONTENIR.travers } : porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
       const dx = porteur.x - s.x, dy = porteur.y - s.y, d = hyp(dx, dy);
       if (contient && d < CHASSE_IA.reculPres && e.x * -a > CHASSE_IA.reculCap) e.recul = true;
+      if (d < CHASSE_IA.garde && contient) e.garde = { x: 0, y: 0 };   // il contient, le bâton sorti
       const devant = Math.abs(plier(Math.atan2(dy, dx) - s.cap)) < CHASSE_IA.devant;
       // Dans son dos et près de lui : on ne fonce pas (la charge par-derrière, c'est deux minutes), on se colle et on harponne.
       const dansSonDos = (dx * Math.cos(porteur.cap) + dy * Math.sin(porteur.cap)) > CHASSE_IA.dos * d;

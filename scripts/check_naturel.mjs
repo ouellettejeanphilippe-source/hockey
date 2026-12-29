@@ -3,6 +3,9 @@
  *
  *   node scripts/check_naturel.mjs        (une vingtaine de secondes)
  *
+ * LA PRISE (JP, 29 déc. 2026 : *l'aimant est trop fort, on dirait que la puck se téléporte*) : prise au bout du bâton, elle garde son erre jusqu'à la lame ;
+ * et LA GARDE : le poke check tenu ferme une ligne de passe que le bâton au repos laisse ouverte.
+ *
  * Deux matchs joués par l'IA, relus à chaque pas de 1/120 s : rien ne bouge plus vite que sa propre vitesse. Une rondelle qui
  * saute sur la lame au départ d'une passe, un corps poussé d'un demi-mètre d'un coup, une vitesse perdue sans rien toucher : ici.
  */
@@ -17,8 +20,8 @@ const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
 ], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
 
 const freins = new Map(); let courts = 0, minutes = 0;   // les freinages de moins d'un dixième de seconde, sur les minutes de patin
-const departs = [], libre = [], corps = [], poses = [], traine = [];
-let secondes = 0;
+const departs = [], libre = [], aspire = [], rendue = [], corps = [], poses = [], traine = [];
+let secondes = 0, prise = null;
 for (const graine of ['a', 'b']) {
   const e = nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
   while (!e.match.fini && e.t < 300) {
@@ -35,10 +38,38 @@ for (const graine of ['a', 'b']) {
     if (ev.some(v => v.type === 'passe' || v.type === 'tir')) departs.push(saut); else if (!a.porteur && !R.porteur) libre.push(saut);
     if (!a.porteur && !R.porteur && a.vz < 0 && R.vz >= 0 && a.z < 0.1 && !ev.length) poses.push({ perdu: Math.hypot(a.vx, a.vy) - Math.hypot(R.vx, R.vy), chute: -a.vz });
     const p = R.porteur && e.patineurs.find(s => s.id === R.porteur);
+    // la passe reçue : ce que la rondelle gagne de vitesse contre lui en 0,1 s, et le temps qu'elle met à être sur sa lame
+    if (p && ev.some(v => v.type === 'prise' && v.passe)) prise = { p, t: e.t, v0: Math.hypot(a.vx - p.vx, a.vy - p.vy), v: 0, lame: null };
+    if (prise) {
+      const l = lame(prise.p), d = Math.hypot(R.x - l.x, R.y - l.y), dt = e.t - prise.t;
+      if (R.porteur !== prise.p.id || dt > 0.6) { if (dt > 0.1) { aspire.push(prise.v - prise.v0); rendue.push(prise.lame ?? 0.6); } prise = null; }
+      else { if (dt <= 0.1) prise.v = Math.max(prise.v, Math.hypot(R.vx - prise.p.vx, R.vy - prise.p.vy)); if (prise.lame == null && d < 0.4) prise.lame = dt; }
+    }
     if (p) { const l = lame(p); traine.push(Math.hypot(R.x - l.x, R.y - l.y)); }
     for (const q of avant) if (q.sur && q.s.surGlace) corps.push(Math.hypot(q.s.x - q.x, q.s.y - q.y) - Math.max(q.v, Math.hypot(q.s.vx, q.s.vy)) * DT);
   }
 }
+
+/* Une passe de 12 m, un adversaire à 1,9 m de la ligne, tourné vers elle : la coupe-t-il, le bâton au repos ou tenu dehors ? */
+const coupee = (graine, garde) => {
+  const e = nouveauMatch({ graine, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  while (e.mej || e.arret || !e.enJeu) avancer(e, {}, DT);
+  const A = e.patineurs.filter(s => s.surGlace && s.equipe === 'A'), B = e.patineurs.filter(s => s.surGlace && s.equipe === 'B'), [p, m] = A, o = B[0];
+  const pose = () => {
+    A.forEach((s, i) => Object.assign(s, { x: -20, y: -8 + 4 * i, vx: 0, vy: 0, cap: 0 })); B.forEach((s, i) => Object.assign(s, { x: 20, y: -8 + 4 * i, vx: 0, vy: 0, cap: 0 }));
+    Object.assign(p, { x: -6, y: 0, cap: 0 }); Object.assign(m, { x: 6, y: 0, cap: Math.PI }); Object.assign(o, { x: 0, y: 1.9, cap: -Math.PI / 2 });
+  };
+  const im = Object.fromEntries(e.patineurs.map(s => [s.id, { x: 0, y: 0 }]));
+  if (garde) im[o.id] = { x: 0, y: 0, garde: { x: 0, y: -1 } };
+  Object.assign(e.rondelle, { x: -5, y: 0, z: 0, vx: 0, vy: 0, vz: 0, porteur: p.id, passeDe: null, passeVers: null });
+  for (let k = 0; k < 40; k++) { pose(); avancer(e, im, DT); }
+  pose(); avancer(e, { ...im, [p.id]: { x: 1, y: 0, passe: true } }, DT);
+  for (let k = 0; k < 150; k++) { avancer(e, im, DT); const R = e.rondelle; if (R.porteur && R.porteur !== p.id) return R.porteur === o.id; }
+  return false;
+};
+const N = 200, taux = g => Array.from({ length: N }, (_, i) => coupee(`garde-${i}`, g)).filter(Boolean).length / N;
+const repos = taux(false), tenue = taux(true);
+
 const plus = l => l.reduce((m, v) => Math.max(m, v), 0), rang = (l, q) => [...l].sort((x, y) => x - y)[Math.floor(l.length * q)];
 
 console.log('\nLe mouvement se croit (Sur glace)');
@@ -50,4 +81,7 @@ exiger('elle se pose sans freiner d\'un coup : la perte suit la force de la chut
 exiger('portée, elle suit la lame : à moins de 50 cm la moitié du temps, à moins de 1,3 m neuf fois sur dix', rang(traine, 0.5) < 0.5 && rang(traine, 0.9) < 1.3, `${rang(traine, 0.5).toFixed(2)} et ${rang(traine, 0.9).toFixed(2)} m`);
 exiger('un corps ne saute jamais : poussé hors d\'un autre, il s\'écarte (un demi-mètre d\'un coup avant le 25 déc. 2026)', plus(corps) < 0.3, `${plus(corps).toFixed(2)} m au plus`);
 exiger('l\'ordinateur ne tremble pas : il laisse glisser au lieu de freiner par à-coups d\'un dixième de seconde (`GLISSE_IA`, 28 déc. 2026)', courts / minutes < 25, `${(courts / minutes).toFixed(0)} par minute et par joueur`);
+exiger('une passe reçue n\'est pas aspirée : la rondelle garde son erre jusqu\'à la lame qui va la chercher (`TEND`, 29 déc. 2026 ; prise à 2,4 m, elle y filait d\'elle-même)', aspire.length > 60 && rang(aspire, 0.9) < 2, `${aspire.length} passes reçues, ${rang(aspire, 0.9).toFixed(1)} m/s gagnés neuf fois sur dix au plus`);
+exiger('… et elle est sur sa lame en moins de deux dixièmes neuf fois sur dix', rang(rendue, 0.9) < 0.2, `${rang(rendue, 0.9).toFixed(2)} s`);
+exiger('le poke check tenu garde l\'espace : son bâton sorti coupe une passe à 1,9 m de lui bien plus souvent que son bâton au repos (`GARDE`, 29 déc. 2026)', tenue > repos + 0.2, `${Math.round(100 * tenue)} % contre ${Math.round(100 * repos)} %`);
 verdict(`Le mouvement de Sur glace · ${((Date.now() - t0) / 1000).toFixed(1)} s`);

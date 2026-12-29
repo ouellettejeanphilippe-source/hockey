@@ -74,6 +74,18 @@ JP : *continuer d'améliorer les jeux ai, autant allié que pas allié, l'ordina
 - **Mesuré** : un tir forcé 24 → 12 %, une chance gardée 5,9 → 0,3 % ; le meilleur club bat le pire 78 % du temps (82 % avant, 88 matchs, bruit ± 4) ; environ 0,3 but de plus par match.
 - **Écarté** : un seuil de passe plus haut (l'homme du filet restait en place, les chances gardées remontaient) ; moins de glisse en zone neutre (les couloirs tenaient, le patin tremblait : 29 à-coups par minute).
 
+### Sur glace : le poke check qui tient l'espace, la rondelle qui ne saute plus (29 déc. 2026)
+
+JP : *Poke check plus similaire aux jeux modernes, genre, c'est aussi outil de spacing, pis l'aimant est trop fort présentement, on dirait que la puck se téléporte*.
+
+- **D'où venait le saut**, mesuré : une passe était prise à 2,4 m de la lame (médiane), freinée net, puis aspirée jusqu'à 5 m/s de plus que son erre ; et le dessin la posait sur la palette dès la prise. À l'écran, 2,3 m d'un coup à la réception, 1,5 m au départ d'une passe ou à un vol.
+- **Le bâton va à la rondelle, pas l'inverse** (`TEND`) : la lame s'étire vers elle (une cinématique inverse à une allonge), la rondelle garde son erre et s'amortit sur la lame. Qui attrape quoi ne change pas (`lameAuRepos`) : la portée est la même, seul le trajet est vrai. Gagné de vitesse : 0,2 m/s au lieu de 3 à 5.
+- **À l'écran**, l'écart entre la palette dessinée et le moteur fond en 0,16 s (le lissage des jeux en réseau) : le pire saut passe de 2,3 à environ 0,3 m.
+- **La garde** (`GARDE`) : le poke check tenu garde le bâton sorti à 2 m. Une passe à 1,9 m de lui : coupée 70 % du temps, contre 9 % le bâton au repos. Il coûte 12 % de la pointe. L'ordinateur des deux clubs s'en sert en contenant, et ne passe plus à travers.
+- **Écarté, mesuré** : faire lire au porteur la garde comme une pression de plus (l'enclave tombait de 0,19 à 0,18) ; attendre que la lame arrive pour juger le poke check (les fautes de bâton disparaissaient).
+- **Un frein qui tient** (`TIENT_IA`, l'hystérésis d'un thermostat) : 25 à-coups par minute et par joueur, 21 maintenant.
+- 64 matchs d'IA : 3,1 buts contre 3,4 (dans le bruit), passes et vols comme avant ; les punitions, 0,2 → 0,4 par match.
+
 ### Rogue : les buts puis la feuille (28 déc. 2026)
 
 JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
