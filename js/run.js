@@ -75,7 +75,9 @@ export const RUN = {
   DEPART: { BANDE: [0, 0.25] },   // le cartable de départ d'un cartable vide : un club-saison modeste, sous la bande de la ligue (JP, 19 déc. 2026)   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
-  ETAPES: [1, 3, 6, 12, 10],      // les étapes d'édition des adversaires, par quart puis en séries (JP, 17 déc. 2026, sur carte : 10 en séries ; à 12, la Coupe sortait 1,5 fois sur 64)
+  // Les étapes d'édition des adversaires, par quart puis en séries (JP, 28 déc. 2026, sur carte ; robot malin, 256 saisons, tous les clubs à leur poste :
+  // les runs qui explosent, 3 → 25 %, la Coupe 3,5 → 7 sur 64).
+  ETAPES: [1, 3, 6, 10, 9],
   // LA BÊTA À CARTES a les siennes (JP, 25 déc. 2026, sur carte ; robot malin, 256 saisons : les runs qui explosent, 13 → 21 %, la Coupe
   // 11 → 7 sur 64) : 11 au dernier quart, puis en séries 10, et 11 dès la troisième ronde (`rangDuCran`).
   ETAPES_CARTES: [1, 3, 6, 11, 10, 11],
@@ -1677,8 +1679,9 @@ export function statsDe(S, part) {
  * chapeau), mais ne se grave que dans un GROS MATCH — le rival, une affiche, une élite avec son enjeu, les séries ; ceux de
  * la saison sont les deux repères du hockey, cinquante buts et cent points. Mesuré sur 128 saisons du bâtisseur : 7,9
  * gravures par run, chaque sorte dans 39 à 73 % des runs (la borne : 4 à 14, et 5 à 85 %).
+ * Le jeu blanc demande TRENTE arrêts (JP, 22 et 29 déc. 2026, sur cartes) : il se gravait dans 85 % des runs du malin. Ce qui s'est gravé avant reste.
  */
-export const GALONS = { CHAPEAU: 3, GRAND_SOIR: 5, MUR: 40, BUTS: 50, POINTS: 100 };
+export const GALONS = { CHAPEAU: 3, JEU_BLANC: 30, GRAND_SOIR: 5, MUR: 40, BUTS: 50, POINTS: 100 };
 function galonsDuSoir(S, res, avant) {
   const R = S.R, f = res.feuille, cote = res.cote, miens = new Set(effectifDe(S)), gros = estUnDuel(R.soir);
   const pour = (f.buts || []).filter(x => !x.fusillade && x.cote === cote), contre = butsDe(f, cote === 'A' ? 'B' : 'A');
@@ -1697,7 +1700,7 @@ function galonsDuSoir(S, res, avant) {
   if (gagnant && miens.has(gagnant)) graver(gagnant, 'bourreau', R.soir.t);
   const g = cote === 'A' ? f.gardienA : f.gardienB, arrets = tirsTotal(f, cote === 'A' ? 'B' : 'A') - contre;
   if (gros && res.gagne && g && miens.has(g)) {
-    if (contre === 0) graver(g, 'jeuBlanc', arrets);
+    if (contre === 0 && arrets >= GALONS.JEU_BLANC) graver(g, 'jeuBlanc', arrets);
     if (arrets >= GALONS.MUR) graver(g, 'mur', arrets);
   }
   return out;
