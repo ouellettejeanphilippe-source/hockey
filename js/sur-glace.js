@@ -1193,7 +1193,7 @@ async function lancer(e, repris = false) {
     <div class="sg-rideau" hidden></div>
     <div class="sg-fin" hidden></div>`;
   canvas = el.querySelector('.sg-canvas'); areneVue = '';
-  cx = canvas.getContext('2d');
+  cx = canvas.getContext('2d', { alpha: false });   // opaque : rien à mêler à la page, à chaque image
   el.querySelector('.sg-haut').addEventListener('click', ev => {
     const b = ev.target.closest('[data-sg]');
     if (!b) return;
@@ -1933,8 +1933,14 @@ const tonJoueur = id => !!etat && (Object.values(etat.controles).includes(id) ||
 const equipeDe = id => { const s = etat.patineurs.find(p => p.id === id); return s ? s.equipe : null; };
 
 /* ---------- la boucle ---------- */
+/* CE QUI NE BOUGE PAS NE SE REPEINT PAS (JP, 29 déc. 2026 : *moins de ressources de puissance*) : la pause repeignait la glace à pleine cadence
+   sous un voile flou, et coûtait autant que le match. La pause se repeint quatre fois par seconde (un réglage change ce qu'on voit derrière) ;
+   un visage devant l'aréna, un entracte, trente. */
+const CADENCE = { pause: 250, carte: 1000 / 30 };
+let peinte = 0;
 function boucle(now) {
   if (!el || !etat) return;
+  if ((rideau && rideau !== 'alignements' || reprise?.carte != null) && now - dernier < CADENCE.carte - 4) { raf = requestAnimationFrame(boucle); return; }
   const dt = Math.min(0.1, (now - dernier) / 1000);
   dernier = now;
   // LA LEÇON QUI FINIT (`suivreLaLeconDuJeu`) : au début d'une image, avant que le jeu ne coure
@@ -1952,6 +1958,8 @@ function boucle(now) {
       return;
     }
   } else passer();
+  if (pause && now - peinte < CADENCE.pause) { raf = requestAnimationFrame(boucle); return; }
+  peinte = now;
   // L'ARRÊT SUR IMAGE d'une mise en échec qui renverse (le hit stop) : quelques images où rien ne bouge.
   if (gel > 0) gel -= dt;
   // Le coup de doigt attend un pas du moteur : à 120 Hz, une image sur quatre n'en fait aucun, et le geste s'y perdait
@@ -3668,7 +3676,7 @@ function poseDuGardien(Gd, now) {
 function fouleeEnReprise(s,now) {
   const {index,rotation}=poseNouvelle(s,poseDe(s,now),now);
   return {dessinNeuf:index,balancier:rotation.frappe,mainsNeuves:rotation.mains,
-    uneMainNeuve:rotation.uneMain,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,
+    uneMainNeuve:rotation.uneMain,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,lameNeuve:rotation.retard,
     pliNeuf:rotation.baisse,leveNeuf:rotation.leve,pencheNeuf:rotation.penche,transfertNeuf:rotation.transfert,assiseNeuve:rotation.assise,
     gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};
 }

@@ -33,7 +33,7 @@ const saccade = series => { let s = 0, n = 0, m = 0; for (const v of series) for
 const cv = a => { if (a.length < 5) return NaN; const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length) / Math.abs(m); };
 
 const b = await pw.chromium.launch();
-const resultats = {};
+const resultats = {}; let enPause = 60;
 for (const { ralenti, lisse = false, nouveau = false } of ESSAIS) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
   await ctx.addInitScript(nouveau => {
@@ -94,6 +94,10 @@ for (const { ralenti, lisse = false, nouveau = false } of ESSAIS) {
   }
   const m1 = await met(), duree = (m1.Timestamp - m0.Timestamp), md = k => (m1[k] - m0[k]) / duree * 1000;
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  if (nouveau) {   // la pause : rien ne bouge, la glace ne se repeint presque pas
+    await p.evaluate(() => { document.querySelector('[data-sg="pause"]').click(); window.__fluide.images = []; window.__fluide.actif = true; });
+    await p.waitForTimeout(2000); enPause = await p.evaluate(() => window.__fluide.images.length / 2);
+  }
   await ctx.close();
 
   const toutes = lancees.flat(), dts = [], vJoueur = [], vFond = [], seriesJ = [];
@@ -135,6 +139,7 @@ for (const { ralenti, lisse = false, nouveau = false } of ESSAIS) {
 // des pas de 8 ou de 10 px), 0,068 après (calés au pixel de l'appareil : 9 ou 10 px ; le reste est la foulée et le pixel).
 if (resultats[1]) borne('au processeur ×1, la saccade de ton joueur à sa pointe, d\'une image à l\'autre (0,119 avant le 20 déc. 2026)', resultats[1].saccade, 0, 0.09);
 borne('en Lisse aussi, au processeur ×1 : la saccade de ton joueur à sa pointe', resultats.lisse1.saccade, 0, 0.09);
+borne('en pause, la glace repeinte par seconde (60 avant le 29 déc. 2026 : la pause coûtait autant que le match)', enPause, 0, 6);
 borne('en Nouveau, la saccade à pleine vitesse (0,075 quand les patins étaient arrondis au pixel)', resultats.nouveau1.saccade, 0, 0.05);
 await b.close();
 verdict('Sur glace - fluide');

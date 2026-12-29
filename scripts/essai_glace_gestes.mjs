@@ -131,7 +131,7 @@ try {
           const direct=pixels();
           const copie={dessinNeuf:index,balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,
             jambesNeuves:a.jambes,uneMainNeuve:a.uneMain,lameAuSol:a.auSol,
-            leveNeuf:a.leve,pencheNeuf:a.penche,transfertNeuf:a.transfert,assiseNeuve:a.assise};
+            leveNeuf:a.leve,pencheNeuf:a.penche,transfertNeuf:a.transfert,assiseNeuve:a.assise,lameNeuve:a.retard};
           const revu=r.angle(index,dir,main,copie);
           g.clearRect(0,0,128,100);
           r.peindre(g,index,p,club,14,.5,.5,s.virage,revu);

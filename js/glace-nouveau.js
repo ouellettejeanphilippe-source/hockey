@@ -49,6 +49,16 @@ function mainsDuGeste(pose) {
   return null;
 }
 
+// UN GESTE NE SAUTE PAS D'UN TEMPS À L'AUTRE (JP, 29 déc. 2026 : *plus naturel, plus fluide*). Les tables ci-dessus donnent deux à cinq
+// temps par geste ; les mains vont de l'un à l'autre, vite pour un tir ou une passe, et reviennent à leur place au lieu d'y sauter.
+const SUITE = {coup:36, geste:21, corps:19, lame:28, fini:.5};   // par seconde ; `fini` : en pixels, sous lequel les mains sont revenues
+function mainsSuivies(avant,cible,pose,dt) {
+  if(!avant && !cible)return null;
+  const part=1-Math.exp(-dt*(/^(tir|passe|mejTape)/.test(pose) ? SUITE.coup : SUITE.geste));
+  const mains=[0,1,2,3].map(i=>{const de=avant?.[i] || 0;return de+((cible?.[i] || 0)-de)*part;});
+  return cible || Math.max(Math.abs(mains[0]),Math.abs(mains[1]),Math.abs(mains[2])*30,Math.abs(mains[3]))>SUITE.fini ? mains : null;
+}
+
 // Le moteur lâche la rondelle à l'événement tir. Pendant l'armé la rondelle
 // reste à son point de contact sur la glace, même quand la palette monte.
 function balancier(s,pose,now) {
@@ -483,7 +493,8 @@ export async function ouvrirNouveau() {
     m.pivot=pivot;
     if (!place && (pivot || Math.abs(delta)>.22)) {m.regard=Math.sign(pivot?m.rotation:delta);m.fin=now+120;}
     else if(now>=m.fin)m.regard=0;
-    m.dir=(m.dir+8+delta*(calme || place ? 1 : 1-Math.exp(-dt*37)))%8;
+    // Presque arrêté, il se retourne sur ses patins : le corps met un cinquième de seconde, pas une image. Le porteur, lui, suit ta main.
+    m.dir=(m.dir+8+delta*(calme ? 1 : 1-Math.exp(-dt*(porte ? 37 : 14+23*Math.min(1,vitesseGlace/3)))))%8;
     m.now=now;
     m.t = t;
     // Petits pas sur les carres même quand le moteur ne pousse plus.
@@ -542,13 +553,15 @@ export async function ouvrirNouveau() {
     m.flex=m.pliRepos+4*m.protection+m.effort*(2+3*m.pointe+(4+3*m.elan)*charge)*(.4+.6*Math.abs(Math.sin(cap)));
     const virage=pose.startsWith('virage') && !calme ? (pose[6]==='D'?1:-1) : 0;
     const carre=Math.tanh(m.rotation/5+virage*.42);
-    if(virage)m.flex+=2+Math.abs(carre)*2;
+    // Les plis d'un geste (le virage, le frein, le choc, la réception) arrivent d'un coup : le corps y descend et s'en relève.
+    let plie=virage ? 2+Math.abs(carre)*2 : 0;
     const [,nom,k]=action || [];
     const extra=calme ? null : planchePliee(gesteEcran,cap);
     const choc=/^(encaisse|bouscule|fige|etire|decu|ajuste)/.test(gesteEcran);
     const impact=nom==='epaule' ? [0,.24,1,.38][+k] : 0;
     const pli=frein ? [0,3,7,2][Number(pose.at(-1))] : impact*8;
-    m.flex+=calme ? 0 : pli+glisse*68+(extra ? Math.max(0,extra.tasse*55) : 0);
+    m.flex+=calme ? 0 : glisse*68;
+    plie+=calme ? 0 : pli+(extra ? Math.max(0,extra.tasse*55) : 0);
     const suivi=/^(passe|tir|frappe)/.test(nom);
     const coup=suivi ? [0,-.55,1,.55,.15][+k] ?? 0 :
       nom==='mejTape' ? [0,-.4,.85,.25][+k] : centre ? .65 :
@@ -561,13 +574,17 @@ export async function ouvrirNouveau() {
     const pliChoc=choc && extra ? extra.rot : 0;
     const jeu=!calme && etat && actionDuJeu(s,gesteEcran,etat,now);
     const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)+pliChoc+virage*.035*Math.cos(cap)+(jeu?.rotation || 0)));
-    if(choc && extra)m.flex+=Math.abs(extra.rot)*12+Math.abs(extra.corps?.[0] || 0)*2;
+    if(choc && extra)plie+=Math.abs(extra.rot)*12+Math.abs(extra.corps?.[0] || 0)*2;
     m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
     m.transfert+=(1.2*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
-    m.flex+=jeu?.pli || 0;
+    plie+=jeu?.pli || 0;
+    const suit=k=>calme || place && !action && !attente ? 1 : 1-Math.exp(-dt*k);
+    m.plie=(m.plie || 0)+(plie-(m.plie || 0))*suit(SUITE.corps);
+    m.flex+=m.plie;
     m.frappe=calme ? 0 : jeu?.frappe ?? balancier(s,pose,now);
-    m.mains=calme || jeu?.frappe!=null || m.frappe ? null : jeu && 'mains' in jeu ? jeu.mains : mainsDuGeste(pose);
-    m.uneMain=jeu?.uneMain || 0;
+    m.mains=calme || jeu?.frappe!=null || m.frappe ? null : mainsSuivies(m.mains,jeu && 'mains' in jeu ? jeu.mains : mainsDuGeste(pose),pose,dt);
+    m.uneMain=(m.uneMain || 0)+((jeu?.uneMain || 0)-(m.uneMain || 0))*suit(SUITE.geste);
+    if(!m.mains || m.uneMain<.02)m.uneMain=0;
     m.auSol=!!jeu?.auSol;
     m.leve = porte || jeu || recoit || nom==='harpon' || nom==='frappe' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     // La projection de la vitesse sur le cap distingue le recul de la
@@ -621,7 +638,7 @@ export async function ouvrirNouveau() {
     tx+=((prise.hx+prise.bx)*.5-tx)*fraction;
     ty+=baisse+(milieu-ty)*fraction;
     const dx=8*Math.tanh((tx-112)/16), dy=2+3*Math.sin(cap);
-    const px=112+(tx+dx-112)*(miroir?-1:1);
+    let px=112+(tx+dx-112)*(miroir?-1:1);
     const f=prise;
     let hausse=leve*17;
     // Limiter le soulèvement à ce que les deux gants peuvent retenir.
@@ -629,7 +646,18 @@ export async function ouvrirNouveau() {
       const vx=f.hx+f.bx-2*tx,vy=f.hy+f.by+2*baisse-2*(ty-hausse);
       if(Math.abs(vx*(f.hy+baisse-ty+hausse)-vy*(f.hx-tx))<=4.3*Math.hypot(vx,vy))break;
     }
-    const py=ty+dy-hausse;
+    let py=ty+dy-hausse;
+    // D'un angle au voisin, la palette de la planche se déplace parfois de dix pixels : elle y glisse, et la rondelle avec elle.
+    // La reprise revoit ce retard (`lameNeuve`), sauf sous un autre angle : elle n'a pas la même palette à suivre.
+    const juste={x:px,y:py};
+    if(m) {
+      if(m.instantLame!==m.now) {
+        const part=m.lame ? 1-Math.exp(-Math.max(0,m.now-m.instantLame)*SUITE.lame/1000) : 1;
+        m.lame={x:(m.lame?.x ?? px)+(px-(m.lame?.x ?? px))*part,y:(m.lame?.y ?? py)+(py-(m.lame?.y ?? py))*part};
+        m.instantLame=m.now;
+      }
+      px=m.lame.x;py=m.lame.y;
+    } else if(s?.lameNeuve && Math.abs((s.lameNeuve.pas-pas+144)%96-48)<2) {px+=s.lameNeuve.x;py+=s.lameNeuve.y;}
     const penche=m?.penche ?? s?.pencheNeuf ?? 0, transfert=m ? -m.transfert*Math.sin(cap) : s?.transfertNeuf || 0;
     // Pencher sur le patin qui porte le poids. Reporter le même déplacement
     // sur la rondelle pour que la palette ne glisse pas sous elle.
@@ -648,6 +676,7 @@ export async function ouvrirNouveau() {
     const contactY=140+assise+(px-112)*Math.sin(penche)+(py-140)*Math.cos(penche);
     const frappe=m?.frappe ?? s?.balancier ?? 0;
     const r={frappe,demi,prise,regard:(m?.regard || 0)*(miroir?-1:1),cle,vue,cap,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse,assise,appui};
+    r.retard={x:px-juste.x,y:py-juste.y,pas};
     r.mains=m?.mains ?? s?.mainsNeuves;
     r.uneMain=m?.uneMain ?? s?.uneMainNeuve ?? 0;
     r.jambes=m?.jambes ?? s?.jambesNeuves;
