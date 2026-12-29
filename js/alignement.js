@@ -299,6 +299,10 @@ function retirer(s, p) {
 let tousLesChiffres = false;
 const enTuiles = () => !tousLesChiffres && matchMedia(EN_LISTE).matches;
 
+// Le mot du chiffre clé, court, pour une tuile de réserviste ou de trio ; « ,927 » d'un gardien et un « +0,55 » se disent tout seuls.
+const MESURE_COURTE = { PTS: 'pts', PUN: 'pun', 'MÉ/M': 'mé', 'TB/M': 'tb' };
+// Et à dix millions et plus, une seule décimale ; le montant exact est à « Tous les chiffres ».
+const salaireCourt = p => displayStats(p).salaryMain.replace(/^\d\d,\d\d/, x => parseFloat(x.replace(',', '.')).toFixed(1).replace('.', ','));
 // Dans une tuile de 110 px, le niveau dit son nom et sa couleur ; l'étoile et « déf. » sont à « Tous les chiffres ».
 function tuileEl(s) {
   const p = G.roster[s.i];
@@ -310,7 +314,7 @@ function tuileEl(s) {
     el.classList.toggle('mal', !!mal);
     const verdict = penTag ? `<span class="lt-zone" title="Hors de sa position naturelle : il rend moins ici.">↔ ${esc(positionLabel(p).split(' / ').join('/'))}</span>` : (ecart ? `<span class="lt-zone" title="${esc(ecart === 'sous' ? ZONE_SOUS_TITLE : ZONE_DESSUS_TITLE)}">${ecart === 'sous' ? '▼' : '▲'} ${zoneTag(p, true)}</span>` : '');
     el.innerHTML = `<span class="slot-mug" aria-hidden="true">${headshotHtml(p)}</span>
-      <span class="lt-qui"><b class="lt-nom">${formatName(p.n)}</b><small>${surTable() ? slotAxesTexte(p) : `${esc(cle.v)} ${esc(cle.u.toLowerCase().replace('/m', ''))}`} <i>${estRenfort(p) ? 'renfort' : displayStats(p).salaryMain}</i></small></span>
+      <span class="lt-qui"><b class="lt-nom">${formatName(p.n)}</b><small>${surTable() ? slotAxesTexte(p) : `${esc(cle.v)} ${MESURE_COURTE[cle.u] ?? ''}`} <i>${estRenfort(p) ? 'renfort' : salaireCourt(p)}</i></small></span>
       <span class="lt-bas">${surTable() ? slotTags(p, '', '') : `${roleTag(p)}${mal ? verdict : pastilleNiveau(p).replace(/>★ /, '>').replace(' déf.</', '</')}`}</span>`;
   } else {
     el.innerHTML = `<span class="slot-role">${esc(s.role)}</span><span class="slot-sub">libre</span>`;

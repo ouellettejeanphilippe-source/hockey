@@ -814,6 +814,9 @@ await page.screenshot({ path: 'scripts/smoke-roster.png', fullPage: false });
   {
     const vus = await page.evaluate(() => { const bas = document.querySelector('#actionbar').getBoundingClientRect().top || innerHeight; return [...document.querySelectorAll('.lt-case:not(.empty)')].filter(e => e.getBoundingClientRect().bottom <= bas + 1).length; });
     if (vus < 18) errors.push(`les Lignes en tuiles : ${vus} joueurs à l'écran, 18 attendus`);
+    // le joueur le plus large qu'une tuile de trois peut porter : trois chiffres et onze millions, un gardien réserviste
+    const large = await page.evaluate(() => { const n = document.querySelector('.lt-rang .lt-qui small'), avant = n.innerHTML, trop = ['129 pun <i>10,9 M$</i>', '118 pts <i>10,9 M$</i>', '3,3 mé <i>10,9 M$</i>', ',927 <i>0,88 M$</i>', '+0,55 <i>10,9 M$</i>', '129 pun <i>renfort</i>'].filter(t => { n.innerHTML = t; return n.scrollWidth > n.clientWidth + 1; }); n.innerHTML = avant; return trop; });
+    if (large.length) errors.push(`une tuile ne porte pas : ${large.join(' | ')}`);
     const coupes = await page.$$eval('.lt-qui small, .lt-bas .niv, .lt-bas', e => e.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim()));
     if (coupes.length) errors.push(`les Lignes en tuiles coupent : ${coupes.slice(0, 4).join(' | ')}`);
     await cibles44('les Lignes en tuiles');

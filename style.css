@@ -3876,7 +3876,7 @@ body[data-effectif="E"] .team-summary { display: grid; grid-template-columns: re
 .lt-titre > span:first-child { text-transform: uppercase; }
 .lt-titre em { margin-left: 2px; font-style: normal; text-transform: none; color: var(--or); }
 .lt-rang { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--esp-1); }
-.slot.lt-case:not(.empty) { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: center; align-items: center; gap: 1px 5px; min-height: 56px; padding: 3px 5px; border: 1px solid transparent; border-radius: var(--r-1); background: linear-gradient(90deg, color-mix(in srgb, var(--slot-fond) 55%, var(--fond-1)), var(--fond-1) 70%); }
+.slot.lt-case:not(.empty) { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: center; align-items: center; gap: 1px 4px; min-height: 56px; padding: 3px; border: 1px solid transparent; border-radius: var(--r-1); background: linear-gradient(90deg, color-mix(in srgb, var(--slot-fond) 55%, var(--fond-1)), var(--fond-1) 70%); }
 .slot.lt-case.mal { border-color: var(--mauvais); }
 .slot.lt-case.empty { min-height: 56px; justify-content: center; }
 .lt-case .slot-mug { grid-area: auto; width: 28px; height: 28px; border: 0; border-radius: 50%; }
@@ -3899,6 +3899,10 @@ body[data-lignes="tuiles"] .sum-item.muet { display: none; }
 body[data-lignes="tuiles"] .sum-item .k { min-height: 0; font-size: 0; letter-spacing: 0; text-transform: none; }
 body[data-lignes="tuiles"] .sum-item .k::after { content: attr(data-court); font-size: var(--t-2); color: var(--encre-2); }
 body[data-lignes="tuiles"] .sum-item .v { margin: 0; font-size: var(--t-2); }
+@media (max-width: 385.98px) {
+  .slot.lt-case:not(.empty) { grid-template-columns: 24px minmax(0, 1fr); }
+  .lt-case .slot-mug { width: 24px; height: 24px; }
+}
 /* Couché : les trios à gauche, les paires, le filet et la réserve à droite. */
 @container roster (min-width: 560px) {
   body[data-page="alignement"][data-lignes="tuiles"] .roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, max-content); grid-auto-flow: column; gap: 5px var(--esp-3); }
