@@ -6502,3 +6502,17 @@ JP, sur carte : *Oui, ce réglage*. `RUN.ETAPES` passe de 1, 3, 6, 12, 10 à **1
 ## Sur glace : Nouveau au départ, 60 images par seconde (29 déc. 2026)
 
 JP : *plus naturel, plus fluide […] moins de ressources de puissance*. Devant une vidéo côte à côte, sur cartes : « Pousser, Nouveau au départ » et « 60, avec 120 au choix ». Nouveau remplace Lisse au départ parce que le bâton et le poids du corps s'y lisent mieux et que les gestes adoucis y vivent ; il demande un peu plus de processeur que Lisse. Un choix de Pixels est gardé. La limite à 60 vaut pour un écran d'environ 105 Hz et plus ; à 90 Hz, une image sur deux en ferait 45 : il garde sa cadence.
+
+## Sur glace : plus de glace au téléphone debout (29 déc. 2026)
+
+JP : *Ajuster taille des joueurs pour meilleur rapport facile à lire, mais possible de faire les jeux*. Sur carte, devant trois images du même instant : « 2 : plus de glace ». `C94.loin` (js/glace-camera.js) passe de 1,6 à 1,84 ; `GROSSEUR` ne bouge pas, ni le téléphone couché, ni les boutons.
+
+Mesuré sur quatre matchs de l'IA, écran de 412 × 800, les pouces retirés ; « couvert » : au moins le quart d'un joueur caché par un autre, quelque part à l'écran :
+
+| Réglage | Hauteur d'un joueur | Coéquipiers du porteur à l'écran (sur 4) | Les quatre à l'écran | Couvert |
+|---|---|---|---|---|
+| 1,6 (avant) | 55 px | 2,45 | 31 % | 38 % |
+| **1,84** | 48 px | 3,00 | 51 % | 40 % |
+| 1,85, joueurs à 1,4 | 53 px | 3,02 | 52 % | 51 % |
+
+Écarté par JP : les joueurs grossis avec le recul (les mêlées se bouchent). Écarté avant la carte : les joueurs plus petits sans reculer (49 px, et pas un coéquipier de plus à l'écran).
