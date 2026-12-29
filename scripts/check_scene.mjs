@@ -355,6 +355,96 @@ async function verifierControle(riche) {
   }
 }
 
+/* Les cartes qu'annonce Variété sont celles du départ, jusque dans la saison et le club de l'entraîneur. */
+async function verifierVariete(riche) {
+  const lire = p => p.evaluate(() => localStorage.cap82_rogue);
+  const bouton = (p, a, v) => p.locator(`#runModal [data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`);
+  const cartes = (p, sel) => p.locator(sel).evaluateAll(l => l.map(x => x.dataset.coach));
+  const vue = async p => { await bouton(p, 'club').click(); await bouton(p, 'page', 'variete').click(); };
+  const club = { ...riche, ecussons: 147, actives: ['coach'], ameliorations: { coach: 1 }, tirageDuDepart: { cap82_run: 'controle-pc', cap82_beta: 'controle-pc' } };
+  const cartable = { migre: true, joueurs: {}, coachs: { '1976-77_MTL': { r: 1 }, '2015-16_ANA': { r: 2 } } };
+  for (const n of [2, 1, 3]) {
+    const p = await ouvrir(null, { ...club, ameliorations: { coach: n - 1 }, actives: n === 1 ? [] : ['coach'] }, n === 3 ? cartable : null, [1440, 900], n === 3 ? 'beta' : 'rogue');
+    const offres = () => cartes(p, n === 1 ? '.rn-vignette[data-coach]' : '[data-a=choisir-coach]');
+    const depart = await offres(), avant = await lire(p);
+    await vue(p);
+    if (n === 2) {
+      const ecarts = [];
+      for (const [width, height] of [[1440, 900], [1366, 650], [820, 1180], [700, 390], [390, 844], [360, 640], [320, 568]]) {
+        await p.setViewportSize({ width, height });
+        await bouton(p, 'voir-voie', 'profondeur').click();
+        await mesurer(p, 'Variété du Club', { garde: false });
+        const ok = await p.locator('.ct-variete').evaluate(el => {
+          const [a, b] = [...el.querySelectorAll('.rn-boite')].map(x => x.getBoundingClientRect());
+          const solde = el.querySelector('.ct-ecarts'), bas = solde.closest('.rn-boite').getBoundingClientRect().bottom;
+          return (innerWidth < 700 ? b.top >= a.bottom : b.left >= a.right) && solde.getBoundingClientRect().bottom <= bas + 1
+            && [...document.querySelectorAll('#runModal :is(.rn-boite, .rn-bas button, [data-a=voir-voie])')].every(x => x.scrollWidth <= x.clientWidth + 1);
+        });
+        if (!ok) ecarts.push(`${width} × ${height}`);
+      }
+      await bouton(p, 'voir-voie', 'souffle').click();
+      exiger('Variété : huit règles, cinq familles et solde visible, de 320 px au PC', !ecarts.length && await bouton(p, 'voir-voie').count() === 8
+        && await p.locator('.ct-familles small').count() === 5 && (await p.locator('.ct-ecarts dd').textContent()).includes('147 → 87'), ecarts.join(' · '));
+    }
+    const sorties = await cartes(p, '.ct-duo section:first-child [data-coach]'), entrees = await cartes(p, '.ct-duo section:last-child [data-coach]');
+    const restent = await cartes(p, '.ct-duo + p [data-coach]'), memes = (a, b) => a.slice().sort().join() === b.slice().sort().join();
+    exiger(`Variété : ${n} au départ, les cartes avant l’achat sont les bonnes et la consultation n’écrit rien`,
+      await lire(p) === avant && depart.length === n && memes(depart, [...sorties, ...restent]) && entrees[0] === '1992-93_DET'
+      && (n !== 2 || (sorties.join() === '2015-16_ANA' && restent.join() === '1999-00_TOR')) && (n !== 3 || entrees.length > 1), depart.join());
+    const achat = bouton(p, 'ouvrir-voie', 'souffle');
+    if (n === 2) { await achat.focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); }
+    else await achat.dblclick();
+    const paye = JSON.parse(await lire(p)), actuel = await cartes(p, '.ct-duo [data-coach]');
+    const ici = await p.evaluate(() => document.activeElement.matches('[data-a=voir-voie][data-v=souffle]'));
+    exiger(`Variété : ${n} au choix, un paiement, toutes les cartes prévues et le prochain prix`,
+      paye.ecussons === 87 && paye.nouvelle === 'souffle' && memes(actuel, [...entrees, ...restent]) && (n !== 2 || ici)
+      && !await bouton(p, 'run-neuve').count() && (await bouton(p, 'voir-voie', 'choeur').textContent()).endsWith('80'), actuel.join());
+    await p.keyboard.press('Escape');
+    const retenu = await cartes(p, '.rn-vignette[data-coach]');
+    exiger(`Variété : ${n} au choix, même ordre au départ et même sélection si possible`,
+      (await offres()).join() === actuel.join() && retenu[0] === (actuel.includes(depart[0]) ? depart[0] : actuel[0]), retenu.join());
+    if (n === 2) {
+      await vue(p);
+      await bouton(p, 'ouvrir-voie', 'choeur').click();
+      await bouton(p, 'voir-voie', 'etoiles').click();
+      const suite = JSON.parse(await lire(p));
+      exiger('Variété : une deuxième ouverture déplace la priorité, une troisième trop chère affiche le manque',
+        suite.ecussons === 7 && suite.nouvelle === 'choeur' && suite.voies.join() === 'rapaces,souffle,choeur' &&
+        await bouton(p, 'ouvrir-voie').isDisabled() && (await bouton(p, 'ouvrir-voie').textContent()).includes('93') && await p.locator('.ct-duo .ct-carte').count() >= 2);
+    }
+    await p.close();
+  }
+  const tout = await ouvrir(null, { ...club, voies: ['rapaces', 'souffle', 'choeur', 'etoiles', 'profondeur'] }, null, [820, 1180]);
+  await vue(tout);
+  await bouton(tout, 'voir-voie', 'etoiles').click();
+  exiger('Variété : tout ouvert, les huit fiches restent offertes sans achat', await tout.locator('[data-a=voir-voie]:enabled .rn-vert').count() === 8
+    && !await bouton(tout, 'ouvrir-voie').count() && (await tout.locator('.ct-piece').innerText()).includes('Le Showman'));
+  await tout.close();
+  if (saves.fin) {
+    const p = await ouvrir(saves.fin, { ...club, tirageDuDepart: {} }, null, [390, 844]);
+    const solde = club.ecussons + saves.fin.fin.medailles - 60;
+    await p.evaluate(() => {
+      const f = window.fetch;
+      window.fetch = (...args) => {
+        if (!String(args[0]).includes('data/coachs.json')) return f(...args);
+        window.fetch = f;
+        return Promise.reject(new Error('Hors réseau'));
+      };
+    });
+    await vue(p);
+    await bouton(p, 'revoir-coachs').click({ timeout: 6000 });
+    await p.waitForSelector('.ct-variete .ct-carte[data-coach]');
+    const exemple = await p.locator('.ct-variete [aria-live] h2').innerText();
+    await bouton(p, 'ouvrir-voie').dblclick();
+    const m = JSON.parse(await lire(p));
+    exiger('Variété en fin de run : après une panne, un exemple, aucun tirage ni départ au double toucher',
+      exemple.includes('Exemple') && m.ecussons === solde && !Object.keys(m.tirageDuDepart).length && await bouton(p, 'run-neuve').isVisible() && await bouton(p, 'fermer-club').isVisible(), `${m.ecussons} sur ${solde} attendues`);
+    await p.keyboard.press('Escape');
+    exiger('Variété : le solde se retrouve à la fin', (await bouton(p, 'club').locator('.rn-md').textContent()) === String(solde));
+    await p.close();
+  }
+}
+
 // Le départ : aucune run gardée.
 {
   const page = await ouvrir(null);
@@ -370,6 +460,7 @@ const meta = { present: [] };
   const RICHE = { ecussons: 300, ecussonsAVie: 900, voies: ['rapaces'], nouvelle: 'rapaces', coupes: 2, exigence: 1, cran: 1, runs: 12, jalons: { series: true, ronde: true },
     meilleur: { pts: 27, ronde: 3, coupe: true }, club: { club: 'harfangs', palette: 'etoiles', pris: ['club:harfangs'] }, recompenses: {}, solde: { avant: 0, rendu: 0, familles: [], voies: [], vu: true } };
   await verifierControle(RICHE);
+  await verifierVariete(RICHE);
   // Son cartable : l'effectif d'une vraie saison (des éditions, des copies, des gravures), deux entraîneurs.
   const source = saves.portes || saves.resultat, eds = ['legendaire', 'rare', 'hors', 'peu'];
   const CARTABLE = { v: 1, migre: true, joueurs: Object.fromEntries(source.joueurs.map((j, i) => [j.k, { v: { [eds[i] || 'commune']: 1 }, n: 1 + (i % 5 === 0 ? 2 : 0),

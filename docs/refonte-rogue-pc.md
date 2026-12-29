@@ -6,11 +6,19 @@
 
 Pour le Contrôle du Club, sur les maquettes des Harfangs : *A puis B*.
 
+Pour Variété, sur les mêmes Harfangs : *C · Tableau et tirage*.
+
 ## 2. Ce que le joueur ressent
 
 Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, le coût de son contrat et ce qui arriverait en l’envoyant sur un autre trio. Le soir ordinaire, je peux aussi me contenter de voir mes lignes et jouer.
 
+Au Club, je peux garder Boudreau ou faire entrer Murray. Avant de dépenser mes médailles, je sais aussi que Quinn restera au choix dans les deux cas.
+
 ## 3. Les règles du jeu
+
+Variété : les huit philosophies, la règle de chacune en saison régulière, les jetons et le prix ou l’état s’alignent à gauche. Les cinq familles de cartes de la bêta gardent leurs exploits. À droite, pour une philosophie fermée, comparer le tirage actuel à celui qu’on aurait en l’ouvrant. Nommer tous les entraîneurs qui sortent, entrent et restent, par carte de club et de saison. Montrer leur maîtrise, leur pièce, les médailles restantes et, pour la philosophie choisie, son nombre de cartes, ce que compte la pièce et ses trois marches. La maîtrise s’applique à cette seule pièce.
+
+Le départ et l’aperçu utilisent le même tirage, avec le cartable, les améliorations actives, la graine de ce départ et la dernière philosophie ouverte. Seul le bouton du bas paie. Une autre ouverture remplace la priorité au prochain départ, sans fermer la précédente. Une philosophie déjà ouverte montre le tirage actuel et sa propre fiche. Au retour de la saison, tant que le départ n’existe pas, montrer un exemple identifié comme tel sans tirer les prochaines cartes.
 
 Contrôle : au retour de la saison, je compare les neuf améliorations et ce qu’un achat, une activation ou un retrait changerait au départ. Chaque ligne donne la marche achetée, le prix suivant et l’état. Le tableau indique le nombre de cases occupées et quand la prochaine s’ouvre. Une marche achetée s’active si elle a de la place. Quand les cases sont pleines, une amélioration déjà active monte sur place. Tout autre achat reste au repos et la fiche le précise avant la dépense.
 
@@ -42,6 +50,8 @@ Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression 
 
 ## 4. Les chiffres
 
+Variété : trois philosophies acquises de départ, puis 40, 60, 80, 100 et 120 médailles dans l’ordre des achats. Le Doc, deuxième achat : 147 − 60 = 87. La règle rapporte deux ou trois jetons les soirs où elle se joue, dans la limite de 13 par quart. Le Contrôle permet un à trois entraîneurs au tirage.
+
 Au match 4 contre les Panthers, huit cartes au choix en première période. Pour Le tableau, Hunter sert Larionov (1 sur 6). Jones donne 1 sur 16. Les deux chiffres viennent de l’aperçu du moteur.
 
 Cartable d’essai : 23 cartes, dont 18 sur la première page à 1 440 × 900. Les cinq gravures de Palat sont lisibles. La recherche retrouve un nom de la deuxième page.
@@ -60,6 +70,8 @@ La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 
 
 ## 5. Les cas limites
 
+Variété : la consultation projette sur une copie les philosophies acquises et la priorité, même sans assez de médailles. Le bouton dit alors le manque. Un double clic ou deux pressions sur Entrée ne lancent pas une nouvelle run. Venu du départ, « Retour » garde les choix ; « Une run neuve » reste accessible en fin de run. Avec tout ouvert, chacune reste consultable. Plusieurs cartes peuvent changer à la fois. Si l’entraîneur choisi change de place, le retrouver par sa carte. Si sa carte sort, dire qui sera choisi au retour. La dernière philosophie ouverte a priorité dans la première run commencée, Rogue ou bêta. Aucun aperçu ne crée de graine en fin de run. Si les données des entraîneurs ne viennent pas, « Réessayer » les redemande.
+
 Contrôle : la cinquième marche du budget actif coûte 110 médailles. Avec 147, il en reste 37. Le plafond moins les 4 M$ gardés pour la saison, la réduction du budget et l’avance sur salaire éventuelle donne, sans avance, 81,5 M$ avant, 91,5 M$ après, 41,5 M$ si on retire le budget. Le proprio passe de trois à deux cœurs et d’un à deux objectifs à tenir sur trois. Retirer une amélioration garde ses marches et les choix de l’Album. En quittant le Club, retrouver la même graine et les choix toujours possibles au départ. Une amélioration au bout n’a plus de prix. Une case pleine, une case libre et une caisse vide se distinguent.
 
 Une maudite prend son moment pour le soir. Le premier moment libre s’ouvre ; si les dix sont pris, le match reste accessible. Une carte sans porteur garde son effet. Au téléphone, la feuille s’ouvre au toucher. Un changement de largeur garde le choix en cours.
@@ -67,6 +79,8 @@ Une maudite prend son moment pour le soir. Le premier moment libre s’ouvre ; s
 Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refus de position ou de plafond sans engagement. Pas de prime de saison en séries. Les fonctions du téléphone restent accessibles pendant la refonte PC. Le détail du banc a son propre Retour au téléphone.
 
 ## 6. Ce qu’il touche
+
+Variété : `js/rogue.js` pour le prix et l’ouverture, `js/run-jeu.js` pour le tirage et le retour, `js/run-scenes.js` et `style.css` pour le tableau. Les cartes, les cinq familles, les règles de saison et les clés de sauvegarde restent les mêmes.
 
 Contrôle : `js/rogue.js` calcule les changements de la même façon pour l’aperçu et l’achat ou le remplacement. `js/run-jeu.js` relit les choix du départ et applique les gestes du Club. `js/run-scenes.js` et `style.css` présentent les deux maquettes. Le méta garde les mêmes clés.
 
@@ -77,6 +91,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`pageVariete`, `.rn-voies` et `.rn-familles` : le tableau des règles, les cartes du tirage et les exploits remplacent les huit vignettes assombries et la fiche qui n’en expliquait qu’une. Le calcul du tirage reste celui du départ.
 
 `pageControle`, `.rn-atouts` et `.rn-atout` cèdent la place au tableau et au comparatif des deux améliorations. La liste séparée des gestes sans run `SANS_RUN` cède la place aux gestes du départ et du Club eux-mêmes. Les montants, les cases et les règles du proprio restent ceux de la carrière.
 
@@ -90,6 +106,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 
 ## 8. Les réglages
 
+Variété : tableau et tirage côte à côte dès 700 px, en une colonne sur téléphone. Même achat et mêmes renseignements. Aucune modification des prix, des jetons ni de la priorité au tirage.
+
 Contrôle : le tableau et la fiche côte à côte dès 700 px. À l’échange, trois colonnes en large, deux sur tablette. Le téléphone garde les mêmes actions et le même calcul dans une seule colonne.
 
 Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile seule. Le nombre de cartes et de joueurs par rangée dépend de la place dans la colonne de droite.
@@ -97,6 +115,8 @@ Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile s
 Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
 
 ## 9. Les critères d’acceptation
+
+- Variété : `check_meta` vérifie prix, refus et aperçu sans écriture. `check_scene` compare les cartes annoncées et celles du départ, couvre un à trois entraîneurs, les deux modes, les cases du Contrôle, l’achat suivant et la fin de run. `essai_run` ouvre la page de la fin et vérifie le solde.
 
 - `check_meta` : aperçu sans écriture, achat à cases pleines, refus d’un échange invalide, remplacement sans frais. `check_scene` : les neuf améliorations, les montants et les cœurs, une annulation sans écriture, un échange et le retour au départ après l’achat. `essai_run` : le départ et le retour de fin de saison.
 

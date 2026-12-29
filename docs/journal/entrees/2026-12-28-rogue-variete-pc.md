@@ -1,0 +1,2 @@
+**Comparer les huit philosophies et voir qui entre et qui sort du tirage avant de payer** (JP : *C · Tableau et tirage*). Au départ, tu gardes l’entraîneur choisi s’il est encore offert. En fin de run, la fiche montre un exemple.
+`js/rogue.js`, `js/run-jeu.js`, `js/run-scenes.js`, `style.css` : deux colonnes dès 700 px, un à trois entraîneurs selon le Contrôle. `check_meta`, `check_scene`, `essai_run`.

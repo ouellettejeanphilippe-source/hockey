@@ -24,7 +24,7 @@ globalThis.localStorage = {
   setItem: (k, v) => { ecritures++; memoire.set(k, String(v)); },
   removeItem: k => { memoire.delete(k); },
 };
-const { lireMeta, ecrireMeta, PRESTIGES, EXIGENCES, PRIME_EXIGENCE, ecussonsAVie, rangDePrestige, voiesOuvertes, prixDeLaVoie, ouvrirUneVoie, payerEcussons,
+const { lireMeta, ecrireMeta, PRESTIGES, EXIGENCES, PRIME_EXIGENCE, ecussonsAVie, rangDePrestige, voiesOuvertes, prixDeLaVoie, projeterVoie, ouvrirUneVoie, payerEcussons,
   exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, projeterAmelioration, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta, prochaineMarche } = await import('../js/rogue.js');
 const { rayonsDuClub, prendreAuClub, nomDuClub } = await import('../js/club.js');
 const { LEGENDES, graverAuCartable, legendesDe, ajouterAuCartable, albumDuCartable, coachAuCartable } = await import('../js/cartable.js');
@@ -132,6 +132,23 @@ const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), .
 }
 
 /* ---------- 2. le loto du départ ---------- */
+{
+  const club = { voies: ['rapaces'], nouvelle: 'rapaces', tirageDuDepart: { cap82_run: 'controle-pc', cap82_beta: 'autre' } };
+  const m = neuf({ ...club, ecussons: 59 }), brut = JSON.stringify(m), avant = ecritures;
+  const manque = projeterVoie(m, 'souffle');
+  exiger('à 59, l’aperçu réserve la place du Doc sur une copie, l’achat refuse sans écriture',
+    !manque.ok && manque.manque === 1 && manque.apres.nouvelle === 'souffle' && manque.apres.voies.join() === 'rapaces,souffle'
+    && !ouvrirUneVoie('souffle').ok && ecritures === avant && JSON.stringify(m) === brut && JSON.stringify(lireMeta()) === brut);
+  const pile = neuf({ ...club, ecussons: 60 }), n = ecritures, vu = projeterVoie(pile, 'souffle');
+  exiger('à 60, le double achat laisse exactement le solde et les deux graines annoncés',
+    vu.ok && vu.apres.ecussons === 0 && vu.apres.nouvelle === 'souffle' && ecritures === n && ouvrirUneVoie('souffle').ok
+    && !ouvrirUneVoie('souffle').ok && ecritures === n + 1 && JSON.stringify(vu.apres) === JSON.stringify(lireMeta())
+    && JSON.stringify(lireMeta().tirageDuDepart) === JSON.stringify(club.tirageDuDepart));
+  const suivant = projeterVoie({ ...lireMeta(), ecussons: 80 }, 'choeur');
+  exiger('seule la dernière ouverture a la place réservée, les philosophies précédentes restent ouvertes',
+    suivant.ok && suivant.prix === 80 && suivant.apres.nouvelle === 'choeur' && suivant.apres.voies.join() === 'rapaces,souffle,choeur'
+    && !projeterVoie(suivant.apres, 'souffle').apres && !projeterVoie(suivant.apres, 'inconnue').apres);
+}
 {
   const m = neuf({ ecussons: 40 });
   const cible = VOIES.find(v => !voiesOuvertes(m).includes(v));

@@ -92,18 +92,18 @@ export function rangDePrestige(m) {
  */
 const VOIES_DE_DEPART = VOIES.slice(0, 3);
 const PRIX_DES_VOIES = [40, 60, 80, 100, 120];
-const achetees = m => (m.voies || []).filter(v => VOIES.includes(v) && !VOIES_DE_DEPART.includes(v));
-export const voiesOuvertes = m => VOIES.filter(v => VOIES_DE_DEPART.includes(v) || achetees(m).includes(v));
+const achetees = m => [...new Set(m.voies || [])].filter(v => VOIES.includes(v) && !VOIES_DE_DEPART.includes(v));
+export const voiesOuvertes = m => VOIES.filter(v => VOIES_DE_DEPART.includes(v) || m.voies?.includes(v));
 /* Le prix de la prochaine philosophie, ou null quand tout est ouvert. */
 export const prixDeLaVoie = m => PRIX_DES_VOIES[achetees(m).length] ?? null;
-/* Ouvrir une philosophie : rend { ok, prix }, ou ce qui l'empêche ({ manque } : les médailles qu'il faut encore). */
-export function ouvrirUneVoie(cle) {
-  const m = lireMeta(), prix = prixDeLaVoie(m);
+/* L'aperçu réserve la place au même entraîneur que l'achat, même si le club doit encore gagner des médailles. */
+export function projeterVoie(m, cle) {
+  const prix = prixDeLaVoie(m);
   if (!VOIES.includes(cle) || voiesOuvertes(m).includes(cle) || prix == null) return { ok: false };
-  if ((m.ecussons || 0) < prix) return { ok: false, manque: prix - (m.ecussons || 0) };
-  ecrireMeta({ ...m, ecussons: m.ecussons - prix, voies: [...achetees(m), cle], nouvelle: cle });
-  return { ok: true, prix };
+  const solde = (m.ecussons || 0) - prix;
+  return { ok: solde >= 0, prix, manque: Math.max(0, -solde), apres: { ...m, ecussons: solde, voies: [...achetees(m), cle], nouvelle: cle } };
 }
+export const ouvrirUneVoie = cle => confirmerAuClub(projeterVoie(lireMeta(), cle));
 
 /* ---------- les médailles d'une run ---------- */
 /* ---------- le contrôle ---------- */
@@ -170,13 +170,12 @@ export function projeterAmelioration(m, k, geste, sort) {
   if (geste !== 'activer' || (!active && plein)) return { ok: false, plein };
   return { ok: true, apres: { ...m, actives: active ? a.filter(c => c !== k) : [...a, k] } };
 }
-function appliquerAmelioration(k, geste, sort) {
-  const { apres, ...resultat } = projeterAmelioration(lireMeta(), k, geste, sort);
+function confirmerAuClub({ apres, ...resultat }) {
   if (resultat.ok) ecrireMeta(apres);
   return resultat;
 }
-export const acheterUneAmelioration = k => appliquerAmelioration(k, 'acheter');
-export const activerUneAmelioration = (k, sort) => appliquerAmelioration(k, sort == null ? 'activer' : 'remplacer', sort);
+export const acheterUneAmelioration = k => confirmerAuClub(projeterAmelioration(lireMeta(), k, 'acheter'));
+export const activerUneAmelioration = (k, sort) => confirmerAuClub(projeterAmelioration(lireMeta(), k, sort == null ? 'activer' : 'remplacer', sort));
 /* Les cartes verrouillées à l'Album (des clés du cartable), autant que la marche achetée ; la run les impose d'abord. */
 export const verrousDe = m => (m.verrous || []).slice(0, marcheDeLAmelioration(m, 'verrou'));
 export function verrouillerUneCarte(k) {
