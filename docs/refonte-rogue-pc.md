@@ -8,13 +8,19 @@ Pour le Contrôle du Club, sur les maquettes des Harfangs : *A puis B*.
 
 Pour Variété, sur les mêmes Harfangs : *C · Tableau et tirage*.
 
+Pour Ton club, les Harfangs qui essaient les Bûcherons en vert et crème : *B · Les deux ensemble*.
+
 ## 2. Ce que le joueur ressent
+
+J’essaie Forêt et crème sur tous les écussons. Je vois mes Harfangs en noir et orange à côté des Bûcherons en vert. Je peux prendre les haches tout de suite et garder les couleurs à l’essai.
 
 Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, le coût de son contrat et ce qui arriverait en l’envoyant sur un autre trio. Le soir ordinaire, je peux aussi me contenter de voir mes lignes et jouer.
 
 Au Club, je peux garder Boudreau ou faire entrer Murray. Avant de dépenser mes médailles, je sais aussi que Quinn restera au choix dans les deux cas.
 
 ## 3. Les règles du jeu
+
+Ton club : les vingt noms et écussons prennent les couleurs à l’essai. La liste des couleurs garde le nom, les deux teintes, le prix ou le rang requis, avec accès aux pages suivantes et précédentes. L’écusson porté et celui à l’essai se comparent à droite. Chaque rangée distingue ce qu’on porte et ce qu’on a déjà. Un seul écusson ou une seule couleur changée donne un bouton. Si les deux changent, on peut porter ou acheter l’un, l’autre ou les deux ensemble. Seul le bouton du bas confirme. Après un choix séparé, l’autre reste à l’essai. Après un achat les couleurs, le nom et l’écusson s’appliquent à tous les modes.
 
 Variété : les huit philosophies, la règle de chacune en saison régulière, les jetons et le prix ou l’état s’alignent à gauche. Les cinq familles de cartes de la bêta gardent leurs exploits. À droite, pour une philosophie fermée, comparer le tirage actuel à celui qu’on aurait en l’ouvrant. Nommer tous les entraîneurs qui sortent, entrent et restent, par carte de club et de saison. Montrer leur maîtrise, leur pièce, les médailles restantes et, pour la philosophie choisie, son nombre de cartes, ce que compte la pièce et ses trois marches. La maîtrise s’applique à cette seule pièce.
 
@@ -50,6 +56,8 @@ Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression 
 
 ## 4. Les chiffres
 
+Ton club : vingt écussons et 51 choix de couleurs, dont 13 par page sur PC. Nom et écusson ensemble à 25 pour les Bûcherons, couleurs Forêt et crème à 25. Les deux laissent 147 − 25 − 25 = 97 médailles. Reprendre un choix acquis coûte zéro. Les Royaux et Noir et or demandent le rang Dynastie.
+
 Variété : trois philosophies acquises de départ, puis 40, 60, 80, 100 et 120 médailles dans l’ordre des achats. Le Doc, deuxième achat : 147 − 60 = 87. La règle rapporte deux ou trois jetons les soirs où elle se joue, dans la limite de 13 par quart. Le Contrôle permet un à trois entraîneurs au tirage.
 
 Au match 4 contre les Panthers, huit cartes au choix en première période. Pour Le tableau, Hunter sert Larionov (1 sur 6). Jones donne 1 sur 16. Les deux chiffres viennent de l’aperçu du moteur.
@@ -70,6 +78,8 @@ La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 
 
 ## 5. Les cas limites
 
+Ton club : aucune écriture pendant l’essai. Si les médailles ou le rang manquent, dire combien ou quel rang, sans bloquer l’autre achat permis. Un achat groupé échoue ou réussit au complet, en une écriture. Le double geste ne paie jamais l’autre choix. « Retour » et Échap abandonnent les essais. Garder les anciens achats, les choix du départ et la couleur essayée quand on change de page.
+
 Variété : la consultation projette sur une copie les philosophies acquises et la priorité, même sans assez de médailles. Le bouton dit alors le manque. Un double clic ou deux pressions sur Entrée ne lancent pas une nouvelle run. Venu du départ, « Retour » garde les choix ; « Une run neuve » reste accessible en fin de run. Avec tout ouvert, chacune reste consultable. Plusieurs cartes peuvent changer à la fois. Si l’entraîneur choisi change de place, le retrouver par sa carte. Si sa carte sort, dire qui sera choisi au retour. La dernière philosophie ouverte a priorité dans la première run commencée, Rogue ou bêta. Aucun aperçu ne crée de graine en fin de run. Si les données des entraîneurs ne viennent pas, « Réessayer » les redemande.
 
 Contrôle : la cinquième marche du budget actif coûte 110 médailles. Avec 147, il en reste 37. Le plafond moins les 4 M$ gardés pour la saison, la réduction du budget et l’avance sur salaire éventuelle donne, sans avance, 81,5 M$ avant, 91,5 M$ après, 41,5 M$ si on retire le budget. Le proprio passe de trois à deux cœurs et d’un à deux objectifs à tenir sur trois. Retirer une amélioration garde ses marches et les choix de l’Album. En quittant le Club, retrouver la même graine et les choix toujours possibles au départ. Une amélioration au bout n’a plus de prix. Une case pleine, une case libre et une caisse vide se distinguent.
@@ -79,6 +89,8 @@ Une maudite prend son moment pour le soir. Le premier moment libre s’ouvre ; s
 Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refus de position ou de plafond sans engagement. Pas de prime de saison en séries. Les fonctions du téléphone restent accessibles pendant la refonte PC. Le détail du banc a son propre Retour au téléphone.
 
 ## 6. Ce qu’il touche
+
+Ton club : `js/club.js` partage les prix, le prestige et les acquis entre achat et aperçu. `js/run-jeu.js` garde les deux choix et la page chez le gérant, `js/run-scenes.js` et `style.css` les affichent. Même sauvegarde, mêmes écussons et mêmes teintes.
 
 Variété : `js/rogue.js` pour le prix et l’ouverture, `js/run-jeu.js` pour le tirage et le retour, `js/run-scenes.js` et `style.css` pour le tableau. Les cartes, les cinq familles, les règles de saison et les clés de sauvegarde restent les mêmes.
 
@@ -91,6 +103,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`pageTonClub`, `.rn-clubs`, `.rn-couleurs`, `.rn-revetu`, `.rn-apercu` : les pastilles sans prix et le choix qui s’efface en changeant de rayon. Les dessins des écussons restent ceux du jeu.
 
 `pageVariete`, `.rn-voies` et `.rn-familles` : le tableau des règles, les cartes du tirage et les exploits remplacent les huit vignettes assombries et la fiche qui n’en expliquait qu’une. Le calcul du tirage reste celui du départ.
 
@@ -106,6 +120,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 
 ## 8. Les réglages
 
+Ton club : les deux listes côte à côte et le comparatif sur grand écran. Sur tablette les listes partagent une colonne, la comparaison garde l’autre. Au téléphone, comparaison au-dessus des choix. Aucun changement de prix ni de prestige.
+
 Variété : tableau et tirage côte à côte dès 700 px, en une colonne sur téléphone. Même achat et mêmes renseignements. Aucune modification des prix, des jetons ni de la priorité au tirage.
 
 Contrôle : le tableau et la fiche côte à côte dès 700 px. À l’échange, trois colonnes en large, deux sur tablette. Le téléphone garde les mêmes actions et le même calcul dans une seule colonne.
@@ -115,6 +131,8 @@ Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile s
 Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
 
 ## 9. Les critères d’acceptation
+
+- Ton club : `check_meta` éprouve les anciens achats, les refus, le total et l’écriture unique. `check_scene` compare les dessins avec les teintes essayées, les achats séparés et le duo, le clavier et le double geste, les pages et le retour.
 
 - Variété : `check_meta` vérifie prix, refus et aperçu sans écriture. `check_scene` compare les cartes annoncées et celles du départ, couvre un à trois entraîneurs, les deux modes, les cases du Contrôle, l’achat suivant et la fin de run. `essai_run` ouvre la page de la fin et vérifie le solde.
 

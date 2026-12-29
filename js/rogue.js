@@ -57,7 +57,7 @@ const META_VIDE = () => ({ ecussons: 0, voies: [], runs: 0, coupes: 0, meilleur:
 export function lireMeta() {
   try { return { ...META_VIDE(), ...(JSON.parse(localStorage.getItem(CLE_META) || 'null') || {}) }; } catch { return META_VIDE(); }
 }
-export function ecrireMeta(m) { try { localStorage.setItem(CLE_META, JSON.stringify(m)); } catch { /* le stockage plein : la run continue */ } }
+export function ecrireMeta(m) { try { localStorage.setItem(CLE_META, JSON.stringify(m)); return true; } catch { return false; } }
 
 /* ---------- le prestige ---------- */
 /*

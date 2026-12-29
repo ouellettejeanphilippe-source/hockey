@@ -26,7 +26,7 @@ globalThis.localStorage = {
 };
 const { lireMeta, ecrireMeta, PRESTIGES, EXIGENCES, PRIME_EXIGENCE, ecussonsAVie, rangDePrestige, voiesOuvertes, prixDeLaVoie, projeterVoie, ouvrirUneVoie, payerEcussons,
   exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, projeterAmelioration, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta, prochaineMarche } = await import('../js/rogue.js');
-const { rayonsDuClub, prendreAuClub, nomDuClub } = await import('../js/club.js');
+const { rayonsDuClub, projeterTenue, prendreAuClub, nomDuClub } = await import('../js/club.js');
 const { LEGENDES, graverAuCartable, legendesDe, ajouterAuCartable, albumDuCartable, coachAuCartable } = await import('../js/cartable.js');
 const { lotoDesCoachs } = await import('../js/coachs-reels.js');
 const { VOIES } = await import('../js/coachs.js');
@@ -174,20 +174,48 @@ const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), .
   const pris = payants.find(o => o.rayon === 'club' && o.prix <= 30), cher = payants[payants.length - 1], garde = rayonsDuClub(m).flatMap(R => R.objets.filter(o => o.verrou).map(o => ({ ...o, rayon: R.cle })))[0];
   exiger('le Club vend des écussons et des couleurs, certains gardés par un rang de prestige', !!pris && !!cher && !!garde && rayonsDuClub(m).length === 2,
     `${payants.length} objets payants · ${garde ? `${garde.nom} demande ${garde.verrou}` : 'aucun gardé'}`);
-  const r1 = prendreAuClub(pris.rayon, pris.cle), apres1 = lireMeta().ecussons;
+  const r1 = prendreAuClub({ [pris.rayon]: pris.cle }), apres1 = lireMeta().ecussons;
   exiger(`un écusson se paie en médailles et se porte : ${pris.nom}, ${pris.prix} 🏅`, r1.ok === true && apres1 === 30 - pris.prix && objet('club', pris.cle).acquis && objet('club', pris.cle).porte && nomDuClub() === pris.nom, `${apres1} 🏅 · ${nomDuClub()}`);
-  prendreAuClub('club', 'stars');
-  const r2 = prendreAuClub(pris.rayon, pris.cle);
+  prendreAuClub({ club: 'stars' });
+  const r2 = prendreAuClub({ [pris.rayon]: pris.cle });
   exiger('acquis, il se reprend pour rien', r2.ok === true && lireMeta().ecussons === apres1 && objet('club', 'stars').porte === false && nomDuClub() === pris.nom, `${lireMeta().ecussons} 🏅`);
   ecrireMeta({ ...lireMeta(), ecussons: cher.prix - 1 });
-  const r3 = prendreAuClub(cher.rayon, cher.cle);
+  const r3 = prendreAuClub({ [cher.rayon]: cher.cle });
   exiger('sans les médailles, il se refuse et dit ce qui manque', r3.ok === false && r3.manque === 1 && lireMeta().ecussons === cher.prix - 1 && !objet(cher.rayon, cher.cle).acquis, JSON.stringify(r3));
   ecrireMeta({ ...lireMeta(), ecussons: 999 });
-  const r4 = prendreAuClub(garde.rayon, garde.cle);
+  const r4 = prendreAuClub({ [garde.rayon]: garde.cle });
   exiger('un objet gardé par un rang se refuse, médailles ou pas, et nomme le rang', r4.ok === false && r4.verrou === garde.verrou && lireMeta().ecussons === 999, JSON.stringify(r4));
   // Les achats d'avant (un nom ou un écusson vendus à part, en jetons à la boutique) restent acquis.
   m = neuf({ ecussons: 0, club: { nom: 'harfangs', pris: ['nom:harfangs', 'ecusson:huard'] } });
-  exiger('un nom et un écusson achetés avant la V28 restent acquis', objet('club', 'harfangs').acquis && objet('club', 'huards').acquis && prendreAuClub('club', 'huards').ok === true && lireMeta().ecussons === 0);
+  exiger('un nom et un écusson achetés avant la V28 restent acquis', objet('club', 'harfangs').acquis && objet('club', 'huards').acquis && prendreAuClub({ club: 'huards' }).ok === true && lireMeta().ecussons === 0);
+}
+{
+  const paire = { club: 'bucherons', palette: 'foret' }, base = { club: { club: 'harfangs', palette: 'etoiles', pris: ['club:harfangs'] } };
+  const juste = neuf({ ...base, ecussons: 49 }), avant = ecritures, non = prendreAuClub(paire);
+  exiger('49 médailles : le duo refuse sans écriture, les deux choix séparés restent permis',
+    !non.ok && non.manque === 1 && projeterTenue(juste, { club: paire.club }).ok && projeterTenue(juste, { palette: paire.palette }).ok
+    && JSON.stringify(juste) === JSON.stringify(lireMeta()) && ecritures === avant);
+  const pile = neuf({ ...base, ecussons: 50 }), e = ecritures, vu = projeterTenue(pile, paire);
+  const couleur = rayonsDuClub(pile, paire)[0].objets, paye = prendreAuClub(paire), apres = lireMeta();
+  exiger('50 médailles : les deux achats annoncés passent en une écriture, avec les anciens acquis',
+    paye.ok && paye.prix === 50 && apres.ecussons === 0 && apres.club.pris.join() === 'club:harfangs,club:bucherons,palette:foret' &&
+    ecritures === e + 1 && JSON.stringify(apres) === JSON.stringify(vu.apres) && nomDuClub() === 'Bûcherons');
+  exiger('l’essai teint tous les écussons comme l’achat, sauf le témoin', couleur.every((x, i) => x.apercu === rayonsDuClub(apres)[0].objets[i].apercu)
+    && couleur.find(x => x.porte).original === rayonsDuClub(pile)[0].objets.find(x => x.porte).apercu);
+  exiger('un achat répété ne paie rien et ne dédouble aucun acquis', prendreAuClub(paire).prix === 0 && lireMeta().club.pris.length === 3);
+  const pauvre = neuf({ ...base, ecussons: 900, jalons: { series: true, ronde: true } }), n = ecritures;
+  exiger('un rang trop bas ou un choix inconnu refuse les deux ensemble, sans toucher à l’autre choix',
+    prendreAuClub({ ...paire, club: 'royaux' }).verrou === 'Dynastie' && prendreAuClub({ ...paire, palette: 'dynastie' }).verrou === 'Dynastie'
+    && !prendreAuClub({ ...paire, palette: 'absente' }).ok && !prendreAuClub({ club: 'constructor' }).ok && !prendreAuClub({}).ok
+    && n === ecritures && JSON.stringify(lireMeta()) === JSON.stringify(pauvre));
+  neuf({ ecussons: 120, club: { nom: 'harfangs', pris: ['ecusson:huard', 'palette:dynastie'] } });
+  const a = prendreAuClub({ club: 'huards', palette: 'foret' }), b = prendreAuClub({ club: 'harfangs', palette: 'dynastie' });
+  exiger('les anciens choix restent à toi et le rang reste acquis après la dépense', a.ok && a.prix === 25 && b.ok && !b.prix && lireMeta().ecussons === 95 && rangDePrestige(lireMeta()) === 1);
+  const sauver = localStorage.setItem, sauvegarde = JSON.stringify(lireMeta());
+  localStorage.setItem = () => { throw new Error('disque plein'); };
+  const panne = prendreAuClub(paire);
+  localStorage.setItem = sauver;
+  exiger('stockage plein : ni changement de nom ni débit', !panne.ok && panne.stockage && nomDuClub() === 'Harfangs' && JSON.stringify(lireMeta()) === sauvegarde);
 }
 
 /* ---------- 4. le prestige et le palmarès ---------- */

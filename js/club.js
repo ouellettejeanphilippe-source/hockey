@@ -5,14 +5,8 @@
  * notre équipe puis des logos, ce soient des choses qu'on débloque au fur et à
  * mesure ; on ne serait pas imposé d'avoir le nom NHL Stars, le noir puis
  * l'orange*. Les NHL Stars restent le club de départ (noir, blanc, orange,
- * l'étoile) ; le reste s'achète au Club, entre deux runs (V28, tranche 5 : la scène « Ton club », js/run-scenes.js), et se
- * porte aussitôt. Les plus beaux demandent un rang de prestige — comme les dos de cartes de Balatro ou les
- * tenues de Hades : ça ne change rien au jeu, ça dit le chemin parcouru.
- *
- * LA MONNAIE : les médailles 🏅. JP (oct. 2026) les voulait en jetons, à la boutique, *même monnaie que les autres packs* ;
- * la boutique est partie avec l'ancien Rogue, et dans une run un jeton dépensé sur une couleur est un jeton de
- * moins pour une pièce de banc : l'habit y coûterait de la force. Les médailles ne paient que de la variété
- * (docs/refonte-v28-5.md § 3.3 et § 10 : à trancher par JP).
+ * l'étoile) ; le reste s'essaie au Club entre deux runs. Le nom et l'écusson se portent ensemble. On peut prendre les
+ * couleurs à part ou tout acheter en un seul geste, en médailles. Certains choix demandent un rang de prestige.
  *
  * Tout est COSMÉTIQUE : aucune cote, aucun effet. Le choix vit dans le méta
  * (`m.club`) et vaut dans tous les modes. `appliquerClub` le pose là où
@@ -22,7 +16,7 @@
  * en trois lettres, comme celui d'un club de la ligue au tableau indicateur.
  */
 import { TEAM_COLORS, poserEcussonDuClub } from './logos.js';
-import { lireMeta, ecrireMeta, rangDePrestige, PRESTIGES } from './rogue.js';
+import { lireMeta, ecrireMeta, ecussonsAVie, rangDePrestige, PRESTIGES } from './rogue.js';
 import { esc } from './util.js';
 
 /*
@@ -212,19 +206,13 @@ const CLUBS = {
     <circle cx="22" cy="6" r="3.5" fill="${BLANC}"/><circle cx="50" cy="3" r="3.5" fill="${BLANC}"/><circle cx="78" cy="6" r="3.5" fill="${BLANC}"/>
     <text x="50" y="80" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="46" fill="${BLANC}" text-anchor="middle">R</text>`), 4),
 };
-/* Les deux rayons de l'écran « Ton club », dans l'ordre où on les lit : le club (son nom et son écusson), ses couleurs. */
-const RAYONS_CLUB = [
-  { cle: 'club', titre: 'Le club', liste: CLUBS },
-  { cle: 'palette', titre: 'Les couleurs', liste: PALETTES },
-];
+const CATALOGUE = { club: CLUBS, palette: PALETTES };
 const DEPART = { club: 'stars', palette: 'etoiles' };
 
 /* Le choix du club dans le méta, complété : ce qui n'existe plus retombe sur le départ. */
 function choixDuClub(m = lireMeta()) {
-  const vieux = (m && m.club) || {};
-  const c = { ...DEPART, ...vieux, club: vieux.club || vieux.nom || DEPART.club };
-  for (const R of RAYONS_CLUB) if (!R.liste[c[R.cle]]) c[R.cle] = DEPART[R.cle];
-  return c;
+  const { club, nom, palette } = m.club || {};
+  return { club: Object.hasOwn(CLUBS, club || nom) ? club || nom : DEPART.club, palette: Object.hasOwn(PALETTES, palette) ? palette : DEPART.palette };
 }
 
 /*
@@ -233,40 +221,45 @@ function choixDuClub(m = lireMeta()) {
  */
 const ANCIENS = { 'ecusson:harfang': 'harfangs', 'ecusson:huard': 'huards', 'ecusson:loup': 'loupsgarous', 'ecusson:comete': 'cometes', 'ecusson:hache': 'bucherons', 'ecusson:flocon': 'blizzard', 'ecusson:eclair': 'tonnerre', 'ecusson:patte': 'ours', 'ecusson:couronne': 'royaux' };
 const clubDAvant = cle => (cle.startsWith('nom:') ? cle.slice(4) : ANCIENS[cle]);
-const rayon = cle => RAYONS_CLUB.find(R => R.cle === cle);
-/* Un objet est à toi s'il est gratuit ou acquis (`m.club.pris` : « club:harfangs », « palette:glacier »). */
-const possede = (m, rayonCle, cle) => {
-  const pris = (m.club && m.club.pris) || [];
-  return !rayon(rayonCle).liste[cle].prix || pris.includes(`${rayonCle}:${cle}`) || (rayonCle === 'club' && pris.some(k => clubDAvant(k) === cle));
-};
-/*
- * LES RAYONS DE « TON CLUB » (V28, tranche 5 : la scène du Club, js/run-scenes.js). Chaque objet avec son état — porté,
- * acquis, son prix en médailles 🏅 (c'étaient des jetons de la boutique), ou le rang de prestige qu'il demande — et son
- * aperçu : l'écusson aux couleurs portées, ou les deux teintes d'une couleur.
- */
-export function rayonsDuClub(m = lireMeta()) {
-  const c = choixDuClub(m), rang = rangDePrestige(m);
-  return RAYONS_CLUB.map(R => ({ cle: R.cle, titre: R.titre, objets: Object.entries(R.liste).map(([k, o]) => ({
-    cle: k, nom: o.nom, prix: o.prix, acquis: possede(m, R.cle, k), porte: c[R.cle] === k, verrou: o.rang && rang < o.rang ? PRESTIGES[o.rang].nom : '',
-    apercu: ecussonDe({ ...c, [R.cle]: k }), ...(o.primary ? { nuance: [o.primary, o.secondary] } : {}) })) }));
+function objetDuClub(m, rayon, cle) {
+  const o = CATALOGUE[rayon][cle], pris = m.club?.pris || [];
+  const ancien = rayon === 'club' && (m.club?.nom === cle || pris.some(k => clubDAvant(k) === cle));
+  const acquis = !o.prix || ancien || pris.includes(`${rayon}:${cle}`);
+  const verrou = !acquis && o.rang > rangDePrestige(m) ? PRESTIGES[o.rang].nom : '';
+  return { cle, nom: o.nom, prix: acquis ? 0 : o.prix, acquis, verrou, ...(o.primary ? { nuance: [o.primary, o.secondary] } : {}) };
 }
-/*
- * PRENDRE un objet du Club : acquis, il se porte ; sinon il se paie en médailles, puis se porte. Rend { ok } ou ce qui
- * l'empêche : { manque } (les médailles qu'il faut encore), { verrou } (le rang qu'il demande).
- */
-export function prendreAuClub(rayonCle, cle) {
-  const m = lireMeta(), o = rayon(rayonCle) && rayon(rayonCle).liste[cle];
-  if (!o) return { ok: false };
-  if (!possede(m, rayonCle, cle)) {
-    if (o.rang && rangDePrestige(m) < o.rang) return { ok: false, verrou: PRESTIGES[o.rang].nom };
-    if ((m.ecussons || 0) < o.prix) return { ok: false, manque: o.prix - (m.ecussons || 0) };
-    m.ecussons -= o.prix;
-    m.club = { ...(m.club || {}), pris: [...((m.club && m.club.pris) || []), `${rayonCle}:${cle}`] };
+/* Les écussons de la grille prennent la teinte essayée. Le témoin porte toujours les vraies couleurs. */
+export function rayonsDuClub(m, essai = {}) {
+  const actuel = choixDuClub(m), palette = Object.hasOwn(PALETTES, essai.palette) ? essai.palette : actuel.palette;
+  return Object.entries(CATALOGUE).map(([rayon, liste]) => ({ cle: rayon, objets: Object.keys(liste).map(cle => ({
+    ...objetDuClub(m, rayon, cle), porte: actuel[rayon] === cle, choisi: (essai[rayon] || actuel[rayon]) === cle,
+    ...(rayon === 'club' ? { apercu: ecussonDe({ club: cle, palette }), original: actuel.club === cle ? ecussonDe(actuel) : '' } : {}),
+  })) }));
+}
+/* Les deux prix se lisent sur la même carrière, avant tout débit. Un refus ne modifie ni le club ni son apparence. */
+export function projeterTenue(m, choix) {
+  const actuel = choixDuClub(m), cles = Object.keys(choix);
+  if (!cles.length || cles.some(r => !Object.hasOwn(CATALOGUE, r) || !Object.hasOwn(CATALOGUE[r], choix[r]))) return { ok: false };
+  const achats = [], club = { ...m.club, ...actuel, ...choix };
+  let prix = 0, verrou = '';
+  for (const r of cles) {
+    const o = objetDuClub(m, r, choix[r]);
+    if (o.acquis || choix[r] === actuel[r]) continue;
+    prix += o.prix;
+    verrou ||= o.verrou;
+    achats.push(`${r}:${o.cle}`);
   }
-  m.club = { ...(m.club || {}), [rayonCle]: cle };
-  ecrireMeta(m);
-  appliquerClub(m);
-  return { ok: true };
+  const solde = (m.ecussons || 0) - prix;
+  club.pris = [...(m.club?.pris || []), ...achats];
+  return { ok: !verrou && solde >= 0, prix, verrou, manque: Math.max(0, -solde),
+    apres: { ...m, club, ecussons: solde, ecussonsAVie: ecussonsAVie(m) } };
+}
+export function prendreAuClub(choix) {
+  const { apres, ...r } = projeterTenue(lireMeta(), choix);
+  if (!r.ok) return r;
+  if (!ecrireMeta(apres)) return { ok: false, stockage: true };
+  appliquerClub(apres);
+  return r;
 }
 
 let actuel = DEPART;
