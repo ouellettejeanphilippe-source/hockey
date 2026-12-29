@@ -45,7 +45,7 @@ import { avecArticle, deNom, estElide, esc, money, pct3, ord, ordF, ord as rangT
 import {
   RUN, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   COMPOSITION, EFFECTIF, budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
-  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, SEQUENCES, sequencesPour, sequenceEnCours, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, nombreDeCartes, estUnDuel as estDuel,
+  joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, SEQUENCES, sequencesPour, sequenceEnCours, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, chargeParCase, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, nombreDeCartes, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
   porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, seriesPerdues,
 } from './run.js';
@@ -417,7 +417,7 @@ const comptoir = (nom, offre, toi) => milieu(`${colonne(`${nom}-offre`, offre)}$
  * onglets ne sont qu'une vue, ils ne changent rien à la run. Tes jetons, dans l'en-tête, y ouvrent les pochettes.
  */
 export function sceneBureau(S, V) {
-  const R = S.R, ici = V.onglet || 'bureau', page = { alignement: alignementDuSoir, masse: contratsDuClub, ligue: pageLigue, club: pageMonClub }[ici];
+  const R = S.R, ici = V.onglet || 'bureau', page = { alignement: alignementDuSoir, masse: bilanDesContrats, ligue: ligueDuSoir, club: pageMonClub }[ici];
   const corps = page ? page(S, V) : R.series ? pageSeries(S, V) : !R.quart.lu || V.vue === 'quart' ? vueDuQuart(S) : accueilDuSoir(S, V);
   return `${hud(S, { etal: !R.series })}${onglets(S, V)}${corps}`;
 }
@@ -685,11 +685,7 @@ function alignementDuSoir(S, V) {
   return milieu(`<div class="al-menu">${vuesDAlignement(R, seg)}${tete}</div>${contexte}${enTuiles ? `<div class="al-pieces">${banc}</div>` : ''}
     ${cote(lignes, boite(`portrait-${getPlayerKey(joueur)}`, bouge + portraitDuPlan(S, V, joueur, liens)))}`, 'rn-tables al-bureau');
 }
-/*
- * L'ONGLET MASSE. Le plafond d'abord (la seule jauge de l'onglet : ta masse, ce que les joueurs sortis y laissent, ton
- * espace), la ligne des pochettes tant qu'il en reste une ce quart (ce qu'on y signe doit tenir dans ton espace), puis les
- * vingt-trois salaires, le plus gros en tête : c'est lui qu'on regarde quand une carte ne tient pas.
- */
+/* MASSE. Deux façons de classer les mêmes joueurs : par salaire ou par espace disponible après leur départ. */
 /* Le contrat déchiré (V35), quand ta carte de run le permet : qui revient, qui repart, d'un toucher. */
 function panneauDechire(S) {
   const d = dechirable(S);
@@ -697,50 +693,64 @@ function panneauDechire(S) {
   const C = CARTES_DE_RUN.dechire;
   return `<section class="rn-panneau"><div class="rn-k">${C.ico} ${esc(C.nom)}</div><div class="rn-t"><b>${esc(court(d.revient))}</b> revient, ${esc(court(d.repart))} repart. <span class="rn-gris">Une fois dans la run.</span></div><div class="rn-gestes">${bt('Déchirer le contrat', 'dechirer', { cls: 'gold' })}</div></section>`;
 }
-function contratsDuClub(S, V) {
-  const R = S.R, js = effectifDe(S).sort((a, b) => prixDe(S, b) - prixDe(S, a)), cas = p => SLOTS.find(s => S.roster[s.i] === p);
-  const ou = s => (s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role);
-  if (large(V) && js.length) {
-    const remplace = V.contrats === 'sorties', espace = espaceDe(S);
-    const lignes = js.map(p => {
-      const s = cas(p), k = getPlayerKey(p), salaire = prixDe(S, p), reste = resteDe(S, p);
-      const disponible = espaceDe({ ...S, roster: { ...S.roster, [s.i]: null } }) - reste;
-      const matchs = R.stats[k]?.[p.p === 'G' ? STATS_G.D : STATS.PJ] || 0;
-      return { p, s, k, salaire, reste, disponible, matchs };
-    });
-    const elu = lignes.find(x => x.k === V.contrat) || lignes[0];
-    const moitie = lignes.every(x => x.reste === x.disponible - espace);
-    const colonnes = remplace ? ['Pos', 'Joueur', 'Salaire', ...(moitie ? [] : ['Retenue']), 'Libéré', 'Disponible'] : ['Pos', 'Joueur', 'Saison', 'PJ', 'Part du plafond', 'Salaire'];
-    const montants = remplace ? `repeat(${moitie ? 3 : 4},116px)` : '84px 48px 116px 116px';
-    if (remplace) lignes.sort((a, b) => b.disponible - a.disponible);
-    const table = tableau(`44px minmax(160px,1fr) ${montants}`, colonnes, lignes.map(x => {
-      const valeurs = remplace ? [x.salaire, ...(moitie ? [] : [x.reste]), x.disponible - espace, x.disponible].map(dollars)
-        : [esc(x.p.s), x.matchs, `${virgule(100 * x.salaire / R.plafond)} %`, dollars(x.salaire)];
-      return ligne([ou(x.s), esc(x.p.n), ...valeurs], { a: 'contrat', v: x.k, pressee: x === elu });
-    }));
-    const compte = (t, n, cls = '') => `<div class="rn-entete ${cls}"><span>${t}</span><b>${dollars(n)}</b></div>`;
-    const total = lignes.reduce((a, x) => a + x.salaire, 0), ecart = masseDe(S) - total - (R.mort || 0) - (R.avance || 0);
-    const plafondDuClub = `<section><h3>Ton plafond</h3>${compte('Plafond', R.plafond)}${compte(`${js.length} contrats`, total)}${ecart ? compte('Allègements', ecart) : ''}${R.avance ? compte('Avance', R.avance) : ''}${compte('Joueurs sortis', R.mort || 0)}${compte('Masse', masseDe(S))}${compte('Espace libre', espace, 'rn-vert')}</section>`;
-    const { p, s, salaire, reste, disponible } = elu;
-    const fiche = `<section class="mc-fiche"><button type="button" data-a="fiche" data-v="${esc(elu.k)}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${esc(NOM_VARIANTE[editionDe(p)])} · ${esc(p.s)} · ${ou(s)}</span></button>
-      ${compte('Salaire', salaire)}${compte('Reste au plafond', reste)}${compte('Espace actuel', espace)}${compte('Après son départ', disponible, disponible < 0 ? 'rn-rg' : 'rn-vert')}
-      <p>${moitie ? 'La moitié du salaire reste au plafond.' : 'Les allègements sont recalculés à la signature.'} Tu peux le remplacer par un ${s.group === 'G' ? 'gardien' : s.group === 'D' ? 'défenseur' : 'avant'}.${gesteDeSignature(S) ? ' Calcul sans jetons.' : ''}</p>
-      ${bt('Voir dans tes lignes', 'contrat-lignes', { v: s.i })}</section>`;
-    const menu = segment('contrats', remplace ? 'sorties' : 'salaires', [['salaires', 'Contrats'], ['sorties', 'Remplacements']]);
-    return milieu(cote(pile(menu, boite('masse', table)), boite('comptes', (remplace ? fiche + plafondDuClub : plafondDuClub + fiche) + panneauDechire(S) + lignePochettes(S))), 'rn-tables mc-bureau');
-  }
-  const table = ps => tableau('34px 1fr 76px 70px', ['Pos', 'Joueur', 'Carte', 'Salaire'], ps.map(p => ligne([ou(cas(p)), `${visage(p)}${esc(court(p))}`, esc(NOM_VARIANTE[editionDe(p)]), money(prixDe(S, p))], { a: 'fiche', v: getPlayerKey(p) })));
-  const moitie = Math.ceil(js.length / 2);
-  return milieu(`<div class="rn-panneau"><div class="rn-entete"><span class="rn-k">Ton plafond</span><span class="rn-t">${money(masseDe(S))} <span class="rn-gris">/ ${money(R.plafond)}</span></span></div>
-    ${plafond(S, { mort: R.mort || 0 })}
-    <div class="rn-t rn-pied"><span class="rn-or">Espace ${money(espaceDe(S))}</span>${R.mort ? ` <span class="rn-gris">·</span> <span class="rn-rg">${money(R.mort)} des joueurs sortis</span>` : ''}${ecoleDe(S) > 0 ? ` <span class="rn-gris">·</span> <span class="rn-vert">${money(ecoleDe(S))} au club-école</span>` : ''}</div></div>
-  ${panneauDechire(S)}${lignePochettes(S)}${etroit(V) ? boite('masse', table(js)) : cote(boite('masse', table(js.slice(0, moitie))), boite('masse2', table(js.slice(moitie))))}`, 'rn-tables');
+/* À deux colonnes on lit la fiche en choisissant. Au téléphone on garde la liste et son aperçu jusqu’à « Détail ». */
+function comparaisonDuBureau(V, liste, fiche, retour, image, nom, chiffre) {
+  if (!etroit(V)) return cote(liste, fiche);
+  if (V.detailBureau) return `<button type="button" class="rn-retour-liste" data-a="fermer-detail" data-ici>‹ ${retour}</button>${fiche}`;
+  return `${liste}<button type="button" class="rn-apercu-bas" data-a="detail-bureau">${image}<span aria-live="polite"><b>${nom}</b><br>${chiffre}</span><b>Détail ›</b></button>`;
+}
+/* L'arrivant peut lui-même changer les allègements. Ici on libère la case ; à l'échange on y met le vrai joueur. */
+function contratsEtDeparts(S) {
+  const charge = chargeParCase(S), espace = espaceDe(S);
+  return SLOTS.filter(s => !s.extra && S.roster[s.i]).map(s => {
+    const p = S.roster[s.i], k = getPlayerKey(p), reste = resteDe(S, p), montant = charge(s);
+    const disponible = espaceDe({ ...S, roster: { ...S.roster, [s.i]: null } }) - reste;
+    return { p, s, k, salaire: prixDe(S, p), montant, reste, disponible, libere: disponible - espace,
+      poste: s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role, part: `${virgule(100 * montant / S.R.plafond)} %`,
+      matchs: S.R.stats[k]?.[p.p === 'G' ? STATS_G.D : STATS.PJ] || 0 };
+  }).sort((a, b) => b.salaire - a.salaire);
+}
+function tableauDesContrats(lignes, elu, sorties, pc) {
+  const retenue = sorties && pc && lignes.some(x => x.reste !== x.libere);
+  const titres = [...(pc ? ['Pos'] : []), 'Joueur', ...(sorties
+    ? [...(pc ? ['Salaire'] : []), ...(retenue ? ['Retenue'] : []), 'Libéré', 'Disponible']
+    : [...(pc ? ['Saison', 'PJ'] : []), pc ? 'Part du plafond' : '% plafond', 'Salaire'])];
+  const colonnes = pc ? `44px 1fr ${sorties ? `repeat(${retenue ? 4 : 3},116px)` : '84px 48px 116px 116px'}` : `minmax(0,1.45fr) ${sorties ? '1fr' : '0.82fr'} 1fr`;
+  return tableau(colonnes, titres, lignes.map(x => {
+    const nom = pc ? [x.poste, esc(x.p.n)] : [`<b>${esc(x.p.n)}</b><small>${x.poste}${sorties ? '' : ` · ${x.matchs} ${x.p.p === 'G' ? 'D' : 'PJ'} · ${esc(x.p.s)}`}</small>`];
+    const valeurs = sorties ? [...(pc ? [x.salaire] : []), ...(retenue ? [x.reste] : []), x.libere, x.disponible].map(dollars)
+      : [...(pc ? [esc(x.p.s), x.matchs] : []), x.part, dollars(x.salaire)];
+    return ligne([...nom, ...valeurs], { a: 'contrat', v: x.k, pressee: x === elu });
+  }), pc ? '' : 'mc-court');
+}
+function bilanDesContrats(S, V) {
+  const R = S.R, lignes = contratsEtDeparts(S), sorties = V.contrats === 'sorties', espace = espaceDe(S);
+  const elu = lignes.find(x => x.k === V.contrat) || lignes[0];
+  if (!elu) return milieu(rien('Aucun contrat à afficher.') + lignePochettes(S), 'rn-tables mc-bureau');
+  if (sorties) lignes.sort((a, b) => b.disponible - a.disponible);
+  const { p, s, salaire, montant, reste, disponible, libere, poste, part, matchs } = elu;
+  const compte = (t, n, cls = '') => `<div class="rn-entete ${cls}"><span>${t}</span><b>${typeof n === 'number' ? dollars(n) : n}</b></div>`;
+  const total = lignes.reduce((a, x) => a + x.salaire, 0), masse = masseDe(S), ecart = masse - total - (R.mort || 0) - (R.avance || 0);
+  const rabais = ['navette', 'deuxvolets'].includes(carteDeRun(R)) ? 'Club-école' : 'Allègements';
+  const plafondDuClub = `<section><h3>Ton plafond</h3>${compte('Plafond', R.plafond)}${compte(`${lignes.length} contrats`, total)}${ecart ? compte(rabais, ecart) : ''}${R.avance ? compte('Avance', R.avance) : ''}${compte('Joueurs sortis', R.mort || 0)}${compte('Masse', masse)}${compte('Espace libre', espace, 'rn-vert')}</section>`;
+  const couleur = disponible < 0 ? 'rn-rg' : 'rn-vert';
+  const fiche = `<section class="mc-fiche"><button type="button" data-a="fiche" data-v="${esc(elu.k)}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${esc(NOM_VARIANTE[editionDe(p)])} · ${esc(p.s)} · ${poste} · ${matchs} ${p.p === 'G' ? 'D' : 'PJ'}</span></button>
+    ${compte('Salaire', salaire)}${montant !== salaire ? compte('Au plafond', montant) : ''}${compte('Part du plafond', part)}
+    ${compte('Reste au plafond', reste)}${reste !== libere ? compte('Espace libéré', libere) : ''}${compte('Espace actuel', espace)}${compte('Après son départ', disponible, couleur)}
+    <p>${ecart ? 'Espace avant l’arrivée du remplaçant. Les allègements se recalculent à l’échange.' : 'La moitié du salaire reste au plafond.'} Tu peux le remplacer par un ${s.group === 'G' ? 'gardien' : s.group === 'D' ? 'défenseur' : 'avant'}.${gesteDeSignature(S) ? ' Calcul sans jetons.' : ''}</p>
+    ${bt('Voir dans tes lignes', 'contrat-lignes', { v: s.i })}</section>`;
+  const menu = segment('contrats', sorties ? 'sorties' : 'salaires', [['salaires', 'Contrats'], ['sorties', 'Remplacements']]);
+  const court = etroit(V) ? `<button type="button" class="mc-libre" data-a="detail-bureau"><span>Masse · ${dollars(masse)}</span><b>Libre · ${dollars(espace)} ›</b></button>` : '';
+  const liste = pile(menu, court, boite('masse', tableauDesContrats(lignes, elu, sorties, large(V))), etroit(V) ? lignePochettes(S) : '');
+  const detail = boite('comptes', (large(V) && !sorties ? plafondDuClub + fiche : fiche + plafondDuClub) + panneauDechire(S) + (etroit(V) ? '' : lignePochettes(S)));
+  const resume = sorties ? `Reste au plafond · <b>${dollars(reste)}</b>` : `Après son départ · <b class="${couleur}">${dollars(disponible)}</b>`;
+  return milieu(comparaisonDuBureau(V, liste, detail, sorties ? 'Remplacements' : 'Contrats', visage(p), esc(p.n), resume), 'rn-tables mc-bureau');
 }
 /*
  * L'ONGLET LIGUE (JP, 25 nov. 2026 : *la ligue*, détaillée). « Classement » : les trente-deux, la ligne des séries tracée
  * sous le seizième, ton club allumé ; au premier coup d'œil ce qu'il a toujours dit (les matchs, la fiche, l'écart, les
  * points), et en glissant ce que chaque club fait — ses buts, ses tirs, son avantage, son désavantage, ses punitions ;
- * toucher un club ouvre sa page. « Meneurs » : les trente premiers patineurs de la colonne qu'on touche. « Gardiens » : ceux
+ * toucher un club le compare au tien. « Meneurs » : les trente premiers patineurs de la colonne qu'on touche. « Gardiens » : ceux
  * qui tiennent le filet de leur club, triés de même. « Cédule » : tes prochains matchs, le rival et l'élite marqués, tes
  * dos-à-dos ; puis les derniers joués.
  */
@@ -772,22 +782,22 @@ const COLONNES_LIGUE = [
   ['bp', 'BP', 'Buts pour'], ['bc', 'BC', 'Buts contre'], ['tp', 'T/M', 'Tirs par match'], ['tc', 'TC/M', 'Tirs contre par match'],
   ['an', 'AN %', 'Avantage numérique'], ['dn', 'DN %', 'Désavantage numérique'], ['pun', 'PUN/M', 'Minutes de punition par match'],
 ];
-function tableauLigue(S, V, adversaire) {
-  const R = S.R, pc = large(V), tri = pc && V.triClubs || 'pts', officiel = tri === 'pts' && !V.inverseClubs;
+function classementTriable(S, V, adversaire) {
+  const R = S.R, tri = V.triClubs || 'pts', officiel = tri === 'pts';
   const clubs = classement(S).map((i, r) => {
     const f = R.ligue.fiches[i], bp = f[CLUB.BP], bc = f[CLUB.BC];
     return { i, r, f, ...mesuresDuClub(f), bp, bc, diff: bp - bc, v: f[CLUB.V], pts: -r };
   });
   const sens = (['bc', 'tc', 'pun'].includes(tri) ? 1 : -1) * (V.inverseClubs ? -1 : 1);
-  if (pc && !officiel) clubs.sort((a, b) => a[tri] == null || b[tri] == null ? Number(a[tri] == null) - Number(b[tri] == null) : sens * (a[tri] - b[tri]));
-  const titres = COLONNES_LIGUE.map(([k, mot, nom]) => pc ? `<button type="button" data-a="tri-clubs" data-v="${k}" aria-pressed="${tri === k}" class="${tri === k ? 'rn-on' : ''}" title="${nom}" aria-label="Trier : ${nom}">${mot}</button>` : mot);
+  if (!officiel) clubs.sort((a, b) => a[tri] == null || b[tri] == null ? Number(a[tri] == null) - Number(b[tri] == null) : sens * (a[tri] - b[tri]));
+  const titres = COLONNES_LIGUE.map(([k, mot, nom]) => `<button type="button" data-a="tri-clubs" data-v="${k}" aria-pressed="${tri === k}" class="${tri === k ? 'rn-on' : ''}" title="${nom}" aria-label="Trier : ${nom}">${mot}</button>`);
   const rangs = clubs.map(({ i, r, f, diff, bp, bc }) => {
-    const c = chiffresDuClub(f), compare = pc && i > 0;
-    return ligne([`<b class="rn-rang">${r + 1}</b>${logoNo(S, i)} ${nomDuClubNo(S, i)}`, c.mj, ficheMot(f), signe(diff), `<b>${pointsDe(f, R)}</b>`, bp, bc, c.tp, c.tc, c.an, c.dn, c.pun],
-      { cls: !i ? 'rn-moi' : '', a: compare ? 'comparer-club' : 'club-vu', v: i, pressee: compare ? i === adversaire : null })
-      + ((!pc || officiel) && r === RUN.LIGUE.PLACES - 1 ? '<div class="rn-l rn-coupe"><span>La ligne des séries</span></div>' : '');
+    const c = chiffresDuClub(f);
+    return ligne([`<b class="rn-rang">${r + 1}</b>${logoNo(S, i)} <span>${nomDuClubNo(S, i)}</span>`, c.mj, ficheMot(f), signe(diff), `<b>${pointsDe(f, R)}</b>`, bp, bc, c.tp, c.tc, c.an, c.dn, c.pun],
+      { cls: !i ? 'rn-moi' : '', a: i ? 'comparer-club' : 'club-vu', v: i, pressee: i ? i === adversaire : null })
+      + (officiel && r === RUN.LIGUE.PLACES - 1 ? '<div class="rn-l rn-coupe"><span>La ligne des séries</span></div>' : '');
   });
-  return boite('classement', tableau('clamp(156px, 60vw - 58px, 180px) 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', ...titres], rangs, pc ? 'rn-large rn-tri' : 'rn-large'));
+  return boite('classement', tableau('var(--club-ligue) 26px 62px 34px 32px 34px 34px 40px 40px 44px 44px 50px', ['Club', ...titres], rangs, 'rn-large rn-tri'));
 }
 function chiffresFaceAFace(S, a, i, score = '') {
   const F = S.R.ligue.fiches, nous = chiffresDuClub(F[a]), eux = chiffresDuClub(F[i]);
@@ -795,10 +805,38 @@ function chiffresFaceAFace(S, a, i, score = '') {
   const stats = COLONNES_LIGUE.slice(4).map(([k, , mot]) => `<span>${nous[k]}</span><span>${mot}${['bp', 'bc'].includes(k) ? ' par match' : ['an', 'dn'].includes(k) ? ' (%)' : ''}</span><span>${eux[k]}</span>`).join('');
   return `<div class="lg-face">${nom(a)}<span></span>${nom(i)}${score}<b>${rangTxt(rangDe(S, a))}</b><span>Rang</span><b>${rangTxt(rangDe(S, i))}</b><span>${ficheMot(F[a])}</span><span>Fiche</span><span>${ficheMot(F[i])}</span>${stats}</div>`;
 }
-function faceAuClub(S, i, matchs, detail = false) {
-  return boite('adversaire', pile(chiffresFaceAFace(S, 0, i), detail ? '' : bt(`Voir les joueurs · ${nomDuClubNo(S, i)}`, 'club-vu', { v: i }), matchs));
+/* La même cédule au complet ou contre un club. Le numéro de l'archive reste celui de la run, même en séries. */
+function ceduleDuClub(S, contre = null) {
+  const R = S.R, n = R.matchs.length, aPoser = new Map(soirsAPoser(S).map(m => [m.k, m])), libres = aPoser.size ? affichesLibres(R) : 0;
+  const rencontres = [], lieu = m => m.visiteur ? 'Chez eux' : 'Chez toi';
+  const groupe = (titre, mot = '') => rencontres.push(`<div class="rn-l rn-unite"><span>${titre}</span><span>${mot}</span></div>`);
+  for (let k = n; !R.series && k < RUN.LIGUE.MATCHS; k++) {
+    const m = matchNo(S, k);
+    if (contre != null && m.i !== contre) continue;
+    const x = aPoser.get(k), dos = m.dos ? '<span class="rn-puce rn-r">Dos-à-dos</span>' : '';
+    if (!rencontres.length) {
+      const choix = [...aPoser.values()].some(y => contre == null || y.i === contre);
+      groupe('À venir', choix ? (libres ? `Touche un soir : ${pluriel(libres, 'affiche')} à poser` : 'Tes affiches sont posées') : '');
+    }
+    const cases = [k + 1, `${logoNo(S, m.i)} ${nomDuClubNo(S, m.i)} <small class="rn-gris">${rangTxt(rangDe(S, m.i))}</small>`, lieu(m)];
+    if (x && (x.pose || libres > 0)) rencontres.push(ligne([...cases, `<span class="rn-puce${x.pose ? ' rn-o' : ''}">${x.pose ? '● Affiche' : '◯'} ${x.jetons}</span>${dos}`], { cls: x.pose ? 'rn-on' : '', a: 'poser-soir', v: `${k}:${x.pose ? '' : '1'}`, pressee: x.pose }));
+    else rencontres.push(ligne([...cases, `${MARQUE[R.quart.gros[k]] || ''}${dos}`]));
+  }
+  let section;
+  const numeros = new Map();
+  for (let k = n - 1; k >= 0; k--) {
+    const m = R.matchs[k];
+    if (contre != null && m.i !== contre) continue;
+    const serie = m.sorte === 'serie';
+    if (section !== serie) { groupe(serie ? 'Séries' : 'Déjà joués'); section = serie; }
+    if (serie && !numeros.has(m.i)) numeros.set(m.i, R.matchs.filter(x => x.sorte === 'serie' && x.i === m.i).length);
+    const no = serie ? numeros.get(m.i) : k + 1;
+    if (serie) numeros.set(m.i, no - 1);
+    rencontres.push(ligne([no, `${logo(m.t, 18, m)} ${esc(clubCourt(m))}`, lieu(m), `<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}${m.ot ? ' P' : ''}</b>`], quiRouvre(S, k)));
+  }
+  return tableau('26px 1fr 62px 96px', ['', 'Adversaire', 'Lieu', ''], rencontres, 'lg-cedule');
 }
-function pageLigue(S, V) {
+function ligueDuSoir(S, V) {
   const R = S.R, seg = V.segL || 'classement', vide = rien('Personne n\'a encore joué : la saison commence ce soir.');
   const vues = {
     meneurs: () => {
@@ -809,31 +847,19 @@ function pageLigue(S, V) {
       const tri = GARDIENS.find(c => c[0] === V.triG) || GARDIENS[1], l = gardiensDe(S).sort((a, b) => tri[2](b.x) - tri[2](a.x) || b.x[STATS_G.V] - a.x[STATS_G.V] || (a.k < b.k ? -1 : 1));
       return boite('gardiens', l.length ? tableau(`150px 44px ${largeurs(GARDIENS)}`, ['Gardien', 'Club', ...tetesDeTri('tri-g', GARDIENS, tri)], l.map(g => ligne([joueurNo(S, g), sigleNo(S, g.i), ...GARDIENS.map(c => { const v = c[2](g.x); return c[3] ? c[3](v) : v; })], { cls: g.i === 0 ? 'rn-moi' : '', a: 'fiche', v: g.k })), 'rn-tri rn-large') : vide);
     },
-    // Ta cédule : le reste du quart au complet (douze matchs au moins) ; chaque soir ordinaire du quart se pose en affiche d'un
-    // toucher, et le retoucher la retire, jusqu'à sa mise au jeu (V34, tranche 2 bis ; JP, 7 déc. 2026 : *encercler d'avance*).
-    cedule: (contre = null) => {
-      const n = R.matchs.length, Q = R.quart, aPoser = new Map(soirsAPoser(S).map(m => [m.k, m])), libres = aPoser.size ? affichesLibres(R) : 0;
-      const fin = large(V) ? RUN.LIGUE.MATCHS : Math.min(RUN.LIGUE.MATCHS, Math.max(n + 12, Q.fin));
-      const aVenir = R.series ? [] : Array.from({ length: fin - n }, (_, j) => matchNo(S, n + j)).filter(m => contre == null || m.i === contre);
-      const venir = aVenir.map(m => {
-        const x = aPoser.get(m.k), dos = m.dos ? '<span class="rn-puce rn-r">Dos-à-dos</span>' : '', cases = [m.k + 1, `${logoNo(S, m.i)} ${nomDuClubNo(S, m.i)}${m.i ? ` <small class="rn-gris">${rangTxt(rangDe(S, m.i))}</small>` : ''}`, m.visiteur ? 'Chez eux' : 'Chez toi'];
-        if (x && (x.pose || libres > 0)) return ligne([...cases, `<span class="rn-puce${x.pose ? ' rn-o' : ''}">${x.pose ? '● Affiche' : '◯'} ${x.jetons}</span>${dos}`], { cls: x.pose ? 'rn-on' : '', a: 'poser-soir', v: `${m.k}:${x.pose ? '' : '1'}`, pressee: x.pose });
-        return ligne([...cases, `${MARQUE[Q.gros[m.k]] || (x && x.pose ? MARQUE.affiche : '')}${dos}`]);
-      });
-      const tete = aPoser.size ? (libres > 0 ? `Touche un soir : ${pluriel(libres, 'affiche')} à poser` : 'Tes affiches sont posées') : '';
-      const joues = R.matchs.slice(large(V) ? 0 : -8).reverse().map((m, j) => contre != null && m.i !== contre ? '' : ligne([n - j, `${logo(m.t, 18, m)} ${esc(clubCourt(m))}`, m.visiteur ? 'Chez eux' : 'Chez toi', `<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}${m.ot ? ' P' : ''}</b>`], quiRouvre(S, n - j - 1))).filter(Boolean);
-      const liste = tableau('26px 1fr 62px 96px', ['', 'Adversaire', 'Lieu', ''], [...(venir.length ? [`<div class="rn-l rn-unite"><span>À venir</span><span>${contre == null ? tete : ''}</span><span></span></div>`, ...venir] : []), ...(joues.length ? ['<div class="rn-l rn-unite"><span>Déjà joués</span><span></span><span></span></div>', ...joues] : [])]);
-      return contre == null ? boite('cedule', liste) : liste;
+    cedule: () => boite('cedule', ceduleDuClub(S)),
+    classement: () => {
+      const i = V.adversaire || R.series?.moi?.adv || R.soir?.i || 1;
+      const nom = nomDuClubNo(S, i), f = R.ligue.fiches[i];
+      const detail = boite('adversaire', pile(chiffresFaceAFace(S, 0, i), bt(`Voir les joueurs · ${nom}`, 'club-vu', { v: i }), ceduleDuClub(S, i)));
+      return comparaisonDuBureau(V, classementTriable(S, V, i), detail, 'Classement', logoNo(S, i, 40), nom, `${rangTxt(rangDe(S, i))} · ${ficheMot(f)} · ${pointsDe(f, R)} pts`);
     },
-    classement: () => tableauLigue(S, V),
   };
-  if (large(V)) {
-    const joueurs = seg === 'meneurs' || seg === 'gardiens', n = R.matchs.length;
-    const i = V.adversaire || R.series?.moi?.adv || (n < RUN.LIGUE.MATCHS ? matchNo(S, n).i : 1);
-    const menu = segment('seg-l', joueurs ? 'meneurs' : seg, [['classement', 'Classement et adversaire'], ['cedule', 'Cédule complète'], ['meneurs', 'Meneurs et gardiens']]);
-    return milieu(menu + (joueurs ? cote(vues.meneurs(), vues.gardiens()) : seg === 'cedule' ? vues.cedule() : cote(tableauLigue(S, V, i), faceAuClub(S, i, vues.cedule(i)))), 'rn-tables lg-ligue');
-  }
-  return milieu(`${segment('seg-l', seg, [['classement', 'Classement'], ['meneurs', 'Meneurs'], ['gardiens', 'Gardiens'], ['cedule', 'Cédule']])}${(vues[seg] || vues.classement)()}`, 'rn-tables');
+  const ensemble = large(V) && ['meneurs', 'gardiens'].includes(seg);
+  const choix = large(V) ? [['classement', 'Classement et adversaire'], ['cedule', 'Cédule complète'], ['meneurs', 'Meneurs et gardiens']]
+    : [['classement', 'Classement'], ['meneurs', 'Meneurs'], ['gardiens', 'Gardiens'], ['cedule', 'Cédule']];
+  const menu = etroit(V) && V.detailBureau ? '' : segment('seg-l', ensemble ? 'meneurs' : seg, choix);
+  return milieu(menu + (ensemble ? cote(vues.meneurs(), vues.gardiens()) : vues[seg]()), 'rn-tables lg-ligue');
 }
 /* La page du club garde le comparatif à côté des patineurs et des gardiens. */
 export function sceneClubVu(S, V) {
@@ -843,15 +869,19 @@ export function sceneClubVu(S, V) {
   const gs = c.pool.filter(p => p.p === 'G' && Gd[getPlayerKey(p)]).map(p => ({ p, g: Gd[getPlayerKey(p)] })).sort((a, b) => b.g[STATS_G.D] - a.g[STATS_G.D]);
   const patineurs = tableau('150px 30px 30px 30px 34px 34px 34px 34px', ['Joueur', 'PJ', 'B', 'A', 'PTS', '+/−', 'T', 'PUN'], ps.map(y => ligne([`${visage(y.p)}${esc(court(y.p))} ${badgesHtml(y.p)}`, y.pj, y.g, y.a, `<b>${y.g + y.a}</b>`, signe(y.pm), y.t, y.pun], { a: 'fiche', v: getPlayerKey(y.p) })), 'rn-large');
   const gardiens = gs.length ? tableau('150px 30px 62px 48px 44px', ['Gardien', 'D', 'V-D-DP', '% arr.', 'Moy.'], gs.map(({ p, g }) => ligne([`${visage(p)}${esc(court(p))}`, g[STATS_G.D], `${g[STATS_G.V]}-${g[STATS_G.P]}-${g[STATS_G.DP]}`, g[STATS_G.TR] ? pct3(1 - g[STATS_G.BC] / g[STATS_G.TR]) : '—', g[STATS_G.D] ? virgule(g[STATS_G.BC] / g[STATS_G.D], 2) : '—'], { a: 'fiche', v: getPlayerKey(p) })), 'rn-large') : '';
-  const joueurs = boite('club', ps.length ? patineurs + gardiens : rien('Il n\'a pas encore joué.'));
+  const joueurs = ps.length ? patineurs + gardiens : rien('Il n\'a pas encore joué.');
   const nom = `<div class="rn-plaque">${logo(c.t, 54, c)}<div class="rn-nom">${esc(clubMot(c))}<small>${rangTxt(rangDe(S, i))} · ${ficheMot(F)} · ${esc(maj(styleDe(S, c).mot))}</small></div></div>`;
-  const bilan = `<div class="rn-fl"><b>Contre toi</b><span>${contreToi(contre)}</span></div>`;
-  const fiche = large(V) ? cote(faceAuClub(S, i, nom + bilan, true), joueurs) : nom + `<div class="rn-panneau rn-fil2">
+  const serie = contre.filter(m => m.sorte === 'serie');
+  const bilan = `<div class="rn-fl"><b>${serie.length ? 'En saison' : 'Contre toi'}</b><span>${contreToi(contre.filter(m => m.sorte !== 'serie'))}</span></div>`
+    + (serie.length ? `<div class="rn-fl"><b>En séries</b><span>${contreToi(serie)}</span></div>` : '');
+  const fiche = !etroit(V) ? cote(boite('adversaire', pile(chiffresFaceAFace(S, 0, i), nom, bilan)), boite('club', joueurs))
+    : boite('club', `<div class="lg-bilan">${nom}<div class="rn-panneau rn-fil2">
     <div class="rn-fl"><b>Buts</b><span>${x.bp} pour · ${x.bc} contre par match</span></div>
     <div class="rn-fl"><b>Tirs</b><span>${x.tp} pour · ${x.tc} contre par match</span></div>
     <div class="rn-fl"><b>Unités</b><span>AN ${x.an} % · DN ${x.dn} %</span></div>
-    ${bilan}</div>` + joueurs;
-  return `${hud(S)}${onglets(S, V, true)}${milieu(fiche, large(V) ? 'rn-tables lg-ligue' : 'rn-tables rn-c-club')}${bas(bt('Retour', 'fermer-club-vu'))}`;
+    <div class="rn-fl"><b>Punitions</b><span>${x.pun} min par match</span></div>
+    ${bilan}</div></div>${joueurs}`);
+  return `${hud(S)}${onglets(S, V, true)}${milieu(fiche, 'rn-tables lg-ligue')}${bas(bt('Retour', 'fermer-club-vu'))}`;
 }
 /*
  * L'ONGLET MON CLUB : ce que chacun a fait chez toi. « Patineurs » et « Gardiens » : tout ce que les feuilles comptent (JP,

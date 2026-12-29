@@ -1,10 +1,10 @@
 # Le point de reprise
 
-Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on le réécrit à la fin d'une grosse session, on ne l'allonge pas. État au **28 déc. 2026** pour le Rogue sur PC. Le détail est dans `docs/decisions.md`, `LIVRAISON.md` et `docs/journal/entrees/`.
+Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on le réécrit à la fin d'une grosse session, on ne l'allonge pas. État au **29 déc. 2026** pour le Rogue. Le détail est dans `docs/decisions.md`, `LIVRAISON.md` et `docs/journal/entrees/`.
 
 **Presque rien de ce qui suit n'a été joué à la main.** Ce sont des robots, des essais d'écran et des captures. JP essaie sur son Android ; ses impressions passent avant tout chiffre de robot.
 
-## Rogue sur PC et tablette au 28 déc. 2026
+## Rogue sur PC, tablette et téléphone au 29 déc. 2026
 
 Le [devis du Rogue PC](refonte-rogue-pc.md) rassemble les choix de JP. Il veut d’abord toutes les fonctions et les renseignements sur PC et tablette, puis revoir avec lui la navigation mobile. Garder l’ardoise de Ce soir et comparer les valeurs qui changent. Sont passés par ce travail : le repêchage, Ce soir, l’alignement et le banc, la Masse, le marché, les portes et les pochettes, les résultats et les archives, la Ligue, les séries et l’Album.
 
@@ -12,7 +12,9 @@ Dans la bêta, les dix moments et la séquence se préparent avant le match, dep
 
 Au Palmarès, *B · Tableau et fiche* : à 1 127 médailles à vie et la finale jouée, il manque 73 médailles pour Dynastie. Ouvrir le cran 2 puis revenir au départ : le cran choisi doit avoir tenu. Au départ, *A · Ensemble* : choisir la victoire à trois points, l’avance et le cran 2 dans la bêta. Les 81,5 M$ passent à 78,5 M$ et les 40 jetons à 80. Refaire le tirage et reprendre la run gardent les choix.
 
-À revoir avec JP : les menus sur petit écran. Plusieurs comparaisons du PC demandent encore 1 200 px de large, dont les remplacements à la Masse et la comparaison des clubs à la Ligue. Vérifier chaque parcours à 820 et 390 px. Les essais tactiles ici sont ceux de Chromium.
+Masse et Ligue : JP a choisi la fiche à droite dès 700 px, l’aperçu au bas au téléphone. Au match 18 contre Vegas, choisir Bourque, ouvrir Remplacements (5 312 500 $ disponibles), tourner le téléphone dans Détail et revenir au même contrat. À la Ligue, comparer Vegas, relire le match 8, puis vérifier les 82 rencontres. Les essais tactiles ici sont ceux de Chromium.
+
+À revoir avec JP : comment préparer un échange dans l’Alignement au téléphone. Sur PC, la fiche indique les accords et l’apport aux pièces, encore absents des lignes sous 1 200 px. Garder le joueur et l’échange en passant de Plan de match à Effectif.
 
 ## Sur glace au 26 déc. 2026
 

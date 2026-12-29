@@ -1,0 +1,1 @@
+**Au téléphone et sur tablette, tu peux comparer tes 23 contrats, trier les 32 clubs et revoir les 82 soirs de la saison.** `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css` : la fiche à droite dès 700 px, l’aperçu au bas et le retour à la même ligne en dessous. `check_scene`, `essai_run`, `check_refonte docs/refonte-rogue-pc.md`.

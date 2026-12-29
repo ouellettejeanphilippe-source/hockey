@@ -136,17 +136,33 @@ const surLaLargeur = () => {
  * classement, qui s'ouvre sur ton club. Au clavier ou à la manette, le focus revient au bouton qu'on tenait (le même
  * geste, la même valeur), sinon à celui qui avance : le rendu ne le laisse pas tomber. Sous la pause, la scène ne se touche pas.
  */
+const comparaison = page => /^(masse|ligue):/.test(page);
 function montrer(html, { rouge = false, page = null } = {}) {
-  const meme = !!page && page === pageVue, places = new Map(meme ? [...plan.querySelectorAll('[data-defile]')].map(b => [b.dataset.defile, [b.scrollTop, b.scrollLeft]]) : []);
+  const meme = !!page && page === pageVue, bureau = comparaison(page), avant = comparaison(pageVue);
+  // Le détail remplace la liste au téléphone. Une feuille ou les joueurs du club peuvent ensuite remplacer le détail.
+  const places = avant || bureau ? (V.placesBureau ??= new Map()) : new Map();
+  if (avant || meme) for (const b of plan.querySelectorAll('[data-defile]')) {
+    // En tournant l'écran dans Détail, la liste de la tablette peut être plus courte : garder la place du téléphone.
+    if (V.detailBureau && b.closest('.rn-cote') && ['masse', 'classement'].includes(b.dataset.defile)) continue;
+    if (!avant || b.dataset.defile !== 'milieu') places.set(b.dataset.defile, [b.scrollTop, b.scrollLeft]);
+  }
+  const { recaler, retourBureau } = V;
+  V.recaler = V.retourBureau = null;
+  if (recaler) places.delete(V.onglet === 'masse' ? 'comptes' : 'adversaire');
   const tenu = document.activeElement && plan.contains(document.activeElement) ? document.activeElement : null, geste = tenu && tenu.dataset.a ? [tenu.dataset.a, tenu.dataset.v] : null;
   plan.className = `rn-plan${rouge ? ' rn-rouge' : ''}`;
   plan.innerHTML = html;
   for (const b of plan.querySelectorAll('[data-defile]')) {
-    const p = places.get(b.dataset.defile), moi = !p && b.querySelector('.rn-coupe') ? b.querySelector('.rn-moi') : null;
+    const nom = b.dataset.defile;
+    const p = (bureau || meme) && places.get(nom);
+    const moi = !p && b.querySelector('.rn-coupe') ? b.querySelector('.rn-moi') : null;
     if (p) { b.scrollTop = p[0]; b.scrollLeft = p[1]; }
     else if (moi) b.scrollTop = Math.max(0, moi.offsetTop - b.clientHeight / 2);
     else if (b.dataset.defile === 'philosophies') b.querySelector('[data-ici]')?.scrollIntoView({ block: 'nearest' });
     else if (b.matches('.tc-tenue .rn-boite')) b.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+    if (bureau && (recaler || retourBureau === 'liste' || (p && (!meme || V.detailBureau))) && ['masse', 'classement'].includes(nom)) {
+      b.querySelector('.rn-l[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
     // Les cartons du sommaire (les trois étoiles, les chiffres du match) se feuillettent : js/entracte.js les branche.
     if (b.querySelector('.som-racine')) brancherEntractes(b);
   }
@@ -171,7 +187,9 @@ function montrer(html, { rouge = false, page = null } = {}) {
     const retourPlan = geste && ['plan-garder', 'plan-fermer'].includes(geste[0]);
     const moment = (V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`))
       || (retourPlan && (ou.querySelector('[data-a="plan-moment"]:enabled') || ou.querySelector('[data-a="quitter-plan"]:enabled')));
-    const cible = memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
+    const retour = bureau && retourBureau && ou.querySelector(retourBureau === 'liste'
+      ? '.rn-l[aria-pressed=true]:is([data-a=contrat],[data-a=comparer-club])' : retourBureau);
+    const cible = retour || memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
     if (cible) cible.focus({ preventScroll: cible !== moment && !cible.closest('.ct-controle .rn-boite') });
   }
   // Une page neuve entre du côté de son onglet ; une scène refaite ne rejoue rien.
@@ -845,7 +863,7 @@ const GESTES = {
     return suivre();
   },
   // le bureau : ses onglets, et à Ce soir ses vues (le quart, « Les deux clubs ») ; quitter la vue du quart, c'est l'avoir lu
-  onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, ficheBanc: false, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
+  onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, ficheBanc: false, detailBureau: false, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
   'seg-a': v => { Object.assign(V, { segA: v, carte: null, ficheBanc: false, ranger: false }); },
   'piece-du-plan': v => { V.piecePlan = v; V.ficheBanc = V.largeur === 'etroit'; },
@@ -860,8 +878,10 @@ const GESTES = {
   examiner: v => { Object.assign(V, { observe: getPlayerKey(S.roster[v]), tenu: Number(v), vise: null, refus: null, bouge: null, ranger: false }); },
   apport: v => { Object.assign(V, { segA: 'banc', piecePlan: v, ficheBanc: false }); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
-  'seg-l': v => { V.segL = v; },
-  'comparer-club': v => { V.adversaire = Number(v); },
+  'detail-bureau': () => { V.detailBureau = true; V.recaler = true; },
+  'fermer-detail': () => { V.detailBureau = false; V.retourBureau = 'liste'; },
+  'seg-l': v => { V.segL = v; V.detailBureau = false; },
+  'comparer-club': v => { V.adversaire = Number(v); V.detailBureau = false; V.recaler = true; },
   'tri-clubs': v => { V.inverseClubs = v !== 'pts' && V.triClubs === v && !V.inverseClubs; V.triClubs = v; },
   'seg-c': v => { V.segC = v; },
   'seg-p': v => { V.part = v; },
@@ -870,20 +890,20 @@ const GESTES = {
   'tri-l': v => { V.triL = v; },
   'tri-g': v => { V.triG = v; },
   // La page d'un club de la ligue ; le tien, c'est l'onglet Mon club.
-  'club-vu': v => { if (Number(v) > 0) { V.ecran = 'club-vu'; V.clubVu = Number(v); } else V.onglet = 'club'; },
-  'fermer-club-vu': () => { V.ecran = null; },
+  'club-vu': v => { if (Number(v) > 0) { V.ecran = 'club-vu'; V.clubVu = Number(v); } else GESTES.onglet('club'); },
+  'fermer-club-vu': () => { V.ecran = null; V.retourBureau = `[data-a="club-vu"][data-v="${V.clubVu}"]`; },
   // Un match passé rouvert (JP, 25 nov. 2026 : la feuille de match, partout) : de Mon club et de la cédule ; sa vue ; « Retour ».
   'match-vu': v => { V.ecran = 'match-vu'; V.matchVu = Number(v); V.segM = 'sommaire'; },
   'seg-m': v => { V.segM = v; },
-  'fermer-match-vu': () => { V.ecran = null; },
+  'fermer-match-vu': () => { V.ecran = null; V.retourBureau = `[data-a="match-vu"][data-v="${V.matchVu}"]`; },
   fiche: v => { ouvrirLaFiche(v); return false; },
   'vers-banc': () => { Object.assign(V, { onglet: 'alignement', segA: 'banc', vue: null }); },
   'viser-lignes': v => {
     if (!S.roster[v] || S.roster[v] !== V.intention?.cible) return;
     GESTES['contrat-lignes'](v);
   },
-  contrat: v => { V.contrat = v; },
-  contrats: v => { V.contrats = v; },
+  contrat: v => { V.contrat = v; V.detailBureau = false; V.recaler = true; },
+  contrats: v => { V.contrats = v; V.detailBureau = false; V.recaler = true; },
   'contrat-lignes': v => {
     if (!S.roster[v]) return;
     GESTES.onglet('alignement'); GESTES['seg-a']('lignes'); GESTES.chiffres(''); GESTES.examiner(v);
