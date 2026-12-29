@@ -9,3 +9,4 @@
 - **Bogue corrigé : un gros match simulé oubliait la fatigue de l'adversaire.** L'écran disait « leur dos-à-dos », le match à cartes le jouait, mais le match simulé remettait leurs jambes à 100. `simulerGrosMatch` garde maintenant les jambes que la run leur a posées. Vu par `check_plan` ; le bogue était déjà dans main (graine 3).
 - **`check_repart`** essaie trois graines au plus : au premier quart de la graine 7, le robot ne gagne plus rien à garder, et le juge n'avait plus rien à juger.
 - **Le tableau des séries** : un club au nom long (« Predators 2017-18 » à 360 px) poussait le septième point hors de la carte. Le nom passe à la ligne.
+- **Ce soir à l'ordinateur** : avec quatre pièces au banc, la colonne de droite se serre comme elle le faisait à cinq ; elle défilait de 21 px à 1440 × 900.

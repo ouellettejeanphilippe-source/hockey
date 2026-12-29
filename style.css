@@ -6520,11 +6520,11 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-c-soir .rn-mesure b { font: 700 var(--t-3) var(--corps); }
 .rn-c-soir .rn-leurs { grid-template-columns: minmax(0,1fr) 23%; }
 .rn-c-soir .rn-leurs > .rn-c { grid-area: 1 / 2; width: 100%; }
-.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-fl:has(small) { padding-block: 2px; }
-.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-pieces > div { padding-block: 1px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(4)) .rn-fl:has(small) { padding-block: 2px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(4)) .rn-pieces > div { padding-block: 1px; }
 .rn-c-soir .rn-lignes > div { min-height: 24px; }
-.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-lignes { gap: 2px; }
-.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(5)) .rn-lignes > div { min-height: 20px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(4)) .rn-lignes { gap: 2px; }
+.rn-c-soir .rn-col:has(.rn-pieces > :nth-child(4)) .rn-lignes > div { min-height: 20px; }
 /* À la tablette, la colonne qui porte aussi un mot « Nouveau » serre ses lignes : Ce soir tient sans défiler. */
 @media (min-width: 700px) and (max-width: 999.98px) {
   .rn-c-soir .rn-col:has(> .rn-invite) :is(.rn-mesure,.rn-fl,.rn-lignes > div) { min-height: 22px; }
