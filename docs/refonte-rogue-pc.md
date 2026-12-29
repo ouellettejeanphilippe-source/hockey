@@ -2,6 +2,8 @@
 
 ## 1. Ce que JP a dit
 
+29 déc. 2026, match 18 contre Vegas, sur les maquettes de Masse pour les comparaisons du bureau : tablette *A · Côte à côte*, téléphone *B · Aperçu au bas*.
+
 28 déc. 2026 : *Refais le rogue en fonction de pc, avec détails dignes de ehm et slay the spire, puis on révise comment le montrer sur mobile*. Sur les maquettes du match 18 : *A et B liées*.
 
 Pour le Contrôle du Club, sur les maquettes des Harfangs : *A puis B*.
@@ -16,6 +18,8 @@ Pour le départ de la treizième run des Bûcherons : *A · Ensemble*.
 
 ## 2. Ce que le joueur ressent
 
+Je peux toucher Bourque puis Hossa pour voir lequel me laisserait le plus d’espace. Je peux aussi vérifier comment les prochains clubs se défendent contre moi en gardant le classement sous les yeux.
+
 Je compare les entraîneurs qui me sont offerts. Je garde Sorensen pour ses tireurs et je prends Les deux sens pour mes two-way. Je vois ce que l’avance me donne et ce qu’elle me coûte avant de commencer.
 
 J’ai payé les haches. Mes 122 médailles sont en haut, mes 1 127 à vie dans mon palmarès. Je vois que j’ai déjà joué la finale. Il me manque encore 73 médailles pour Dynastie. Je peux voir ce que le cran 2 me demanderait avant de retourner au départ.
@@ -27,6 +31,12 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 Au Club, je peux garder Boudreau ou faire entrer Murray. Avant de dépenser mes médailles, je sais aussi que Quinn restera au choix dans les deux cas.
 
 ## 3. Les règles du jeu
+
+Masse et Ligue : dès 700 px, la liste à gauche, le détail à droite. Avant 700 px, la liste avec un aperçu fixe au-dessus des cinq onglets. « Détail » donne les mêmes chiffres et gestes que la colonne de droite. Retour ou Échap remonte d’un niveau et retrouve la sélection dans la liste. Les pochettes et le contrat déchiré restent accessibles à la Masse.
+
+Contrats donne le poste, la saison, les matchs, la part du plafond et le salaire. Remplacements indique l’espace libéré et le disponible. L’aperçu donne l’espace après départ dans Contrats, la retenue dans Remplacements. La fiche ouvre la carte et les lignes. Le classement triable montre d’abord l’adversaire du soir, puis le club touché. Détail permet de relire les rencontres et de voir les joueurs. Les 82 matchs de la cédule restent consultables, les affiches réservées au quart en cours.
+
+Précisions après relecture : les pochettes restent dans la liste au téléphone et le contrat déchiré dans le détail. « Disponible » se lit sur chaque ligne de Remplacements, avant de compter l’arrivant. La fiche distingue le salaire complet de ce qui pèse au plafond. Le vrai coût avec un arrivant se lit à l’échange. La cédule distingue les séries, garde le numéro de l’archive pour rouvrir chaque feuille et dit combien d’affiches il reste devant les soirs où on peut en poser.
 
 Départ : à gauche, les vraies cartes d’entraîneur, la fiche du choisi, sa règle en saison régulière et sa pièce. Une pièce parmi trois quand le Contrôle le permet. La bêta ajoute au centre les points de chaque résultat pour les 32 clubs et les quatre choix de carte de run. À droite, le budget avant les joueurs imposés, les jetons, les relances, les objectifs et les cœurs, puis les exigences cumulées après la première Coupe. Seul « Commencer » lance le repêchage. La première run indique d’où viennent les joueurs fournis. Le tirage reste le même au retour du Club.
 
@@ -68,6 +78,8 @@ Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression 
 
 ## 4. Les chiffres
 
+Au match 18, les deux petits formats donnaient 12 soirs à venir et 8 joués. Le même soir, 95 500 000 $ de plafond − 95 212 500 $ de masse = 287 500 $ libres. Pour Bourque, sur 10 050 000 $, la moitié reste au plafond. Disponible après départ : 287 500 + 5 025 000 = 5 312 500 $. Avec un allègement, recalculer la masse sans le joueur avant de soustraire la retenue.
+
 Départ : dans la bêta à 1 440 × 900, l’ancienne colonne de 640 px demandait 1 409 px de hauteur pour 770 disponibles. Essai avec trois entraîneurs et une pièce au choix, quatre marches de budget et deux relances. L’avance sur salaire retire 3 M$ pour la saison (81,5 → 78,5 M$) et donne 40 jetons (40 → 80). La victoire à trois points paie 3, 2 ou 1 point selon le résultat. Le cran 2 ajoute 5 points à l’objectif du quart et une étape d’édition aux adversaires. Sa prime de médailles vaut ×1,30.
 
 Palmarès : cinq rangs, quatre lignes de 0 à 3. Au cran 2, cinq points de plus par quart et une étape d’édition de plus chez les adversaires. Sur 20 médailles des quarts et des séries, la prime donne 26. Les jetons qui restent sont convertis après la prime. Les prix du rang Dynastie sont de 55 pour les Royaux et de 60 pour Noir et or.
@@ -94,6 +106,10 @@ La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 
 
 ## 5. Les cas limites
 
+La sélection suit la clé du joueur après un tri ou une permutation. S’il est parti, reprendre le premier contrat. Garder les montants négatifs et les cents, distinguer avances et allègements. Vérifier les réservistes, la première soirée sans statistiques, les séries, les vieilles archives, les noms longs, la rotation en plein détail et le retour d’une feuille de match.
+
+Une rotation en plein détail affiche les deux colonnes. Retourner au téléphone retrouve le détail si on n’a rien choisi d’autre. À chaque sélection sur tablette, la nouvelle fiche se lit du haut, même à 390 px de hauteur.
+
 Départ : une seule carte d’entraîneur, deux ou trois au choix, aucun cartable, cartes verrouillées, dernier cran fermé ou déjà gagné, retour du Club après achat ou retrait, autre entraîneur et pièce devenue impossible, fenêtre tournée, clavier et toucher. La règle et la carte de la bêta n’apparaissent jamais dans le Rogue ordinaire.
 
 Palmarès : première visite sans run finie, médailles suffisantes sans l’exploit, exploit déjà fait, anciennes dépenses, solde et arrêt du Rogue d’avant, dernier rang atteint et dernier cran gagné. Une sélection se consulte même si le rang ou le cran est fermé. Le redimensionnement conserve la fiche et le retour conserve le tirage.
@@ -109,6 +125,8 @@ Une maudite prend son moment pour le soir. Le premier moment libre s’ouvre ; s
 Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refus de position ou de plafond sans engagement. Pas de prime de saison en séries. Les fonctions du téléphone restent accessibles pendant la refonte PC. Le détail du banc a son propre Retour au téléphone.
 
 ## 6. Ce qu’il touche
+
+Comparaisons : `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, règles d’interface. La sélection et le défilement restent dans la vue. Aucun changement aux calculs du moteur ni aux sauvegardes.
 
 Départ : `js/run-scenes.js`, `js/run-jeu.js`, `style.css`, `scripts/check_scene.mjs`. Le tirage, le budget, les points et la prime viennent des règles actuelles de la run et du Club.
 
@@ -127,6 +145,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`contratsDuClub`, `pageLigue`, `tableauLigue` et `faceAuClub` : les deux demi-listes de salaires arrondis, le classement sans tri et la cédule limitée à quelques soirs cèdent la place aux mêmes tableaux et calculs à toutes les tailles. Les colonnes détaillées du PC, les tris des meneurs et des gardiens et les feuilles de match restent.
 
 `choixDuCoach`, `choixDeLaPiece` et `ligneSansRun` : le long départ sur une seule colonne, la deuxième carte du même entraîneur et les boutons de cran qui montraient seulement la dernière règle. La carte de jeu reste celle du jeu.
 
@@ -148,6 +168,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 
 ## 8. Les réglages
 
+Comparaisons : passer à la liste compacte sous 1 200 px. À 700 px la fiche reste à droite. Sur téléphone, garder les montants entiers et laisser les longs noms prendre deux lignes. Le classement glisse sous le nom fixe.
+
 Départ : trois colonnes dans la bêta dès 1 200 px, deux dès 700 px en réunissant les choix à gauche. Le Rogue ordinaire utilise deux colonnes dès 700 px. Sur téléphone, les mêmes choix se suivent, avec les boutons du bas toujours à portée.
 
 Palmarès : les tableaux à gauche et la fiche à droite dès 700 px. Sur téléphone, on retrouve toutes les lignes et la fiche dans le même écran. Chaque ligne se touche sur au moins 44 px.
@@ -163,6 +185,10 @@ Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile s
 Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
 
 ## 9. Les critères d’acceptation
+
+`check_scene` : 23 contrats, même choix et mêmes montants des deux côtés de 700 px, retour du détail et passage aux lignes. Trier les 32 clubs par buts contre, rétablir le rang officiel et la ligne des séries, rouvrir les joueurs du club choisi, compter les 82 numéros distincts en saison. `essai_run` : à 360 px les points se lisent sans glisser, la ligne des pochettes mène à l’étal, les choix du soir tiennent.
+
+`check_scene` : au moins quatre contrats entiers visibles à 360 × 640, les points visibles aussi à 700 × 390 et à 820 × 1 180. Cas de la navette, du contrat à deux volets, du gars des bonis et d’une série commencée.
 
 - Départ : `check_scene` compare les choix au repêchage gardé, change la taille de la fenêtre et vérifie l’avance, les crans et les retours du Club. `essai_run` joue la première run.
 

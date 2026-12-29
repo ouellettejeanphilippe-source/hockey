@@ -172,23 +172,28 @@ export const effectifDe = S => CASES.map(s => S.roster[s.i]).filter(Boolean);
  * TA MASSE : chaque joueur de tes vingt-trois à son salaire, sauf ceux que la carte de ta run descend au club-école (après le
  * repêchage) ; plus ce que les joueurs sortis laissent au plafond.
  */
-export function masseDe(S) {
+export function chargeParCase(S) {
   const k = carteDeRun(S.R), ecole = k && S.R.phase !== 'repechage' && (k === 'navette' || k === 'deuxvolets');
-  const cs = CASES.filter(s => S.roster[s.i]);
-  const civils = ecole ? cs.filter(s => s.scratch) : [], cher = civils.reduce((m, s) => (!m || prixDe(S, S.roster[s.i]) > prixDe(S, S.roster[m.i]) ? s : m), null);
+  const civils = ecole ? CASES.filter(s => s.scratch && S.roster[s.i]) : [], cher = civils.reduce((m, s) => (!m || prixDe(S, S.roster[s.i]) > prixDe(S, S.roster[m.i]) ? s : m), null);
   const partEcole = s => (!civils.includes(s) ? 1 : k === 'navette' ? RUN.ECOLE : s === cher ? 0 : 1);
   // Les jetons qui allègent un salaire (V35) : le boni de signature (`R.allege`), le gars des bonis ; le plafond, lui, ne bouge pas.
   const allege = S.R.allege || {}, bonis = k === 'bonis' && S.R.phase !== 'repechage' ? gars(S) : null;
-  const part = s => { const p = S.roster[s.i]; return partEcole(s) * (allege[getPlayerKey(p)] || 1) * (p === bonis ? RUN.BONIS.PART : 1); };
-  return cs.reduce((a, s) => a + prixDe(S, S.roster[s.i]) * part(s), 0) + (S.R.mort || 0) + (S.R.avance || 0);
+  return s => {
+    const p = S.roster[s.i];
+    if (!p) return 0;
+    const part = partEcole(s) * (allege[getPlayerKey(p)] || 1) * (p === bonis ? RUN.BONIS.PART : 1);
+    return prixDe(S, p) * part;
+  };
+}
+export function masseDe(S) {
+  const charge = chargeParCase(S);
+  return CASES.reduce((a, s) => a + charge(s), 0) + (S.R.mort || 0) + (S.R.avance || 0);
 }
 /* Le gars des bonis : ton joueur le mieux payé (le premier en cas d'égalité). */
 const gars = S => effectifDe(S).reduce((m, p) => (!m || prixDe(S, p) > prixDe(S, m) ? p : m), null);
 /* Le geste qu'une carte de ta run ajoute à une signature (V35) : { cle, jetons }, ou rien. */
 export const gesteDeSignature = S => { const k = carteDeRun(S.R); return k === 'boni' ? { cle: k, jetons: RUN.BONI.JETONS } : k === 'adoucissant' ? { cle: k, jetons: RUN.ADOUCIR.JETONS } : null; };
 const gesteOk = (S, geste) => !!geste && !!gesteDeSignature(S) && S.R.jetons >= gesteDeSignature(S).jetons;
-/* Ce que le club-école retranche de ta masse, ce soir. */
-export const ecoleDe = S => effectifDe(S).reduce((a, p) => a + prixDe(S, p), 0) + (S.R.mort || 0) - masseDe(S);
 export const espaceDe = S => S.R.plafond - masseDe(S);
 
 /* ---------- le monde d'une run : toutes les années ensemble (JP, 11 nov. 2026) ---------- */

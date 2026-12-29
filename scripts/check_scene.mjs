@@ -53,8 +53,9 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { ciblesTropPetites } from './lib/cibles.mjs';
-import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
-import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN } from '../js/run.js';
+import { jouerLaRun, DONNEES, rouvrir } from './lib/run_robot.mjs';
+import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN,
+  continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser } from '../js/run.js';
 import { SLOTS } from '../js/sim.js';
 import { PRIX_PIECE } from '../js/actes.js';
 
@@ -73,7 +74,7 @@ const LARGEUR = 390, HAUTEUR = 844, GRAINES_MAX = 4;
  */
 const ONGLETS = [['l\'alignement', [['onglet', 'alignement']]], ['l\'alignement, un joueur tenu', [['case']]], ['l\'alignement, deux joueurs face à face', [['case', '3']]], ['l\'alignement, tous les chiffres', [['lacher'], ['chiffres', 'tout']]], ['le banc', [['seg-a', 'banc']]], ['la masse', [['onglet', 'masse']]],
   ['le classement', [['onglet', 'ligue']]], ['les meneurs', [['seg-l', 'meneurs']]], ['les meneurs, triés par le +/−', [['tri-l', 'pm']]], ['les gardiens de la ligue', [['seg-l', 'gardiens']]], ['la cédule', [['seg-l', 'cedule']]],
-  ['la page d\'un club', [['seg-l', 'classement'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mon club, trié par les buts', [['tri', 'b']]],
+  ['la page d\'un club', [['seg-l', 'classement'], ['comparer-club', '3'], ['detail-bureau'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mon club, trié par les buts', [['tri', 'b']]],
   ['mes gardiens', [['seg-c', 'gardiens']]], ['mes matchs', [['seg-c', 'matchs']]], ['un match passé', [['match-vu', '0']]], ['un match passé, sa feuille', [['seg-m', 'feuille']]],
   ['les pochettes', [['fermer-match-vu'], ['onglet', 'bureau'], ['etal']]], ['la pause', [['fermer-etal'], ['pause']]]];
 const SUITES = {
@@ -716,6 +717,99 @@ const meta = { present: [] };
   meta.present.push([`une run d'avant s'arrête : ${du} médailles versées une fois, dites au départ, la run effacée`, du > 0 && un.run === null && un.m === 10 + du && un.mot.includes(`+${du} médailles`) && deux.m === un.m && !deux.mot.includes('médailles</span>')]);
   await page.close();
 }
+/* Le même soir des deux côtés de 700 px : le calcul avant l'arrivée du remplaçant, la sélection, la place et les retours. */
+async function verifierComparaisons(source) {
+  const S = rouvrir(source);
+  continuer(S);
+  const R = S.R, montant = n => `${n.toLocaleString('fr-CA', { maximumFractionDigits: 2 })} $`;
+  const doigt = (p, a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`).first().click({ timeout: 5000 });
+  const tourner = async (p, width, height, sel) => {
+    await p.setViewportSize({ width, height });
+    await p.waitForSelector(sel, { timeout: 5000 });
+  };
+  const place = (p, nom) => p.locator(`[data-defile="${nom}"]`).evaluate(b => [b.scrollTop, b.scrollLeft].join());
+  const p = await ouvrir(R, null, null, [390, 844]);
+  await doigt(p, 'onglet', 'masse');
+  const ligne = p.locator('[data-a=contrat]').nth(18), cle = await ligne.getAttribute('data-v');
+  const j = R.joueurs.find(x => x.k === cle), salaire = prixDe(S, S.roster[j.i]), reste = resteDe(S, S.roster[j.i]);
+  await ligne.tap();
+  const apercu = p.locator('.rn-apercu-bas');
+  const libre = (await apercu.textContent()).includes(montant(espaceDe(S) + salaire - reste));
+  await doigt(p, 'contrats', 'sorties');
+  const avant = await place(p, 'masse'), retenue = (await apercu.textContent()).includes(montant(reste));
+  await apercu.tap();
+  const fiche = p.locator('.mc-fiche [data-a=fiche]');
+  await mesurer(p, 'Masse, le détail', { garde: false });
+  const ouvert = await fiche.getAttribute('data-v') === cle;
+  await tourner(p, 700, 390, '.mc-bureau .rn-cote');
+  const couche = await fiche.getAttribute('data-v') === cle && await p.locator('[data-a=contrat][aria-pressed=true]').getAttribute('data-v') === cle;
+  await tourner(p, 390, 844, '.mc-bureau [data-a=fermer-detail]');
+  await p.keyboard.press('Tab');
+  await p.keyboard.press('Escape');
+  const retour = await place(p, 'masse') === avant && await p.evaluate(k => document.activeElement.dataset.v === k, cle);
+  await apercu.tap();
+  await doigt(p, 'contrat-lignes');
+  const tenu = await p.locator('.rn-tenu [data-a=fiche]').first().getAttribute('data-v');
+  exiger('Masse : montant des deux aperçus, rotation, Échap à la même ligne et joueur tenu à l’Alignement',
+    libre && retenue && ouvert && couche && retour && tenu === cle, `${cle} · ${[libre, retenue, ouvert, couche, retour, tenu === cle].join(' / ')}`);
+
+  await doigt(p, 'onglet', 'ligue');
+  const i = R.matchs[0].i, rencontres = R.matchs.flatMap((m, k) => m.i === i ? [k] : []);
+  for (let k = R.matchs.length; k < RUN.LIGUE.MATCHS; k++) if (matchNo(S, k).i === i) rencontres.push(k);
+  await doigt(p, 'comparer-club', i);
+  const rang = await place(p, 'classement');
+  await apercu.tap();
+  const contre = p.locator('[data-defile=adversaire]');
+  const numeros = await contre.locator('.rn-l:not(.rn-tete,.rn-unite)').evaluateAll(l => l.map(x => Number(x.firstChild.textContent) - 1).sort((a, b) => a - b));
+  await doigt(p, 'club-vu', i);
+  await p.keyboard.press('Escape');
+  const club = await contre.locator(`[data-a=club-vu][data-v="${i}"]`).count() === 1;
+  const ancien = contre.locator('[data-a=match-vu][data-v="0"]');
+  await ancien.scrollIntoViewIfNeeded();
+  const position = await place(p, 'adversaire');
+  await ancien.tap();
+  await p.keyboard.press('Escape');
+  const feuille = await place(p, 'adversaire') === position && await ancien.count() === 1;
+  await p.keyboard.press('Escape');
+  const liste = await place(p, 'classement') === rang && await p.locator('[data-a=comparer-club][aria-pressed=true]').getAttribute('data-v') === String(i);
+  exiger('Ligue : toutes les rencontres du premier adversaire, retour des joueurs et de la première archive au classement',
+    numeros.join() === rencontres.join() && club && feuille && liste, `${numeros} sur ${rencontres} · ${[club, feuille, liste].join(' / ')}`);
+  await tourner(p, 700, 390, '.lg-ligue .rn-cote');
+  const marge = await p.locator('[data-a=tri-clubs][data-v=pts]').evaluate(x => x.closest('.rn-boite').getBoundingClientRect().right - x.getBoundingClientRect().right);
+  await contre.evaluate(b => { b.scrollTop = b.scrollHeight; });
+  await p.locator('[data-a=comparer-club]').last().tap();
+  const visible = await contre.evaluate(b => b.scrollTop === 0 && b.getBoundingClientRect().bottom <= innerHeight);
+  exiger('Ligue à 700 × 390 : les points se lisent et le dernier club ramène la fiche en haut', marge >= 12 && visible, `${marge} px`);
+  await doigt(p, 'seg-l', 'cedule');
+  const choix = soirsAPoser(S), aPoser = choix.find(x => x.k > R.matchs.length && !x.pose);
+  const gestes = await p.locator('[data-a=poser-soir]').evaluateAll(l => l.map(x => Number(x.dataset.v.split(':')[0])));
+  const poser = aPoser && await geste(p, 'poser-soir', `${aPoser.k}:1`) && await geste(p, 'poser-soir', `${aPoser.k}:`);
+  exiger('Cédule : seuls les soirs du quart permis, poser puis retirer une affiche d’avance', poser && gestes.join() === choix.map(x => x.k).join());
+  await p.close();
+
+  for (const [posee, part] of [['navette', RUN.ECOLE], ['deuxvolets', 0], ['bonis', RUN.BONIS.PART]]) {
+    const jeu = rouvrir(R);
+    jeu.R.regles.posee = posee;
+    jeu.R.avance = 250000;
+    const cases = SLOTS.filter(s => !s.extra && (posee === 'bonis' || s.scratch));
+    const prix = s => prixDe(jeu, jeu.roster[s.i]), s = cases.sort((a, b) => prix(b) - prix(a))[0];
+    const k = jeu.R.joueurs.find(x => x.i === s.i).k, sans = { ...jeu, roster: { ...jeu.roster, [s.i]: null } };
+    const disponible = espaceDe(sans) - resteDe(jeu, jeu.roster[s.i]);
+    const page = await ouvrir(jeu.R, null, null, [320, 568]);
+    await doigt(page, 'onglet', 'masse');
+    await doigt(page, 'contrat', k);
+    await page.locator('.rn-apercu-bas').tap();
+    const comptes = () => page.locator('.mc-bureau .rn-entete').evaluateAll(l => Object.fromEntries(l.map(x => [x.firstChild.textContent, x.lastChild.textContent])));
+    const lu = await comptes();
+    await tourner(page, 820, 1180, '.mc-bureau .rn-cote');
+    await doigt(page, 'contrats', 'sorties');
+    const valeurs = { Salaire: prix(s), 'Au plafond': prix(s) * part, 'Après son départ': disponible, Masse: masseDe(jeu), Avance: jeu.R.avance };
+    exiger(`Masse : ${posee}, l’avance à part et les mêmes montants à 320 et 820 px`,
+      Object.entries(valeurs).every(([nom, n]) => lu[nom] === montant(n)) && JSON.stringify(lu) === JSON.stringify(await comptes()), `${lu['Au plafond']} · ${lu['Après son départ']}`);
+    await page.close();
+  }
+}
+if (saves.resultat) await verifierComparaisons(saves.resultat);
 const tableaux = {}, soir = {};
 for (const [cle, suites] of Object.entries(SUITES)) {
   if (!saves[cle]) continue;
@@ -736,7 +830,8 @@ for (const [cle, suites] of Object.entries(SUITES)) {
     if (m && m.cadre && m.cadre.glisse) tableaux[nom].fige = await page.$eval('#runModal .rn-boite', el => {
       const b = el.getBoundingClientRect(), l = el.querySelector('.rn-l:not(.rn-tete):not(.al-groupe)'), t = el.querySelector('.rn-tete');
       if (!l || !t || el.scrollWidth <= el.clientWidth + 1) return false;
-      el.scrollLeft = el.scrollWidth; el.scrollTop = 40;
+      // À la page d'un club, son bilan précède le tableau dans la même boîte. Dépasser la tête du tableau de 40 px.
+      el.scrollLeft = el.scrollWidth; el.scrollTop += t.getBoundingClientRect().top - b.top + 40;
       const nomB = l.firstElementChild.getBoundingClientRect(), fin = l.lastElementChild.getBoundingClientRect(), tete = t.getBoundingClientRect();
       const ok = Math.abs(nomB.left - b.left) <= 2 && fin.right <= b.right + 1 && fin.left >= nomB.right - 1 && Math.abs(tete.top - b.top) <= 2;
       el.scrollLeft = 0; el.scrollTop = 0;
@@ -809,7 +904,7 @@ const DU_SOIR = [['Ce soir, les clubs', [['vue', 'clubs', true]]], ['Ce soir, à
 const PARCOURS_COURT = [['Ce soir', [['continuer']]], ...DU_SOIR];
 const PARCOURS = [['le résultat, la feuille', [['seg-r', 'feuille']]], ['Ce soir', [['continuer']]], ['l\'alignement', [['onglet', 'alignement']]], ['le banc', [['seg-a', 'banc']]],
   ['la masse', [['onglet', 'masse']]], ['le classement', [['onglet', 'ligue']]], ['les meneurs', [['seg-l', 'meneurs']]], ['la cédule', [['seg-l', 'cedule', true]]],
-  ['la page d\'un club', [['seg-l', 'classement'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mes matchs', [['seg-c', 'matchs', true]]], ['un match passé', [['match-vu', '0']]],
+  ['la page d\'un club', [['seg-l', 'classement'], ['comparer-club', '3'], ['detail-bureau', null, true], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mes matchs', [['seg-c', 'matchs', true]]], ['un match passé', [['match-vu', '0']]],
   ['la pause', [['fermer-match-vu'], ['onglet', 'bureau'], ['pause']]], ['les pochettes', [['reprendre'], ['etal']]], ['la pochette ouverte', [['pochette']]], ['Ce soir, la pochette réglée', [['rien-signer']]], ...DU_SOIR];
 /* Ce qui s'ouvre du soir (V31, tranche 2) : [la sauvegarde, [la scène, ses gestes]…] ; une histoire et le ballottage, si une saison en garde une. */
 const OUVERTS = [['serie', [['le tableau des séries', [['continuer']]]]], ['portes', [['les trois portes', []], ['l\'échange', [['vers-echange']]]]], ['piece', [['la pièce gagnée', [['continuer']]]]],
@@ -852,25 +947,37 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     if (!ok) { fautes.ecrans.push(`${nom} à ${cle} : un geste manque (${gestes.map(x => x[0]).join(', ')})`); continue; }
     await mesurer(page, nom, { garde: false });
     E[cle][nom] = await lire(page);
-    if (nom === 'le classement' && ecran[0] >= 1200) {
+    if (nom === 'le classement') {
       const choix = () => page.locator('[data-defile="adversaire"] [data-a="club-vu"]').getAttribute('data-v');
+      const points = await page.locator('[data-a=tri-clubs][data-v=pts]').evaluate(x => x.closest('.rn-boite').getBoundingClientRect().right - x.getBoundingClientRect().right);
+      const soir = await page.evaluate(() => String(JSON.parse(localStorage.cap82_run).soir.i));
+      const depart = await page.locator('[data-a=comparer-club][aria-pressed=true]').getAttribute('data-v');
       await geste(page, 'comparer-club', '3');
       await geste(page, 'tri-clubs', 'bc');
       const buts = await page.locator('[data-defile="classement"] button.rn-l').evaluateAll(l => l.map(x => Number(x.children[6].textContent)));
-      const ordre = buts.length === 32 && buts.every((b, i) => !i || b >= buts[i - 1]);
+      const ordre = buts.length === 32 && buts.every((b, i) => !i || b >= buts[i - 1]) && !await page.locator('.rn-coupe').count();
       await geste(page, 'tri-clubs', 'pts');
-      exiger(`Ligue à ${cle} : tri par buts contre puis rang officiel, même adversaire`, ordre && await choix() === '3' && await page.locator('.rn-coupe').count() === 1);
+      const ligne = await page.locator('.rn-coupe').count() === 1;
+      if (ecran[0] < 700) { await geste(page, 'detail-bureau'); await mesurer(page, 'Ligue, le détail', { garde: false }); }
+      const stable = await choix() === '3';
+      if (ecran[0] < 700) await geste(page, 'fermer-detail');
+      exiger(`Ligue à ${cle} : l’adversaire du soir, tri par buts contre puis rang officiel, même club choisi`, points >= 12 && depart === soir && ordre && stable && ligne, `Pts à ${points} px du bord · club ${depart} sur ${soir}`);
     }
-    if (nom === 'la cédule' && ecran[0] >= 1200) {
+    if (nom === 'la cédule') {
       const numeros = await page.locator('[data-defile="cedule"] .rn-l:not(.rn-tete,.rn-unite)').evaluateAll(l => l.map(x => Number(x.firstChild.textContent)));
       exiger(`Ligue à ${cle} : chaque match de la saison apparaît une fois`, numeros.length === RUN.LIGUE.MATCHS && new Set(numeros).size === numeros.length && numeros.every(n => n >= 1 && n <= RUN.LIGUE.MATCHS));
     }
-    if (nom === 'la masse' && ecran[0] >= 1200) {
+    if (nom === 'la masse') {
       const contrats = page.locator('[data-a="contrat"]'), k = await contrats.nth(3).getAttribute('data-v');
-      const choisi = () => page.locator('.mc-fiche [data-a="fiche"]').getAttribute('data-v');
+      const choisi = () => page.locator(ecran[0] < 700 ? '[data-a=contrat][aria-pressed=true]' : '.mc-fiche [data-a="fiche"]').getAttribute('data-v');
+      const visibles = await contrats.evaluateAll(l => {
+        const b = l[0].closest('.rn-boite'), haut = b.querySelector('.rn-tete').getBoundingClientRect().bottom, bas = b.getBoundingClientRect().bottom;
+        return l.filter(x => x.getBoundingClientRect().top >= haut - 1 && x.getBoundingClientRect().bottom <= bas + 1).length;
+      });
       const aller = await geste(page, 'contrat', k) && await geste(page, 'contrats', 'sorties') && await choisi() === k;
+      await mesurer(page, 'Masse, remplacements', { garde: false });
       const retour = await geste(page, 'contrats', 'salaires') && await choisi() === k;
-      exiger(`Masse à ${cle} : les 23 contrats, le même joueur après un aller-retour`, aller && retour && await contrats.count() === 23);
+      exiger(`Masse à ${cle} : les 23 contrats, le même joueur après un aller-retour`, aller && retour && visibles >= 4 && await contrats.count() === 23, `${visibles} lignes entières`);
     }
     if (ecran[0] >= 1200 && ['un match passé', 'le résultat du soir'].includes(nom)) {
       const gesteVue = nom === 'un match passé' ? 'seg-m' : 'seg-r';
@@ -986,6 +1093,15 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
         await geste(p2, 'duel-serie', moi);
         const fiche = await geste(p2, 'match-vu') && await geste(p2, 'fermer-match-vu');
         exiger(`Séries à ${cle} : consulter un autre duel, retrouver sa série et rouvrir un match`, stable && fiche && await selection.getAttribute('data-v') === moi);
+      }
+      if (nom === 'le tableau des séries' && ecran[0] === 360) {
+        await geste(p2, 'onglet', 'ligue');
+        await geste(p2, 'seg-l', 'cedule');
+        const matchs = p2.locator('[data-defile=cedule] .rn-l:not(.rn-tete,.rn-unite)');
+        const numeros = await matchs.evaluateAll(l => l.map(x => Number(x.firstChild.textContent)));
+        const numero = await matchs.first().getAttribute('data-v');
+        exiger('Ligue : séries à part, les 82 soirs et leur vraie archive', numeros.length === saves.serie.matchs.length && numeros[0] === 1 && numeros.slice(-82).every((n, i) => n === 82 - i)
+          && Number(numero) === saves.serie.matchs.length - 1 && !await p2.locator('[data-a=poser-soir]').count() && await geste(p2, 'match-vu', numero) && await geste(p2, 'fermer-match-vu'));
       }
       if (nom === 'les trois portes' && ecran[0] >= 1200) {
         const sauvegarde = () => p2.evaluate(() => localStorage.cap82_run);
