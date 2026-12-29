@@ -36,6 +36,10 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Le rail glisse de côté au téléphone** (« jamais un glissement de côté » y est défaite, par la maquette choisie) et s'arrête sur chaque affiche ; dès 900 px, les trois se voient d'un coup. On arrive devant l'affiche de la partie en cours.
 - **L'image d'une affiche vient du jeu, en pleine couleur** (28 déc. 2026) : une photo de match, le mur de ceux qu'on repêche, et pour « Un match » l'image de la façon qu'on tient (Sur glace en pixels, le plateau, les cartes, une photo) ; jamais une image empruntée d'ailleurs, jamais un voile de couleur qui l'éteint — essai_ecrans (le mur couvre son affiche).
 
+## Le vestiaire au téléphone (29 déc. 2026)
+
+- **Les joueurs d'abord** (lot 38, sur maquettes ; JP, 28 déc. : *trop d'information différentes en même temps* ; *coup d'oeil plus facile, pas perte d'info*) : debout comme couché, le vestiaire est une liste. Le plafond est à côté du menu, « À combler » et « Ce choix » tiennent sur une ligne, le salaire est dans le bouton « Signer », la recherche et le tri attendent derrière la loupe (à moins de 386 px de large, la rangée de recherche reste : huit cibles de 44 px n'y entrent pas) — smoke.
+
 ## Le mouvement et les photos (28 déc. 2026)
 
 JP : *améliorer les animations encore et sprites, joueurs, environnements, tout le visuel, les menus* ; la même nuit : *trop d'informations différentes en même temps*. Une photo ou un geste embellit ce qui est là ; il n'ajoute aucun texte.

@@ -71,7 +71,7 @@
         </div>
         <div class="track" aria-hidden="true"><div class="fill" id="capFill" style="width:0%"></div><div class="fill-marker" id="capMarker"></div></div>
         <div class="capgauge-row small">
-          <span><strong id="cnt">0 / 23</strong> signés</span>
+          <span><span class="cap-reste">restants · </span><strong id="cnt">0 / 23</strong><span class="cap-signes"> signés</span></span>
           <span id="perSlotLbl" title="Budget moyen disponible par case restante">—/case</span>
         </div>
       </div>
@@ -108,7 +108,7 @@
             <h2 id="poolTitle">Vestiaire</h2>
             <span class="pane-meta" id="poolCount">—</span>
           </div>
-          <div class="pool-tools">
+          <div class="pool-tools" id="poolTools">
             <!-- Deux façons de lire le même vestiaire : par poste (six colonnes
                  qu'on balaie du doigt sur téléphone) ou tout le monde ensemble,
                  rangé par le tri courant. -->
@@ -132,7 +132,10 @@
             </select>
           </div>
         </div>
-        <div class="filters" id="filters" role="tablist" aria-label="Filtrer par position"></div>
+        <div class="pool-rang">
+          <div class="filters" id="filters" role="tablist" aria-label="Filtrer par position"></div>
+          <button type="button" class="chip pool-loupe" id="loupeBtn" aria-expanded="false" aria-controls="poolTools" aria-label="Chercher et trier" title="Chercher et trier"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></button>
+        </div>
         <!-- La bande de secours vit HORS du bassin : depuis que les colonnes
              se balaient à l'horizontale, tout ce qui est dans `#pool` est une
              colonne de la bande, et un avertissement n'en est pas une. -->

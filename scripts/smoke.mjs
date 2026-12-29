@@ -767,6 +767,31 @@ async function drafter(etiquette) {
   else if (carte.barre) errors.push('à 390 px, la barre d\'action prend de la place au vestiaire alors qu\'il n\'y a rien à lancer');
   else console.log(`   la première carte se lit jusqu'à Signer sans défiler (${carte.bas} px sur ${carte.h})`);
 }
+/*
+ * LE VESTIAIRE AU PREMIER COUP D'ŒIL (lot 38, 29 déc. 2026). Debout, trois joueurs à l'écran ; couché, aucun. Les bornes
+ * tiennent même quand chaque rangée porte un avertissement (93 px) ; sans avertissement, on en voit six, puis quatre.
+ * La loupe ouvre la recherche et le tri, et la refermer rend la liste entière.
+ */
+for (const [nom, w, h, min] of [['debout', 390, 844, 4], ['couché', 844, 390, 2]]) {
+  await page.setViewportSize({ width: w, height: h });
+  await page.waitForTimeout(400);
+  const vus = await page.evaluate(() => {
+    const bas = document.querySelector('#pool').getBoundingClientRect().bottom + 1;
+    return [...document.querySelectorAll('#pool .pcard')].filter(c => c.getBoundingClientRect().bottom <= bas).length;
+  });
+  if (vus < min) errors.push(`le vestiaire au téléphone ${nom} : ${vus} joueur(s) entier(s) à l'écran, au moins ${min} attendus`);
+  const total = await page.$$eval('#pool .pcard', e => e.length);
+  await page.click('#loupeBtn');
+  await page.fill('#searchInput', 'zzzz');
+  const filtre = await page.$$eval('#pool .pcard', e => e.length);
+  await cibles44(`vestiaire ${nom}, la loupe ouverte`);
+  await page.click('#loupeBtn');
+  const rendu = await page.$$eval('#pool .pcard', e => e.length);
+  if (filtre !== 0 || rendu !== total || await page.isVisible('#searchInput')) errors.push(`la loupe du vestiaire ${nom} : ${filtre} joueur(s) pour « zzzz », ${rendu} sur ${total} une fois refermée`);
+  console.log(`   le vestiaire ${nom} : ${vus} joueurs entiers à l'écran, la loupe ouvre et se referme`);
+}
+await page.setViewportSize({ width: 390, height: 844 });
+await page.waitForTimeout(300);
 let { signed } = await drafter('vestiaire');
 console.log(`2. ${signed}/23 signés`);
 // Le vestiaire est plein : c'est le moment où le DOM porte le plus de cartes,

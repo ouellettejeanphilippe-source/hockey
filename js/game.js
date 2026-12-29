@@ -1311,6 +1311,14 @@ function setupEvents() {
     search.value = G.search;
     search.oninput = () => { G.search = search.value.trim(); renderPool(); renderPoolMeta(); };
   }
+  // Au téléphone, la recherche et le tri attendent derrière la loupe ; la refermer efface la recherche, pour qu'une liste
+  // ne reste pas filtrée sans qu'on voie par quoi.
+  $('loupeBtn').onclick = () => {
+    const ouvert = $('panePool').classList.toggle('cherche');
+    $('loupeBtn').classList.toggle('on', ouvert);
+    $('loupeBtn').setAttribute('aria-expanded', String(ouvert));
+    if (!ouvert && G.search) { search.value = ''; search.oninput(); }
+  };
   const sort = $('sortSelect');
   if (sort) {
     sort.value = G.sortBy;
