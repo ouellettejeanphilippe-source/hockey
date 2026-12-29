@@ -63,7 +63,9 @@ for (const { ralenti, lisse = false, nouveau = false } of ESSAIS) {
         const appui = src.width <= 600 && this.imageSmoothingEnabled && (T.e || T.f) && (nouveau || !T.b && !T.c) && x < 0 && y < 0;
         const q = appui ? { x: T.e, y: T.f } : { x: T.a * cx + T.c * cy + T.e, y: T.b * cx + T.d * cy + T.f };
         if (!im.fond && src.width > 600) im.fond = q;
-        else if (w > 20 && w < 400) im.sprites.push({ x: q.x, y: q.y, w });
+        // un patineur de face, les jambes jointes, est plus étroit que 20 px depuis que la caméra recule (#837) : il compte par sa hauteur,
+        // sinon la chaîne le perdait au milieu d'une lancée et la mesure n'avait plus rien à lire (NaN)
+        else if ((w > 20 || h > 50) && w < 400) im.sprites.push({ x: q.x, y: q.y, w });
       }
       return di.apply(this, a);
     };
