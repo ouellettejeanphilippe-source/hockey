@@ -6320,7 +6320,6 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-panneau { padding: 10px 12px; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--fond-1); }
 .rn-panneau.rn-on { border-color: var(--blanc); }
 .rn-puce, .rn-racine button.rn-puce { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border: 1px solid var(--filet); border-radius: 99em; background: color-mix(in srgb, var(--noir-pur) 55%, transparent); font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.02em; white-space: nowrap; }
-.rn-puce.rn-v { border-color: var(--bon); color: var(--bon); }
 .rn-puce.rn-o { border-color: var(--or); color: var(--or); }
 .rn-puce.rn-r { border-color: var(--mauvais); color: var(--mauvais); }
 .rn-banc { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
@@ -7037,10 +7036,60 @@ button.rn-carte-p { cursor: pointer; }
   .ct-controle p { margin-bottom: 4px; }
   .ct-controle .ct-ecarts > div { padding: 3px 0; }
 }
-.rn-voies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; width: 100%; max-width: 600px; margin-inline: auto; }
-.rn-racine .rn-voies button, .rn-racine .rn-clubs button { display: block; width: 100%; }
-.rn-voies .rn-on .rn-c { outline: 3px solid var(--blanc); outline-offset: 3px; border-radius: var(--r-1); }
-.rn-voies .rn-fermee .rn-c { opacity: 0.45; filter: saturate(0.3); }
+/* Variété. La ligne entière se touche, les cartes restent à leur format de hockey. */
+.ct-controle.ct-variete .ct-ligne { grid-template-columns: minmax(0, 1fr) minmax(0, 2.16fr) 56px 72px; gap: 8px; min-height: 48px; padding: 9px 12px; }
+.ct-variete .ct-ligne > :nth-child(2) { text-align: left; }
+.ct-variete .ct-ligne[aria-pressed=true] > span:not(.rn-vert) { color: var(--encre); }
+.ct-familles { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.ct-variete :is(.ct-familles,.ct-carte) small { display: block; }
+.ct-variete .ct-familles .rn-vert { color: var(--bon); }
+.ct-duo, .ct-piece { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; border-top: 1px solid var(--filet); padding-top: 16px; }
+.ct-duo:has(> :only-child) { grid-template-columns: 1fr; }
+.ct-variete :is(.ct-duo,.ct-piece) h3 { margin: 0; }
+.ct-carte { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.ct-carte .rn-c { width: 84px; flex: none; }
+.ct-carte small { margin-top: 4px; }
+.ct-variete p b { color: var(--encre); }
+.ct-variete dl.ct-ecarts { border-top: 1px solid var(--filet); }
+.ct-piece { border: 0; align-items: center; border-bottom: 1px solid var(--filet); padding-block: 10px; margin-bottom: 16px; gap: 22px; }
+.ct-piece .rn-c { width: 90px; }
+.ct-piece p { margin: 6px 0 0; }
+@media (min-width: 700px) {
+  .rn-tables.ct-variete > .rn-cote { gap: clamp(16px, 2.5vw, 36px); }
+  .ct-variete .rn-boite:first-child { flex-grow: 1.08; }
+}
+@media (max-width: 1259.98px), (max-height: 800px) {
+  .ct-controle.ct-variete .ct-ligne { padding: 6px 4px; gap: 4px; min-height: 44px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 50px 64px; }
+  .ct-variete .rn-boite { padding-top: 10px; }
+  .ct-variete .ct-carte { gap: 8px; padding: 6px 0; }
+  .ct-variete .ct-carte .rn-c { width: 68px; }
+  .ct-duo, .ct-piece { gap: 8px; padding-top: 6px; }
+  .ct-variete p, .ct-piece { margin-bottom: 6px; }
+  .ct-familles { gap: 6px; }
+}
+@media (max-width: 1099.98px) {
+  .ct-familles { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ct-piece { grid-template-columns: 1fr; }
+  .ct-controle.ct-variete .ct-ligne { grid-template-columns: 1fr 54px 64px; padding-block: 7px; gap: 2px 4px; }
+  .ct-variete .ct-ligne > :nth-child(2) { grid-area: 2/1/3/-1; font-size: var(--t-2); }
+  .ct-variete div.ct-ligne > :nth-child(2) { display: none; }
+  .ct-variete button.ct-ligne > :nth-child(2) { color: var(--encre-2); }
+}
+@media (max-width: 979.98px) {
+  .ct-duo .ct-carte { flex-direction: column; align-items: flex-start; }
+  .ct-duo .ct-carte .rn-c { width: 58px; }
+  .ct-duo .ct-carte small { line-height: 1.32; }
+  .ct-variete h2 { gap: 0 8px; }
+  .ct-variete .ct-duo h3 { font-size: var(--t-4); }
+  .ct-variete .rn-boite { padding-top: 6px; }
+}
+@media (max-height: 619.98px), (max-width: 699.98px) and (max-height: 759.98px) {
+  .ct-variete [aria-live] { display: flex; flex-direction: column; }
+  .ct-variete dl.ct-ecarts { order: -1; border-top: 0; margin-bottom: 4px; }
+  .ct-variete .ct-duo .ct-carte { flex-direction: column-reverse; align-items: start; gap: 4px; }
+  .ct-variete .ct-duo .ct-carte small { margin: 0; }
+}
+.rn-racine .rn-clubs button { display: block; width: 100%; }
 .rn-apercu { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; }
 .rn-apercu > svg { display: block; width: 64px; height: 64px; }
 .rn-clubs svg { display: block; width: 100%; height: 50px; }

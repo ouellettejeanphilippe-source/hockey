@@ -138,8 +138,9 @@ const ligne = (cellules, { cls = '', a = '', v = '', pressee = null } = {}) => (
 export const sceneAttente = (mot, fait = null) => `<main class="rn-milieu rn-attente" role="status">${logo('YOU', 72)}<span>${esc(mot)}</span><div class="rn-jauge${fait == null ? ' rn-court' : ''}" style="--fait:${fait ?? 1}"><i></i></div></main>`;
 /* Sans réseau, une saison qui ne vient pas (js/run-jeu.js `charger`) : le mot, et deux portes ; le réseau revenu, ça repart seul. */
 export const sceneHorsReseau = () => `<main class="rn-milieu rn-attente rn-hors-reseau" role="alert"><span>Pas de réseau : des saisons manquent pour ouvrir les vestiaires.</span><small class="rn-gris">Ça repart seul quand le réseau revient.</small></main>${bas(bt('Menu', 'quitter'), bt('Réessayer', 'reessayer', { cls: 'go' }))}`;
-/* La carte d'un entraîneur (`x` : sa philosophie, son rang, son nom, son club et sa saison) : au loto du départ, à l'Album. */
-const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: esc(clubMot({ t: x.tag, s: x.saison })),
+/* La même carte au départ, dans le tirage du Club et à l'Album. */
+const clubDuCoach = x => esc(clubMot({ t: x.tag, s: x.saison }));
+const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: clubDuCoach(x),
   statique: true, lecture: true, style: varsCarton(getTeamBand(x.tag, x)) });
 /* L'en-tête d'une scène sans run (le départ, le repêchage, la fin, le Club, le solde) : la même bande, à la même place — ton écusson, où tu es, et à droite ce que la scène compte. */
 const entete = (titre, petit = '', droite = '') => `<header class="rn-hud">${logo('YOU', 34)}<span class="rn-acte">${titre}${petit ? `<small>${petit}</small>` : ''}</span>${droite}</header>`;
@@ -150,15 +151,15 @@ const budgetDuDepart = (x, posee) => CAP - RUN.ESPACE - x.retenue - (posee === '
 /* Le départ garde l'entraîneur et la pièce encore disponibles au retour du Club. */
 export function sceneDepart(V) {
   const c = V.loto[V.coach], X = V.controle, offertes = X.piece ? piecesDuDepart(c.cle, V.graine) : null, prise = V.piece || offertes?.[0];
-  const choixDuCoach = V.loto.length > 1 ? `<div class="rn-etal">${V.loto.map((x, i) => `<button type="button" class="${x === c ? 'rn-on' : ''}" aria-pressed="${x === c}" data-a="choisir-coach" data-v="${i}"${x === c ? ' data-ici' : ''}>${carteDuCoachHtml(x)}<p${x === c ? ' class="rn-or"' : ''}>${esc(x.n)}</p></button>`).join('')}</div>` : '';
+  const choixDuCoach = V.loto.length > 1 ? `<div class="rn-etal">${V.loto.map((x, i) => `<button type="button" data-coach="${esc(x.id)}" class="${x === c ? 'rn-on' : ''}" aria-pressed="${x === c}" data-a="choisir-coach" data-v="${i}"${x === c ? ' data-ici' : ''}>${carteDuCoachHtml(x)}<p${x === c ? ' class="rn-or"' : ''}>${esc(x.n)}</p></button>`).join('')}</div>` : '';
   const choixDeLaPiece = offertes ? `${chapeau('Une de tes deux pièces', 'À choisir')}<div class="rn-etal">${offertes.map(k => `<button type="button" class="${k === prise ? 'rn-on' : ''}" aria-pressed="${k === prise}" data-a="piece-depart" data-v="${k}">${carteP(k)}<p${k === prise ? ' class="rn-or"' : ''}>Compte ${esc(PIECES[k].qui)}</p></button>`).join('')}</div>` : '';
   const C = COACHS[c.cle], regle = REGLES_DU_COACH[c.cle], piece = PIECE_DU_COACH[c.cle], k = niveauDuCoach(c.rang) - 1;
   return `${entete('Le départ', `Run ${V.numero}`, `<button type="button" class="rn-bande" data-a="club" aria-label="Le Club, ${V.medailles} médailles">Le Club${medailles(V.medailles)}</button>`)}${trait('depart', `
   ${V.arret != null ? `<div class="rn-t rn-gris">Le Rogue est devenu une saison : ta run d'avant s'arrête. <span class="rn-or">+${pluriel(V.arret, 'médaille')}</span></div>` : ''}
   ${chapeau('Ton entraîneur, cette run', V.loto.length > 1 ? `Un parmi ${V.loto.length}` : 'Tiré pour toi')}${choixDuCoach}
-  <section class="rn-panneau rn-on rn-vignette"><span class="rn-c">${carteDuCoachHtml(c)}</span><div>
+  <section class="rn-panneau rn-on rn-vignette" data-coach="${esc(c.id)}"><span class="rn-c">${carteDuCoachHtml(c)}</span><div>
     <div class="rn-entete"><b class="rn-h">${esc(c.n)}</b><span class="rn-puce rn-o">${esc(nomDuNiveau(k))}</span></div>
-    <div class="rn-t rn-gris">${esc(clubMot({ t: c.tag, s: c.saison }))} · ${c.fiche.v}-${c.fiche.d}-${c.fiche.n}${c.coupe ? ' · la Coupe' : ''}<br>${C.ico} ${esc(C.nom)} : ${esc(motDuRang(c.cle, c.rang))}, cette saison-là.</div>
+    <div class="rn-t rn-gris">${clubDuCoach(c)} · ${c.fiche.v}-${c.fiche.d}-${c.fiche.n}${c.coupe ? ' · la Coupe' : ''}<br>${C.ico} ${esc(C.nom)} : ${esc(motDuRang(c.cle, c.rang))}, cette saison-là.</div>
     ${regle ? `<div class="rn-t rn-pied"><span class="rn-k">Sa règle</span><br>${esc(maj(regle.dit))} : <span class="rn-or">+${regle.jetons} jetons</span> le soir.</div>` : ''}</div></section>
   <section class="rn-panneau rn-vignette">${carteP(piece)}<div class="rn-t"><span class="rn-k">Sa pièce de départ${NIVEAUX[k].maitrise !== 1 ? ` · ×${String(NIVEAUX[k].maitrise).replace('.', ',')}` : ''}</span><br><b>${esc(PIECES[piece].nom)}</b><br><span class="rn-gris">${ligneSansRun(piece)}</span></div></section>
   ${choixDeLaPiece}
@@ -1598,12 +1599,17 @@ export function scenePause(S, V) {
 /* Les médailles ont leur dessin, jamais la pièce des jetons. */
 const medailles = n => `<span class="rn-jt rn-md"><i class="rn-medaille"></i>${n}</span>`;
 const PAGES_DU_CLUB = [['controle', 'Contrôle'], ['variete', 'Variété'], ['club', 'Ton club'], ['album', 'Album'], ['palmares', 'Palmarès']];
-/* Les cinq pages du Club gardent le même en-tête. Les tableaux du Contrôle ont leurs propres colonnes. */
+const titreDuClub = (nom, note = '') => `<h2>${nom}<small>${note}</small></h2>`;
+/* Deux boîtes indépendantes : sur téléphone la fiche reste au-dessus du choix qu'on touche. */
+function comparerAuClub(V, pages, liste, fiche, pied, classe = '') {
+  return milieu(pages + cote(etroit(V) ? fiche + liste : liste + fiche), `rn-tables ct-controle${classe}`) + pied;
+}
 export function sceneClub(C, V) {
   const haut = entete(esc(C.nom), esc(PRESTIGES[C.rang].nom), medailles(C.meta.ecussons || 0));
   const pages = `<div class="rn-seg">${PAGES_DU_CLUB.map(([k, mot]) => `<button type="button" class="${C.page === k ? 'rn-on' : ''}" aria-pressed="${C.page === k}" data-a="page" data-v="${k}">${mot}</button>`).join('')}</div>`;
   if (C.page === 'controle') return haut + controleDuClub(C, V, pages);
-  const [offre, toi, pied] = ({ variete: pageVariete, club: pageTonClub, album: pageAlbum, palmares: pagePalmares })[C.page](C, V);
+  if (C.page === 'variete') return haut + varieteDuClub(C, V, pages);
+  const [offre, toi, pied] = ({ club: pageTonClub, album: pageAlbum, palmares: pagePalmares })[C.page](C, V);
   return haut + milieu(`${pages}<div class="rn-comptoir" data-defile="club">${colonne('club-offre', offre)}${colonne('club-toi', toi)}</div>`, 'rn-tables') + pied;
 }
 /* Le Contrôle (JP, A puis B) : les chiffres qui changent se lisent ensemble, les autres une seule fois. */
@@ -1611,7 +1617,6 @@ function controleDuClub(C, V, pages) {
   const { meta: m, atout: k, remplace: sort } = C, A = AMELIORATIONS, cles = Object.keys(A), actives = activesDe(m);
   const n = c => marcheDeLAmelioration(m, c), active = c => actives.includes(c), cases = casesDe(m), suite = prochaineCase(m);
   const plein = actives.length === cases, echange = sort != null, attente = !active(k) && plein, achat = projeterAmelioration(m, k, 'acheter');
-  const titre = (nom, note = '') => `<h2>${nom}<small>${note}</small></h2>`;
   const places = `${actives.length} sur ${cases}`, prochaine = suite ? `<p>Une case de plus dans ${pluriel(suite, 'run')}.</p>` : '';
   const effet = c => {
     if (!n(c)) return 'À acheter';
@@ -1658,37 +1663,68 @@ function controleDuClub(C, V, pages) {
   const note = echange ? `Tu gardes tes <b>${pluriel(m.ecussons, 'médaille')}</b>.${sort ? ` ${esc(A[sort].nom)} reste à toi, au repos.` : ''}`
     : active(k) ? 'Retirer libère une case. Tu peux réactiver cette marche sans repayer.' : n(k) ? 'Tu peux réactiver cette amélioration sans repayer.' : '';
   const court = !echange && (V.hauteur === 'court' || etroit(V)) && !attente;
-  const fiche = titre(echange ? 'Si tu échanges' : esc(A[k].nom), echange ? '' : `Marche ${n(k)} sur ${A[k].prix.length}`) +
+  const fiche = titreDuClub(echange ? 'Si tu échanges' : esc(A[k].nom), echange ? '' : `Marche ${n(k)} sur ${A[k].prix.length}`) +
     `<div aria-live="polite">${court ? comparaison : ''}<p>${dit}</p>${court ? '' : comparaison}</div>${echange ? '' : bilan}${note ? `<p class="ct-note">${note}</p>` : ''}${echange ? bilan : ''}`;
-  const gauche = echange ? titre('Dans ta prochaine run', places) + actives.map(ligne).join('') + prochaine
-    : titre('Tes améliorations', `${places} cases occupées`) + '<div class="ct-ligne"><span>Amélioration</span><span>Marche</span><span>Prix suivant</span><span>État</span></div>' + cles.map(ligne).join('') + prochaine;
+  const gauche = echange ? titreDuClub('Dans ta prochaine run', places) + actives.map(ligne).join('') + prochaine
+    : titreDuClub('Tes améliorations', `${places} cases occupées`) + '<div class="ct-ligne"><span>Amélioration</span><span>Marche</span><span>Prix suivant</span><span>État</span></div>' + cles.map(ligne).join('') + prochaine;
   const libres = cles.filter(c => !n(c)), repos = cles.filter(c => n(c) && !active(c));
-  const centre = echange ? titre('Au repos', repos.length > 1 ? 'Déjà payées' : 'Déjà payée') + repos.map(ligne).join('')
-    + (libres.length ? titre('À prendre', 'Prix en médailles') + libres.map(ligne).join('') : '') : '';
+  const centre = echange ? titreDuClub('Au repos', repos.length > 1 ? 'Déjà payées' : 'Déjà payée') + repos.map(ligne).join('')
+    + (libres.length ? titreDuClub('À prendre', 'Prix en médailles') + libres.map(ligne).join('') : '') : '';
   const liste = boite(echange ? 'actives' : 'ameliorations', gauche + (large(V) ? '' : centre)) + (centre && large(V) ? boite('repos', centre) : '');
   const droite = boite(`effet-${k}-${sort ?? 'tableau'}-${n(k)}-${active(k)}`, fiche);
   const pied = echange ? bas(bt('Annuler', 'fermer-remplacement'), bt('Échanger les deux améliorations', 'remplacer-atout', { cls: 'gold', off: !action.ok }))
     : bas(bt('Retour', 'fermer-club'), n(k) ? attente ? bt('Remplacer', 'choisir-sortie') : bt(active(k) ? 'Retirer' : 'Activer', 'activer-atout', { v: k }) : '',
       achat.apres ? bt(achat.manque ? `Il te manque ${achat.manque}` : `Acheter${etroit(V) ? '' : ` la ${ordF(n(k) + 1)} marche`} · ${achat.prix}`, 'prendre-atout', { cls: 'gold', v: k, off: !achat.ok }) : '');
-  return milieu(pages + cote(etroit(V) ? droite + liste : liste + droite), 'rn-tables ct-controle') + pied;
+  return comparerAuClub(V, pages, liste, droite, pied);
 }
-/* Variété : les huit philosophies, celle qu'on touche à côté ; l'achat répond sur place. */
-function pageVariete(C) {
-  const m = C.meta, ouvertes = voiesOuvertes(m), prix = prixDeLaVoie(m), v = C.voie, P = COACHS[v], regle = REGLES_DU_COACH[v], ouverte = ouvertes.includes(v);
-  const piece = PIECE_DU_COACH[v], x = C.coachs && C.coachs[v], manque = ouverte || prix == null ? 0 : Math.max(0, prix - (m.ecussons || 0));
-  const carte = k => `<button type="button" class="${k === v ? 'rn-on' : ''}${ouvertes.includes(k) ? '' : ' rn-fermee'}" aria-pressed="${k === v}" data-a="voir-voie" data-v="${k}" aria-label="${esc(COACHS[k].nom)}${ouvertes.includes(k) ? '' : ', à ouvrir'}"><span class="rn-c">${
-    carteHtml({ cle: k, niveau: 0, genreCarte: 'synergie', ico: COACHS[k].ico, nomHtml: esc(COACHS[k].nom), typeHtml: 'Philosophie', lecture: true, statique: true })}</span></button>`;
-  // Les familles pointues de la bêta (V36, la tranche 6) : ouvertes en gras, les autres avec l'exploit qui les ouvre.
-  const fam = famillesOuvertes(m), familles = Object.entries(FAMILLES_POINTUES).map(([k, F]) => (fam.includes(k) ? `<b>${esc(F.nom)}</b>` : `${esc(F.nom)} <span class="rn-gris">(${esc(F.dit)})</span>`)).join(' · ');
-  return [`<div class="rn-k">${ouvertes.length} de ${VOIES.length} philosophies${prix != null ? ` · la prochaine : ${prix}` : ''}</div><div class="rn-voies">${VOIES.map(carte).join('')}</div>
-    <div class="rn-t rn-familles"><span class="rn-k">Cartes pointues · bêta</span> ${familles}</div>`,
-    `<section class="rn-panneau rn-on">
-    <div class="rn-entete"><b class="rn-h">${P.ico} ${esc(P.nom)}</b><span class="rn-puce ${ouverte ? 'rn-v' : 'rn-o'}">${ouverte ? (m.nouvelle === v ? 'Nouvelle' : 'Ouverte') : `À ouvrir · ${prix}`}</span></div>
-    <div class="rn-t rn-gris">${esc(P.mot)}</div>
-    ${regle ? `<div class="rn-t rn-pied"><span class="rn-k">Sa règle</span><br>${esc(regle.dit.charAt(0).toUpperCase() + regle.dit.slice(1))} : <span class="rn-or">+${regle.jetons} jetons</span> le soir.</div>` : ''}
-    <div class="rn-vignette rn-pied">${carteP(piece)}<div class="rn-t"><span class="rn-k">Sa pièce de départ</span><br><b>${esc(PIECES[piece].nom)}</b><br><span class="rn-gris">${ligneSansRun(piece)}</span></div></div>
-    ${x ? `<div class="rn-t rn-gris rn-pied">${x.n} entraîneurs au tirage, dont ${esc(x.exemple)}.</div>` : ''}</section>`,
-    bas(bt('Retour', 'fermer-club'), ouverte || prix == null ? bt('Une run neuve', 'run-neuve', { cls: 'go' }) : bt(manque ? `Il te manque ${manque}` : `Ouvrir · ${prix}`, 'ouvrir-voie', { cls: 'gold', v, off: manque > 0 }))];
+/* Variété : chaque ligne dit ce que le coach paie. À droite, comparer les cartes par club et saison, jamais par nom. */
+function philosophiesDuClub(m, voie) {
+  const ouvertes = voiesOuvertes(m), prix = prixDeLaVoie(m), fam = famillesOuvertes(m);
+  const ligne = k => {
+    const r = REGLES_DU_COACH[k], nom = esc(COACHS[k].nom), dit = esc(maj(r.dit)), ok = ouvertes.includes(k);
+    return `<button type="button" class="ct-ligne" data-a="voir-voie" data-v="${k}" aria-pressed="${k === voie}"${k === voie ? ' data-ici' : ''}
+      aria-label="${nom}, ${dit}, ${pluriel(r.jetons, 'jeton')}, ${ok ? 'ouverte' : pluriel(prix, 'médaille')}"><b>${nom}</b><span>${dit}</span><span>+${r.jetons}</span>${ok ? '<span class="rn-vert">Ouverte</span>' : `<span>${prix}</span>`}</button>`;
+  };
+  const familles = Object.entries(FAMILLES_POINTUES).map(([k, f]) => `<div><b>${esc(f.nom)}</b>${fam.includes(k) ? '<small class="rn-vert">Ouverte</small>' : `<small>${esc(maj(f.dit))}</small>`}</div>`);
+  return titreDuClub('Les philosophies', `${ouvertes.length} sur ${VOIES.length} ouvertes`) +
+    `<div class="ct-ligne"><span>Philosophie</span><span>Ce qui paie en saison</span><span>Jetons</span><span>Prix</span></div>${VOIES.map(ligne).join('')}
+    <h3>Cartes pointues de la bêta</h3><div class="ct-familles">${familles.join('')}</div>`;
+}
+function tirageDuClub(C, choisi) {
+  const { actuel, apres, voie, achat, exemples } = C, nom = esc(COACHS[voie].nom);
+  const effet = x => `${esc(COACHS[x.cle].nom)} · ×${virgule(x.maitrise)}<br>${esc(PIECES[PIECE_DU_COACH[x.cle]].nom)}`;
+  const carte = x => `<div class="ct-carte" data-coach="${esc(x.id)}"><span class="rn-c">${carteDuCoachHtml(x)}</span><div><b>${esc(x.n)}</b><small>${clubDuCoach(x)}<br>${effet(x)}</small></div></div>`;
+  if (!actuel) {
+    const exemple = exemples?.[voie]?.exemple;
+    return titreDuClub(`Exemple · ${nom}`, 'Tirage au départ') + (exemple ? carte(exemple) : exemples === false
+      ? `<p>Les cartes des entraîneurs n’ont pas chargé.</p>${bt('Réessayer', 'revoir-coachs')}` : '<p>On charge les entraîneurs…</p>');
+  }
+  const titre = titreDuClub(achat.apres ? `Ton tirage si tu ouvres ${nom}` : 'Ton tirage actuel', `${pluriel(apres.length, 'entraîneur')} au choix`);
+  const contient = (liste, x) => liste.some(c => c.id === x.id);
+  const sortent = actuel.filter(x => !contient(apres, x)), entrent = apres.filter(x => !contient(actuel, x));
+  const reste = x => `<span data-coach="${esc(x.id)}"><b>${esc(x.n)}</b> · ${clubDuCoach(x)} reste ${x.id === choisi ? 'sélectionné' : 'au choix'}.</span>`;
+  const duo = (mot, cartes, cls = '') => `<section><h3 class="${cls}">${mot}</h3>${cartes.map(carte).join('')}</section>`;
+  const changement = achat.apres ? duo(sortent.length > 1 ? 'Sortent du tirage' : 'Sort du tirage', sortent)
+    + duo(entrent.length > 1 ? 'Entrent au tirage' : 'Entre au tirage', entrent, 'rn-vert') : apres.map(carte).join('');
+  const gardes = achat.apres ? apres.filter(x => contient(actuel, x)).map(reste).join(' ') : '';
+  const retenu = apres.find(x => x.id === choisi) || apres[0];
+  const retour = !retenu || (achat.apres && retenu.id === choisi) ? '' : `Au retour, <b>${esc(retenu.n)}</b> sera sélectionné.`;
+  return `${titre}<div class="ct-duo">${changement}</div><p>${gardes} ${retour}</p>`;
+}
+function varieteDuClub(C, V, pages) {
+  const { voie, meta: m, achat, exemples } = C, a = COACHS[voie], nom = esc(a.nom), x = exemples?.[voie];
+  const piece = PIECE_DU_COACH[voie], p = PIECES[piece], coach = C.apres ? C.apres.find(c => c.cle === voie) : x?.exemple;
+  const priorite = achat.apres ? 'La dernière philosophie ouverte aura une place au prochain départ, en Rogue ou en bêta.'
+    : COACHS[m.nouvelle] ? `<b>${esc(COACHS[m.nouvelle].nom)}</b> a une place au prochain départ, en Rogue ou en bêta.` : '';
+  const solde = achat.apres ? `<dl class="ct-ecarts"><div><dt>${achat.ok ? 'Tes médailles après l’achat' : 'Médailles manquantes'}</dt><dd>${achat.ok ? `${m.ecussons} → <span class="rn-or">${achat.apres.ecussons}</span>` : achat.manque}</dd></div></dl>` : '';
+  const fiche = `<div class="ct-piece"><div class="ct-carte">${carteP(piece)}<div><h3>${esc(p.nom)}</h3><p>Compte ${esc(p.qui)}.</p><p>Marches à <b>${p.seuils.join(' · ')}</b>.</p></div></div>
+    <div><h3>${nom}${x ? ` · ${pluriel(x.n, 'carte')}` : ''}</h3><p>${esc(a.mot)}${coach ? `<br>${esc(coach.n)} : ${esc(motDuRang(voie, coach.rang))}.` : ''} La maîtrise s’applique seulement à cette pièce.</p></div></div>`;
+  const info = `${tirageDuClub(C, V.loto?.[V.coach]?.id)}${solde}${fiche}<p>Prime en saison régulière seulement, jusqu’à ${RUN.PRIME_DU_QUART} jetons par quart.</p>`;
+  const droite = boite(`tirage-${voie}-${!!achat.apres}`, `<div aria-live="polite">${info}${priorite ? `<p>${priorite}</p>` : ''}</div>`);
+  const prix = etroit(V) || !achat.apres ? achat.prix : pluriel(achat.prix, 'médaille');
+  const action = achat.apres ? bt(achat.manque ? `Il te manque ${achat.manque}` : `Ouvrir ${nom} · ${prix}`, 'ouvrir-voie', { cls: 'gold', v: voie, off: !achat.ok })
+    : C.retour === 'fin' ? bt('Une run neuve', 'run-neuve', { cls: 'go' }) : '';
+  return comparerAuClub(V, pages, boite('philosophies', philosophiesDuClub(m, voie)), droite, bas(bt('Retour', 'fermer-club'), action), ' ct-variete');
 }
 /* Ton club : son écusson et son nom (vendus ensemble), ses couleurs ; un acquis se porte d'un toucher. « Acheter » dépense : jamais le focus d'office. */
 function pageTonClub(C) {

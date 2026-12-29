@@ -57,6 +57,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : savoir qui on garde avant d’ouvrir une philosophie (28 déc. 2026)
+
+JP a choisi *C · Tableau et tirage* pour [Variété](refonte-rogue-pc.md). Avec les Harfangs, ouvrir Le Doc pour 60 médailles fait entrer Bryan Murray des Red Wings de 1992-93 à la place de Bruce Boudreau des Ducks de 2015-16. Pat Quinn reste sélectionné, même s’il change de place. Le tableau laisse les huit règles côte à côte avec ce tirage et indique ce que chacune paie en saison régulière.
+
+L’aperçu et le départ passent par le même `lotoDesCoachs`, avec la graine du mode, le cartable et les cases actives. `projeterVoie` change la priorité sur une copie : la dernière philosophie ouverte a une place au premier départ, Rogue ou bêta. À la fin de la saison, on montre une carte d’exemple. Consulter cette page ne lance aucun tirage. Après l’achat, le clavier revient à la philosophie et un deuxième toucher au même endroit ne lance pas la run.
+
 ### Rogue : comparer les améliorations du Club, puis choisir celle qui sort (28 déc. 2026)
 
 JP a choisi *A puis B* pour le [Contrôle](refonte-rogue-pc.md). Avec les Harfangs, 110 médailles de plus dans le budget donnent 10 M$ au repêchage, mais coûtent aussi un cœur et obligent à tenir deux objectifs par quart. Le tableau met les conséquences de chaque geste dans une colonne. Quand les cases sont pleines, une amélioration neuve reste au repos. « Remplacer » ouvre les deux listes à la même amélioration. Échanger la troisième affiche contre le quatrième joueur garde les 147 médailles et les deux marches achetées.
