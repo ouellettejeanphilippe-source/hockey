@@ -55,7 +55,7 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { ciblesTropPetites } from './lib/cibles.mjs';
 import { jouerLaRun, DONNEES, rouvrir } from './lib/run_robot.mjs';
 import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN,
-  continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser } from '../js/run.js';
+  continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser, siTenu, refusDe, accordsDe, offresVues, reclamer } from '../js/run.js';
 import { SLOTS } from '../js/sim.js';
 import { PRIX_PIECE } from '../js/actes.js';
 
@@ -749,7 +749,7 @@ async function verifierComparaisons(source) {
   const retour = await place(p, 'masse') === avant && await p.evaluate(k => document.activeElement.dataset.v === k, cle);
   await apercu.tap();
   await doigt(p, 'contrat-lignes');
-  const tenu = await p.locator('.rn-tenu [data-a=fiche]').first().getAttribute('data-v');
+  const tenu = await p.locator('.al-joueur[aria-pressed=true] + .rn-vers-fiche').getAttribute('data-v');
   exiger('Masse : montant des deux aperçus, rotation, Échap à la même ligne et joueur tenu à l’Alignement',
     libre && retenue && ouvert && couche && retour && tenu === cle, `${cle} · ${[libre, retenue, ouvert, couche, retour, tenu === cle].join(' / ')}`);
 
@@ -809,7 +809,152 @@ async function verifierComparaisons(source) {
     await page.close();
   }
 }
-if (saves.resultat) await verifierComparaisons(saves.resultat);
+/* Un même échange, au doigt ou à la souris. Avant la confirmation, seules les deux cases choisies s’allument. */
+async function verifierEchange(page) {
+  const { width, height } = page.viewportSize(), tel = width < 700;
+  const cible = (a, v) => page.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`).first();
+  const toucher = (a, v) => cible(a, v)[width < 1000 ? 'tap' : 'click']({ timeout: 5000 });
+  const cles = sel => page.locator(sel).evaluateAll(l => l.map(b => b.dataset.v));
+  const ordre = () => cles('.al-case .rn-vers-fiche'), avant = await ordre(), attendu = avant.slice();
+  [attendu[0], attendu[3]] = [avant[3], avant[0]];
+  const duo = async () => (await cles('.rn-tenu .rn-face button')).join() === [avant[0], avant[3]].join();
+  const ouverture = async () => { if (tel) await toucher('detail-bureau'); };
+  const fermer = async () => { if (tel) await toucher('fermer-detail'); };
+  await toucher('case', 0);
+  await toucher('case', 3);
+  const visibles = await page.locator('.al-case .al-joueur').evaluateAll(l => l.filter(x => {
+    const b = x.closest('.rn-boite').getBoundingClientRect(), r = x.getBoundingClientRect();
+    const fiche = x.nextElementSibling.getBoundingClientRect();
+    return r.top >= b.top - 1 && r.bottom <= b.bottom + 1 && Math.min(fiche.width, fiche.height, r.right - fiche.right, r.height) >= 44;
+  }).length);
+  const pret = visibles >= 3 && (!tel || (await cible('detail-bureau').innerText()).includes('Comparer')) && await cible('echanger').isEnabled();
+  await mesurer(page, 'Alignement, proposition', { garde: false });
+  await toucher('chiffres', 'tout');
+  await toucher('tri-effectif', 6);
+  const tri = await page.locator('.al-effectif .al-rang').count() === avant.length &&
+    (await cles('.al-effectif [data-a=case][aria-pressed=true]')).sort().join() === '0,3';
+  await ouverture();
+  const memes = await duo();
+  await fermer();
+  await toucher('chiffres', '');
+  await ouverture();
+  await toucher('apport');
+  if (tel) await toucher('fermer-plan');
+  else await toucher('seg-a', 'lignes');
+  const garde = await duo() && await page.locator('.rn-tenu .rn-cmp').evaluate(el => [...el.children].every(c => c.scrollWidth <= c.clientWidth + 1));
+  await fermer();
+  await toucher('case', 18);
+  const refus = await cible('echanger').isDisabled() && (await cles('[data-a=case][aria-pressed=true]')).join() === '0' &&
+    (await page.locator(tel ? '.rn-apercu-bas' : '.al-portrait').textContent()).includes('ne joue pas');
+  await toucher('case', 3);
+  const intact = (await ordre()).join() === avant.join();
+  if (width === 390) await ouverture();
+  await toucher('echanger');
+  const bouge = (await ordre()).join() === attendu.join() && await page.locator('.rn-bouge b').count() === 2;
+  await mesurer(page, 'Alignement, les deux destinations', { garde: false });
+  await toucher('defaire');
+  const retour = (await ordre()).join() === avant.join();
+  exiger(`Plan et Effectif à ${width} × ${height} : tri, banc, refus, deux cases échangées et retour`,
+    avant.length >= 23 && pret && tri && memes && garde && refus && intact && bouge && retour,
+    JSON.stringify({ visibles, pret, tri, memes, garde, refus, intact, bouge, retour }));
+}
+const ECRANS_DES_LIGNES = [[390, 844], [320, 568], [568, 320], [690, 320], [700, 390]];
+async function verifierLignes(source) {
+  const S = rouvrir(source);
+  continuer(S);
+  const p = await ouvrir(S.R, null, null, [390, 844]);
+  const toucher = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`).first().tap({ timeout: 5000 });
+  await toucher('onglet', 'alignement');
+  for (const [width, height] of ECRANS_DES_LIGNES) {
+    await p.setViewportSize({ width, height });
+    await p.waitForSelector(width < 700 ? '.al-bas' : '.al-bureau .rn-cote');
+    if (width === 320) {
+      const lignes = p.locator('[data-defile=lignes]'), ordre = () => lignes.locator('.rn-vers-fiche').evaluateAll(l => l.map(x => x.dataset.v).join());
+      const avant = await ordre(), bas = await lignes.evaluate(x => { x.scrollTop = x.scrollHeight; return x.scrollTop; });
+      await toucher('ranger');
+      await mesurer(p, 'Ranger, la confirmation', { garde: false });
+      exiger('À 320 px, le premier toucher sur Ranger attend sans remonter la liste', await ordre() === avant &&
+        await lignes.evaluate(x => x.scrollTop) === bas && await p.locator('.al-ranger.rn-arme').count() === 1);
+    }
+    await verifierEchange(p);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForSelector('.al-bas');
+  const place = () => p.locator('.al-bureau .rn-boite').evaluate(el => [el.scrollTop, el.scrollLeft].join());
+  await toucher('case', 18);
+  await toucher('case', 19);
+  const avant = await place();
+  await toucher('detail-bureau');
+  const gardiens = (await p.locator('.rn-cmp').textContent()).includes('% arr.');
+  await p.setViewportSize({ width: 844, height: 390 });
+  await p.waitForSelector('.rn-cote .rn-tenu');
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForSelector('[data-a=fermer-detail]');
+  await p.keyboard.press('Tab');
+  await p.keyboard.press('Escape');
+  const retour = await place() === avant && await p.evaluate(() => document.activeElement.dataset.v === '19');
+  await toucher('chiffres', 'tout');
+  await p.locator('[data-defile=chiffres]').evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  const glisse = await place();
+  await toucher('detail-bureau');
+  await toucher('fermer-detail');
+  exiger('Alignement : les deux gardiens, rotation, Échap et défilement de l’effectif', gardiens && retour && await place() === glisse,
+    `${avant} · ${glisse} puis ${await place()}`);
+  await toucher('chiffres', '');
+  await toucher('lacher');
+  const rappels = SLOTS.filter(s => s.scratch && !s.extra).flatMap(b => SLOTS.filter(s => !s.scratch).map(a => [a.i, b.i]));
+  const [i, j] = rappels.find(([a, b]) => siTenu(S, a, b)?.moins.length) || [], si = siTenu(S, i, j);
+  if (si) {
+    await toucher('case', i);
+    await toucher('case', j);
+    const dit = await p.locator('.rn-apercu-bas').textContent();
+    await toucher('detail-bureau');
+    const detail = await p.locator('.rn-tenu').textContent();
+    exiger('En civil : les pertes comptées au bas sont nommées dans le détail', dit.includes(`−${si.moins.length} accord`) &&
+      Object.values(si).flat().every(x => detail.includes(x.nom)), dit);
+    await toucher('lacher');
+    exiger('Lâcher depuis le détail ramène aux trios sans sélection', await p.locator('.al-unite').count() === 9 && !await p.locator('[data-a=case][aria-pressed=true]').count());
+  } else exiger('Un réserviste dont l’entrée retire un accord', false);
+  await p.close();
+  S.R.regles.posee = 'navette';
+  S.R.plafond = masseDe(S);
+  const cas = rappels.find(([a, b]) => refusDe(S, a, b)?.plafond);
+  if (!cas) return exiger('Un rappel que le plafond empêche', false);
+  const q = await ouvrir(S.R, null, null, [320, 568]);
+  await geste(q, 'onglet', 'alignement');
+  await geste(q, 'case', cas[1]);
+  await geste(q, 'case', cas[0]);
+  const raison = await q.locator('.rn-apercu-bas .rn-rg').textContent();
+  await geste(q, 'detail-bureau');
+  exiger('La navette : le même refus au bas et dans la fiche, rappel impossible', raison.includes('plafond') &&
+    (await q.locator('.al-portrait').textContent()).includes(raison) && await q.locator('[data-a=echanger]').isDisabled(), raison);
+  await q.close();
+}
+async function verifierPret(source) {
+  const S = rouvrir(source);
+  reclamer(S, offresVues(S)[0]);
+  const pret = SLOTS.find(s => s.extra && S.roster[s.i]), joueur = pret && S.roster[pret.i];
+  const accord = accordsDe(S).flat().find(x => x.a === joueur || x.b === joueur);
+  if (!accord) return exiger('Un prêt qui joue avec un partenaire', false);
+  const i = SLOTS.find(s => S.roster[s.i] === (accord.a === joueur ? accord.b : accord.a)).i;
+  const page = await ouvrir(S.R, null, null, [390, 844]);
+  await geste(page, 'onglet', 'alignement');
+  await geste(page, 'case', i);
+  await geste(page, 'detail-bureau');
+  await geste(page, 'examiner', pret.i);
+  const observe = (await page.locator('.rn-apercu-bas').textContent()).includes('Prêt') && !await page.locator('[data-a=case][aria-pressed=true]').count();
+  await page.locator('.al-observe .rn-vers-fiche').tap();
+  await page.waitForSelector('#hockeyCardModal .fiche-carte', { timeout: 5000 });
+  await page.keyboard.press('Escape');
+  exiger('Le partenaire en prêt ouvre sa carte sans bloquer les échanges', observe && await geste(page, 'case', 0) &&
+    await geste(page, 'case', 3) && await page.locator('[data-a=echanger]').isEnabled(), joueur.n);
+  await page.close();
+}
+if (saves.resultat) {
+  await verifierComparaisons(saves.resultat);
+  await verifierLignes(saves.resultat);
+}
+if (saves.ballottage) await verifierPret(saves.ballottage);
 const tableaux = {}, soir = {};
 for (const [cle, suites] of Object.entries(SUITES)) {
   if (!saves[cle]) continue;
@@ -853,14 +998,38 @@ const avecBlesses = (R0, n) => {
   for (const i of AILIERS.slice(0, n)) { const j = R.joueurs.find(x => x.i === i); j.bl = 3; R.blessures.push({ k: j.k, games: 3, genre: null, at: R.matchs.length, jour: R.matchs.length - 1 }); }
   return R;
 };
+async function verifierBlesse(page, source) {
+  const S = rouvrir(source);
+  continuer(S);
+  const duos = AILIERS.slice(0, 5).flatMap(j => SLOTS.filter(s => S.roster[s.i] && !S.toi.injured.has(S.roster[s.i])).map(s => [s.i, j]));
+  const cas = duos.find(([i, j]) => siTenu(S, i, j)?.plus.length);
+  if (!cas) return exiger('Un blessé dont le déplacement donne un accord', false);
+  const [i, j] = cas, caseDe = k => page.locator(`.al-joueur[data-v="${k}"]`);
+  await geste(page, 'onglet', 'alignement');
+  await caseDe(i).tap();
+  const avant = (await caseDe(j).innerText()).includes('blessé');
+  await caseDe(j).tap();
+  const resume = await page.locator('.rn-apercu-bas').innerText();
+  await geste(page, 'detail-bureau');
+  exiger('Un gain d’accord ne cache pas le blessé dans les lignes, l’aperçu et le comparatif', avant &&
+    /blessé.*\+\d+ accord/s.test(resume) && (await page.locator('.rn-tenu .rn-face').innerText()).includes('blessé'), resume);
+  await geste(page, 'fermer-detail');
+  await caseDe(j).tap();
+  const tenu = page.locator('.al-joueur[aria-pressed=true]'), seul = await tenu.count() === 1 && await tenu.getAttribute('data-v') === String(i);
+  await caseDe(i).tap();
+  exiger('Retoucher le deuxième garde le premier, retoucher le premier le lâche', seul && !await tenu.count());
+}
 const MATINS = [['un matin d\'une nouvelle', 1], ['un matin de deux nouvelles', 2], ['un matin de cinq blessés', 5]];
 if (saves.resultat) {
   for (const ecran of [[LARGEUR, HAUTEUR], [360, 640]]) for (const [nom, n] of MATINS) {
-    const page = await ouvrir(avecBlesses(saves.resultat, n), null, null, ecran);
+    const source = avecBlesses(saves.resultat, n), page = await ouvrir(source, null, null, ecran);
     if (!await geste(page, 'continuer')) fautes.defile.push(`Ce soir, ${nom} : « Continuer » manque`);
     await mesurer(page, `Ce soir, ${nom}`, { garde: false });
     // Une ligne de nouvelles nomme chacun, ou dit combien il en reste : les blessés nommés et « et N autres » font le compte.
-    if (n === 5 && ecran[0] === LARGEUR) soir.blesses = await page.$$eval('#runModal .rn-accueil .rn-nouv', l => l.map(x => [x.querySelector('small').textContent, x.querySelector('span').textContent]));
+    if (n === 5 && ecran[0] === LARGEUR) {
+      soir.blesses = await page.$$eval('#runModal .rn-accueil .rn-nouv', l => l.map(x => [x.querySelector('small').textContent, x.querySelector('span').textContent]));
+      await verifierBlesse(page, source);
+    }
     await page.close();
   }
   // Les pochettes : à la Masse (JP, 28 déc. 2026 : plus à Ce soir), la ligne tant qu'il en reste une ce quart, chacune avec son prix ; plus aucune, plus de ligne.
@@ -988,29 +1157,7 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
       const stable = (await score())[0] === avant[0];
       exiger(`${nom} à ${cle} : les buts puis la feuille des deux clubs, même pointage au retour`, resume && feuille && stable && await geste(page, gesteVue, 'chiffres') && await buts.count() === 1 && (await score())[0] === avant[0]);
     }
-    if (nom === "l'alignement" && ecran[0] >= 1200) {
-      const ordre = () => page.locator('.al-glace .rn-vers-fiche').evaluateAll(l => l.map(b => b.dataset.v).join(','));
-      const avant = await ordre();
-      const choix = async () => page.locator('.al-portrait .rn-face button').evaluateAll(l => l.map(b => b.dataset.v).join(','));
-      await geste(page, 'case', '0');
-      await geste(page, 'case', '3');
-      const duo = await choix();
-      await geste(page, 'chiffres', 'tout');
-      await geste(page, 'tri-effectif', '6');
-      const tri = await page.locator('.al-effectif .al-rang').count() >= 23 && await choix() === duo;
-      await geste(page, 'chiffres', '');
-      await geste(page, 'apport');
-      await geste(page, 'seg-a', 'lignes');
-      const garde = await choix() === duo && duo.split(',').length === 2;
-      const lisible = await page.locator('.al-portrait .rn-cmp').evaluate(el => [...el.children].every(c => c.scrollWidth <= c.clientWidth + 1));
-      await geste(page, 'case', '18');
-      const refus = await page.locator('.al-portrait [data-a="echanger"]').isDisabled();
-      await geste(page, 'case', '3');
-      await geste(page, 'echanger');
-      const bouge = await ordre() !== avant;
-      await geste(page, 'defaire');
-      exiger(`plan et effectif à ${cle} : tri, banc, refus, échange et retour`, tri && garde && lisible && refus && bouge && await ordre() === avant, JSON.stringify({ tri, garde, lisible, refus, bouge }));
-    }
+    if (nom === "l'alignement") await verifierEchange(page);
     if (nom === 'le banc') {
       const pieces = page.locator('#runModal .rn-plan-piece');
       const n = await pieces.count();
@@ -1303,11 +1450,11 @@ const FM = tableaux['le résultat, la feuille'];
 exiger('le résultat est le sommaire du match : sa feuille dit les patineurs des deux clubs', !!FM && FM.patineurs.length === 2 && FM.patineurs.every(n => n >= 15), FM ? `${FM.patineurs.join(' et ')} patineurs` : 'pas de feuille');
 const MP = tableaux['un match passé, sa feuille'], MM = tableaux['mes matchs'];
 exiger('un match passé se rouvre de Mon club : sa feuille de match gardée dit encore les patineurs des deux clubs', !!MP && MP.patineurs.length === 2 && MP.patineurs.every(n => n >= 15) && !!MM && MM.lignes >= 1, MP ? `${MP.patineurs.join(' et ')} patineurs` : 'pas de feuille');
-exiger('« Tous les chiffres » montre les mêmes vingt-trois, en tableau', !!tableaux['l\'alignement, tous les chiffres'] && tableaux['l\'alignement, tous les chiffres'].lignes === tableaux['l\'alignement'].lignes, tableaux['l\'alignement, tous les chiffres'] ? `${tableaux['l\'alignement, tous les chiffres'].lignes} lignes` : 'pas de tableau');
+exiger('« Effectif » montre les mêmes vingt-trois, en tableau', !!tableaux['l\'alignement, tous les chiffres'] && tableaux['l\'alignement, tous les chiffres'].lignes === tableaux['l\'alignement'].lignes, tableaux['l\'alignement, tous les chiffres'] ? `${tableaux['l\'alignement, tous les chiffres'].lignes} lignes` : 'pas de tableau');
 exiger('l\'alignement montre tes vingt-trois', !!tableaux['l\'alignement'] && tableaux['l\'alignement'].lignes >= 23, tableaux['l\'alignement'] ? `${tableaux['l\'alignement'].lignes} lignes` : 'pas de tableau');
 exiger('aucun bloc ni aucune cible ne passe sous les boutons du bas ni sous les onglets, aucune réponse d\'histoire n\'est coupée', !fautes.couvert.length, fautes.couvert.slice(0, 4).join(' · '));
 exiger('l\'en-tête dit où tu en es sans le couper, à chaque écran et à 320 × 568', !fautes.acte.length && !etroit.coupe.length && etroit.vu === 2, [...etroit.coupe, ...fautes.acte].slice(0, 4).join(' · ') || `à 320 × 568 : ${etroit.vu} scène(s) lue(s)`);
-const taillesDuHud = new Set([[LARGEUR, HAUTEUR], ...ECRANS, ...ECRANS_DU_SOIR, ...ECRANS_DU_PLAN].map(t => t.join(' × ')));
+const taillesDuHud = new Set([[LARGEUR, HAUTEUR], ...ECRANS, ...ECRANS_DU_SOIR, ...ECRANS_DU_PLAN, ...ECRANS_DES_LIGNES].map(t => t.join(' × ')));
 exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs au même pixel, à chaque écran', !fautes.hud.length && huds.size === taillesDuHud.size && [...taillesDuHud].every(e => huds.has(e)), fautes.hud.slice(0, 4).join(' · ') || [...huds].map(([e, h]) => `${e} : ${h.slice(0, 2).join(',')}`).join(' · '));
 // ---- Ce soir (V34, docs/refonte-v34.md § 9) ----
 {

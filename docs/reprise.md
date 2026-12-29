@@ -14,7 +14,9 @@ Au Palmarès, *B · Tableau et fiche* : à 1 127 médailles à vie et la finale 
 
 Masse et Ligue : JP a choisi la fiche à droite dès 700 px, l’aperçu au bas au téléphone. Au match 18 contre Vegas, choisir Bourque, ouvrir Remplacements (5 312 500 $ disponibles), tourner le téléphone dans Détail et revenir au même contrat. À la Ligue, comparer Vegas, relire le match 8, puis vérifier les 82 rencontres. Les essais tactiles ici sont ceux de Chromium.
 
-À revoir avec JP : comment préparer un échange dans l’Alignement au téléphone. Sur PC, la fiche indique les accords et l’apport aux pièces, encore absents des lignes sous 1 200 px. Garder le joueur et l’échange en passant de Plan de match à Effectif.
+Alignement : JP a choisi *A · Garder les lignes*. Essayer Hossa avec Marchment : trois accords gagnés, cinq duos modifiés. Vérifier « Comparer », les deux points de Hossa aux Deux sens, trier l’Effectif, puis « Échanger » et « Défaire ». Les chiffres et le duo suivent les deux vues et la rotation. Au téléphone couché à 690 × 320, les cinq onglets du rail tiennent maintenant à l’écran.
+
+À revoir avec JP : le résultat et les matchs passés au téléphone et sur tablette. Au match 28, perdu 3 à 1 à Boston, les trois étoiles commencent sous le pli au téléphone. À la feuille, la version PC montre déjà les patineurs du gérant en premier, la version tactile ouvre sur Boston.
 
 ## Sur glace au 26 déc. 2026
 

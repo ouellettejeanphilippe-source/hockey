@@ -435,36 +435,35 @@ function chiffresDuTenu(S, p) {
   if (p.p === 'G') return [['Cote sur 20', coteDe(S, p), v => v], ['Victoires chez toi', n(STATS_G.V), v => v], ['% arr. chez toi', n(STATS_G.TR) ? 1 - n(STATS_G.BC) / n(STATS_G.TR) : 0, v => (v ? pct3(v) : '—')], ['% arr., sa carte', p.sv || 0, pct3], ['Jambes', jambesDe(p), v => v]];
   return [['Cote sur 20', coteDe(S, p), v => v], ['Points chez toi', n(STATS.B) + n(STATS.A), v => v], ['+/− chez toi', n(STATS.PM), signe], ['Glace par match', n(STATS.PJ) ? n(STATS.TG) / n(STATS.PJ) : 0, v => (v ? virgule(v) : '—')], ['Pts / m, sa carte', ...statsDuJoueur(p)[0].slice(1)], ['Jambes', jambesDe(p), v => v]];
 }
-/*
- * LE JOUEUR TENU, ET CELUI D'EN FACE. Sa carte (elle ouvre sa fiche) et ses chiffres ; dès qu'un deuxième est touché, les
- * deux côte à côte, le meilleur chiffre en vert, et ce que l'échange allume ou éteint dans leurs lignes.
- */
-function comparerLesCases(S, V) {
-  const a = S.roster[V.tenu], b = V.vise != null ? S.roster[V.vise] : null, si = V.vise != null ? siTenu(S, V.tenu, V.vise) : null;
-  const lui = p => `<button type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche ${deNom(esc(p.n))}">${large(V) ? `${visage(p)}<b>${esc(court(p))}</b>` : `<b>${esc(court(p))}</b>${carteJ(p)}`}</button>`;
-  const A = chiffresDuTenu(S, a), B = b && (b.p === 'G') === (a.p === 'G') ? chiffresDuTenu(S, b) : null;
-  const chiffres = A.map(([nom, x, dire], i) => `<span${B && x > B[i][1] ? ' class="rn-mieux"' : ''}>${dire(x)}</span><em>${nom}</em><span${B && B[i][1] > x ? ' class="rn-mieux"' : ''}>${B ? B[i][2](B[i][1]) : ''}</span>`).join('');
-  // Ce que l'écran répond : pourquoi une case refuse ; sinon quoi faire de celui qu'on tient ; sinon ce que l'échange allume ou éteint, par son nom.
-  const refus = V.refus != null ? refusDe(S, V.tenu, V.refus) : null, blesse = S.toi.injured.has(a), civil = SLOTS[V.tenu].scratch;
-  const place = i => { const s = SLOTS[i]; return s.scratch ? 'en civil' : `${s.role} ${s.unit + 1}`; };
-  const changements = () => {
-    const groupes = new Map();
-    for (const [liste, signe, cls] of [[si.deplaces, '→', 'rn-or'], [si.plus, '+', 'rn-vert'], [si.moins, '−', 'rn-rg'], [si.modifies, 'Duo', 'rn-gris']]) {
-      for (const x of liste) {
-        const titre = x.de == null ? `${signe} T${x.u + 1}` : `T${x.de + 1} → T${x.u + 1}`;
-        if (!groupes.has(titre)) groupes.set(titre, { cls, noms: [] });
-        groupes.get(titre).noms.push(esc(x.nom) + (x.a && signe === 'Duo' ? ` (${esc(court(x.a))} et ${esc(court(x.b))})` : ''));
-      }
+/* Les quatre comptes viennent de la même permutation que la liste par trio. Un déplacement ne paie pas deux fois. */
+function apercuDesCases(S, V, p, si) {
+  if (si) {
+    const { plus, moins, deplaces, modifies } = si;
+    return [plus.length && `+${pluriel(plus.length, 'accord')}`, moins.length && `−${pluriel(moins.length, 'accord')}`,
+      deplaces.length && `${pluriel(deplaces.length, 'accord')} déplacé${deplaces.length > 1 ? 's' : ''}`,
+      modifies.length && `${pluriel(modifies.length, 'duo')} modifié${modifies.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'Aucun accord ne change.';
+  }
+  if (V.tenu == null) return signesDe(S).includes(p) ? 'Touche un joueur pour le déplacer.' : 'Prêt · sa case est réservée.';
+  const refus = V.refus != null && refusDe(S, V.tenu, V.refus);
+  if (refus) {
+    const raison = refus.plafond ? 'dépasserait le plafond en remontant du club-école' : `ne joue pas ${{ F: 'à l’avant', D: 'à la défense', G: 'devant le filet' }[refus.groupe] || 'là'}`;
+    return `<span class="rn-rg">${esc(court(refus.p))} ${raison}.</span>`;
+  }
+  if (S.toi.injured.has(p)) return 'Blessé · touche son remplaçant.';
+  return SLOTS[V.tenu].scratch ? 'Touche un joueur habillé.' : 'Choisis un autre joueur.';
+}
+function accordsApresEchange(V, si) {
+  const place = i => { const s = SLOTS[i]; return s.scratch ? 'en civil' : s.group === 'G' ? s.role : `${s.role} ${s.unit + 1}`; };
+  const groupes = new Map();
+  for (const [liste, signe, cls] of [[si.deplaces, '→', 'rn-or'], [si.plus, '+', 'rn-vert'], [si.moins, '−', 'rn-rg'], [si.modifies, 'Duo', 'rn-gris']]) {
+    for (const x of liste) {
+      const titre = x.de == null ? `${signe} T${x.u + 1}` : `T${x.de + 1} → T${x.u + 1}`;
+      if (!groupes.has(titre)) groupes.set(titre, { cls, noms: [] });
+      groupes.get(titre).noms.push(esc(x.nom) + (signe === 'Duo' ? ` (${esc(court(x.a))} et ${esc(court(x.b))})` : ''));
     }
-    const detail = [...groupes].map(([titre, g]) => `<span class="${g.cls}">${titre} : ${g.noms.join(' · ')}</span>`).join('<br>');
-    return `${place(V.tenu)} ↔ ${place(V.vise)} · Banc inchangé<br>${detail || 'Aucun accord ne change.'}`;
-  };
-  const dit = refus && refus.plafond ? `<span class="rn-rg">${esc(court(refus.p))} ne remonte pas du club-école : le plafond déborderait.</span>`
-    : refus ? `<span class="rn-rg">${esc(court(refus.p))} ne joue pas ${{ F: 'à l\'avant', D: 'à la défense', G: 'devant le filet' }[refus.groupe] || 'là'}.</span>`
-    : V.vise == null ? (blesse ? 'Touche un réserviste : il jouera pour lui ce soir.' : civil ? 'Touche un joueur habillé : il prend sa case.' : 'Touche un autre joueur pour le mettre en face.')
-      : changements();
-  return `<section class="rn-panneau rn-tenu"><div class="rn-face">${lui(a)}<div class="rn-cmp">${chiffres}</div>${b ? lui(b) : '<span class="rn-gris rn-t">Qui d\'autre ?</span>'}</div>
-    <div class="rn-t rn-gris">${dit}</div><div class="rn-gestes">${bt('Lâcher', 'lacher')}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
+  }
+  const detail = [...groupes].map(([titre, g]) => `<span class="${g.cls}">${titre} : ${g.noms.join(' · ')}</span>`).join('<br>');
+  return `${place(V.tenu)} ↔ ${place(V.vise)} · Banc inchangé<br>${detail || 'Aucun accord ne change.'}`;
 }
 /* Ce qui cloche chez un habillé (`ceQuiCloche`, js/run.js), en deux ou trois mots sous son nom. */
 const CLOCHE_DITE = {
@@ -507,7 +506,7 @@ function planDeMatch(S, V) {
     ${libres ? rien(`${pluriel(libres, 'case')} libre${libres > 1 ? 's' : ''} : un rival battu, une élite, le marché du quart.`) : ''}
     ${sousLeBanc(R)}${inviteDe(['banc'], V.carnet || []) ? inviteHtml(S, 'banc') : ''}</div>`;
   const plan = boite('banc', liste), fiche = boite(`apports-${choix}`, detail);
-  if (etroit(V) && V.ficheBanc && detail) return milieu(fiche, 'rn-tables') + bas(bt('Retour au plan de match', 'fermer-plan'));
+  if (etroit(V) && V.ficheBanc && detail) return milieu(fiche, 'rn-tables') + bas(bt(V.detailBureau ? 'Retour aux joueurs' : 'Retour au plan de match', 'fermer-plan'));
   return milieu(vuesDAlignement(R, 'banc') + (etroit(V) || !detail ? plan : cote(plan, fiche)), 'rn-tables rn-banc-plan');
 }
 /* Les trois vues d'Alignement ; la troisième, dans la run aux cartes seulement. */
@@ -594,66 +593,88 @@ function effectifTrie(S, V, cases, liens, etat, versSaFiche, alerte) {
       cellules[0] = `${visage(p)}<span class="rn-qui"><span>${esc(p.n)}</span>${m ? `<small class="${m[0]}">${m[1]}</small>` : ''}</span>`;
       cellules[10] = money(valeurs[10]);
       if (!gardiens) { cellules[7] = signe(valeurs[7]); cellules[14] = valeurs[3] ? virgule(valeurs[14]) : '—'; }
-      return `<div class="al-rang">${ligne(cellules, { a: s.extra ? '' : 'case', v: s.i, cls: etat(s).trim() })}${versSaFiche(p)}</div>`;
+      return `<div class="al-rang">${ligne(cellules, { a: s.extra ? '' : 'case', v: s.i, cls: etat(s), pressee: [V.tenu, V.vise].includes(s.i) })}${versSaFiche(p)}</div>`;
     }).join('');
   };
   const filet = `<div class="rn-l al-groupe">${['Gardiens', '', '', 'D', 'V', 'P', 'DP', '% arr.', 'TR', '', '', '', '', 'BL', ''].map(t => `<span>${t}</span>`).join('')}</div>`;
   return boite('chiffres', tableau('minmax(162px,1fr) 48px 46px repeat(6,44px) 59px 72px 62px repeat(3,44px)', tete, [corps(false), filet, corps(true)], 'rn-alig rn-large rn-tri al-effectif'));
 }
-function portraitDuPlan(S, V, p, liens) {
-  const ligneAccord = x => {
-    const q = x.a === p ? x.b : x.a, s = SLOTS.find(c => S.roster[c.i] === q);
-    return `<button type="button" data-a="examiner" data-v="${s.i}"><span>${esc(x.aff.nom)}</span><b>${esc(q.n)} ›</b></button>`;
-  };
-  const apports = signesDe(S).includes(p) && S.R.banc.filter(k => apportDe(k, p)).map(k => `<button type="button" data-a="apport" data-v="${k}">${esc(PIECES[k].nom)}<b>+${compteDuBanc(apportDe(k, p))} ›</b></button>`).join('');
-  const stats = chiffresDuTenu(S, p).map(([nom, n, dire]) => `<div>${nom}<b>${dire(n)}</b></div>`).join('');
-  return `<section class="al-portrait rn-t">
-    <button class="al-identite" type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${esc(positionLabel(p))} · ${esc(p.s)} · ${money(prixDe(S, p))}</span></button>
-    <div class="rn-gris">${badgesDe(p).map(b => `${esc(b.nom)} ${PALIERS[b.palier].nom}`).join(' · ')}</div>
-    ${V.tenu == null ? stats : comparerLesCases(S, V)}
-    <h3>Accords sur la glace</h3>${liens(p).map(ligneAccord).join('') || 'Aucun accord dans cette case.'}
-    <h3>Ce qu’il apporte au banc</h3>${apports || 'Aucune pièce ne le compte.'}
-    ${V.tenu == null ? '<p class="rn-gris">Choisis deux joueurs pour essayer un échange.</p>' : ''}</section>`;
+// Le blessé garde sa case même si son remplaçant fait gagner un accord.
+function nomDuDuo(S, p) {
+  const matchs = S.toi.injured.get(p);
+  return esc(court(p)) + (matchs ? ` <span class="rn-rg">(blessé · ${matchs})</span>` : '');
+}
+/* Le comparatif ouvre les deux cartes. En dessous, les partenaires actuels du premier joueur, avant l’échange. */
+function ficheDesCases(S, V, p, liens, si, resume) {
+  const q = si && S.roster[V.vise], stats = chiffresDuTenu(S, p);
+  const carte = j => `<button type="button" data-a="fiche" data-v="${esc(getPlayerKey(j))}" aria-label="La fiche ${deNom(esc(j.n))}${S.toi.injured.has(j) ? ', blessé' : ''}">${visage(j)}<b>${nomDuDuo(S, j)}</b></button>`;
+  const accords = liens.map(x => {
+    const autre = x.a === p ? x.b : x.a, s = SLOTS.find(c => S.roster[c.i] === autre);
+    const noms = `<span>${esc(x.aff.nom)}</span><b>${esc(autre.n)}</b>`;
+    return s ? `<button type="button" data-a="examiner" data-v="${s.i}">${noms} ›</button>` : `<div>${noms}</div>`;
+  }).join('');
+  const identite = `${esc(positionLabel(p))} · ${esc(p.s)} · ${signesDe(S).includes(p) ? money(prixDe(S, p)) : 'Prêt'}`;
+  const badges = badgesDe(p).map(b => `${esc(b.nom)} ${PALIERS[b.palier].nom}`).join(' · ');
+  let haut;
+  if (q) {
+    const autres = chiffresDuTenu(S, q);
+    const chiffres = stats.map(([nom, x, dire], i) => {
+      const [, y, direY] = autres[i];
+      return `<span${x > y ? ' class="rn-mieux"' : ''}>${dire(x)}</span><em>${nom}</em><span${y > x ? ' class="rn-mieux"' : ''}>${direY(y)}</span>`;
+    }).join('');
+    haut = `<section class="rn-tenu"><div class="rn-face">${carte(p)}<div class="rn-cmp">${chiffres}</div>${carte(q)}</div>
+      <div aria-live="polite">${accordsApresEchange(V, si)}</div></section><h3>${esc(p.n)}</h3><div>${identite}</div><div class="rn-gris">${badges}</div>`;
+  } else {
+    haut = `<button class="al-identite" type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${identite}</span></button>
+      <div aria-live="polite" class="rn-gris">${resume}</div><div class="rn-gris">${badges}</div>${stats.map(([nom, n, dire]) => `<div>${nom}<b>${dire(n)}</b></div>`).join('')}`;
+  }
+  return `<section class="al-portrait rn-t">${haut}<h3>Accords sur la glace</h3>${accords || 'Aucun accord dans cette case.'}</section>`;
 }
 function alignementDuSoir(S, V) {
   const R = S.R, seg = V.segA || 'lignes';
   if (seg === 'paquet' && R.cartes) return scenePlan(S, V);
   if (seg === 'banc') return planDeMatch(S, V);
-  const tenu = V.tenu, pc = large(V), cases = SLOTS.filter(s => S.roster[s.i]);
+  const tenu = V.tenu, pc = large(V), tel = etroit(V), cases = SLOTS.filter(s => S.roster[s.i]);
   const joueurs = cases.map(s => S.roster[s.i]);
   const joueur = S.roster[tenu] || joueurs.find(p => getPlayerKey(p) === V.observe) || joueurs.find(p => p === V.intention?.cible) || joueurs[0];
-  const unites = accordsDe(S), accords = unites.flat();
+  if (!joueur) return milieu(vuesDAlignement(R, seg) + rien('Aucun joueur à afficher.'), 'rn-tables');
+  const unites = accordsDe(S), accords = unites.flat(), essais = new Map();
+  const essai = i => {
+    if (tenu == null || i == null || i === tenu) return null;
+    if (!essais.has(i)) essais.set(i, siTenu(S, tenu, i));
+    return essais.get(i);
+  };
   const liens = p => accords.filter(x => x.a === p || x.b === p);
   const proches = new Set(liens(joueur).map(x => x.a === joueur ? x.b : x.a));
   // Qui joue pour qui ce soir : le blessé garde sa case, le jeu dit son remplaçant ; mettre un autre joueur à sa case, c'est le choisir.
   const subs = remplacantsDuSoir(S), pourLui = new Map(subs.map(x => [x.blesse, x.pour])), ilRemplace = new Map(subs.filter(x => x.pour).map(x => [x.pour, x.blesse]));
   const cloche = ceQuiCloche(S);
-  // Un mot par joueur, le plus pressant d'abord : l'accord qu'un échange allumerait, blessé, qui il remplace, ce qui cloche, sa lancée.
-  const mot = (s, p, si) => {
-    const bl = S.toi.injured.get(p), c = cloche.get(s.i), pour = pourLui.get(p);
-    if (si && si.plus.length) return ['rn-vert', `+ ${esc(si.plus[0].nom)}${si.plus.length > 1 ? ` +${si.plus.length - 1}` : ''}`];
+  const mot = (s, p) => {
+    const bl = S.toi.injured.get(p), c = cloche.get(s.i), pour = pourLui.get(p), si = essai(s.i);
     if (bl) return ['rn-rg', `blessé · ${bl}${pourLui.has(p) ? ` · ${pour ? `${esc(court(pour))} joue` : 'un remplaçant'}` : ''}`];
+    if (s.extra) return ['rn-gris', `Prêt${ilRemplace.has(p) ? ` · pour ${esc(court(ilRemplace.get(p)))}` : ''}`];
     if (ilRemplace.has(p)) return ['rn-or', `joue pour ${esc(court(ilRemplace.get(p)))}`];
+    if (si?.moins.length) return ['rn-rg', `${si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span> ` : ''}−${pluriel(si.moins.length, 'accord')}`];
+    if (si?.plus.length) return ['rn-vert', `+ ${esc(si.plus[0].nom)}${si.plus.length > 1 ? ` +${si.plus.length - 1}` : ''}`];
     if (c) return ['rn-rg', esc(CLOCHE_DITE[c.sorte](c))];
     // Sur sa lancée (`lanceeDe`, js/sim.js) : le moteur le fait mieux finir tant que ça dure ; la seule marque verte.
     if (!s.scratch && p._dette && p._dette.n > 0) return ['rn-vert', p.p === 'G' ? `vole le filet · ${p._dette.n} d` : `séquence · ${p._dette.n} m`];
     return !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? ['rn-vert', 'sur sa lancée'] : null;
   };
   const poste = s => (s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role);
-  const etat = (s, si) => {
-    if (tenu === s.i || V.vise === s.i || (tenu == null && (V.bouge || []).includes(s.i))) return ' rn-on';
-    const lien = proches.has(S.roster[s.i]) ? ' al-partenaire' : S.roster[s.i] === joueur ? ' al-observe' : '';
-    return (pc ? lien : '') + (tenu != null && !si ? ' rn-non' : '');
+  const etat = s => {
+    if (tenu === s.i || V.vise === s.i || V.bouge?.includes(s.i)) return 'rn-on';
+    if (tenu != null && !essai(s.i)) return 'rn-non';
+    return proches.has(S.roster[s.i]) ? 'al-partenaire' : S.roster[s.i] === joueur ? 'al-observe' : '';
   };
   // Le reste de la case tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
   const versSaFiche = p => `<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche ${deNom(esc(p.n))}"></button>`;
-  const enCase = s => (s.extra ? 'disabled' : `data-a="case" data-v="${s.i}"`);
-  const siPourLui = s => (tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null);
+  const enCase = s => (s.extra ? 'disabled' : `data-a="case" data-v="${s.i}" aria-pressed="${tenu === s.i || V.vise === s.i}"`);
   const tuile = s => {
     const p = S.roster[s.i];
     if (!p) return `<span class="al-case al-vide">${poste(s)} · case vide</span>`;
-    const si = siPourLui(s), m = mot(s, p, si), n = coteDe(S, p), j = jambesDe(p);
-    return `<div class="al-case${etat(s, si)}${m && m[0] === 'rn-rg' ? ' al-presse' : ''}"><button type="button" class="al-joueur" ${enCase(s)}>${visage(p)}<span class="al-nom">${esc(court(p))}</span><span class="al-pts"><i class="al-place">${poste(s)} · </i>${pointsChezToi(S, p)}${p.p === 'G' ? '' : ' pts'}</span><b class="${n >= 14 ? 'rn-vert' : n >= 10 ? '' : 'rn-gris'}">${n || '—'}</b>${m ? `<span class="al-mot ${m[0]}">${m[1]}</span>` : `<span class="al-mot">${badgesHtml(p)}</span>`}<i class="al-jambes${j < 70 ? ' al-lourdes' : j < 85 ? ' al-usees' : ''}" style="width:${j}%" role="img" aria-label="jambes ${j}"></i></button>${versSaFiche(p)}</div>`;
+    const m = mot(s, p), n = coteDe(S, p), j = jambesDe(p);
+    return `<div class="al-case ${etat(s)}"><button type="button" class="al-joueur" ${enCase(s)}>${visage(p)}<span class="al-nom">${esc(court(p))}</span><span class="al-pts"><i class="al-place">${poste(s)} · </i>${pointsChezToi(S, p)}${p.p === 'G' ? '' : ' pts'}</span><b class="${n >= 14 ? 'rn-vert' : n >= 10 ? '' : 'rn-gris'}">${n || '—'}</b>${m ? `<span class="al-mot ${m[0]}">${m[1]}</span>` : `<span class="al-mot">${badgesHtml(p)}</span>`}<i class="al-jambes${j < 70 ? ' al-lourdes' : j < 85 ? ' al-usees' : ''}" style="width:${j}%" role="img" aria-label="jambes ${j}"></i></button>${versSaFiche(p)}</div>`;
   };
   const enTuiles = !V.chiffres;
   const unite = (nom, groupe, u) => {
@@ -665,25 +686,31 @@ function alignementDuSoir(S, V) {
   const glace = () => {
     const devant = [0, 1, 2, 3].map(u => unite(`${ord(u + 1)} trio`, 'F', u)).join('');
     const derriere = [0, 1, 2].map(u => unite(`${u + 1}${u ? 'e' : 're'} paire`, 'D', u)).join('') + unite('Le filet', 'G') + unite('En civil');
-    if (etroit(V)) return boite('lignes', devant + derriere);
-    const a = boite('avants', devant), b = boite('arriere', derriere);
-    return pc ? `<div class="al-glace">${a}${b}</div>` : cote(a, b);
+    return pc ? `<div class="al-glace">${boite('avants', devant)}${boite('arriere', derriere)}</div>` : boite('lignes', devant + derriere);
   };
-  const lignes = enTuiles ? glace() : effectifTrie(S, V, cases, liens, s => etat(s, siPourLui(s)), versSaFiche, (s, p) => mot(s, p, siPourLui(s)));
+  const detail = tel && V.detailBureau, si = essai(V.vise), resume = apercuDesCases(S, V, joueur, si);
+  const lignes = detail ? '' : enTuiles ? glace() : effectifTrie(S, V, cases, liens, etat, versSaFiche, mot);
   // « Ranger au mieux » refait tout, alors il se confirme d'un second toucher.
-  const tete = `<div class="al-tete">${[['', pc ? 'Plan de match' : "Coup d'œil"], ['tout', pc ? 'Effectif' : 'Tous les chiffres']].map(([k, nom]) => `<button type="button" class="${(V.chiffres ? 'tout' : '') === k ? 'rn-on' : ''}" aria-pressed="${(V.chiffres ? 'tout' : '') === k}" data-a="chiffres" data-v="${k}">${nom}</button>`).join('')}<button type="button" class="al-ranger${V.ranger ? ' rn-arme' : ''}" data-a="ranger">${V.ranger ? 'Refaire tout ? Touche encore' : 'Ranger au mieux'}</button></div>`;
+  const tete = `<div class="al-tete">${[['', 'Plan de match'], ['tout', 'Effectif']].map(([k, nom]) => `<button type="button" class="${(V.chiffres ? 'tout' : '') === k ? 'rn-on' : ''}" aria-pressed="${(V.chiffres ? 'tout' : '') === k}" data-a="chiffres" data-v="${k}">${nom}</button>`).join('')}<button type="button" class="al-ranger${V.ranger ? ' rn-arme' : ''}" data-a="ranger">${V.ranger ? 'Tout refaire ?' : 'Ranger au mieux'}</button></div>`;
+  const menu = detail ? retourListe(enTuiles ? 'Plan de match' : 'Effectif') : `<div class="al-menu">${vuesDAlignement(R, seg)}${tete}</div>`;
   // Après un échange : ce qui a bougé reste allumé, une ligne le dit, « Défaire » y ramène (un seul niveau).
   const ou = i => { const c = SLOTS[i]; return c.scratch ? 'en civil' : c.group === 'G' ? (c.unit ? 'auxiliaire' : 'devant le filet') : c.group === 'F' ? `au ${ord(c.unit + 1)} trio` : `à la ${c.unit + 1}${c.unit ? 'e' : 're'} paire`; };
   const bouge = tenu == null && V.bouge ? `<section class="rn-panneau rn-bouge"><div class="rn-t">${V.bouge.filter(i => S.roster[i]).map(i => `<b>${esc(court(S.roster[i]))}</b> ${ou(i)}`).join(' · ')}</div>${bt('Défaire', 'defaire')}</section>` : '';
-  if (!pc || !joueur) return milieu(`${vuesDAlignement(R, seg)}${tete}${lignes}${bouge}${tenu != null && S.roster[tenu] ? comparerLesCases(S, V) : ''}`, 'rn-tables');
-  const leur = leurJeuDit(V);
-  const banc = R.banc.map(k => {
-    const { compte, effet } = etatPiece(S, k), apport = signesDe(S).includes(joueur) && apportDe(k, joueur);
+  const gestes = tenu == null ? bouge : `<div class="rn-gestes">${bt('Lâcher', 'lacher')}${bt('Échanger', 'echanger', { cls: 'gold', off: !si })}</div>`;
+  if (tel && !detail) {
+    const nom = si ? `${nomDuDuo(S, joueur)} ↔ ${nomDuDuo(S, S.roster[V.vise])}` : esc(joueur.n);
+    const bas = bouge || apercuListe('', nom, resume, si ? 'Comparer' : 'Détail') + (si || V.refus != null ? gestes : '');
+    return milieu(`${menu}${lignes}<div class="al-bas">${bas}</div>`, 'rn-tables al-bureau');
+  }
+  const leur = leurJeuDit(V), signe = signesDe(S).includes(joueur);
+  const banc = `<div class="al-pieces">${R.banc.map(k => {
+    const { compte, effet } = etatPiece(S, k), apport = signe && apportDe(k, joueur);
     return `<button type="button" data-a="apport" data-v="${k}"><b>${esc(PIECES[k].nom)}${apport ? ` <span class="rn-vert">+${compteDuBanc(apport)}</span>` : ''}</b> · ${compte}<br><span class="rn-gris">${effet()}</span></button>`;
-  }).join('');
+  }).join('')}</div>`;
   const contexte = `<div class="al-contexte rn-t">${R.soir ? `Contre ${esc(leClub(R.soir.t))} · ` : ''}${leur || 'Plan de match'}<span>Masse ${money(masseDe(S))} · Espace ${money(espaceDe(S))}</span></div>`;
-  return milieu(`<div class="al-menu">${vuesDAlignement(R, seg)}${tete}</div>${contexte}${enTuiles ? `<div class="al-pieces">${banc}</div>` : ''}
-    ${cote(lignes, boite(`portrait-${getPlayerKey(joueur)}`, bouge + portraitDuPlan(S, V, joueur, liens)))}`, 'rn-tables al-bureau');
+  const pieces = `<h3 class="rn-t">Ton banc · apport ${esc(deNom(court(joueur)))}</h3>${banc}`;
+  const fiche = boite('joueurs-alignement', ficheDesCases(S, V, joueur, liens(joueur), si, resume) + (pc && enTuiles ? '' : pieces) + (pc ? '' : contexte));
+  return milieu(menu + (pc ? contexte + (enTuiles ? banc : '') : '') + (detail ? fiche + gestes : cote(lignes, pile(fiche, gestes))), 'rn-tables al-bureau');
 }
 /* MASSE. Deux façons de classer les mêmes joueurs : par salaire ou par espace disponible après leur départ. */
 /* Le contrat déchiré (V35), quand ta carte de run le permet : qui revient, qui repart, d'un toucher. */
@@ -694,10 +721,11 @@ function panneauDechire(S) {
   return `<section class="rn-panneau"><div class="rn-k">${C.ico} ${esc(C.nom)}</div><div class="rn-t"><b>${esc(court(d.revient))}</b> revient, ${esc(court(d.repart))} repart. <span class="rn-gris">Une fois dans la run.</span></div><div class="rn-gestes">${bt('Déchirer le contrat', 'dechirer', { cls: 'gold' })}</div></section>`;
 }
 /* À deux colonnes on lit la fiche en choisissant. Au téléphone on garde la liste et son aperçu jusqu’à « Détail ». */
+const retourListe = nom => `<button type="button" class="rn-retour-liste" data-a="fermer-detail" data-ici>‹ ${nom}</button>`;
+const apercuListe = (image, nom, chiffre, action = 'Détail') => `<button type="button" class="rn-apercu-bas" data-a="detail-bureau">${image}<span aria-live="polite"><b>${nom}</b><br>${chiffre}</span><b>${action} ›</b></button>`;
 function comparaisonDuBureau(V, liste, fiche, retour, image, nom, chiffre) {
   if (!etroit(V)) return cote(liste, fiche);
-  if (V.detailBureau) return `<button type="button" class="rn-retour-liste" data-a="fermer-detail" data-ici>‹ ${retour}</button>${fiche}`;
-  return `${liste}<button type="button" class="rn-apercu-bas" data-a="detail-bureau">${image}<span aria-live="polite"><b>${nom}</b><br>${chiffre}</span><b>Détail ›</b></button>`;
+  return V.detailBureau ? retourListe(retour) + fiche : liste + apercuListe(image, nom, chiffre);
 }
 /* L'arrivant peut lui-même changer les allègements. Ici on libère la case ; à l'échange on y met le vrai joueur. */
 function contratsEtDeparts(S) {

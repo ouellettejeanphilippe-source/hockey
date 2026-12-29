@@ -6393,7 +6393,7 @@ body.run-ouverte { overflow: hidden; }
   /* Le comptoir côte à côte : ce qu'on te tend sur trois parts, ton côté sur deux, au-dessus du bouton qui signe ; le tout au centre de la hauteur, chaque colonne défile seule. */
   .rn-comptoir { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-content: center; padding-bottom: 0; overflow: clip; }
   .rn-comptoir > .rn-col { max-width: none; margin: 0; padding-bottom: 14px; overflow-y: auto; }
-  .rn-plan > .rn-onglets { width: calc(72px + env(safe-area-inset-left, 0px)); padding-left: env(safe-area-inset-left, 0px); grid-template-columns: none; grid-auto-rows: 64px; align-content: start; border-top: 0; border-right: 1px solid var(--filet); }
+  .rn-plan > .rn-onglets { width: calc(72px + env(safe-area-inset-left, 0px)); padding-left: env(safe-area-inset-left, 0px); grid-template-columns: none; grid-auto-rows: clamp(44px, 20%, 64px); align-content: start; border-top: 0; border-right: 1px solid var(--filet); }
   .rn-plan > .rn-bas, .rn-plan:has(> .rn-onglets:not(.rn-rail-seul)) > .rn-bas { justify-self: end; width: min(100%, 640px); padding-bottom: calc(14px + var(--safe-bas)); }
 }
 @media (min-width: 1000px) { .rn-plan > .rn-onglets { width: 96px; } }
@@ -6576,8 +6576,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-tri .rn-tete { min-height: 44px; }
 .rn-racine .rn-tete button { width: 100%; height: 44px; font: inherit; text-transform: uppercase; letter-spacing: inherit; text-align: right; color: inherit; }
 .rn-racine .rn-tete .rn-on { color: var(--or); }
-/* À l'Alignement, le joueur tenu ouvre sa fiche de la tête du tableau : son nom, à gauche, à l'or de ce qu'on touche. */
-/* L'Alignement : le visage d'une ligne ouvre la fiche (un bouton par-dessus, la ligne garde son geste), et le joueur tenu a son bandeau. */
+/* À l'Alignement, le visage ouvre la fiche. Le reste de la ligne tient le joueur. */
 .al-rang { display: grid; }
 .al-rang > * { grid-area: 1 / 1; min-width: 0; }
 .rn-racine .al-rang > .rn-vers-fiche { position: sticky; z-index: 1; justify-self: start; }
@@ -6594,22 +6593,21 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
  * LE COUP D'ŒIL (JP, 28 déc. 2026) : tes lignes comme sur la glace. Une tuile, de haut en bas : le visage, le nom, ses points
  * et sa cote, ses badges ou le mot qui presse, et ses jambes, le trait du bas.
  */
-.al-tete { display: flex; align-items: center; gap: 16px; padding: 0 8px; }
-.rn-racine .al-tete button { height: 44px; font: 600 var(--t-2)/1 var(--display); white-space: nowrap; color: var(--encre-2); }
+.al-tete { display: flex; align-items: center; gap: clamp(8px, 3vw, 16px); }
+.rn-racine .al-tete button { min-width: 44px; min-height: 44px; color: var(--encre-2); }
 .rn-racine .al-tete .rn-on { color: var(--encre); box-shadow: inset 0 -3px 0 var(--club-vif); }
 .rn-racine .al-tete .al-ranger { margin-left: auto; color: var(--or); }
 .rn-racine .al-tete .rn-arme { color: var(--attention); }
-.al-unite { padding: 0 8px; }
+.al-unite { padding: 1px 0 2px; }
 .al-unite:last-child { padding-bottom: 8px; }
 .al-unite h5 { display: flex; justify-content: space-between; gap: 8px; margin: 4px 2px 1px; font: 700 var(--t-1)/1.1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
 .al-unite em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; letter-spacing: 0.02em; text-transform: none; color: var(--or); }
 .al-unite > div { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; }
-.al-case { container-type: inline-size; position: relative; min-width: 0; overflow: hidden; border-radius: var(--r-1); background: var(--fond-2); }
-.al-case.al-presse { box-shadow: inset 0 0 0 1px var(--mauvais); }
-.al-case.rn-on { box-shadow: inset 0 0 0 2px var(--or); }
-.al-case.rn-non { opacity: 0.45; }
+.al-case { container-type: inline-size; position: relative; min-width: 0; overflow: hidden; border-radius: var(--r-0); background: var(--fond-2); }
+.al-case.rn-on { background: var(--fond-3); box-shadow: inset 3px 0 var(--or); }
+.al-case.rn-non,.al-effectif .rn-l.rn-non { opacity: .6; }
 .al-vide { display: grid; place-items: center; min-height: 58px; font: 600 var(--t-1)/1.2 var(--display); color: var(--encre-3); }
-.rn-racine .al-joueur { display: grid; grid-template: "v n n" auto "v p c" auto "m m m" 15px / 30px minmax(0, 1fr) auto; column-gap: 5px; align-items: center; width: 100%; padding: 3px 6px 4px; text-align: left; }
+.rn-racine .al-joueur { display: grid; grid-template: "v n n" auto "v p c" auto "m m m" 15px / 30px minmax(0, 1fr) auto; column-gap: 3px; align-items: center; width: 100%; padding: 5px 4px; text-align: left; }
 .al-joueur .rn-vis { grid-area: v; width: 30px; height: 30px; margin: 0; }
 .al-joueur > :is(.al-nom, .al-pts, .al-mot) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .al-nom { grid-area: n; font: 700 var(--t-2)/1.2 var(--display); }
@@ -6633,25 +6631,30 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
 .al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-plan-cartes,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue,.rn-c-series,.ab-filtres,.ct-controle) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
-.al-bureau .al-case { border-radius: var(--r-0); }
-.al-bureau .al-case.al-presse { box-shadow: none; }
-.al-bureau .al-case.rn-on { background: color-mix(in srgb, var(--or) 14%, var(--ardoise)); box-shadow: inset 3px 0 var(--or); }
+.rn-tables.al-bureau { overflow: clip; gap: 6px; padding-top: 4px; }
+.rn-tables.al-bureau > :is(.rn-cote,.rn-boite),.al-bureau .rn-pilier > .rn-boite { flex: 1 1 0; min-height: 0; }
+.al-bureau .rn-boite { min-height: 0; }
+.al-bureau [data-defile=lignes] { background: transparent; }
+.al-bureau [data-defile=chiffres] { scroll-padding-top: 44px; }
 .al-bureau .al-jambes { height: 2px; opacity: .55; }
-.al-bureau .al-mot,.al-bureau .al-pts,.al-bureau .al-unite h5,.al-bureau .al-portrait h3 { font-family: var(--corps); text-transform: none; letter-spacing: 0; }
+.al-bureau .al-nom { font-family: var(--corps); font-size: var(--t-1); }
+@container (max-width: 120px) {
+  .al-bureau .al-nom { font-family: var(--display); font-size: var(--t-2); }
+}
+.al-bureau .al-pts,.al-bureau .al-unite h5,.al-bureau .al-portrait h3 { font-family: var(--corps); text-transform: none; letter-spacing: 0; }
 .al-bureau .al-unite em { color: var(--encre-2); font-weight: 500; }
-.al-bureau .al-portrait .rn-face { grid-template-columns: 1fr 1fr; }
-.al-bureau .al-portrait .rn-tenu .rn-face > button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
-.al-bureau .rn-face .rn-vis { position: relative; flex: 0 0 36px; width: 36px; height: 36px; }
-.al-bureau .al-portrait .rn-face > button > b,.al-bureau .rn-cmp em { font: 600 var(--t-2)/1.25 var(--corps); text-transform: none; letter-spacing: 0; }
-.al-bureau .al-portrait .rn-cmp { grid-area: 2 / 1 / 3 / -1; grid-template-columns: 1fr 45% 1fr; }
+.al-bas { display: grid; gap: 6px; }
 .al-menu,.al-contexte,.al-pieces { display: flex; gap: 10px; align-items: center; }
-.al-menu .rn-seg { flex: 0 0 30%; }
-.al-menu .al-tete { flex: 1; }
+.al-menu .rn-seg { flex: 0 0 33%; }
+.al-menu .al-tete { flex: 1; min-width: 0; }
 .al-contexte { justify-content: space-between; padding: 4px 12px; color: var(--or); }
 .al-contexte > span { color: var(--encre-2); }
-.al-pieces { align-items: stretch; }
+.al-pieces { align-items: stretch; font-variant-numeric: tabular-nums; }
 .rn-racine .al-pieces button { flex: 1; min-height: 48px; background: var(--fond-1); border-left: 2px solid var(--filet); padding: 4px 10px; font: 500 var(--t-2)/1.4 var(--corps); text-align: left; }
-.al-bureau .rn-cote > :last-child { flex: 0 0 32%; }
+.rn-racine .al-bureau .rn-boite .al-pieces button { background: var(--fond-2); }
+.al-bureau .rn-boite :is(.al-pieces,.al-contexte) { display: grid; gap: 4px; padding: 8px; }
+.al-bureau .rn-boite > h3 { margin: 8px 12px 0; }
+.al-bureau .rn-cote > .rn-pilier { flex: 0 0 32%; }
 .al-bureau .rn-cote > :first-child { flex: 1 1 0; }
 .al-glace { display: grid; grid-template-rows: minmax(0, min-content) minmax(0, 1fr); gap: 4px; overflow-y: auto; }
 .al-glace .rn-boite { border: none; background: transparent; }
@@ -6662,33 +6665,64 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-glace .al-joueur .rn-vis { width: 44px; height: 44px; }
 .al-glace .al-joueur > b { font-size: var(--t-4); justify-self: end; }
 .al-glace .al-nom { font: 700 var(--t-2)/1.3 var(--corps); }
-.al-bureau .al-partenaire { background: color-mix(in srgb, var(--bon) 16%, var(--fond-1)); box-shadow: inset 3px 0 var(--bon); }
-.al-bureau .al-observe { box-shadow: inset 3px 0 var(--or); }
-.al-portrait { padding: 12px; font-variant-numeric: tabular-nums; }
+.al-bureau .al-partenaire,.al-effectif .al-partenaire > :first-child { background: color-mix(in srgb, var(--bon) 16%, var(--fond-1)); box-shadow: inset 3px 0 var(--bon); }
+.al-bureau .al-observe,.al-effectif :is(.rn-on,.al-observe) > :first-child { box-shadow: inset 3px 0 var(--or); }
+.al-effectif .rn-on > :first-child { background: var(--fond-3); }
+.al-portrait { padding: 8px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .rn-racine .al-portrait > button,.al-portrait > div { display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; padding: 6px; text-align: left; }
 .rn-racine .al-portrait > button { min-height: 44px; border-bottom: 1px solid var(--filet); }
 .rn-racine .al-portrait > .al-identite { justify-content: start; gap: 14px; padding-bottom: 12px; }
 .al-identite b { font: 700 var(--t-5)/1.3 var(--display); }
-.al-identite .rn-vis { width: 64px; height: 64px; }
-.al-portrait .rn-tenu { margin: 4px 0; padding: 4px; }
-.al-portrait h3 { margin: 16px 6px 4px; font-size: var(--t-3); }
+.al-identite .rn-vis { flex: none; width: 56px; height: 56px; }
+.al-portrait h3 { margin: 12px 6px 4px; font-size: var(--t-3); }
 .rn-racine .al-effectif .rn-l { gap: 1px; font-family: var(--corps); font-size: var(--t-1); font-weight: 500; }
 .rn-racine .al-effectif .rn-tete > span:first-child button { text-align: left; }
-.rn-racine .al-menu button { font: 600 var(--t-2) var(--corps); }
+.rn-racine .al-menu :is(.al-tete,.rn-seg) button { font: 600 var(--t-2)/1.25 var(--corps); }
 .rn-racine .al-menu .rn-seg button.rn-on { background: var(--fond-3); color: var(--encre); }
+@media (hover: hover) {
+  .rn-racine .al-bureau :is(.al-portrait,.al-pieces,.al-menu) button:enabled:hover,.rn-racine .al-joueur:enabled:hover { background-color: var(--fond-3); }
+}
 .al-effectif .rn-tete { letter-spacing: 0; }
 .rn-racine .al-effectif .rn-tete button { font-size: var(--t-1); text-transform: none; }
 /* Après un échange : ce qui a bougé, et « Défaire » à droite. */
 .rn-bouge { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; }
 .rn-racine .rn-bouge .rn-bt { flex: none; width: auto; height: 44px; padding-inline: 16px; }
-.rn-tenu { display: grid; gap: 8px; }
-.rn-tenu .rn-face { grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 8px; }
-.rn-racine .rn-tenu .rn-face > button { display: block; min-width: 0; }
-.rn-tenu .rn-face > button > b { display: block; margin-bottom: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 800 var(--t-1)/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; }
-.rn-tenu .rn-cj { width: 100%; }
-.rn-tenu .rn-cmp { grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr); font-size: var(--t-3); }
+.rn-tenu { display: grid; gap: 10px; line-height: 1.6; }
+.rn-tenu .rn-face { grid-template-columns: repeat(2,minmax(0,1fr)); padding-bottom: 12px; border-bottom: 1px solid var(--filet); }
+.rn-racine .rn-tenu .rn-face > button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; }
+.rn-tenu .rn-face .rn-vis { position: relative; flex: 0 0 36px; width: 36px; height: 36px; }
+.rn-tenu .rn-cmp { grid-area: 2 / 1 / 3 / -1; grid-template-columns: 1fr 45% 1fr; gap: 9px 4px; }
+.rn-tenu .rn-face b,.rn-tenu .rn-cmp,.rn-tenu .rn-cmp em { font: 600 var(--t-2)/1.4 var(--corps); text-transform: none; letter-spacing: 0; }
+.rn-tenu .rn-cmp > :nth-child(3n+1) { text-align: center; }
+.rn-tenu [aria-live] span { display: inline-block; margin-top: 5px; }
 .rn-gestes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.rn-racine .rn-gestes .rn-bt { height: 44px; }
+.rn-racine .rn-gestes .rn-bt { height: 44px; font: 650 var(--t-2)/1.25 var(--corps); }
+@media (max-width: 1199.98px) {
+  .al-bureau .rn-cote > .rn-pilier { flex-basis: 41%; }
+  .al-unite h5 { margin-block: 3px; line-height: 1.35; }
+  .rn-racine .al-menu .rn-seg button { border-radius: 0; border-bottom: 2px solid var(--filet); background: transparent; }
+  .rn-racine .al-menu .rn-seg .rn-on { border-color: currentColor; }
+}
+@media (min-width: 700px) and (max-width: 1199.98px) and (min-height: 860px) {
+  .al-unite { padding-block: 4px; }
+  .rn-racine .al-joueur { padding: 8px; gap: 3px 6px; }
+  .al-bureau .al-nom { font-size: var(--t-2); }
+  .al-unite h5 { font-size: var(--t-2); }
+}
+@media (max-width: 699.98px) and (min-height: 480px), (max-width: 539.98px) {
+  .al-menu { display: block; }
+}
+@media (max-width: 359.98px), (max-height: 479.98px) {
+  .rn-racine .al-menu :is(.al-tete,.rn-seg) button { font-size: var(--t-1); }
+  .al-menu,.al-tete { gap: 6px; }
+}
+@media (max-height: 479.98px) and (max-width: 699.98px) {
+  .rn-tables.al-bureau { gap: 3px; padding-block: 2px; }
+  .al-bas { display: flex; align-items: center; }
+  .al-bas > * { flex: 1; min-width: 0; }
+  .al-bas .rn-gestes { flex: 0 0 36%; }
+  .rn-racine .al-bas .rn-apercu-bas { padding-block: 2px; }
+}
 /* Un tableau de stats glisse aussi de côté dans sa boîte, quand elle est plus étroite que lui (JP, 25 nov. 2026 : *glisser de côté*) : ses colonnes gardent leur
    largeur, la tête reste en haut et le nom reste à gauche, sur un fond plein qui cache ce qui passe dessous. */
 .rn-large { width: max-content; min-width: 100%; }

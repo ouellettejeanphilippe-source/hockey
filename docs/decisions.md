@@ -67,6 +67,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : garder les lignes pendant l’échange (29 déc. 2026)
+
+JP a choisi *A · Garder les lignes*. Quand tu tiens Hossa, tu peux essayer Marchment puis Sutter en regardant encore tes trios. Le résumé de Hossa avec Marchment indique trois accords gagnés et cinq duos modifiés. « Comparer » donne leurs noms par trio et les partenaires qui changent. Tu peux vérifier les deux points de Hossa aux Deux sens et revenir à l’échange. Dès 700 px, cette fiche se lit à droite des lignes ou du tableau triable.
+
+Les deux vues gardent le même duo. Un refus laisse le premier joueur en main et dit pourquoi l’autre ne peut pas prendre sa case. Un prêt se consulte, même depuis le nom d’un partenaire. Seul « Échanger » déplace les deux joueurs ; « Défaire » les remet où ils étaient. [Devis et essais](refonte-rogue-pc.md).
+
 ### Rogue : comparer les contrats et les clubs au doigt (29 déc. 2026)
 
 JP a choisi *A · Côte à côte* sur tablette et *B · Aperçu au bas* au téléphone. Au match 18 contre Vegas, les petits écrans montraient vingt matchs, les huit derniers et les douze suivants. On retrouve les 82 et les tris des 32 clubs à toutes les largeurs. On peut ouvrir les joueurs de Vegas ou la feuille du match 8, puis revenir à la comparaison. En séries, le numéro du match repart à un à chaque ronde et le lien garde le numéro de la bonne archive.
