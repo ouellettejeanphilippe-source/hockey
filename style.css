@@ -6486,22 +6486,29 @@ body.run-ouverte { overflow: hidden; }
 /* L'en-tête, celui du 82-0 sur une rangée : ton écusson, où tu en es (le titre, l'état), puis tes chiffres en cellules séparées d'un filet (ton rang et tes points, tes
    jetons, tes cœurs dessinés), et le menu. Les cœurs sont toujours à la même place, contre le menu. */
 .rn-hud { z-index: 5; display: flex; align-items: center; gap: 7px; padding: 0 4px 0 12px; border-bottom: 1px solid var(--filet); background: var(--noir-pur); }
-.rn-hud > :is(img, svg) { flex: none; width: 34px; height: 34px; }
+.rn-insigne { flex: none; display: flex; width: 34px; height: 34px; }
 .rn-hud > :is(.rn-cible, .rn-jt, .rn-coeurs) { flex: none; height: 30px; padding-left: 7px; border-left: 1px solid var(--filet); }
 .rn-coeurs { display: flex; align-items: center; gap: 3px; }
 .rn-co { width: 18px; height: 17px; flex: none; fill: var(--live); }
 .rn-co.rn-vide { fill: color-mix(in srgb, var(--live) 24%, var(--fond-1)); }
 .rn-acte { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 800 var(--t-4)/1.15 var(--display); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
 .rn-acte small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; font: 600 var(--t-1)/1.3 var(--display); letter-spacing: 0.03em; color: var(--encre-2); }
+.rn-beta::before { content: "· "; }
+/* Les trois cœurs et les jetons restent à leur place. « Bêta » peut passer sous le titre. */
+@media (max-width: 459.98px) {
+  .rn-acte { font-size: var(--t-3); text-transform: none; letter-spacing: 0; white-space: normal; }
+  .rn-acte small { margin-top: 0; white-space: nowrap; }
+  .rn-beta { font-size: var(--t-1); color: var(--encre-2); }
+  .rn-beta::before { content: none; }
+}
 /* Le plus étroit des téléphones (la revue du 21 déc. 2026 : « QUA… MATCH … » à 320 px) : l'écusson cède sa place, les
    cellules se serrent, et l'en-tête dit « Quart I · Match 2 de 82 » en entier. */
 @media (max-width: 379.98px) {
   .rn-hud { gap: 5px; padding-left: max(8px, env(safe-area-inset-left, 0px)); }
   .rn-plan > .rn-hud { padding-left: max(8px, env(safe-area-inset-left, 0px)); }
-  .rn-hud > :is(img, svg) { display: none; }
+  .rn-insigne { display: none; }
   .rn-hud > :is(.rn-cible, .rn-jt, .rn-coeurs) { padding-left: 5px; }
   .rn-coeurs { gap: 1px; }
-  .rn-acte { letter-spacing: 0.02em; }
 }
 .rn-cible { display: grid; align-content: center; gap: 2px; font: 800 var(--t-4)/1 var(--display); white-space: nowrap; }
 .rn-cible small { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }

@@ -270,7 +270,7 @@ export const CARTES_DE_RUN = {
   navette: { nom: 'La navette de Laval', ico: '🚍', court: 'Réservistes', texte: 'Tes réservistes sont au club-école : chacun ne compte que la moitié de son salaire au plafond. Remonter l\'un d\'eux demande l\'espace.' },
   deuxvolets: { nom: 'Le contrat à deux volets', ico: '📑', court: 'Un réserviste', texte: 'Ton réserviste le plus cher ne compte pas au plafond tant qu\'il est en civil. Le remonter demande l\'espace.' },
   dechire: { nom: 'Le contrat déchiré', ico: '✂', court: 'Dernier sorti', texte: 'Une fois dans la run, au bureau : ton dernier joueur sorti revient, et celui qui l\'avait remplacé repart.' },
-  siecle: { nom: 'L\'échange du siècle', ico: '📦', court: 'Échange', texte: 'Une fois dans la run, aux portes : ton meilleur joueur sort et les trois joueurs tendus entrent d\'un coup, avec une caisse de jetons.' },
+  siecle: { nom: 'L\'échange du siècle', ico: '📦', court: 'Échange', texte: `Une fois dans la run, signe tous les joueurs offerts (au moins trois) et gagne ${RUN.SIECLE} jetons. Autant de joueurs sortent, dont ton meilleur.` },
   boni: { nom: 'Le boni de signature', ico: '💸', court: 'Salaire', texte: `À chaque signature, tu peux payer ${RUN.BONI.JETONS} jetons : l'arrivant ne compte alors que les trois quarts de son salaire au plafond.` },
   adoucissant: { nom: 'L\'adoucissant', ico: '🍬', court: 'Rachat', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR.JETONS} jetons : celui qui sort ne laisse que le quart de son salaire au plafond, au lieu de la moitié.` },
   bonis: { nom: 'Le gars des bonis', ico: '🤑', court: 'Gros contrat', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
@@ -2144,8 +2144,8 @@ export function poserLaSequence(S, cle, qui = null) {
  * LA SIGNATURE DÉFAITE ET L'ÉCHANGE (V35, mécanique neuve 14 ; JP, 12 déc. 2026 : *par les portes, sans club*) : aucun club de
  * ta ligue ne reçoit personne. Le contrat déchiré ramène ton dernier sorti à la case de celui qui l'avait remplacé (une fois,
  * au bureau) : ce que le revenant laissait au plafond s'efface, celui qui repart y laisse sa part. L'échange du siècle fait
- * sortir ton meilleur joueur pour signer d'un coup les trois joueurs tendus aux portes (une fois) ; les deux autres places,
- * les plus faibles de leur groupe. Le plafond tient, sinon la carte ne se joue pas.
+ * sortir ton meilleur joueur pour signer d'un coup tous les joueurs offerts aux portes (trois ou quatre, une fois).
+ * Les autres départs sont les plus faibles de leur groupe. Le plafond tient, sinon la carte ne se joue pas.
  */
 export function dechirable(S) {
   const R = S.R, D = R.derniere;
@@ -2170,7 +2170,7 @@ export function dechirer(S) {
   rebatir(S); figer(S);
   return true;
 }
-/* Qui sort pour qui : le meilleur pour l'un des trois tendus de son groupe, les plus faibles de leur groupe pour les deux autres. */
+/* Le meilleur pour un joueur de son groupe, les plus faibles de leur groupe pour les autres. */
 export function echangeDuSiecle(S) {
   const R = S.R, P = R.portes;
   if (carteDeRun(R) !== 'siecle' || R.siecle || R.phase !== 'portes' || !P || P.pochette || !P.offerts) return null;

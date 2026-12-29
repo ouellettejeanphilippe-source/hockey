@@ -105,18 +105,17 @@ const ficheMot = f => `${f[0]}-${f[1]}-${f[2]}`;
  * match), puis tes chiffres en cellules — ton rang et tes points, tes jetons, tes cœurs dessinés — et le menu. Rien de ce
  * qu'il dit ne se répète dans la scène. `etal` (V34) : aux onglets du bureau, tes jetons sont un bouton qui ouvre les pochettes.
  */
+const entete = (titre, petit = '', droite = '') => `<header class="rn-hud"><div class="rn-insigne">${logo('YOU', 34)}</div><span class="rn-acte">${titre}${petit ? `<small>${petit}</small>` : ''}</span>${droite}</header>`;
 function hud(S, { titre = null, petit = null, rang = true, bourse = true, pause = true, etal = false } = {}) {
   const R = S.R, L = R.ligue, enSerie = !!R.series, n = R.matchs.length;
   const nom = titre || (enSerie ? 'Les séries' : R.quart ? `Quart ${ROMAINS[R.quart.n]}` : 'Le départ');
   const sous = petit != null ? petit : enSerie || !R.quart ? '' : `Match ${Math.min(RUN.LIGUE.MATCHS, n + (R.phase === 'resultat' || R.phase === 'bilan' || R.phase === 'marche' ? 0 : 1))} de ${RUN.LIGUE.MATCHS}`;
   const place = rang && L && !enSerie ? rangDe(S, 0) : null;
-  return `<header class="rn-hud">${logo('YOU', 34)}
-    <span class="rn-acte">${nom}${R.cartes ? ' · Bêta' : ''}${sous ? `<small>${sous}</small>` : ''}</span>
+  return entete(nom + (R.cartes ? ' <span class="rn-beta">Bêta</span>' : ''), sous, `
     ${place ? `<span class="rn-cible${n && place <= RUN.LIGUE.PLACES ? ' rn-on' : ''}"><b>${n ? rangTxt(place) : '—'}</b><small>${pointsDe(L.fiches[0], S.R)} pts</small></span>` : ''}
     ${!bourse ? '' : etal ? `<button type="button" class="rn-jt" data-a="etal" aria-label="${pluriel(R.jetons, 'jeton')} : les pochettes"><i class="rn-piece"></i>${R.jetons}</button>` : `<span class="rn-jt"><i class="rn-piece"></i>${R.jetons}</span>`}
     <span class="rn-coeurs" role="img" aria-label="${R.coeurs} cœur${R.coeurs > 1 ? 's' : ''} sur ${controleDe(R).coeurs}">${Array.from({ length: controleDe(R).coeurs }, (_, i) => coeur(i < R.coeurs)).join('')}</span>
-    ${pause ? `<button type="button" class="rn-pause" data-a="pause" aria-label="Pause"><i>${ico('i-menu')}</i></button>` : ''}
-  </header>`;
+    ${pause ? `<button type="button" class="rn-pause" data-a="pause" aria-label="Pause"><i>${ico('i-menu')}</i></button>` : ''}`);
 }
 const banc = (S, { joue = null, libre = false } = {}) => `<div class="rn-banc">${
   S.R.banc.map(k => `<span class="${joue ? (joue.includes(k) ? 'rn-joue' : 'rn-eteinte') : ''}">${carteP(k)}</span>`).join('')
@@ -140,8 +139,6 @@ export const sceneHorsReseau = () => `<main class="rn-milieu rn-attente rn-hors-
 const clubDuCoach = x => esc(clubMot({ t: x.tag, s: x.saison }));
 const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: clubDuCoach(x),
   statique: true, lecture: true, style: varsCarton(getTeamBand(x.tag, x)) });
-/* L'en-tête d'une scène sans run (le départ, le repêchage, la fin, le Club, le solde) : la même bande, à la même place — ton écusson, où tu es, et à droite ce que la scène compte. */
-const entete = (titre, petit = '', droite = '') => `<header class="rn-hud">${logo('YOU', 34)}<span class="rn-acte">${titre}${petit ? `<small>${petit}</small>` : ''}</span>${droite}</header>`;
 /* Une lecture d'un trait : le bilan et le solde. */
 const trait = (nom, html) => milieu(html, 'rn-lecture rn-trait', nom);
 /* Budget avant les joueurs imposés. L'avance est déjà retenue au premier tour, même à budget plein. */

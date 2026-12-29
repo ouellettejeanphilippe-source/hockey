@@ -1468,6 +1468,20 @@ async function verifierSignatures(source, portes) {
   await geste(v, 'passer');
   exiger('Passer verse ses jetons une seule fois', (await lu(v)).jetons === solde + RUN.PASSER);
   await v.close();
+  // Reprendre le tirage à quatre avec la carte de run et assez d'espace pour signer les quatre ensemble.
+  const quatre = copie(neuf);
+  quatre.cartes = true; quatre.regles.posee = 'siecle'; quatre.plafond += 40e6;
+  const echange = await ouvrir(quatre, { carnet: ['portes'] }, null, [320, 568], 'beta');
+  await mesurer(echange, 'Les quatre en bêta', { garde: false });
+  const bouton = echange.locator('[data-a=siecle]');
+  const annonce = await bouton.count() === 1 && (await bouton.innerText()).toLowerCase().includes('quatre');
+  if (annonce) await geste(echange, 'siecle');
+  const club = await lu(echange);
+  exiger('L’échange du siècle annonce les quatre arrivées, garde 23 joueurs et verse la caisse une fois', annonce
+    && club.siecle && club.jetons === quatre.jetons + RUN.SIECLE && club.joueurs.length === 23
+    && quatre.portes.offerts.length === 4 && quatre.portes.offerts.every(k => club.joueurs.some(j => j.k === k))
+    && club.anciens.length === quatre.anciens.length + 4 && masseDe(rouvrir(club)) <= club.plafond);
+  await echange.close();
   P.R.portes.offerts = P.R.portes.clubs.map(() => null);
   P.R.relances = 1; P.R.jetons = 0;
   const vide = await ouvrir(P.R);
