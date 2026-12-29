@@ -51,6 +51,10 @@ Mesuré avec deux clubs pareils, un trait Platine chez tous les avants ou les d�
 
 *Comportements plus réaliste* : chaque joueur de l'ordinateur freinait 40 fois par minute, presque toujours moins d'un dixième de seconde. Il laisse maintenant glisser avant de freiner (`GLISSE_IA`) : 24 petits coups de frein par minute au lieu de 40. Adoucir aussi son bâton a été essayé et retiré : l'enclave et les trois couloirs de la zone neutre se vidaient.
 
+### Sur glace : le tir ne reste plus pris (29 déc. 2026)
+
+Trouvé par un essai rouge sur une autre PR : un porteur dont le geste vibrait, sans tir ni passe. À deux doigts, ton joueur changeait pendant que le pouce armait un frappé ; le moteur éteint alors le bouton déjà tenu (JP, 22 déc. 2026). Au lever, le frappé attendait une charge qui ne venait jamais et tenait le tir pour toujours : ce porteur ne tirait plus. Il se lâche maintenant dès le pas suivant et le refus se sent (`entrees`, js/sur-glace.js). `essai_glace_doigt` le refait : 3 fois sur 3 avant, 0 sur 4 après.
+
 ### Rogue : les buts puis la feuille (28 déc. 2026)
 
 JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.

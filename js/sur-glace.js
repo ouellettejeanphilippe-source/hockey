@@ -1595,7 +1595,7 @@ let appuis = {};                       // les boutons touchés qu'aucun pas du m
 const pressions = new Map();           // quel doigt tient quel bouton (un pointeur, un rond)
 let second = null;                     // à une main, le deuxième doigt posé : { id, trace, poke (il est tenu : le harpon), fait }
 let droit = null;                      // à deux doigts, le pouce droit : { id, trace, t0, tenu (il arme), fait (son geste est parti), poke (tenu sans la rondelle : le harpon), baton (la rondelle sur ta lame) }
-let elan = null;                       // un frappé lâché avant d'être chargé : { qui, g }, il finit son élan (`g` : `ouTirer`)
+let elan = null;                       // un frappé lâché avant d'être chargé : { qui, g, t }, il finit son élan (`g` : `ouTirer` ; `t` : l'heure du moteur au lever)
 let frappeSenti = false;               // la charge en cours a déjà passé le poignet
 function presser(quoi, id, doigte) {
   boutons[quoi] = true; appuis[quoi] = true; pressions.set(id, quoi);
@@ -1703,7 +1703,7 @@ function batonDuDroit() {
   return droit.baton;
 }
 /* Le frappé est lâché : chargé, il part ; sinon il finit son élan d'abord. */
-function lacherLeFrappe(v) { const toi = toiLePorteur(), g = toi && ouTirer(toi, v); if (toi && partFrappee(toi) > 0) relachement = g; else if (toi) elan = { qui: toi.id, g }; }
+function lacherLeFrappe(v) { const toi = toiLePorteur(), g = toi && ouTirer(toi, v); if (toi && partFrappee(toi) > 0) relachement = g; else if (toi) elan = { qui: toi.id, g, t: etat.t }; }
 /* Dans leur zone, le pouce gauche tient le coin, comme la mire le montre (`dessinerLaVisee`) ; plus loin, le tir part où le droit a poussé. */
 const ouTirer = (toi, v) => (toi.x * etat.equipes[toi.equipe].attaque > BLEUE ? { suit: true } : { g: v });
 /* Le pouce droit a bougé, la rondelle sur ta lame : ce que fait le bâton. */
@@ -1834,7 +1834,14 @@ function entrees() {
         if (pleine && !frappeSenti) { vibrer(eq, 'frappe'); if (!choix.frappeVu) { choix.frappeVu = true; ecrire(choix); } }
         frappeSenti = pleine;
       }
-      if (elan) { const toi = toiLePorteur(); if (!toi || toi.id !== elan.qui || etat.arret) elan = null; else if (partFrappee(toi) > 0) { relachement = elan.g; elan = null; } }
+      if (elan) {
+        const toi = toiLePorteur();
+        if (!toi || toi.id !== elan.qui || etat.arret) elan = null;
+        else if (partFrappee(toi) > 0) { relachement = elan.g; elan = null; }
+        // LE TIR ÉTEINT (`sansLesTenus`, js/physique.js) : ton joueur a changé pendant que le pouce armait, rien ne se charge. L'élan attendait
+        // une charge qui ne venait pas et tenait le tir pour toujours : ce porteur ne tirait plus (29 déc. 2026). Lâché, et ça se sent.
+        else if (etat.t > elan.t && toi.charge <= 0) { elan = null; vibrer(eq, 'refus'); }
+      }
       // un bouton touché compte jusqu'à ce qu'un pas du moteur l'ait vu (`appuis`), même levé avant l'image
       passe = passe || touche.passe || boutons.passe || !!appuis.passe; tir = tir || touche.tir || boutons.tir || !!appuis.tir || !!(droit && droit.tenu && !droit.fait) || !!elan; echec = echec || touche.echec || boutons.echec || !!appuis.echec;
       changer = changer || touche.changer || boutons.changer || !!appuis.changer; recul = recul || touche.recul;
