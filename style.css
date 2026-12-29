@@ -6999,7 +6999,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* Au téléphone, les trois vues et le geste qui quitte le match gardent la même place. */
 @media (max-width: 699.98px) {
   .rn-plan > .rn-resultat + .rn-bas { justify-content: flex-end; padding: 6px 10px calc(6px + var(--safe-bas)); }
-  .rn-resultat + .rn-bas .rn-seg { flex: 1; min-width: 0; gap: 2px; }
+  /* L’arrondi des trois largeurs reste à gauche, pour garder les 8 px entre Feuille et Continuer. */
+  .rn-resultat + .rn-bas .rn-seg { flex: 1; min-width: 0; gap: 2px; justify-content: flex-end; }
   .rn-racine .rn-resultat + .rn-bas .rn-bt { flex: 0 0 clamp(88px,27vw,116px); min-height: 44px; height: 44px; padding-inline: 4px; font: 700 var(--t-2)/1.1 var(--corps); text-wrap: balance; }
 }
 @media (max-width: 359.98px), (max-height: 479.98px) {
