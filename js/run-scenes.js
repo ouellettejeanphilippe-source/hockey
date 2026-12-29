@@ -1768,11 +1768,11 @@ function pageAlbum(C, V) {
   const detail = x => {
     const nom = x.k ? A.joueurs.get(x.k)?.n || '…' : x.n, club = clubMot({ t: x.club || x.tag, s: x.saison });
     const quantite = x.k ? esc(NOM_VARIANTE[x.ed]) + (x.n > 1 ? ` · ${x.n} copies` : '') : pluriel(x.r || 1, 'run');
-    const texte = !x.k ? `${COACHS[x.cle].ico} <b>${esc(COACHS[x.cle].nom)}</b> · ${esc(motDuRang(x.cle, x.rang))}` : x.legendes.length ? gravures(x.legendes) : '<span class="rn-gris">Rien de gravé encore : un chapeau, un jeu blanc, dix buts dans une run s\'y graveront.</span>';
+    const texte = !x.k ? `${COACHS[x.cle].ico} <b>${esc(COACHS[x.cle].nom)}</b> · ${esc(motDuRang(x.cle, x.rang))}` : x.legendes.length ? gravures(x.legendes) : '<span class="rn-gris">Rien de gravé encore : un chapeau ou un jeu blanc de 30 arrêts dans un gros match, 50 buts dans la saison s\'y graveront.</span>';
     return `<div class="rn-entete"><b class="rn-h">${esc(nom)}</b><span class="rn-puce rn-o">${quantite}</span></div><div class="rn-t rn-gris">${esc(club)}${x.fiche ? ` · ${esc(x.fiche)}` : ''}</div>${x.k ? verrou(x.k) : ''}<div class="rn-t rn-pied">${texte}</div>`;
   };
   const segs = [['joueurs', `Joueurs · ${A.cartes.length}`], ['gravees', `Gravées · ${A.cartes.filter(x => x.legendes.length).length}`], ['coachs', `Entraîneurs · ${A.coachs.length}`]];
-  const vide = A.seg === 'gravees' ? 'Aucune carte gravée encore. Un chapeau, un jeu blanc, dix buts dans une run se gravent sur la carte du joueur.' : A.seg === 'coachs' ? 'Aucun entraîneur encore : celui d\'une run entre ici.' : 'Ton album est vide. Un joueur de ton effectif y entre, à la fin de la run.';
+  const vide = A.seg === 'gravees' ? 'Aucune carte gravée encore. Un chapeau ou un jeu blanc de 30 arrêts dans un gros match, 50 buts dans la saison se gravent sur la carte du joueur.' : A.seg === 'coachs' ? 'Aucun entraîneur encore : celui d\'une run entre ici.' : 'Ton album est vide. Un joueur de ton effectif y entre, à la fin de la run.';
   return [`<div class="rn-k">${A.cartes.length} carte${A.cartes.length > 1 ? 's' : ''} de ${A.clubs} club${A.clubs > 1 ? 's' : ''}-saison${A.clubs > 1 ? 's' : ''} · ${A.galons} galon${A.galons > 1 ? 's' : ''}</div>
     ${segment('album-seg', A.seg, segs)}${pc ? filtresAlbum(A) : ''}
     ${ici.length ? `<div class="rn-grille rn-album" style="--n:${DE_FRONT[V.largeur] || 3}">${ici.map(tuile).join('')}</div>` : `<section class="rn-panneau"><div class="rn-t rn-gris">${A.requete ? 'Recherche en cours…' : Object.values(A.filtres).some(Boolean) ? 'Aucun résultat avec ces filtres.' : vide}</div></section>`}`,

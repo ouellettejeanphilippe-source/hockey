@@ -6478,3 +6478,4 @@ JP, sur carte : *Oui, ce réglage*. `RUN.ETAPES` passe de 1, 3, 6, 12, 10 à **1
 - **Pourquoi** : les clubs adverses jouent maintenant à leur poste, donc un peu mieux. À 12 et 10, le bâtisseur finissait en feu 3 % du temps et gagnait 3,5 Coupes sur 64.
 - **Mesuré** (robot malin, graines 4000 et plus) : 11 et 10, 13 % et 1,5 Coupe ; 11 et 9, 13 % et 6,5 ; 10 et 9, 25 % et 7 sur 64, sur 256 saisons, seul dans les deux cibles.
 - **Les séries restent un cran sous le dernier quart** : l'adversaire y a déjà son banc de pièces.
+- **Le jeu blanc à 30 arrêts, dans la même PR** : ce réglage le faisait graver dans 85 à 86 % des saisons (borne 85 %). JP avait déjà choisi 30 arrêts le 22 déc. (PR 670) ; mesuré, 52 %. Le chapeau à quatre buts attend encore la bêta avec la 670.
