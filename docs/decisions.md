@@ -41,6 +41,16 @@ JP : *Tenir deuxième doigt égal poke check*. À une main, tenir le deuxième d
 
 Mesuré avec une main simulée, 14 matchs de chaque côté : les rondelles volées au harpon passent de 2,6 à 4,6 par match, les punitions de 0,7 à 1,35, les buts ne bougent pas au-delà du bruit. Les réglages du harpon n'ont pas changé.
 
+### Sur glace : les traits du Rogue se jouent, l'ordinateur se calme (28 déc. 2026)
+
+JP : *plus gros impacts des styles de joueurs et traits (plusieurs traits possibles)*, puis *les stats et traits du Rogue, ça devrait être fitted avec le Sur glace*. Sur cartes : les traits vont « à tous ceux qui se démarquent, 3 max » ; l'équilibre, « garder l'écart actuel ».
+
+Avant, un seul trait du Rogue jouait sur la glace, Vitesse. Maintenant, un joueur y porte les badges et les réputations de sa carte, avec les mêmes noms, icônes et paliers (`traitsDeGlace`, js/cotes-sur-100.js). Le Platine rend plein, l'Or les trois quarts, l'Argent la moitié, le Bronze le quart. js/glace-traits.js dit ce que chacun change au patineur, et `STYLE_IA` (js/glace-ia.js) ce qu'il choisit de faire : le power forward va au filet, le passeur donne plus tôt, le checker s'élance plus souvent. La fiche les nomme avec leur effet, et leurs icônes sont sur sa tuile aux trios et à côté de son nom sur la glace. 63 % des joueurs habillés en ont un à trois.
+
+Mesuré avec deux clubs pareils, un trait Platine chez tous les avants ou les défenseurs d'un seul, neuf matchs : 126 passes contre 84 pour les passeurs, 26 mises en échec tentées contre 20 pour les checkers. Le meilleur club d'une saison bat le pire 80 % du temps, contre 84 % avant, dans le bruit de la mesure (44 matchs de chaque côté, quatre saisons).
+
+*Comportements plus réaliste* : chaque joueur de l'ordinateur freinait 40 fois par minute, presque toujours moins d'un dixième de seconde. Il laisse maintenant glisser avant de freiner (`GLISSE_IA`) : 24 petits coups de frein par minute au lieu de 40. Adoucir aussi son bâton a été essayé et retiré : l'enclave et les trois couloirs de la zone neutre se vidaient.
+
 ### Rogue : les buts puis la feuille (28 déc. 2026)
 
 JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
@@ -56,6 +66,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 ### Rogue : comparer avant de repêcher (28 déc. 2026)
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
+
+### Rogue : essayer l’écusson avec ses couleurs (28 déc. 2026)
+
+JP a choisi *B · Les deux ensemble* pour [Ton club](refonte-rogue-pc.md). Avant, passer aux couleurs effaçait l’écusson à l’essai. Maintenant, Forêt et crème recolore les vingt écussons. Les Harfangs gardent leurs vraies couleurs dans le comparatif jusqu’à l’achat. À 147 médailles, les Bûcherons et Forêt et crème en laissent 97. À 49, il en manque une pour les deux. Les acheter séparément reste possible tant qu’on a de quoi payer le choix confirmé. L’autre reste à l’essai.
+
+`projeterTenue` vérifie les acquis et le rang avant de compter les deux prix. `prendreAuClub` enregistre le tout en une écriture. Si le stockage est plein, le solde, le nom et les couleurs restent intacts. Sur tablette les deux listes partagent la colonne de gauche. Le téléphone garde le comparatif en haut. Retour abandonne les essais.
 
 ### Rogue : savoir qui on garde avant d’ouvrir une philosophie (28 déc. 2026)
 

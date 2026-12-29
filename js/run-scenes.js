@@ -23,6 +23,7 @@ import { CAP, SLOTS, activeLineup, badgesDe, energieDe, jambesGardien, getHidden
 import { INTENTIONS, ditDeLIntention } from './greffes.js';
 import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, apportDe, compteDe, marcheDe, seuilSuivant, forceDeLaPiece, poserLaPiece } from './pieces.js';
 import { COACHS, REGLES_DU_COACH, VOIES } from './coachs.js';
+import { rayonsDuClub, projeterTenue } from './club.js';
 import { sceneDe } from './histoires.js';
 import { PRESTIGES, EXIGENCES, voiesOuvertes, prixDeLaVoie, ecussonsAVie, cranOuvert, AMELIORATIONS, marcheDeLAmelioration, prixDeLAmelioration, projeterAmelioration, controleDuMeta, casesDe, activesDe, prochaineCase, verrousDe, famillesOuvertes } from './rogue.js';
 import { LEGENDES } from './cartable.js';
@@ -1609,7 +1610,8 @@ export function sceneClub(C, V) {
   const pages = `<div class="rn-seg">${PAGES_DU_CLUB.map(([k, mot]) => `<button type="button" class="${C.page === k ? 'rn-on' : ''}" aria-pressed="${C.page === k}" data-a="page" data-v="${k}">${mot}</button>`).join('')}</div>`;
   if (C.page === 'controle') return haut + controleDuClub(C, V, pages);
   if (C.page === 'variete') return haut + varieteDuClub(C, V, pages);
-  const [offre, toi, pied] = ({ club: pageTonClub, album: pageAlbum, palmares: pagePalmares })[C.page](C, V);
+  if (C.page === 'club') return haut + tenueDuClub(C, V, pages);
+  const [offre, toi, pied] = (C.page === 'album' ? pageAlbum : pagePalmares)(C, V);
   return haut + milieu(`${pages}<div class="rn-comptoir" data-defile="club">${colonne('club-offre', offre)}${colonne('club-toi', toi)}</div>`, 'rn-tables') + pied;
 }
 /* Le Contrôle (JP, A puis B) : les chiffres qui changent se lisent ensemble, les autres une seule fois. */
@@ -1726,19 +1728,46 @@ function varieteDuClub(C, V, pages) {
     : C.retour === 'fin' ? bt('Une run neuve', 'run-neuve', { cls: 'go' }) : '';
   return comparerAuClub(V, pages, boite('philosophies', philosophiesDuClub(m, voie)), droite, bas(bt('Retour', 'fermer-club'), action), ' ct-variete');
 }
-/* Ton club : son écusson et son nom (vendus ensemble), ses couleurs ; un acquis se porte d'un toucher. « Acheter » dépense : jamais le focus d'office. */
-function pageTonClub(C) {
-  const R = C.rayons.find(r => r.cle === C.rayon) || C.rayons[0], o = R.objets.find(x => x.cle === C.objet) || R.objets.find(x => x.porte) || R.objets[0];
-  const manque = o.acquis ? 0 : Math.max(0, o.prix - (C.meta.ecussons || 0));
-  const etat = o.porte ? 'Porté' : o.acquis ? 'À toi' : o.verrou ? `Demande le rang ${o.verrou}` : `${o.prix} médailles`;
-  const tuile = x => `<button type="button" class="${[x.cle === o.cle ? 'rn-on' : '', x.porte ? 'rn-revetu' : '', x.acquis ? '' : 'rn-fermee'].filter(Boolean).join(' ')}" aria-pressed="${x.cle === o.cle}" data-a="voir-objet" data-v="${x.cle}" aria-label="${esc(x.nom)}"${
-    x.nuance ? ` style="--a:${x.nuance[0]};--b:${x.nuance[1]}"></button>` : `>${x.apercu}</button>`}`;
-  const action = o.porte ? bt('Porté', 'prendre-objet', { v: o.cle, off: true })
-    : bt(o.acquis ? 'Porter' : o.verrou ? 'Rang trop bas' : manque ? `Il te manque ${manque}` : `Acheter · ${o.prix}`, 'prendre-objet', { cls: o.acquis ? 'go' : 'gold', v: o.cle, off: !o.acquis && (!!o.verrou || manque > 0) });
-  return [`<div class="rn-seg">${C.rayons.map(r => `<button type="button" class="${r.cle === R.cle ? 'rn-on' : ''}" aria-pressed="${r.cle === R.cle}" data-a="rayon" data-v="${r.cle}">${r.cle === 'club' ? 'Écusson' : 'Couleurs'}</button>`).join('')}</div>
-    <section class="rn-panneau rn-apercu">${o.apercu}<div><b class="rn-h">${esc(o.nom)}</b><div class="rn-t rn-gris">${esc(etat)}</div></div></section>`,
-    `<div class="${R.cle === 'club' ? 'rn-clubs' : 'rn-couleurs'}">${R.objets.map(tuile).join('')}</div>`,
-    bas(bt('Retour', 'fermer-club'), action)];
+/* Ton club : la palette à l'essai teint tous les écussons, sauf celui qu'on porte dans le comparatif. */
+const teintes = p => `<i aria-hidden="true" style="--a:${p.nuance[0]};--b:${p.nuance[1]}"></i>`;
+function tenueDuClub(C, V, pages) {
+  const [{ objets: clubs }, { objets: couleurs }] = rayonsDuClub(C.meta, C.tenue);
+  const c = clubs.find(x => x.choisi), p = couleurs.find(x => x.choisi), porte = clubs.find(x => x.porte), teinte = couleurs.find(x => x.porte);
+  const n = V.hauteur === 'haut' ? 13 : V.hauteur === 'court' ? 4 : 8, debut = C.debutCouleurs ?? Math.floor(couleurs.indexOf(p) / n) * n;
+  const ici = couleurs.slice(debut, debut + n), fin = debut + ici.length, pc = large(V), duo = !c.porte && !p.porte, change = !c.porte || !p.porte;
+  const ligne = x => {
+    const etat = x.porte ? x.nuance ? 'Portées' : 'Porté' : x.acquis ? 'À toi' : `${x.verrou ? `${esc(x.verrou)} · ` : ''}${x.prix}`;
+    const focus = C.rayon === (x.nuance ? 'palette' : 'club') && x.choisi;
+    return `<button type="button" data-a="${x.nuance ? 'essayer-couleurs' : 'voir-objet'}" data-v="${x.cle}" aria-pressed="${x.choisi}"${focus ? ' data-ici' : ''}
+      aria-label="${esc(x.nom)}, ${etat}${x.acquis ? '' : ' médailles'}">${x.nuance ? teintes(x) : x.apercu}<b>${esc(x.nom)}</b><small${x.acquis ? ' class="rn-vert"' : ''}>${etat}</small></button>`;
+  };
+  const compte = objets => `${objets.filter(x => x.acquis).length} sur ${objets.length} à toi`;
+  const choix = pc ? '' : segment('rayon', C.rayon, [['club', 'Écussons'], ['palette', 'Couleurs']]);
+  const titre = (mot, objets) => pc ? titreDuClub(mot, compte(objets)) : `<small>${compte(objets)}</small>`;
+  const grille = boite('ecussons', titre('Écussons', clubs) + `<div class="tc-grille">${clubs.map(ligne).join('')}</div>`);
+  const feuille = (i, mot) => `<button type="button" data-a="page-couleurs" data-v="${i}"${C.rayon === 'palette' && !ici.includes(p) && i === (fin < couleurs.length ? fin : debut - n) ? ' data-ici' : ''}>${mot}</button>`;
+  const suite = `<div class="tc-pages">${debut ? feuille(debut - n, 'Précédentes') : ''}<span>${debut + 1} à ${fin} sur ${couleurs.length}</span>${fin < couleurs.length ? feuille(fin, 'Suivantes') : ''}</div>`;
+  const liste = boite(`nuances-${debut}`, titre('Couleurs', couleurs) + `<div class="tc-nuances">${ici.map(ligne).join('')}</div>` + suite);
+  const rayon = pc ? grille + liste : `<div class="tc-rayon">${choix}${C.rayon === 'club' ? grille : liste}</div>`;
+  const face = (nom, x, y, dessin) => `<div><span>${nom}</span>${dessin}<b>${esc(x.nom)}</b><span>${esc(y.nom)}</span>${teintes(y)}</div>`;
+  const faces = `<div class="tc-faces">${face('Maintenant', porte, teinte, porte.original)}${change ? face('À l’essai', c, p, c.apercu) : ''}</div>`;
+  const total = projeterTenue(C.meta, { club: c.cle, palette: p.cle });
+  const cout = (mot, valeur) => `<div><dt>${mot}</dt><dd>${valeur}</dd></div>`;
+  const detail = (x, mot) => x.porte ? '' : cout(etroit(V) || V.hauteur === 'court' ? maj(mot) : `${esc(x.nom)} · ${mot}`, x.verrou ? `${esc(x.verrou)} · ${x.prix}` : x.prix || 'À toi');
+  const solde = total.manque ? cout('Médailles manquantes', total.manque) : total.prix && !total.verrou ? cout('Tes médailles après l’achat', `${C.meta.ecussons} → ${total.apres.ecussons}`) : '';
+  const note = duo && total.ok && pc && V.hauteur === 'haut' ? 'Si tu prends seulement l’écusson, les couleurs restent à l’essai.' : '';
+  const comparaison = `<div aria-live="polite">${C.stockage ? '<p class="rn-or">Sauvegarde impossible. Libère de l’espace et réessaie.</p>' : ''}${titreDuClub('Ton club', 'Dans tous les modes')}${faces}${duo ? '<h3>Les deux ensemble</h3>' : ''}
+    <dl class="ct-ecarts">${detail(c, 'nom et écusson')}${detail(p, 'couleurs')}${solde}</dl>${note ? `<p>${note}</p>` : ''}</div>`;
+  const bouton = (club, palette, mot, principal) => {
+    const r = club && palette ? total : projeterTenue(C.meta, club ? { club } : { palette });
+    const sujet = club && palette ? 'Les deux' : club ? 'L’écusson' : 'Les couleurs';
+    const refus = r.verrou || (r.manque ? `Manque ${r.manque}` : '');
+    const texte = refus ? `${sujet} · ${r.verrou && !pc ? 'Rang requis' : refus}` : r.prix ? `${mot} · ${r.prix}` : `Porter ${sujet.toLowerCase()}`;
+    return bt(texte, 'prendre-objet', { v: `${club}:${palette}`, cls: principal ? 'gold' : '', off: !r.ok, dit: r.verrou ? `${sujet} : rang ${r.verrou} requis` : '' });
+  };
+  const actions = bas(bt('Retour', 'fermer-club'), c.porte ? '' : bouton(c.cle, '', duo ? 'Écusson seul' : 'Acheter l’écusson', !duo),
+    p.porte ? '' : bouton('', p.cle, duo ? 'Couleurs seules' : 'Acheter les couleurs', !duo), duo ? bouton(c.cle, p.cle, 'Acheter les deux', true) : '');
+  return comparerAuClub(V, pages, rayon, boite(`tenue-${c.cle}-${p.cle}-${porte.cle}-${teinte.cle}`, comparaison), actions, ' tc-tenue');
 }
 /* Les filtres précèdent la pagination et gardent l'ordre du cartable. */
 const nomAlbum = s => (s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();

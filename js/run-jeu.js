@@ -12,7 +12,7 @@
  * pendant qu'on le regarde reprend à son résultat, qui est son sommaire.
  */
 import { state } from './data.js';
-import { applyTeamColors, headshotHtml } from './game.js';
+import { applyTeamColors, headshotHtml, poserLeClub } from './game.js';
 import { getShard } from './repechage.js';
 import { actionsDisponibles } from './actions.js';
 import { avecHasardIsole, getPersonKey, getPlayerKey, joueursDeLaSaison, nouvelleGraine } from './sim.js';
@@ -21,7 +21,7 @@ import { leurJeuEnStats, poserClubLu } from './impact.js';
 import { chargerCoachs, carteDuCoach, lotoDesCoachs } from './coachs-reels.js';
 import { ecrireMeta, lireMeta, payerEcussons, rangDePrestige, voiesOuvertes, cranOuvert, projeterVoie, ouvrirUneVoie, solderLesDeblocages, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, controleDuMeta, prochaineMarche } from './rogue.js';
 import { VOIES } from './coachs.js';
-import { rayonsDuClub, prendreAuClub, nomDuClub } from './club.js';
+import { prendreAuClub, nomDuClub } from './club.js';
 import { ajouterAuCartable, albumDuCartable, coachAuCartable, coachsDuCartable, graverAuCartable, joueursDuCartable } from './cartable.js';
 import { tirerJoueursDuPack } from './packs.js';
 import { sceneDe, nomDOption } from './histoires.js';
@@ -125,6 +125,7 @@ const hauteurDe = () => (MOTS_DE_HAUTEUR.find(([, q]) => window.matchMedia(q).ma
 const surLaLargeur = () => {
   if (!plan || (largeurDe() === V.largeur && hauteurDe() === V.hauteur)) return;
   V.page = 0;
+  if (V.club) V.club.debutCouleurs = null;
   if (V.club && V.club.album) Object.assign(V.club.album, { page: 0, vue: null, filtres: {} });
   rendre();
   if (V.ecran === 'club' && V.club && V.club.page === 'album') chargerLaPageDeLAlbum();
@@ -145,6 +146,7 @@ function montrer(html, { rouge = false, page = null } = {}) {
     if (p) { b.scrollTop = p[0]; b.scrollLeft = p[1]; }
     else if (moi) b.scrollTop = Math.max(0, moi.offsetTop - b.clientHeight / 2);
     else if (b.dataset.defile === 'philosophies') b.querySelector('[data-ici]')?.scrollIntoView({ block: 'nearest' });
+    else if (b.matches('.tc-tenue .rn-boite')) b.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
     // Les cartons du sommaire (les trois étoiles, les chiffres du match) se feuillettent : js/entracte.js les branche.
     if (b.querySelector('.som-racine')) brancherEntractes(b);
   }
@@ -170,7 +172,7 @@ function montrer(html, { rouge = false, page = null } = {}) {
     const moment = (V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`))
       || (retourPlan && (ou.querySelector('[data-a="plan-moment"]:enabled') || ou.querySelector('[data-a="quitter-plan"]:enabled')));
     const cible = memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
-    if (cible) cible.focus({ preventScroll: cible !== moment && cible.dataset.a !== 'voir-voie' });
+    if (cible) cible.focus({ preventScroll: cible !== moment && cible.dataset.a !== 'voir-voie' && !cible.closest('.tc-tenue') });
   }
   // Une page neuve entre du côté de son onglet ; une scène refaite ne rejoue rien.
   if (!meme && page && !pause) entrerEnScene(plan, sensDe(pageVue, page));
@@ -277,7 +279,7 @@ export async function ouvrirRun(c = {}) {
     if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = t;
     // La marche suivante et le bouton après l'échange peuvent arriver sous le même doigt.
     if (decision && e.detail && t - decision.t < PLANCHER && Math.hypot(e.clientX - decision.x, e.clientY - decision.y) < GLISSE_PX) return;
-    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
+    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
     geste(b.dataset.a, b.dataset.v);
   });
   // Un doigt posé : la scène ne se refait pas sous lui (`refaireQuandLibre`) ; levé, son toucher d'abord, puis la scène.
@@ -360,7 +362,7 @@ function versLeClub(retour) {
   const solde = soldeAMontrer();
   if (solde) { V.solde = solde; V.apresLeSolde = retour; V.ecran = 'solde'; return; }
   V.ecran = 'club';
-  V.club = { retour, page: 'controle', atout: 'budget', rayon: 'club', objet: null };
+  V.club = { retour, page: 'controle', atout: 'budget', rayon: 'club', tenue: {} };
   relireLeClub();
   const ouvertes = voiesOuvertes(V.club.meta);
   V.club.voie = VOIES.find(v => !ouvertes.includes(v)) || VOIES[0];
@@ -420,7 +422,7 @@ async function chargerLaPageDeLAlbum() {
 }
 function relireLeClub() {
   const meta = lireMeta();
-  Object.assign(V.club, { meta, rang: rangDePrestige(meta), nom: nomDuClub(), rayons: rayonsDuClub(meta), remplace: null });
+  Object.assign(V.club, { meta, rang: rangDePrestige(meta), nom: nomDuClub(), remplace: null });
   if (V.club.page === 'variete') relireLaVariete(V.club);
 }
 function fermerLeClub() {
@@ -456,7 +458,7 @@ function rendre() {
   if (V.largeur !== 'etroit' && V.vu && !V.vu.cle) V.vu = null;
   V.hauteur = hauteurDe();
   if (V.ecran === 'solde' && V.solde) return montrer(sceneSolde(V.solde));
-  if (V.ecran === 'club' && V.club) return montrer(sceneClub(V.club, V), { page: `club:${V.club.page}:${V.club.rayon || ''}:${V.club.album ? `${V.club.album.seg}:${V.club.album.page}` : ''}` });
+  if (V.ecran === 'club' && V.club) return montrer(sceneClub(V.club, V), { page: `club:${V.club.page}:${V.club.album ? `${V.club.album.seg}:${V.club.album.page}` : ''}` });
   if (!S) return montrer(V.ecran === 'depart' ? sceneDepart(V) : sceneAttente('Un instant…'));
   const R = S.R;
   if (R.cartes) V.J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
@@ -727,7 +729,20 @@ function changerLeClub(resultat, achat = false) {
   if (achat) notable();
   relireLeClub();
   // Le prix change sous le bouton : Entrée doit revenir à la ligne, sans acheter la marche suivante.
-  if (['controle', 'variete'].includes(V.club.page)) document.activeElement?.blur();
+  if (['controle', 'variete', 'club'].includes(V.club.page)) document.activeElement?.blur();
+}
+function essayerAuClub(rayon, cle) {
+  const C = V.club;
+  C.rayon = rayon;
+  C.stockage = false;
+  if (cle) C.tenue[rayon] = cle;
+}
+function porterAuClub(v) {
+  const [club, palette] = v.split(':');
+  const r = prendreAuClub({ ...(club ? { club } : {}), ...(palette ? { palette } : {}) });
+  V.club.stockage = r.stockage;
+  if (r.ok) { poserLeClub(); applyTeamColors('YOU'); }
+  changerLeClub(r, r.prix > 0);
 }
 const ENTRE_LES_RUNS = {
   'prendre-coach': () => { commencer(); return false; },
@@ -759,9 +774,11 @@ const ENTRE_LES_RUNS = {
   'voir-voie': v => { V.club.voie = v; relireLaVariete(V.club); },
   'revoir-coachs': () => { chargerLesExemples(V.club); },
   'ouvrir-voie': v => changerLeClub(ouvrirUneVoie(v), true),
-  rayon: v => { V.club.rayon = v; V.club.objet = null; },
-  'voir-objet': v => { V.club.objet = v; },
-  'prendre-objet': v => { const r = prendreAuClub(V.club.rayon, v); if (r.ok) applyTeamColors('YOU'); changerLeClub(r, true); },
+  rayon: v => essayerAuClub(v),
+  'voir-objet': v => essayerAuClub('club', v),
+  'essayer-couleurs': v => essayerAuClub('palette', v),
+  'page-couleurs': v => { V.club.debutCouleurs = Number(v); V.club.rayon = 'palette'; },
+  'prendre-objet': porterAuClub,
   'solde-depart': () => { const retour = V.apresLeSolde; soldeVu(); V.ecran = retour === 'fin' ? null : 'depart'; },
   'solde-club': () => { const retour = V.apresLeSolde || 'depart'; soldeVu(); versLeClub(retour); },
   'run-neuve': () => { oublier(); versLeDepart(); return false; },

@@ -445,6 +445,77 @@ async function verifierVariete(riche) {
   }
 }
 
+/* Ton club : l'écusson et les couleurs se portent ensemble ou séparément. */
+async function verifierTenue(riche) {
+  const ouvrirClub = async (ecussons, taille) => {
+    const p = await ouvrir(null, { ...riche, ecussons, tirageDuDepart: { cap82_run: 'controle-pc' } }, null, taille);
+    const b = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`);
+    const lire = () => p.evaluate(() => localStorage.cap82_rogue);
+    const avant = await lire();
+    await b('club').click(); await b('page', 'club').click();
+    return { p, b, lire, avant };
+  };
+  {
+    const { p, b, lire, avant } = await ouvrirClub(147, [1440, 900]);
+    const visages = () => p.locator('.tc-faces svg').evaluateAll(l => l.map(x => x.outerHTML));
+    const [temoin] = await visages();
+    const grille = () => b('voir-objet').evaluateAll(l => l.map(x => x.querySelector('svg').outerHTML));
+    const orange = await grille();
+    await b('voir-objet', 'bucherons').click(); await b('essayer-couleurs', 'foret').click();
+    const vert = await grille(), duo = await visages();
+    exiger('Ton club : la palette teinte les vingt écussons, sauf le témoin, et le solde baisse de 50 à l’essai seulement',
+      orange.length === 20 && vert.every((x, i) => x !== orange[i]) && duo[0] === temoin && vert.includes(duo[1]) &&
+      (await p.locator('.tc-tenue .ct-ecarts').innerText()).includes('147 → 97') && avant === await lire());
+    const ecarts = [];
+    for (const [width, height] of [[1366, 650], [1200, 800], [1024, 768], [820, 1180], [700, 390], [390, 844], [360, 640], [320, 568], [1440, 900]]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForFunction(() => document.querySelectorAll('.tc-tenue .rn-boite').length === (innerWidth >= 1200 ? 3 : 2));
+      await mesurer(p, 'Ton club à l’essai', { garde: false });
+      const ok = await p.locator('.tc-tenue').evaluate(el => {
+        const solde = el.querySelector('dl'), rect = x => x.getBoundingClientRect(), boite = rect(solde.closest('.rn-boite'));
+        return rect(solde).bottom <= boite.bottom + 1 && [...document.querySelectorAll('#runModal :is(.rn-boite,.rn-bas button,.tc-nuances button,.tc-grille button)')]
+          .every(x => x.scrollWidth <= x.clientWidth + 1 && (!x.matches('button') || x.scrollHeight <= x.clientHeight + 1));
+      });
+      if (!ok || (await visages()).join() !== duo.join()) ecarts.push(`${width} × ${height}`);
+    }
+    exiger('Ton club : solde et choix restent visibles en changeant de format', !ecarts.length, ecarts.join(' · '));
+    const vus = new Set();
+    for (const debut of [0, 13, 26, 39]) {
+      if (debut) { await b('page-couleurs', debut).focus(); await p.keyboard.press('Enter'); }
+      for (const k of await b('essayer-couleurs').evaluateAll(l => l.map(x => x.dataset.v))) vus.add(k);
+    }
+    const focus = await p.evaluate(() => document.activeElement.dataset.v);
+    exiger('les 51 couleurs se feuillettent au clavier, la dernière page revient aux précédentes, l’essai reste', vus.size === 51 && focus === '26' && (await visages()).join() === duo.join());
+    await b('essayer-couleurs', 'dynastie').click();
+    exiger('Noir et or attend Dynastie ; l’écusson seul est accessible', await b('prendre-objet', 'bucherons:dynastie').isDisabled()
+      && await b('prendre-objet', 'bucherons:').isEnabled() && (await b('prendre-objet', ':dynastie').innerText()).includes('Dynastie'));
+    await p.keyboard.press('Escape');
+    exiger('Échap abandonne les deux essais, sans écriture', avant === await lire() && await b('prendre-coach').isVisible());
+    await b('club').click(); await b('page', 'club').click();
+    await b('voir-objet', 'bucherons').click(); await b('essayer-couleurs', 'foret').click();
+    await b('prendre-objet', 'bucherons:foret').dblclick();
+    const m = JSON.parse(await lire());
+    exiger('un seul débit au double clic, le nouveau club remplace le témoin et le nom suit dans le jeu',
+      m.ecussons === 97 && m.club.pris.length === 3 && (await visages()).join() === duo[1] &&
+      await p.evaluate(async () => (await import('./js/game.js')).TEAMFULL.YOU === 'Bûcherons') && !await b('prendre-objet').count());
+    await p.close();
+  }
+  for (const [souris, solde] of [[true, 49], [false, 49], [true, 147], [false, 147]]) {
+    const { p, b, lire } = await ouvrirClub(solde, souris ? [390, 844] : [820, 1180]);
+    await b('voir-objet', 'bucherons').click(); await b('rayon', 'palette').click(); await b('essayer-couleurs', 'foret').click();
+    const achat = b('prendre-objet', souris ? 'bucherons:' : ':foret');
+    const duo = b('prendre-objet', 'bucherons:foret'), permis = solde >= 50;
+    const juste = permis ? await duo.isEnabled() : await duo.isDisabled() && (await duo.innerText()).includes('Manque 1');
+    if (souris) await achat.dblclick();
+    else { await achat.focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); }
+    const m = JSON.parse(await lire());
+    exiger(`Ton club : à ${solde}, ${souris ? 'double clic sur l’écusson' : 'double Entrée sur les couleurs'} garde l’autre essai`,
+      juste && m.ecussons === solde - 25 && m.club.club === (souris ? 'bucherons' : 'harfangs') && m.club.palette === (souris ? 'etoiles' : 'foret')
+      && await b('prendre-objet', souris ? ':foret' : 'bucherons:').isEnabled() === permis && await p.locator('.tc-faces svg').count() === 2);
+    await p.close();
+  }
+}
+
 // Le départ : aucune run gardée.
 {
   const page = await ouvrir(null);
@@ -461,6 +532,7 @@ const meta = { present: [] };
     meilleur: { pts: 27, ronde: 3, coupe: true }, club: { club: 'harfangs', palette: 'etoiles', pris: ['club:harfangs'] }, recompenses: {}, solde: { avant: 0, rendu: 0, familles: [], voies: [], vu: true } };
   await verifierControle(RICHE);
   await verifierVariete(RICHE);
+  await verifierTenue(RICHE);
   // Son cartable : l'effectif d'une vraie saison (des éditions, des copies, des gravures), deux entraîneurs.
   const source = saves.portes || saves.resultat, eds = ['legendaire', 'rare', 'hors', 'peu'];
   const CARTABLE = { v: 1, migre: true, joueurs: Object.fromEntries(source.joueurs.map((j, i) => [j.k, { v: { [eds[i] || 'commune']: 1 }, n: 1 + (i % 5 === 0 ? 2 : 0),
