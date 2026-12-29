@@ -509,13 +509,22 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
     S.R.cartes = true; delete S.R.paquet; delete S.R.achetees; S.R.jetons = 5000; S.R.quart.pochettes = [];
     // Huit pochettes mixtes d'affilée, chaque carte gardée : le prix monte, deux joueurs au plus.
     const n0 = nombreDeCartes(S.R), prix = [], cartes = [];
+    // En bêta le soir gardé peut déjà porter des charges. Chaque pochette ajoute les siennes au bon adjoint.
+    const attendues = { ...S.R.charges };
+    const compteExact = () => Object.keys(S.R.charges || {}).length === Object.keys(attendues).length
+      && Object.entries(attendues).every(([cle, n]) => S.R.charges[cle] === n);
     let charges = 0;
     let joueurs = 0, regle = true;
     for (let k = 0; k < 8; k++) {
       const du = prixDeLaPochette(S, 'j:bronze'), avant = S.R.jetons;
       if (!acheterLaPochette(S, 'j:bronze', S.ligue[k].pool.slice(0, 3), J)) { regle = false; break; }
       prix.push(avant - S.R.jetons); if (avant - S.R.jetons !== du) regle = false;
-      joueurs = Math.max(joueurs, S.R.portes.joueurs.length); charges += S.R.portes.cartes.filter(c => c.adjoint).length;
+      joueurs = Math.max(joueurs, S.R.portes.joueurs.length);
+      for (const { adjoint } of S.R.portes.cartes) if (adjoint) {
+        attendues[adjoint] = (attendues[adjoint] || 0) + 1;
+        charges++;
+      }
+      if (!compteExact()) regle = false;
       S.R.portes.cartes.forEach((c, i) => { if (c.cle) { garderLaCarte(S, i); cartes.push(c); } });
       if (k === 7) { // la dernière : une carte gardée puis laissée ne reste pas à la run
         const i = S.R.portes.cartes.findIndex(c => c.cle), c = S.R.portes.cartes[i], a0 = S.R.achetees[c.cle];
@@ -527,7 +536,7 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
     const n = nombreDeCartes(S.R), borne = Object.values(S.R.paquet).every(k => k <= COLLECTION.PAR_CARTE), entrees = Object.entries(S.R.achetees).every(([cle, k]) => S.R.paquet[cle] === Math.min(COLLECTION.PAR_CARTE, (paquetDeDepart()[cle] || 0) + k));
     const M = preparerAuxCartes(S), miennes = M[M.humain].paquet.map(x => x.cle), k0 = Object.keys(MOMENTS_DU_PLAN).find(k => cartes.some(c => vaAuMoment(c.cle, k))), cle = cartes.find(c => vaAuMoment(c.cle, k0)).cle;
     const posee = poserAuPlan(S, k0, cle) && preparerAuxCartes(S)[M.humain].plan[k0].cle === cle;
-    const match = cartesDeLaRun(S.R).every(x => miennes.includes(x.cle)) && cartes.every(c => miennes.includes(c.cle)), aLaRun = Object.values(S.R.charges || {}).reduce((a, x) => a + x, 0) === charges && Object.keys(J).sort().join() === 'cartes,jetons';
+    const match = cartesDeLaRun(S.R).every(x => miennes.includes(x.cle)) && cartes.every(c => miennes.includes(c.cle)), aLaRun = compteExact() && Object.keys(J).sort().join() === 'cartes,jetons';
     const monte = prix.length === 8 && prix.every((p, k) => p === Math.round(RUN.MIXTE['j:bronze'].base * (1 + RUN.MIXTE.PAS * k)));
     ok = regle && monte && joueurs <= RUN.MIXTE['j:bronze'].joueurs && n0 === depart && n > n0 && borne && entrees && posee && match && aLaRun;
     dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${n} à la run ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; ${CARTES[cle].nom} posée à « ${MOMENTS_DU_PLAN[k0].nom} »${posee ? '' : ' : NON'} ; ${charges} charge(s) à la run${aLaRun ? '' : ', pas à la collection : NON'}${match ? '' : ' ; le match n\'a pas toutes ces cartes'}${regle ? '' : ' ; une pochette se règle mal'}`;

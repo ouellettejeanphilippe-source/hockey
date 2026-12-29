@@ -56,11 +56,12 @@ import { ciblesTropPetites } from './lib/cibles.mjs';
 import { jouerLaRun, DONNEES, rouvrir } from './lib/run_robot.mjs';
 import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN,
   continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser, siTenu, refusDe, accordsDe, offresVues, reclamer, dernierMatch, matchPasse, joueurDeLaRun,
-  apresLeBilan, aMonter, editionDe, signesDe, allerAuMatchDeSerie, ouvrirLeRenfort, renfortDu } from '../js/run.js';
+  apresLeBilan, aMonter, editionDe, signesDe, allerAuMatchDeSerie, ouvrirLeRenfort, renfortDu,
+  acheterLaPochette, masseApres, sortantsPour, gesteDeSignature, prixDeLaRelance } from '../js/run.js';
 import { CASES_DU_BANC, PIECES, poserLaPiece, compteDe, marcheDe, forceDeLaPiece } from '../js/pieces.js';
 import { lignesDeLaPiece } from '../js/impact.js';
 import { EDITIONS, NOM_VARIANTE } from '../js/rarete.js';
-import { SLOTS, getPlayerKey } from '../js/sim.js';
+import { SLOTS, getPlayerKey, getPersonKey } from '../js/sim.js';
 import { estD } from '../js/util.js';
 import { PRIX_PIECE } from '../js/actes.js';
 
@@ -72,7 +73,7 @@ const { chromium } = pw;
 
 const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] || null;
-const LARGEUR = 390, HAUTEUR = 844, GRAINES_MAX = 4;
+const LARGEUR = 390, HAUTEUR = 844;
 /*
  * Les sauvegardes voulues, et les gestes qui mènent de chacune à d'autres scènes : [la scène, ses gestes]. Un geste est
  * [a] ou [a, v]. En mouvement réduit, « Au match » va droit au résultat : le direct (js/direct.js) s'éprouve dans `essai_run`.
@@ -111,7 +112,9 @@ const SOIRS_TEMOINS = ['ronde', 'finale', 'gagne', 'perdu', 'bilan'];
 const aTrouver = () => Object.keys(SUITES).some(k => k !== 'pieces' && !saves[k]) || SOIRS_TEMOINS.some(k => !soirs[k]);
 // Le résultat d'un soir ordinaire attend le lendemain matin : il se garde si ce matin-là n'a aucune nouvelle (Ce soir se mesure d'abord sans elles).
 let candidat = null, duelCible = null;
-for (let g = 1; g <= GRAINES_MAX && aTrouver(); g++) {
+// Les graines 1 et 2 donnent les scènes du bureau ; la 5 va jusqu'à la Coupe. Garder 3 et 4 en réserve.
+for (const g of [1, 2, 5, 3, 4]) {
+  if (!aTrouver()) break;
   candidat = null;
   await jouerLaRun('malin', g, { espion: (m, S) => {
     const R = S.R;
@@ -198,7 +201,7 @@ async function mesurer(page, nom, { garde = true } = {}) {
     const auDessus = sel => { const el = hote.querySelector(sel), x = el && boite(el); return x ? x.top >= bh.top - 1 && x.bottom <= Math.min(bh.bottom, H) + 1 : null; };
     const accueil = hote ? { nouv: hote.querySelectorAll('.rn-nouv').length, chance: auDessus('.rn-chance'), filet: auDessus('.rn-filet'), geste: auDessus('.rn-geste'), defile: haut(hote) } : null;
     // Un matin de deux nouvelles ou plus, l'accueil peut défiler (docs/refonte-v34.md § 9) ; rien d'autre.
-    const lecture = [...plan.querySelectorAll('.rn-lecture, .rn-col, .rn-comptoir')].filter(haut).some(el => el !== hote || accueil.nouv < 2);
+    const lecture = [...plan.querySelectorAll('.rn-lecture, .rn-col, .rn-comptoir, .pt-portes, .rn-c-series, .ab-album')].filter(haut).some(el => el !== hote || accueil.nouv < 2);
     const tab = plan.querySelector('.rn-boite'), bc = tab && boite(tab), moi = tab && tab.querySelector('.rn-moi'), bm = moi && boite(moi);
     // Une scène neuve ne pose rien au pixel (la jauge du plafond exceptée : sa place vient des données), et son bouton qui avance est dans le bas, à l'écran.
     const coords = fluide ? [...plan.querySelectorAll('[style]')].filter(el => !el.closest('.rn-plaf') && /(^|;)\s*(left|right|top|bottom|inset)\s*:/.test(el.getAttribute('style'))).length : 0;
@@ -683,7 +686,38 @@ const meta = { present: [] };
     // L'Album charge les saisons de sa page : ses six cartes arrivent, aucune tuile ne reste vide.
     if (nom.startsWith('l\'Album') && a !== 'album-seg') await page.waitForFunction(() => !document.querySelector('#runModal .rn-album .rn-vide'), null, { timeout: 20000 }).catch(() => {});
     await mesurer(page, nom);
-    if (nom === 'l\'Album') meta.present.push(['l\'Album montre six vraies cartes, la plus belle d\'abord, et dit ses gravures', await page.$$eval('#runModal .rn-album .carton', l => l.length) === 6 && !await page.$('#runModal .rn-album .rn-vide') && /Le Chapeau|La Coupe|Le bourreau|Quarante buts|Dix buts/.test(await page.textContent('#runModal .rn-panneau.rn-on'))]);
+    if (nom === 'l\'Album') {
+      const cartes = page.locator('.rn-album button'), premiere = await cartes.first().getAttribute('data-v');
+      const six = await cartes.locator('.carton').count() === 6 && premiere === source.joueurs[0].k;
+      await cartes.first().tap();
+      await mesurer(page, 'Album : carte agrandie', { garde: false });
+      meta.present.push(['l’Album montre six vraies cartes, la plus belle d’abord, et ses cinq gravures', six && await page.locator('.ab-fiche .carton').count() === 1 && await page.locator('.ab-fiche .rn-pied b').count() === 5]);
+      await page.keyboard.press('Escape');
+      await geste(page, 'album-page', '1');
+      await page.waitForSelector('.rn-album .carton');
+      const nom = await cartes.first().getAttribute('aria-label');
+      await geste(page, 'album-page', '-1');
+      const saisie = await page.locator('[data-filtre=nom]').evaluate((b, n) => {
+        b.focus();
+        b.value = n;
+        b.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+        const suivi = document.querySelector('.rn-album button')?.getAttribute('aria-label') === n;
+        b.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+        return suivi && document.activeElement === b;
+      }, nom);
+      await page.waitForSelector('.rn-album .carton');
+      const retrouve = await cartes.first().getAttribute('aria-label') === nom;
+      await page.locator('[data-filtre=nom]').fill('');
+      await page.locator('[data-filtre=ed]').selectOption('legendaire');
+      await cartes.first().tap();
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.waitForSelector('.ab-album .rn-cote');
+      const filtre = await page.locator('[data-filtre=ed]').inputValue() === 'legendaire' && await cartes.count() === 1;
+      await page.setViewportSize({ width: 390, height: 844 });
+      await geste(page, 'fermer-album');
+      exiger('Album tactile : saisie sans perdre le clavier, nom hors page et même carte filtrée après rotation', saisie && retrouve && filtre && await cartes.count() === 1 && await cartes.first().getAttribute('data-v') === premiere);
+      await page.locator('[data-filtre=ed]').selectOption('');
+    }
   }
   const pc = await ouvrir(null, RICHE, CARTABLE, [1440, 900]);
   await geste(pc, 'club'); await geste(pc, 'page', 'album');
@@ -1100,6 +1134,7 @@ async function verifierSoirs() {
         bilan.includes(`${mot} 4-${Math.min(x.w, x.l)}`) && !await page.locator('.rn-cible').count(), `${haut} · ${bilan}`);
       if (gagne) {
         await geste(page, 'continuer');
+        await verifierRondePassee(page, R);
         await geste(page, 'onglet', 'ligue');
         await geste(page, 'seg-l', 'cedule');
         const index = R.matchs.length - 1, avant = await page.evaluate(() => localStorage.cap82_run);
@@ -1303,6 +1338,196 @@ async function verifierMarche(source) {
   }
 }
 if (saves.bilan) await verifierMarche(saves.bilan);
+/* Signatures tactiles : calculer les montants avec la run, indépendamment du choix proposé par l'écran. */
+async function verifierSignatures(source, portes) {
+  const montant = n => `${n.toLocaleString('fr-CA', { maximumFractionDigits: 2 })} $`;
+  const double = async (page, a, part = .5) => {
+    const b = await page.locator(`[data-a="${a}"]`).boundingBox();
+    for (let i = 0; i < 2; i++) await page.touchscreen.tap(b.x + b.width * part, b.y + b.height / 2);
+    await page.waitForTimeout(450);
+  };
+  const touche = (page, a, v) => page.locator(`[data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`).first().tap({ timeout: 5000 });
+  const lu = page => page.evaluate(() => JSON.parse(localStorage.cap82_run || localStorage.cap82_beta));
+  const selection = page => page.locator('[data-a=sortant][aria-pressed=true]').getAttribute('data-v');
+  const verifier = async (page, S, p, geste = false) => {
+    const lignes = await page.locator('[data-a=sortant]').evaluateAll(l => l.map(b => [b.dataset.v, b.lastElementChild.textContent]));
+    const vus = new Map(lignes), joueurs = sortantsPour(S, p);
+    return joueurs.length === lignes.length && joueurs.every(x => vus.get(getPlayerKey(x)) === montant(S.R.plafond - masseApres(S, p, x, { geste })));
+  };
+  // Le même tirage à 0 $ puis à 1 $ de trop, en gardant un départ précis entre les groupes.
+  const S = rouvrir(source), R = S.R;
+  R.jetons = 150; R.quart.pochettes = []; R.quart.lu = true;
+  const libres = S.ligue.flatMap(c => c.pool).filter(p => !R.vus.includes(getPersonKey(p)));
+  const avants = libres.filter(p => p.p === 'F').sort((a, b) => prixDe(S, a) - prixDe(S, b));
+  const p = avants.find(x => prixDe(S, x) > 3e6), cher = avants.at(-1), def = libres.find(x => x.p === 'D');
+  const sortie = sortantsPour(S, p).sort((a, b) => prixDe(S, b) - prixDe(S, a))[0];
+  const cle = getPlayerKey(p), k = getPlayerKey(sortie), kd = getPlayerKey(def);
+  acheterLaPochette(S, 'j:bronze', [cher, p, def]);
+  R.plafond = masseApres(S, p, sortie);
+  const page = await ouvrir(R), avant = await lu(page);
+  await touche(page, 'voir-joueur', cle);
+  const autreAvant = await page.locator('[data-a=sortant][aria-pressed=false]').first().getAttribute('data-v');
+  await touche(page, 'sortant', autreAvant);
+  await touche(page, 'voir-joueur', getPlayerKey(cher));
+  const explicite = await selection(page) === autreAvant && await page.locator('[data-a=vers-echange]').isDisabled();
+  await touche(page, 'comparer-depart');
+  await double(page, 'fermer-depart');
+  exiger('Hors plafond : Retour aux départs garde le joueur touché, même au deuxième toucher', explicite
+    && await selection(page) === autreAvant && await page.locator('[data-a=comparer-depart]').isVisible() && JSON.stringify(avant) === JSON.stringify(await lu(page)));
+  await touche(page, 'voir-joueur', cle);
+  await touche(page, 'sortant', k);
+  const exact = await verifier(page, S, p);
+  await touche(page, 'voir-joueur', kd);
+  const autre = await selection(page), arriere = await verifier(page, S, def);
+  await touche(page, 'voir-joueur', getPlayerKey(cher));
+  const manque = Math.min(...sortantsPour(S, cher).map(x => masseApres(S, cher, x))) - R.plafond;
+  const hors = await selection(page) === k && await page.locator('[data-a=vers-echange]').isDisabled()
+    && (await page.locator('.rn-grille .rn-on .rn-rg').textContent()).includes(`au moins ${montant(manque)}`);
+  await touche(page, 'voir-joueur', kd);
+  const retrouve = await selection(page) === autre;
+  await touche(page, 'voir-joueur', cle);
+  exiger('Pochette : chaque montant, le minimum hors plafond et le départ retenu par groupe', exact && arriere && hors && retrouve && await selection(page) === k);
+  await touche(page, 'comparer-depart');
+  await double(page, 'vers-echange');
+  exiger('0 $ d’espace : on peut signer ; le deuxième toucher n’a rien signé', await page.locator('[data-a=signer]').isEnabled()
+    && (await page.locator('[data-defile=confirmer]').textContent()).includes(`Retenue : ${montant(resteDe(S, sortie))}`) && await selection(page) === k);
+  await double(page, 'fermer-echange');
+  const retour = await page.locator('[data-a=fermer-depart]').count();
+  await page.keyboard.press('Escape');
+  for (const [width, height] of [[320, 568], [568, 320], [700, 390], [820, 1180], [1440, 900], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForSelector(width < 700 ? '.pt-apercu' : '[data-defile=effets]');
+    await mesurer(page, 'Pochette après rotation', { garde: false });
+  }
+  exiger('Retour, Échap et rotation gardent la pochette et le duo sans rien écrire', retour === 1 && await selection(page) === k && JSON.stringify(avant) === JSON.stringify(await lu(page)));
+  await geste(page, 'vers-echange');
+  await geste(page, 'signer');
+  const apres = await lu(page);
+  exiger('Signature au plafond : même case, retenue exacte et retour au bureau', apres.phase === 'bureau' && apres.joueurs.find(x => x.k === cle)?.i === R.joueurs.find(x => x.k === k).i
+    && apres.mort === R.mort + resteDe(S, sortie) && masseDe(rouvrir(apres)) === R.plafond);
+  await page.close();
+  // Sans choix explicite, le départ le plus coûteux sert seulement à établir le dépassement minimum.
+  const essai = copie(R), abordable = avants[0], nom = getPlayerKey(abordable);
+  essai.portes.joueurs = [nom, getPlayerKey(cher)];
+  essai.plafond = masseDe(S) + prixDe(S, abordable);
+  const essais = await ouvrir(essai);
+  const propose = await selection(essais);
+  await touche(essais, 'voir-joueur', getPlayerKey(cher));
+  const minimum = await selection(essais);
+  await touche(essais, 'voir-joueur', nom);
+  exiger('Le départ automatique hors plafond reste propre à cette offre', minimum === k && propose !== k && await selection(essais) === propose, `${propose} · ${minimum} · ${await selection(essais)}`);
+  await essais.close();
+  // Avec le mouvement, « Voir la pochette » prend la place des commandes qui engagent la run.
+  for (const part of [.15, .5, .85]) {
+    const r = copie(source);
+    r.jetons = 100; r.quart.lu = true; r.quart.pochettes = [];
+    const ouverture = await ouvrir(r);
+    await ouverture.emulateMedia({ reducedMotion: 'no-preference' });
+    await geste(ouverture, 'etal'); await geste(ouverture, 'pochette', 'j:bronze');
+    await ouverture.waitForSelector('[data-a=ouvrir-tout]');
+    const payee = await lu(ouverture);
+    await double(ouverture, 'ouvrir-tout', part);
+    const retournee = await ouverture.locator('[data-a=ouvrir-suite]').count() === 1;
+    if (retournee) await double(ouverture, 'ouvrir-suite', part);
+    exiger(`Pochette avec animation : deux touchers à ${part * 100} % du bouton la laissent ouverte`, retournee && payee.portes?.pochette === 'j:bronze'
+      && await ouverture.locator('.pt-portes:not(.pt-confirmer)').count() === 1 && JSON.stringify(await lu(ouverture)) === JSON.stringify(payee));
+    await ouverture.close();
+  }
+  for (const posee of ['boni', 'adoucissant']) {
+    const T = rouvrir(R);
+    T.R.regles.posee = posee; T.R.plafond--;
+    const v = await ouvrir(T.R, null, null, [700, 390]), G = gesteDeSignature(T);
+    await geste(v, 'voir-joueur', cle); await geste(v, 'sortant', k);
+    const possible = await geste(v, 'vers-echange') && await v.locator('[data-a=signer]').isDisabled() && (await v.locator('[data-a=signer]').textContent()).includes('1 $');
+    await geste(v, 'geste');
+    const actif = await verifier(v, T, p, true) && await v.locator('[data-a=signer]').isEnabled();
+    await geste(v, 'signer');
+    const signe = await lu(v);
+    exiger(`${posee} : 1 $ de trop, geste facultatif puis débit et masse exacts`, possible && actif && signe.jetons === T.R.jetons - G.jetons &&
+      signe.mort === T.R.mort + resteDe(T, sortie, { geste: true }) && masseDe(rouvrir(signe)) === masseApres(T, p, sortie, { geste: true }));
+    await v.close();
+  }
+  const P = rouvrir(portes);
+  P.R.regles.controle = { ...P.R.regles.controle, offerts: 4 }; P.R.relances = 0; P.R.jetons = 100;
+  const v = await ouvrir(P.R, { carnet: ['portes'] });
+  await double(v, 'relancer');
+  const neuf = await lu(v), offres = v.locator('.rn-etal > *');
+  const hauts = await offres.evaluateAll(l => l.map(x => x.getBoundingClientRect().top));
+  exiger('Quatrième joueur : quatre offres de front et une seule relance payée', neuf.jetons === 100 - prixDeLaRelance(P)
+    && neuf.portes.tour === P.R.portes.tour + 1 && hauts.length === 4 && new Set(hauts).size === 1, `tour ${neuf.portes.tour} · ${neuf.jetons} jetons · hauteurs ${hauts.join(', ')}`);
+  await mesurer(v, 'Quatre joueurs', { garde: false });
+  let solde = neuf.jetons, prixJustes = true;
+  for (let n = 1; n < RUN.RELANCES_PAYEES; n++) {
+    const prix = RUN.RELANCE * 2 ** n;
+    const dit = (await v.locator('[data-a=relancer]').textContent()).includes(`${prix} jetons`);
+    solde -= prix;
+    await double(v, 'relancer');
+    prixJustes &&= dit && (await lu(v)).jetons === solde;
+  }
+  exiger('Chaque relance annonce son prix, le prélève une fois et la dernière ferme les relances', prixJustes && await v.locator('[data-a=relancer]').isDisabled());
+  await geste(v, 'passer');
+  exiger('Passer verse ses jetons une seule fois', (await lu(v)).jetons === solde + RUN.PASSER);
+  await v.close();
+  P.R.portes.offerts = P.R.portes.clubs.map(() => null);
+  P.R.relances = 1; P.R.jetons = 0;
+  const vide = await ouvrir(P.R);
+  const gratuit = await vide.locator('[data-a=vers-echange]').isDisabled() && !await vide.locator('[data-a=sortant]').count()
+    && (await vide.locator('[data-a=relancer]').textContent()).includes('Gratuite');
+  await geste(vide, 'relancer');
+  exiger('Vestiaires vides : relance gratuite, puis prix trop élevé expliqué', gratuit && await vide.locator('[data-a=relancer]').isDisabled()
+    && (await vide.locator('[data-a=relancer]').textContent()).includes(`manque ${RUN.RELANCE}`));
+  await vide.close();
+  // Une vraie pochette mixte, deux cartes à toucher et une signature ; garder et laisser restent possibles après.
+  const B = rouvrir(source);
+  Object.assign(B.R, { cartes: true, jetons: 200, plafond: R.plafond }); B.R.quart.pochettes = [];
+  acheterLaPochette(B, 'j:bronze', [p, cher]);
+  const mixte = await ouvrir(B.R, null, null, [390, 844], 'beta');
+  const cartes = mixte.locator('[data-a=garder-carte]'), i = await cartes.first().getAttribute('data-v');
+  await cartes.first().tap();
+  await geste(mixte, 'voir-joueur', cle); await geste(mixte, 'sortant', k);
+  await geste(mixte, 'vers-echange'); await double(mixte, 'signer');
+  const ouvert = await lu(mixte), une = !await mixte.locator('[data-a=vers-echange]').count() && ouvert.portes?.signe === cle;
+  await cartes.last().tap();
+  const deux = (await lu(mixte)).portes.gardees.length;
+  await cartes.last().tap();
+  const garde = await lu(mixte);
+  await mixte.close();
+  const reprise = await ouvrir(garde, null, null, [820, 1180], 'beta');
+  const intact = await reprise.locator('[data-a=garder-carte][aria-pressed=true]').count() === 1 && !await reprise.locator('[data-a=vers-echange]').count();
+  await geste(reprise, 'rien-signer');
+  exiger('Mixte : une signature, cartes gardées ou laissées avant et après, reprise puis retour au bureau', une && deux === 2 && intact
+    && garde.portes.gardees.join() === i && garde.achetees[garde.portes.cartes[i].cle] > 0 && (await lu(reprise)).phase === 'bureau');
+  await reprise.close();
+}
+if (saves.quart && saves.portes) await verifierSignatures(saves.quart, saves.portes);
+/* Depuis la deuxième ronde, ouvrir une série déjà finie puis la feuille du dernier match gagné. */
+async function verifierRondePassee(page, R) {
+  const r = R.series.ronde - 1, ronde = R.series.rondes[r], moi = ronde.findIndex(x => !x.a || !x.b), autre = moi === 0 ? 1 : 0;
+  const suite = () => page.locator('[data-a=match-de-serie]').innerText(), avant = await suite();
+  const lireRun = () => page.evaluate(() => localStorage.cap82_run), original = await lireRun();
+  const duel = `${r}:${autre}`;
+  await geste(page, 'duel-serie', duel);
+  await geste(page, 'detail-bureau');
+  const score = await page.locator('.lg-face strong').allTextContents();
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.waitForSelector('.rn-c-series .rn-cote');
+  const stable = await page.locator('.rn-duo[aria-pressed=true]').getAttribute('data-v') === duel && avant === await suite();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.waitForSelector('.rn-c-series .rn-retour-liste');
+  const retour = await geste(page, 'duel-serie') && await page.locator('.rn-c-series [data-defile=serie]').count() === 1
+    && !await page.locator('[data-defile=serie] [data-a=duel-serie]').count();
+  exiger('« Ta série » revient directement au détail du prochain duel', retour && avant === await suite());
+  await geste(page, 'fermer-detail');
+  await geste(page, 'duel-serie', `${r}:${moi}`);
+  await geste(page, 'detail-bureau');
+  await mesurer(page, 'Ta série gagnée', { garde: false });
+  const dernier = String(R.matchs.length - 1);
+  const fiche = await geste(page, 'match-vu', dernier) && await geste(page, 'fermer-match-vu');
+  await page.keyboard.press('Escape');
+  exiger('Séries : autre duel de la ronde passée, rotation, feuille de la victoire et même prochain match',
+    stable && score.join('-') === `${ronde[autre].w}-${ronde[autre].l}` && fiche && avant === await suite()
+    && await page.locator('.rn-duo[aria-pressed=true]').getAttribute('data-v') === `${r}:${moi}` && original === await lireRun());
+}
 const tableaux = {}, soir = {};
 for (const [cle, suites] of Object.entries(SUITES)) {
   if (!saves[cle]) continue;
@@ -1435,7 +1660,7 @@ const lire = page => page.evaluate(() => {
   const coupe = el => el.scrollWidth > el.clientWidth + 1;
   return { milieu: m ? b(m) : null, panneaux: [...plan.querySelectorAll('.rn-milieu .rn-panneau')].map(b), colonnes: plan.querySelectorAll('.rn-milieu > .rn-col').length,
     // Un comptoir : ses deux blocs (ce qu'on te tend, ton côté) ; les portes ; les joueurs d'une porte et sa tuile ; la plus large des cartes.
-    blocs: [...plan.querySelectorAll('.rn-comptoir > .rn-col, .mq-marche > *')].filter(x => x.offsetHeight > 0).map(b), offres: plan.querySelectorAll('.rn-etal > *').length,
+    blocs: [...plan.querySelectorAll('.rn-comptoir > .rn-col, .mq-marche > *, .pt-portes > :is(.rn-boite,.rn-pilier)')].filter(x => x.offsetHeight > 0).map(b), offres: plan.querySelectorAll('.rn-etal > *').length,
     joueurs: [...plan.querySelectorAll('.rn-grille [data-a="voir-joueur"]')].map(x => x.dataset.v), tuile: (plan.querySelector('.rn-plie') || {}).textContent || '',
     carte: Math.max(0, ...[...plan.querySelectorAll('.rn-milieu .rn-c')].map(x => x.getBoundingClientRect().width)), onglets: !!plan.querySelector('.rn-onglets') && plan.querySelector('.rn-onglets').offsetHeight > 0,
     // Ce qui décide est à l'écran : la tuile qui mène aux autres joueurs, les réponses d'une histoire dans le bas, ce que « Signer » dit.
@@ -1536,8 +1761,8 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
       exiger(`le plan de match à ${cle} : chaque pièce s’ouvre et les apports donnent son compte exact`, ok, `${n} pièces`);
     }
     // Une pochette payée, ouverte : Échap ouvre la pause, il n'y renonce pas ; Échap encore, et la pochette est toujours là.
-    if (nom === 'la pochette ouverte' && ecran[0] >= 1000) {
-      if (ecran[0] >= 1200) {
+    if (nom === 'la pochette ouverte') {
+      {
         const lire = () => page.evaluate(() => localStorage.cap82_run), avant = await lire();
         const joueurs = page.locator('.pt-portes .rn-grille [data-a="voir-joueur"]');
         const cles = await joueurs.evaluateAll(l => l.map(b => b.dataset.v));
@@ -1547,7 +1772,7 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
           const bouton = page.locator('[data-a="vers-echange"]');
           const bloque = await bouton.isDisabled();
           ok &&= await bouton.getAttribute('data-v') === k && bloque === !!await page.locator('.pt-portes .rn-grille .rn-on > .rn-rg').count();
-          if (bloque) ok &&= (await page.locator('[data-defile="effets"]').innerText()).includes('Dépassement');
+          if (bloque) ok &&= (await page.locator('[data-defile="effets"], .pt-apercu').innerText()).includes('Dépassement');
         }
         exiger(`pochette à ${cle} : tous les joueurs consultables, seules les offres possibles passent`, ok && JSON.parse(avant).portes.joueurs.every(k => cles.includes(k)) && avant === await lire());
       }
@@ -1588,14 +1813,16 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
       if (nom === 'les trois portes' && ecran[0] >= 1000) { await p2.keyboard.press('Enter'); await p2.waitForTimeout(200); E[cle].focus = await p2.evaluate(() => (document.activeElement && document.activeElement.dataset.a) || ''); }
       await mesurer(p2, nom, { garde: false });
       E[cle][nom] = await lire(p2);
-      if (nom === 'le tableau des séries' && ecran[0] >= 1200) {
+      if (nom === 'le tableau des séries') {
         const selection = p2.locator('.rn-duo[aria-pressed=true]'), moi = await selection.getAttribute('data-v');
         const autre = await p2.locator('.rn-duo[aria-pressed=false]').first().getAttribute('data-v');
         const bas = () => p2.locator('[data-a="match-de-serie"]').innerText(), avant = await bas();
         await geste(p2, 'duel-serie', autre);
         const stable = await selection.getAttribute('data-v') === autre && avant === await bas();
         await geste(p2, 'duel-serie', moi);
+        if (ecran[0] < 700) await geste(p2, 'detail-bureau');
         const fiche = await geste(p2, 'match-vu') && await geste(p2, 'fermer-match-vu');
+        if (ecran[0] < 700) await geste(p2, 'fermer-detail');
         exiger(`Séries à ${cle} : consulter un autre duel, retrouver sa série et rouvrir un match`, stable && fiche && await selection.getAttribute('data-v') === moi);
       }
       if (nom === 'le tableau des séries' && ecran[0] === 360) {
@@ -1607,19 +1834,22 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
         exiger('Ligue : séries à part, les 82 soirs et leur vraie archive', numeros.length === saves.serie.matchs.length && numeros[0] === 1 && numeros.slice(-82).every((n, i) => n === 82 - i)
           && Number(numero) === saves.serie.matchs.length - 1 && !await p2.locator('[data-a=poser-soir]').count() && await geste(p2, 'match-vu', numero) && await geste(p2, 'fermer-match-vu'));
       }
-      if (nom === 'les trois portes' && ecran[0] >= 1200) {
+      if (nom === 'les trois portes') {
         const sauvegarde = () => p2.evaluate(() => localStorage.cap82_run);
         const avant = await sauvegarde(), offres = p2.locator('.pt-portes [data-a="voir-joueur"]');
         const offre = await offres.last().getAttribute('data-v');
         await geste(p2, 'voir-joueur', offre);
         const depart = await p2.locator('.pt-portes [data-a="sortant"][aria-pressed=false]').first().getAttribute('data-v');
         await geste(p2, 'sortant', depart);
+        if (ecran[0] < 700) await geste(p2, 'comparer-depart');
         const effets = await p2.locator('[data-defile="effets"]').innerText();
         await geste(p2, 'vers-echange', offre);
         const confirme = await p2.locator('[data-a="signer"]').getAttribute('data-v') === depart;
         await geste(p2, 'fermer-echange');
+        const retrouve = await p2.locator('[data-defile="effets"]').innerText() === effets;
+        if (ecran[0] < 700) await geste(p2, 'fermer-depart');
         const retenu = await p2.locator('.pt-portes [data-a="sortant"][aria-pressed=true]').getAttribute('data-v');
-        exiger(`portes à ${cle} : le duo et les effets restent au retour, sans signature`, confirme && retenu === depart && await p2.locator('[data-defile="effets"]').innerText() === effets && await sauvegarde() === avant);
+        exiger(`portes à ${cle} : le duo et les effets restent au retour, sans signature`, confirme && retenu === depart && retrouve && await sauvegarde() === avant);
       }
       if (nom === 'le marché') {
         const lireRun = () => p2.evaluate(() => JSON.parse(localStorage.getItem('cap82_run')));
@@ -1871,6 +2101,12 @@ exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs a
   const COMPTOIRS = scenes.filter(n => n !== 'le Club'), cote = x => x.blocs.length < 2 || x.blocs[1].g >= x.blocs[0].d - 1, trait = x => x.blocs.length < 2 || x.blocs[1].h >= x.blocs[0].b - 1;
   const faux = ecrans.flatMap(k => COMPTOIRS.filter(n => {
     const x = e(k, n), ensemble = !['360 × 640', '820 × 1180'].includes(k) || (n === 'le marché' && k === '820 × 1180');
+    if (x && ['les trois portes', 'la pochette ouverte', 'l\'échange'].includes(n)) {
+      const l = parseInt(k), confirmation = n === 'l\'échange', [offres, departs, effets] = x.blocs;
+      if (x.blocs.length !== (confirmation || l < 700 ? 2 : 3)) return true;
+      if (confirmation || l < 700) return !(l >= 700 ? cote : trait)(x);
+      return !(l >= 1200 ? cote : trait)(x) || effets.g < Math.max(offres.d, departs.d) - 1;
+    }
     return x && ((n === 'le marché' && x.blocs.length !== 2) || !(ensemble ? cote : trait)(x));
   }).map(n => `${n} à ${k}`));
   exiger('… les comptoirs côte à côte quand l’écran est large ou couché, le marché aussi sur tablette debout', !faux.length, faux.slice(0, 4).join(' · ') || `${COMPTOIRS.length} scènes`);
@@ -1891,9 +2127,9 @@ exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs a
   // Ce qui décide est à l'écran, sans défiler.
   const caches = [...ecrans.flatMap(k => ['le repêchage', 'la pochette ouverte'].filter(n => e(k, n) && e(k, n).tuileVue === false).map(n => `${n} à ${k} : la tuile des autres sous le pli`)),
     ...ecrans.filter(k => e(k, 'une histoire') && (e(k, 'une histoire').reponses[0] !== e(k, 'une histoire').reponses[1] || !e(k, 'une histoire').reponses[0])).map(k => `une histoire à ${k} : ${e(k, 'une histoire').reponses.join(' « Prendre » dans le bas pour ')} réponses`),
-    ...ecrans.filter(k => e(k, 'l\'échange') && !/M\$|ne passe pas/.test(e(k, 'l\'échange').signer)).map(k => `l'échange à ${k} : « Signer » ne dit pas le plafond`)];
+    ...ecrans.filter(k => e(k, 'l\'échange') && !/(\d \$ \/ .*\d|Il manque .*\d) \$/.test(e(k, 'l\'échange').signer)).map(k => `l'échange à ${k} : « Signer » ne dit pas le plafond`)];
   exiger('… ce qui décide est à l\'écran sans défiler : la tuile des autres joueurs, les « Prendre » d\'une histoire dans le bas, le plafond d\'après sur « Signer »', !caches.length, caches.slice(0, 4).join(' · ') || `${ecrans.length} écrans`);
-  const echap = ['1366 × 650', '1440 × 900'].map(k => [k, (E[k] || {}).echap]);
+  const echap = ecrans.map(k => [k, (E[k] || {}).echap]);
   exiger('… Échap à une pochette payée ouvre la pause : il n\'y renonce pas', echap.every(([, x]) => x === true), echap.map(([k, x]) => `${k} : ${x === true ? 'la pause, puis la pochette' : x === false ? 'la pochette est perdue' : 'pas essayé'}`).join(' · '));
   const focus = ['1366 × 650', '1440 × 900'].map(k => [k, (E[k] || {}).focus]);
   exiger('… au clavier, on arrive aux trois joueurs sur un joueur, jamais sur « Passer »', focus.every(([, f]) => f === 'voir-joueur'), focus.map(([k, f]) => `${k} : ${f || 'rien'}`).join(' · '));

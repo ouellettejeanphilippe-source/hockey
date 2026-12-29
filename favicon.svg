@@ -1,23 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cap 82-0">
-  <!--
-    LA MARQUE DU JEU EST SA JAUGE DE PLAFOND. C'est le seul élément qu'on voit
-    à chaque instant de la partie, en haut de l'écran : une barre qui va du
-    cyan au vert et une rondelle en tête. Un « 82 » aurait été illisible à
-    seize pixels ; une barre pleine sur fond marine se reconnaît même en
-    pastille d'onglet, et la rondelle dorée dit le sport.
-
-    Le dégradé est en coordonnées d'objet et s'arrête là où la rondelle
-    commence : sinon tout le vert se cachait derrière elle et la marque
-    n'était plus que cyan.
-  -->
-  <defs>
-    <linearGradient id="cap" gradientUnits="userSpaceOnUse" x1="9" y1="0" x2="33" y2="0">
-      <stop offset="0" stop-color="#38bdf8"/>
-      <stop offset="1" stop-color="#3cd070"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0d1a29"/>
-  <rect x="9" y="27.5" width="46" height="9" rx="4.5" fill="#16283c"/>
-  <rect x="9" y="27.5" width="31" height="9" rx="4.5" fill="url(#cap)"/>
-  <ellipse cx="40" cy="32" rx="7.5" ry="8.5" fill="#0b1420" stroke="#f4c430" stroke-width="3.2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Cap 82-0">
+  <!-- La rondelle vue de trois quarts. Sur la face, l’étoile du club de départ. -->
+  <g transform="translate(70 63) rotate(-24) scale(.96)">
+    <path d="M-50-12a50 27 0 1 1 100 0v25a50 27 0 1 1-100 0Z"
+          fill="#0a101a" stroke="#0a101a" stroke-width="13"/>
+    <path d="M-50-12a50 27 0 1 1 100 0v25a50 27 0 1 1-100 0Z"
+          fill="#0a101a" stroke="#f5f8fa" stroke-width="7"/>
+    <path d="M-50-12a50 27 0 0 0 100 0M-49 0l6 6" fill="none" stroke="#f5f8fa" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-41 8q8 8 24 12l5 14q-18-3-29-12Z" fill="#374656"/>
+    <path d="m-5 20 6 15 7-.4-6-14.5Zm14-.5 6 14 5-1-6-13.8Zm12-2 6 13 4-1.5-6-12.5Z" fill="#f5f8fa"/>
+    <path d="m3-32 8 12 23 3-18 7 4 14L1-4-21 3l7-13-17-8 24-2Z" fill="#ffc14d"/>
+  </g>
+  <path d="m3 78 40-15-7 12Zm4 17 46-16-9 13Zm18 14 34-12-7 10Z"
+        fill="#ffc14d" stroke="#0a101a" stroke-width="5" paint-order="stroke" stroke-linejoin="round"/>
 </svg>

@@ -53,7 +53,7 @@ import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
-  sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, scenePortes, scenePorte, sceneEchange,
+  sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, choixDeSignature, sceneSignature,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, duelsDuSoirHtml, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
   scenePlan, sceneOuverture, ceQuiSort, sceneFinir, leClub,
 } from './run-scenes.js';
@@ -122,15 +122,21 @@ const largeurDe = () => (MOTS_DE_LARGEUR.find(([, q]) => window.matchMedia(q).ma
 const MOTS_DE_HAUTEUR = [['haut', '(min-height: 860px)'], ['moyen', '(min-height: 620px)']];
 const hauteurDe = () => (MOTS_DE_HAUTEUR.find(([, q]) => window.matchMedia(q).matches) || ['court'])[0];
 // De 320 × 568 à 568 × 320, la scène reste « étroite et courte », mais les montées changent de colonne.
-const suivreLaMontee = () => {
+const suivreLeChoix = () => {
   if (pageVue === 'marche' && V.montee) plan.querySelector('.mq-liste [aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+  if (S?.R.series) plan.querySelector('.rn-duo[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+  if (S?.R.phase === 'portes') plan.querySelector('.pt-portes [data-a=sortant][aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
 };
 /* L'écran change de mot (une fenêtre élargie, un téléphone tourné) : la scène se redessine, avec ou sans run ; une grille qui se feuillette revient à sa première page. */
 const surLaLargeur = () => {
   if (!plan || V.ecran === 'chargement' || reessai || (largeurDe() === V.largeur && hauteurDe() === V.hauteur)) return;
   V.page = 0;
   if (V.club) V.club.debutCouleurs = null;
-  if (V.club && V.club.album) Object.assign(V.club.album, { page: 0, vue: null, filtres: {} });
+  const A = V.club?.album;
+  if (A && V.club.page === 'album') {
+    const i = A.vue ? listeDeLAlbum(A).findIndex(x => (x.k || x.id) === A.vue) : A.page * tuilesDe(V);
+    A.page = Math.floor(Math.max(0, i) / tuilesDe({ largeur: largeurDe(), hauteur: hauteurDe() }));
+  }
   rendre();
   if (V.ecran === 'club' && V.club && V.club.page === 'album') chargerLaPageDeLAlbum();
 };
@@ -152,23 +158,26 @@ function montrer(html, { rouge = false, page = null } = {}) {
   const memoire = avant || bureau ? (V.placesBureau ??= new Map()) : new Map();
   // Les colonnes du même match gardent chacune leurs deux défilements. Sa liste d'origine a sa propre mémoire.
   const marche = page === 'marche', duBanc = marche && plan.querySelector('[data-a=fermer-banc-marche]');
-  const places = match ? (V.placesMatch ??= new Map()) : marche ? (V.placesMarche ??= new Map()) : memoire;
-  if (avant || meme) for (const b of plan.querySelectorAll('[data-defile]')) {
+  const signature = /^(portes:|echange$)/.test(page), change = signature && !meme && [pageVue, page].includes('echange');
+  const places = signature ? (V.placesOffres ??= new Map()) : match ? (V.placesMatch ??= new Map()) : marche ? (V.placesMarche ??= new Map()) : memoire;
+  if (avant || meme || change) for (const b of plan.querySelectorAll('[data-defile]')) {
     // En tournant l'écran dans Détail, la liste de la tablette peut être plus courte : garder la place du téléphone.
-    if (avant && V.detailBureau && b.closest('.rn-cote') && ['masse', 'classement', 'lignes', 'chiffres'].includes(b.dataset.defile)) continue;
+    if (avant && V.detailBureau && b.closest('.rn-cote') && ['masse', 'classement', 'lignes', 'chiffres', 'arbre'].includes(b.dataset.defile)) continue;
     if (!avant || b.dataset.defile !== 'milieu') (avant ? memoire : places).set(b.dataset.defile, [b.scrollTop, b.scrollLeft]);
   }
-  const { recaler, retourBureau } = V;
-  V.recaler = V.retourBureau = null;
+  const { recaler, retourBureau, retourOffres } = V;
+  V.recaler = V.retourBureau = V.retourOffres = null;
+  if (signature && recaler) places.delete('effets');
+  if (change) places.delete('confirmer');
   const aligne = bureau && V.onglet === 'alignement';
-  if (recaler && bureau) places.delete(aligne ? 'joueurs-alignement' : V.onglet === 'masse' ? 'comptes' : 'adversaire');
+  if (recaler && bureau) places.delete(aligne ? 'joueurs-alignement' : V.onglet === 'masse' ? 'comptes' : page.startsWith('bureau:') ? 'serie' : 'adversaire');
   if (marche && !!duBanc !== !!(V.bancMarche && V.largeur === 'etroit')) places.delete('offres');
   const tenu = document.activeElement && plan.contains(document.activeElement) ? document.activeElement : null, geste = tenu && tenu.dataset.a ? [tenu.dataset.a, tenu.dataset.v] : null;
   plan.className = `rn-plan${rouge ? ' rn-rouge' : ''}`;
   plan.innerHTML = html;
   for (const b of plan.querySelectorAll('[data-defile]')) {
     const nom = b.dataset.defile;
-    const p = (bureau || meme) && places.get(nom);
+    const p = (bureau || meme || change) && places.get(nom);
     const moi = !p && b.querySelector('.rn-coupe') ? b.querySelector('.rn-moi') : null;
     if (p) {
       b.scrollTop = p[0]; b.scrollLeft = p[1];
@@ -183,7 +192,7 @@ function montrer(html, { rouge = false, page = null } = {}) {
     } else if (moi) b.scrollTop = Math.max(0, moi.offsetTop - b.clientHeight / 2);
     else if (b.dataset.defile === 'philosophies') b.querySelector('[data-ici]')?.scrollIntoView({ block: 'nearest' });
     else if (b.matches('.tc-tenue .rn-boite')) b.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
-    if (marche && nom === 'montees' && (V.montee || recaler)) {
+    if (nom === 'arbre' || nom === 'album' && V.club?.album.vue || signature && nom === 'departs' || marche && nom === 'montees' && (V.montee || recaler)) {
       b.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
     } else if (aligne && (recaler || !meme || retourBureau === 'liste' || V.detailBureau) && ['lignes', 'chiffres', 'avants', 'arriere'].includes(nom)) {
       b.querySelector(caseChoisie())?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -215,8 +224,11 @@ function montrer(html, { rouge = false, page = null } = {}) {
     const retourPlan = geste && ['plan-garder', 'plan-fermer'].includes(geste[0]);
     const moment = (V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`))
       || (retourPlan && (ou.querySelector('[data-a="plan-moment"]:enabled') || ou.querySelector('[data-a="quitter-plan"]:enabled')));
-    const selection = aligne ? caseChoisie() : '.rn-l[aria-pressed=true]:is([data-a=contrat],[data-a=comparer-club])';
-    const retour = marche && geste && ['acheter-piece', 'monter-au-marche'].includes(geste[0]) ? ou.querySelector('.mq-ligne[role=status]')
+    const selection = aligne ? caseChoisie() : '[aria-pressed=true]:is([data-a=contrat],[data-a=comparer-club],.rn-duo)';
+    const retour = signature && !pause ? ou.querySelector(`[data-a="${retourOffres}"]`) || (!meme && (ou.querySelector('[data-a=fermer-echange], [data-ici]') || ou.querySelector('[data-a=garder-carte][aria-pressed=false], [data-a=relancer]:enabled') || ou.querySelector('[data-a=garder-carte], [data-a=pause]')))
+      : geste?.[0] === 'fermer-album' ? ou.querySelector('.rn-album [aria-pressed=true]')
+      : geste?.[0] === 'voir-carte' ? ou.querySelector('[data-a=fermer-album]')
+      : marche && geste && ['acheter-piece', 'monter-au-marche'].includes(geste[0]) ? ou.querySelector('.mq-ligne[role=status]')
       : duBanc && !V.bancMarche ? ou.querySelector('[data-a=banc-marche]')
       : bureau && retourBureau && ou.querySelector(retourBureau === 'liste' ? selection : retourBureau);
     const cible = retour || memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
@@ -287,7 +299,7 @@ function fermer() {
   clearTimeout(minuterie);
   if (reessai) setTimeout(reessai);   // le chargement qui attendait le réseau se libère, et voit le Rogue fermé
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).removeEventListener('change', surLaLargeur);
-  window.removeEventListener('resize', suivreLaMontee);
+  window.removeEventListener('resize', suivreLeChoix);
   document.removeEventListener('click', nomDuDirect);
   for (const fin of ['pointerup', 'pointercancel']) window.removeEventListener(fin, doigtLeve, true);
   if (racine) racine.remove();
@@ -311,15 +323,17 @@ export async function ouvrirRun(c = {}) {
   document.body.append(racine);
   document.body.classList.add('run-ouverte');
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).addEventListener('change', surLaLargeur);
-  window.addEventListener('resize', suivreLaMontee);
+  window.addEventListener('resize', suivreLeChoix);
   document.addEventListener('click', nomDuDirect);
-  racine.addEventListener('input', e => {
+  const filtrer = e => {
     const cle = e.target.dataset.filtre, A = V.club?.album;
-    if (!cle || !A || e.isComposing) return;
+    if (!cle || !A || A.filtres[cle] === e.target.value) return;
     A.filtres[cle] = e.target.value;
-    A.page = 0; A.vue = null;
-    chargerLaPageDeLAlbum(); rendre();
-  });
+    A.page = 0; A.vue = null; A.detail = false;
+    chargerLaPageDeLAlbum(); actualiserAlbum();
+  };
+  racine.addEventListener('input', filtrer);
+  racine.addEventListener('compositionend', filtrer);
   let feuilleFermee = -Infinity, decision = null;
   racine.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'), t = performance.now();
@@ -329,7 +343,8 @@ export async function ouvrirRun(c = {}) {
     if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = t;
     // Une marche, un échange ou la sortie du résultat peut placer une autre commande sous le même doigt.
     if (decision && e.detail && t - decision.t < PLANCHER && Math.hypot(e.clientX - decision.x, e.clientY - decision.y) < GLISSE_PX) return;
-    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach', 'echanger', 'continuer', 'quitter-marche', 'acheter-piece', 'monter-au-marche'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
+    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach', 'echanger', 'continuer', 'quitter-marche', 'acheter-piece', 'monter-au-marche',
+      'ouvrir-tout', 'ouvrir-suite', 'fermer-depart', 'vers-echange', 'fermer-echange', 'signer', 'relancer', 'passer', 'siecle', 'rien-signer'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
     const feuille = b.closest('.rn-resultat [data-defile=feuille]');
     if (feuille && b.dataset.a === 'fiche') V.joueurFeuille = { cle: b.dataset.v, haut: feuille.scrollTop };
     geste(b.dataset.a, b.dataset.v);
@@ -458,6 +473,22 @@ function ouvrirLAlbum() {
   V.club.album = { ...albumDuCartable(), seg: 'joueurs', page: 0, vue: null, joueurs: new Map(), filtres: {} };
   chargerLaPageDeLAlbum();
 }
+// Garder le champ et le clavier en place pendant la saisie, même si une saison arrive en plein mot.
+function actualiserAlbum() {
+  const filtre = plan.querySelector('.ab-filtres');
+  if (!filtre || V.club.album.detail) return rendre();
+  const suite = document.createElement('template');
+  suite.innerHTML = sceneClub(V.club, V);
+  const neuf = suite.content;
+  filtre.nextElementSibling.replaceWith(neuf.querySelector('.ab-filtres').nextElementSibling);
+  const colonnes = plan.querySelector('.ab-album .rn-cote');
+  if (colonnes) {
+    colonnes.querySelector('.ab-fiche')?.parentElement.remove();
+    const fiche = neuf.querySelector('.ab-fiche');
+    if (fiche) colonnes.append(fiche.parentElement);
+  }
+  plan.querySelector('.rn-bas').replaceWith(neuf.querySelector('.rn-bas'));
+}
 async function chargerLaPageDeLAlbum() {
   const A = V.club && V.club.album;
   if (!A || A.seg === 'coachs') return;
@@ -476,7 +507,7 @@ async function chargerLaPageDeLAlbum() {
   }
   if (A.requete !== requete) return;
   A.requete = null;
-  if (V.club?.album === A && V.ecran === 'club' && V.club.page === 'album') rendre();
+  if (V.club?.album === A && V.ecran === 'club' && V.club.page === 'album') actualiserAlbum();
 }
 function relireLeClub() {
   const meta = lireMeta();
@@ -531,7 +562,6 @@ function rendre() {
   const dessous = () => {
     if (V.ouverture) return [sceneOuverture(S, V), false, 'ouverture'];
     if (V.ecran === 'direct') return [sceneAttente('Le match se joue…')];
-    if (V.ecran === 'echange') return [sceneEchange(S, V), false, 'echange'];
     if (V.ecran === 'etal') return [sceneEtal(S), false, 'etal'];
     if (V.ecran === 'histoire') return [sceneHistoire(S, V), false, 'histoire'];
     if (V.ecran === 'plan') return [scenePlan(S, V, matchDuSoir()), enDuel(R.soir), 'plan'];
@@ -547,7 +577,18 @@ function rendre() {
       case 'feuille': return [sceneDuSoir(S, V), true, `serie:${V.vue || ''}`];
       case 'resultat': return [sceneResultat(S, V), false, `resultat:${R.matchs.length}`];
       case 'piece': return [scenePieceGagnee(S, V), false, 'piece'];
-      case 'portes': return R.portes.pochette ? [scenePorte(S, V), false, `pochette:${V.page || 0}`] : [scenePortes(S, V), false, `portes:${R.portes.tour}`];
+      case 'portes': {
+        const choix = choixDeSignature(S, V);
+        V.arrivant = choix.choisi?.p;
+        if (V.arrivant) {
+          V.joueur = getPlayerKey(V.arrivant);
+          V.groupe = choix.groupe;
+          V.departs ??= {};
+          // Un départ proposé dépend de l'offre. On le retient quand le gérant le touche ou passe à la confirmation.
+          if (V.ecran === 'echange') V.departs[V.groupe] = choix.depart.cle;
+        }
+        return [sceneSignature(S, V, choix), false, V.ecran === 'echange' ? 'echange' : `portes:${R.portes.tour}`];
+      }
       case 'bilan': return [sceneBilan(S)];
       case 'marche': return [sceneMarche(S, V), false, 'marche'];
       default: return [sceneFin(S, V)];
@@ -830,9 +871,10 @@ const ENTRE_LES_RUNS = {
   'activer-atout': v => changerLeClub(activerUneAmelioration(v)),
   'prendre-atout': v => changerLeClub(acheterUneAmelioration(v), true),
   verrou: v => changerLeClub(verrouillerUneCarte(v)),
-  'album-seg': v => { Object.assign(V.club.album, { seg: v, page: 0, vue: null, filtres: {} }); chargerLaPageDeLAlbum(); },
-  'album-page': v => { const A = V.club.album; A.page = Math.max(0, Math.min(Math.ceil(listeDeLAlbum(A).length / tuilesDe(V)) - 1, A.page + Number(v))); A.vue = null; chargerLaPageDeLAlbum(); },
-  'voir-carte': v => { V.club.album.vue = v; },
+  'album-seg': v => { Object.assign(V.club.album, { seg: v, page: 0, vue: null, detail: false, filtres: {} }); chargerLaPageDeLAlbum(); },
+  'album-page': v => { const A = V.club.album; A.page = Math.max(0, Math.min(Math.ceil(listeDeLAlbum(A).length / tuilesDe(V)) - 1, A.page + Number(v))); A.vue = null; A.detail = false; chargerLaPageDeLAlbum(); },
+  'voir-carte': v => { Object.assign(V.club.album, { vue: v, detail: true }); },
+  'fermer-album': () => { V.club.album.detail = false; },
   'voir-voie': v => { V.club.voie = v; relireLaVariete(V.club); },
   'revoir-coachs': () => { chargerLesExemples(V.club); },
   'ouvrir-voie': v => changerLeClub(ouvrirUneVoie(v), true),
@@ -885,7 +927,7 @@ const GESTES = {
   },
   'piece-passee': () => { pieceReglee(S); return suivre(); },
   // le repêchage
-  'voir-joueur': v => { if (V.joueur !== v) V.geste = false; V.joueur = v; },
+  'voir-joueur': v => { if (V.joueur !== v) { V.geste = false; V.recaler = true; } V.joueur = v; },
   comparer: v => {
     const autre = vestiaireDuRepechage(S).find(x => x.tient && getPlayerKey(x.p) !== v);
     if (autre) Object.assign(V, { joueur: v, duo: [v, getPlayerKey(autre.p)], pageDuo: 0 });
@@ -894,7 +936,7 @@ const GESTES = {
   'autres-noms': v => { V.pageDuo = Number(v); },
   'mon-effectif': v => { V.effectif = true; V.joueur = v; },
   'fermer-tour': () => { V.duo = null; V.effectif = false; },
-  'page-porte': v => { V.page = Number(v); V.joueur = null; },
+  'page-porte': v => { Object.assign(V, { page: Number(v), joueur: null, geste: false, recaler: true }); },
   'relancer-roulette': () => { if (relancerLaRoulette(S)) { jouerSon('donne'); Object.assign(V, { page: 0, joueur: null }); garder(); } else jouerSon('refus'); },
   repecher: v => {
     const x = vestiaireDuRepechage(S).find(y => getPlayerKey(y.p) === v);
@@ -1064,19 +1106,18 @@ const GESTES = {
   'ouvrir-suite': () => { V.ouverture = null; },
   continuer: () => { continuer(S); return suivre(); },
   'match-de-serie': () => { allerAuMatchDeSerie(S); return suivre(); },
-  'duel-serie': v => { V.duelSerie = v; },
+  'duel-serie': v => { V.duelSerie = v; V.recaler = true; if (v) V.detailBureau = false; },
   // les portes, l'échange
   'rien-signer': () => { apresLesPortes(S); return suivre(); },
   // Une carte de la pochette mixte (V35) : la garder ou la laisser.
   'garder-carte': v => { if (garderLaCarte(S, Number(v))) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
-  'vers-echange': v => {
-    const x = [...(S.R.portes.pochette ? [null] : S.R.portes.clubs)].flatMap(c => (c ? S.clubs.find(k => k.s === c.s && k.t === c.t).pool : S.pochette || [])).find(p => getPlayerKey(p) === v);
-    if (x) Object.assign(V, { ecran: 'echange', arrivant: x, ...(S.R.portes.pochette && V.largeur !== 'large' ? { sortant: null, geste: false } : {}) });
-  },
-  sortant: v => { V.sortant = v; },
+  'comparer-depart': () => { V.detailDepart = true; V.retourOffres = 'fermer-depart'; },
+  'fermer-depart': () => { V.detailDepart = false; V.retourOffres = 'comparer-depart'; },
+  'vers-echange': v => { if (v === V.joueur) V.ecran = 'echange'; },
+  sortant: v => { V.departs[V.groupe] = v; V.recaler = true; },
   // Le geste de ta carte de run à la signature (V35) : le prendre ou le laisser.
-  geste: () => { V.geste = !V.geste; },
-  'fermer-echange': () => { V.ecran = null; },
+  geste: () => { V.geste = !V.geste; V.recaler = true; },
+  'fermer-echange': () => { V.ecran = null; V.retourOffres = 'vers-echange'; },
   signer: v => {
     const sortant = joueurDe(v);
     // L'arrivant prend la case de celui qui sort, rien d'autre ne bouge (JP, 3 déc. 2026) : l'échange a dit où il jouera.
@@ -1094,7 +1135,7 @@ const GESTES = {
   siecle: () => { if (!faireLEchangeDuSiecle(S)) { jouerSon('refus'); return; } jouerSon('valide'); notable(); apresLesPortes(S); return suivre(); },
   // Le contrat déchiré (V35), à la Masse.
   dechirer: () => { if (dechirer(S)) { jouerSon('valide'); garder(); } else jouerSon('refus'); },
-  relancer: () => { if (relancerLesPortes(S)) { jouerSon('donne'); garder(); Object.assign(V, { joueur: null, sortant: null, geste: false }); if (document.activeElement) document.activeElement.blur(); } },
+  relancer: () => { if (relancerLesPortes(S)) { jouerSon('donne'); garder(); entrer(); return false; } },
   // le bilan, le marché du quart
   'apres-bilan': () => {
     apresLeBilan(S); return suivre();

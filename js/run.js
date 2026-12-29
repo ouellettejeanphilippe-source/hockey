@@ -1098,7 +1098,7 @@ export const MISSIONS = [
   { cle: 'ballottage', dit: 'Réponds au ballottage', sert: S => !!trouDuSoir(S) },
   { cle: 'affiche', dit: 'Pose une affiche ce quart', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'match' && S.R.quart.affiches > 0 },
   { cle: 'rival', dit: 'Joue le rival du quart', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'rival' },
-  { cle: 'signer', dit: 'Signe un des trois joueurs', sert: S => S.R.phase === 'portes' && !!S.R.portes && !S.R.portes.pochette },
+  { cle: 'signer', dit: 'Signe un joueur', sert: S => S.R.phase === 'portes' && !!S.R.portes && !S.R.portes.pochette },
   { cle: 'marche', dit: 'Prends une pièce ou monte une carte', sert: S => S.R.phase === 'marche' },
   { cle: 'elite', dit: 'Mets l\'enjeu de l\'élite', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'elite' },
 ];
@@ -1116,9 +1116,9 @@ export const INVITES = {
   affiche: { nom: 'Les affiches', texte: R => `${controleDe(R).affiches} par quart : un soir que tu veux gagner devient un duel. Gagnée, elle paie de ${RUN.JETONS_DE_L_AFFICHE[0]} à ${RUN.JETONS_DE_L_AFFICHE[1]} jetons au lieu de ${RUN.JETONS_DU_MATCH[0]} à ${RUN.JETONS_DU_MATCH[1]}, et trois clubs te tendent un joueur.` },
   pochettes: { nom: 'Les pochettes', texte: R => `Touche tes jetons, en haut : une pochette tend des joueurs ; tu en signes un par l'échange, sous ton plafond. Le Bronze coûte ${prixDeBase(R, 'j:bronze')} jetons, l'Époque ${prixDeBase(R, 'j:epoque')}${R && R.cartes ? ', un peu plus à chaque pochette de la même sorte dans le quart' : ''}.` },
   ballottage: { nom: 'Le ballottage', texte: () => 'Personne chez toi ne peut tenir la case d\'un blessé : tu réclames un des trois joueurs offerts, ou personne. Il joue sans salaire au plafond, le temps de la blessure.' },
-  rival: { nom: 'Le rival du quart', texte: () => `Le battre est une des trois demandes du proprio, et un duel en trois périodes. Battu, il paie ${RUN.JETONS_DU_RIVAL} jetons, une pièce de banc parmi trois et trois joueurs tendus.` },
+  rival: { nom: 'Le rival du quart', texte: R => `Le battre est une des trois demandes du proprio, et un duel en trois périodes. Battu, il paie ${RUN.JETONS_DU_RIVAL} jetons, une pièce de banc parmi trois et ${controleDe(R).offerts} joueurs au choix.` },
   elite: { nom: 'L\'élite et son enjeu', texte: () => `Avec l'enjeu, l'élite se joue en duel : gagnée, une pièce et de ${recompenseDeLElite(0.99)} à ${recompenseDeLElite(0.01)} jetons ; perdue, ${SONNES_ELITE} matchs sonnés et la moitié en moins, jamais un cœur. Sans l'enjeu, un soir ordinaire.` },
-  portes: { nom: 'Les trois joueurs', texte: () => `Après un gros match gagné, ${RUN.PORTES} clubs te tendent un joueur chacun ; tu en signes un par l'échange. Celui qui sort ne libère que ${Math.round(RUN.RACHAT * 100)} % de son salaire ; passer paie ${RUN.PASSER} jetons.` },
+  portes: { nom: 'Les joueurs offerts', texte: R => `Après une victoire en gros match, ${controleDe(R).offerts} clubs te tendent un joueur chacun. Celui qui sort libère ${Math.round(RUN.RACHAT * 100)} % de son salaire ; passer paie ${RUN.PASSER} jetons.` },
   marche: { nom: 'Le marché du quart', texte: () => `Une pièce (${PRIX_PIECE} jetons), une montée d’édition (${RUN.MONTER}) ou les deux. En fin de run, ${RUN.JETONS_PAR_MEDAILLE} jetons valent une médaille.` },
   banc: { nom: 'Ton banc', texte: () => 'Chaque pièce compte un genre de joueur. Plus tu en as chez toi, plus elle t\'aide.' },
 };

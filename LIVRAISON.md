@@ -2,6 +2,11 @@
 
 Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont archivés dans `docs/livraison-1.0.md` ; le journal complet, par mois, dans `docs/journal/AAAA-MM.md`. Coche les cases en avançant ; chaque item nomme son fichier, la valeur à poser et le script qui le prouve. Un correctif sans preuve n'est pas fini.
 
+## Le Rogue sur PC, tablette et téléphone (29 déc. 2026)
+
+- [x] **Première phase** : du départ au Club, garder les choix entre les vues, comparer avant de dépenser et préparer le plan de la bêta avant le match. [Devis et critères](docs/refonte-rogue-pc.md) — js/run-scenes.js, js/run-jeu.js, js/plan.js ; `check_scene`, `essai_run`, `check_plan`, `essai_plan`, `check_pareil`.
+- [x] **La rondelle de Cap 82-0** : titre, pause, onglet et icônes d’accueil de 180, 192 et 512 px — favicon.svg, icon-*.png, style.css ; `essai_ecrans`, `check_coquille`.
+
 ## Repris des jalons
 
 - [x] **Les écrans du Rogue refaits à neuf** — *clos le 11 nov. 2026 : l'ancien Rogue et ses écrans sont partis, les scènes de la run en carte les remplacent (docs/refonte-v28.md). Ce qui suit est l'histoire de l'item.*, maquettes d'abord (M6 à M8 y passent) — le devis : docs/ecrans-rogue.md ; six maquettes à 390 × 844 (le Bureau en enveloppes, une enveloppe ouverte, Ce soir, le duel, la mise, la fin de saison). Faits : E1 à E3 (M6 à M8), E4 (le Bureau en enveloppes : 1,61 → 1,35 écran), E5 (Ce soir en trois chiffres, en barres). E6 (le pointage en tête du duel, les périodes en pastilles : 1,27 écran au plus). Restent Ce soir et le Bureau à un écran (1,5 à 1,8 écran selon le soir).

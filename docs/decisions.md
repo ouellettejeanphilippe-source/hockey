@@ -67,6 +67,16 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Cap 82-0 : la rondelle du titre (29 déc. 2026)
+
+JP voulait une rondelle. Elle porte l’étoile du club de départ et reprend l’or du 82-0. Le chargement, le menu, la pause et l’onglet utilisent le même dessin. Les lettres du titre restent du texte. Pour l’icône d’accueil de 512 px, un fond marine et une marge gardent les trois traits dans le cercle central de 80 % que garantit Android. Les écussons des clubs restent les leurs.
+
+### Rogue : comparer les départs avant de signer (29 déc. 2026)
+
+JP a choisi *A · Les départs*. En gardant Reeds, Winchester dépasse de 25 000 $, Dubinsky laisse 150 000 $ et Gourde 200 000 $. À 390 × 844, on lit les noms des trois joueurs et huit départs entiers. « Comparer » donne la place dans les lignes, les chiffres et les comptes du banc. On peut encore changer de départ à la confirmation. La liste se souvient du choix pour les avants, les défenseurs et les gardiens séparément. Dans une pochette hors plafond, proposer le départ qui libère le plus sert à chiffrer le manque. La prochaine offre garde ce joueur seulement si le gérant l’a choisi.
+
+Pour finir la [première phase](refonte-rogue-pc.md), j’ai repris le détail de la Ligue pour les séries et gardé les rondes connues en liste au téléphone. L’Album garde son champ de recherche pendant que les saisons arrivent. Dans le plan, déplacer une carte annonce aussi le nom de celle qui la remplace. Un moment sans porteur s’ouvre même si le coach l’a laissé vide.
+
 ### Rogue : essayer une pièce avec les 23 joueurs (29 déc. 2026)
 
 JP a choisi *A · Ensemble*. En deux vues, il fallait quitter les trois pièces pour comparer les montées. À 390 × 844, les trois pièces restent au-dessus de la liste. Six joueurs se lisent au complet avec le tutoriel, sept avec La ligne bleue dans le marché à 64 jetons. Dès 700 px, les cinq cases du banc restent dans la colonne des pièces.

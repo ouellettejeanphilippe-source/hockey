@@ -22,7 +22,7 @@ catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright');
 const { chromium } = pw;
 const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] || null;
-const b = await chromium.launch();
+const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const tel = (width, height) => ({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 async function page(opts, avant = null) {
   const ctx = await b.newContext(opts);
@@ -41,6 +41,42 @@ const versAffiche = (p, id) => p.evaluate(i => document.querySelector(`#menuDepa
 /* ---------- 1. le titre ---------- */
 for (const [nom, w, h] of [['téléphone', 390, 844], ['téléphone couché', 844, 390], ['grand téléphone couché', 915, 412], ['tablette', 820, 1180]]) {
   const [ctx, p] = await page(tel(w, h));
+  const marque = await p.evaluate(async () => {
+    const titre = document.querySelector('#menuDepart .menu-logo'), r = titre.getBoundingClientRect();
+    const logo = getComputedStyle(titre, '::before'), icone = document.querySelector('link[rel=icon]').href;
+    const svg = new Image();
+    svg.src = icone;
+    return logo.backgroundImage.includes(icone) && await svg.decode().then(() => true, () => false)
+      && r.top + (r.height - parseFloat(logo.height)) / 2 >= 0 && r.bottom <= innerHeight;
+  });
+  exiger(`le titre (${nom}) : la rondelle est visible et sert aussi d’icône à l’onglet`, marque);
+  if (nom === 'téléphone') {
+    const icones = await p.evaluate(async () => {
+      const manifeste = await (await fetch(document.querySelector('link[rel=manifest]').href)).json();
+      const masquee = manifeste.icons.find(x => x.purpose === 'maskable');
+      const chemins = [document.querySelector('link[rel=apple-touch-icon]').href, manifeste.icons.find(x => x.sizes === '192x192').src, masquee.src];
+      for (const [i, src] of chemins.entries()) {
+        const img = new Image(), n = [180, 192, 512][i];
+        img.src = src;
+        await img.decode();
+        if (img.naturalWidth !== n || img.naturalHeight !== n) return false;
+        if (src !== masquee.src) continue;
+        // L'écran d'accueil peut découper tout ce qui dépasse le cercle central de diamètre 80 %.
+        const toile = document.createElement('canvas');
+        toile.width = toile.height = n;
+        const ctx = toile.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const pixels = ctx.getImageData(0, 0, n, n).data;
+        for (let j = 0; j < pixels.length; j += 4) {
+          if (pixels[j + 3] !== 255) return false;
+          if (Math.hypot(j / 4 % n + .5 - n / 2, Math.floor(j / 4 / n) + .5 - n / 2) <= .4 * n) continue;
+          if ([0, 1, 2].some(c => pixels[j + c] !== pixels[c])) return false;
+        }
+      }
+      return true;
+    });
+    exiger('les icônes de 180, 192 et 512 px se chargent ; la rondelle tient dans le masque Android', icones);
+  }
   const m = await p.evaluate(() => {
     const H = innerHeight, W = innerWidth, r = e => e.getBoundingClientRect();
     return [...document.querySelectorAll('#menuDepart .placard')].map(pl => {

@@ -228,7 +228,7 @@ async function pas({ affiches = true } = {}) {
   }
   if (await la('passer')) {
     vu.portes++;
-    if (await toucher('vers-echange')) { if (await toucher('signer', null, 400)) { vu.signes++; return 'signé'; } await toucher('fermer-echange'); }
+    if (await toucher('vers-echange', null, 450)) { if (await toucher('signer', null, 450)) { vu.signes++; return 'signé'; } await toucher('fermer-echange', null, 450); }
     await toucher('passer', null, 300);
     return 'portes';
   }
