@@ -64,7 +64,9 @@ const hyp = Math.hypot;
 function vers(s, tx, ty, arrivee = 1.5, cv = null) {
   const dx = tx - s.x, dy = ty - s.y, d = hyp(dx, dy);
   const v = hyp(s.vx, s.vy), vr = ((s.vx - (cv ? cv.vx : 0)) * dx + (s.vy - (cv ? cv.vy : 0)) * dy) / (d || 1);
-  if (vr > PATIN.lent && v > PATIN.lent && d < distanceDArret(vr) * ARRET_IA + arrivee * 0.3) return { x: -s.vx / v, y: -s.vy / v };
+  const stop = distanceDArret(vr) * ARRET_IA + arrivee * 0.3;
+  if (vr > PATIN.lent && v > PATIN.lent && d < stop) return { x: -s.vx / v, y: -s.vy / v };
+  if (vr > PATIN.lent && d < stop * GLISSE_IA) return { x: dx / d * 0.12, y: dy / d * 0.12 };
   // Près du point, ce qui reste d'élan se reprend au bâton (à `lent` m/s, la moitié) : sinon il glisse au-delà.
   const m = d < arrivee ? d / arrivee : 1, ux = d < 0.15 ? 0 : dx / d * m, uy = d < 0.15 ? 0 : dy / d * m;
   // … seulement s'il traîne (sous deux fois `PATIN.lent`) : une cible qui court, le poste d'un défenseur qui recule avec le porteur,
@@ -94,6 +96,13 @@ function espacer(s, miens, e, rayon = 2.2, adv = [], rayonAdv = rayon) {
 export const ECHEC_IA = { avance: 0.35, vitesse: 0.4, cote: 0.6, elance: 4, part: 0.4, devant: 1.2, repit: 0.5 };   // l'erreur de l'IA à la mise en échec : trop tôt de `avance` s au plus (tirée une fois par élan), ou à `vitesse` du rapprochement qui renverse
 const erreurDEchec = (etat, memo) => (memo.erreurEchec ??= ECHEC_IA.avance * etat.de());
 const CHARGE_IA = 0.85;   // la part de la fenêtre de l'élan où l'IA presse le bouton d'échec
+/*
+ * IL LAISSE GLISSER AVANT DE FREINER (JP, 28 déc. 2026 : *comportements plus réaliste*). Mesuré, l'IA contre l'IA : chaque joueur
+ * freinait 40 fois par minute, 33 fois moins d'un dixième de seconde (à fond, frein, à fond : le tremblement d'une commande tout ou
+ * rien autour de sa cible). À moins de `GLISSE_IA` fois sa distance d'arrêt, `vers` laisse filer les lames. Adoucir aussi la direction
+ * de son bâton : essayé, l'enclave et les trois couloirs de la zone neutre se vidaient (check_cycle, check_formation).
+ */
+const GLISSE_IA = 2.3;
 const ARRET_IA = 1.15;   // la marge que l'IA se donne sur la distance d'arrêt des lames
 // La marge, m, que garde à la bleue celui qui attend que la rondelle entre (0,8, et 0,3 pour `retenir`, avant le 19 déc. 2026 :
 // avec l'erre, 0,87 hors-jeu par match contre 0,47 avant la physique façon NHL 94, presque tous des avants qui glissaient dedans).
@@ -264,6 +273,15 @@ const coteDe = (s, k) => (s && s.p && s.p.cotes && s.p.cotes[k]) || 10;
 const defenseDe = s => selon(s && s.situ === 'dn' ? coteDe(s, 'dn') : coteDe(s, 'defense'));
 const tirDe = s => selon(coteDe(s, 'tir'));
 const jeuDe = s => selon(coteDe(s, 'jeu'));
+/*
+ * SON STYLE CHOISIT SON JEU (JP, 28 déc. 2026 : *plus gros impacts des styles de joueurs et traits*). La force d'un trait du Rogue
+ * (`s.p.traits`, js/glace-traits.js), 0 sans lui, penche la décision, jamais une règle à part : le power forward fonce et passe par le
+ * filet (`jeux`), et c'est lui qui va voiler le gardien (`ecran` m de plus près) ; le passeur donne plus tôt (`passe`), et un sniper
+ * dans l'enclave l'attire (`cible`) ; le défenseur offensif tire de plus loin à la pointe (`pointe`) ; le checker, le
+ * bagarreur et le défenseur physique s'élancent plus souvent (`frappe`).
+ */
+const trait = (s, k) => s.p?.traits?.[k] || 0;
+const STYLE_IA = { jeux: { fonce: ['power', 4], frein: ['passeur', 0.5], filet: ['power', 1.5], laissee: ['passeur', 1.5], unedeux: ['passeur', 1.5], pointe: ['checker', 1] }, ecran: 5, passe: 0.8, cible: 0.6, pointe: 0.3, frappe: 1.5 };
 /*
  * LE REPLI (7 nov. 2026 ; JP : *pis surtout, meilleure défensive*). Mesuré (check_possession) : l'adversaire installé
  * depuis 2 s dans notre zone, 61 % de nos patineurs étaient encore dehors, et 10 % des possessions finissaient en
@@ -744,7 +762,7 @@ function meilleurePasse(s, R, a, but, u, miens, adv, pression, enAvantage) {
     const dansEnclave = u(m.x) > BLEUE && hyp(but.x - m.x, but.y - m.y) < PASSE_IA.enclaveD;
     const transversale = dansEnclave && ouvert && Math.sign(m.y) !== Math.sign(s.y);
     const sc = (ouvert ? 1 : 0) + avance * PASSE_IA.avance - d * PASSE_IA.distance + (pression < PASSE_IA.pressePres ? PASSE_IA.presse : 0)
-      + (dansEnclave && ouvert ? PASSE_IA.enclave : 0) + (transversale ? PASSE_IA.travers : 0)
+      + (ouvert ? STYLE_IA.passe * Math.max(trait(s, 'passeur'), trait(s, 'manieur')) : 0) + (dansEnclave && ouvert ? PASSE_IA.enclave + STYLE_IA.cible * trait(m, 'sniper') : 0) + (transversale ? PASSE_IA.travers : 0)
       + (m.poste === 'D' && s.poste !== 'D' && ouvert && avance < 0 && u(m.x) > BLEUE + 0.5 ? POINTE.passe - avance * PASSE_IA.avance : 0)
       + (enAvantage && ouvert && u(m.x) > BLEUE && Math.sign(m.y) !== Math.sign(s.y) ? AVANTAGE.travers : 0);
     if (sc > score) { score = sc; meilleur = m; }
@@ -776,8 +794,9 @@ function choisirLeJeu(etat, s, u, miens, adv) {
   const avec = { laissee: suit, frein: suit || pres(F.slice()), unedeux: voisin, filet: F.length > 1 ? pres(F.slice()) : null, pointe: s.poste !== 'D' && D, fonce: s };
   const l = Object.keys(JEUX.poids).filter(k => avec[k] && k !== E.jeuDavant && (devant > 1 || ['unedeux', 'laissee', 'fonce'].includes(k)));   // un seul défenseur devant : on ne ralentit pas
   if (!l.length) return J;
-  let de = etat.de() * l.reduce((t, k) => t + JEUX.poids[k], 0), genre = l[l.length - 1];
-  for (const k of l) { de -= JEUX.poids[k]; if (de <= 0) { genre = k; break; } }
+  const poids = k => JEUX.poids[k] * (1 + STYLE_IA.jeux[k][1] * trait(s, STYLE_IA.jeux[k][0]));
+  let de = etat.de() * l.reduce((t, k) => t + poids(k), 0), genre = l[l.length - 1];
+  for (const k of l) { de -= poids(k); if (de <= 0) { genre = k; break; } }
   E.jeuDavant = genre;
   return { ...J, genre, avec: avec[genre].id, fin: etat.t + JEUX.duree[genre] };
 }
@@ -883,7 +902,7 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   if (auTour) return faireLeTour(etat, s, memo, a, but, u, miens, adv, pression);
   // LE TIR DE LA POINTE (`POINTE`) : le défenseur, le couloir ouvert devant sa lame.
   const aLaPointe = s.poste === 'D' && !enAvantage && u(s.x) > BLEUE && u(s.x) < BLEUE + 6 && !enCoin;
-  if (aLaPointe && dBut < POINTE.tir && couloirOuvert(R.x, R.y, but.x, but.y, adv, POINTE.couloir, 0.6)) return charger(memo, s, but, a, chargeDuTir(dBut), etat);
+  if (aLaPointe && dBut < POINTE.tir * (1 + STYLE_IA.pointe * trait(s, 'offensif')) && couloirOuvert(R.x, R.y, but.x, but.y, adv, POINTE.couloir, 0.6)) return charger(memo, s, but, a, chargeDuTir(dBut), etat);
   // LE DÉSAVANTAGE : de sa zone ou de la neutre, la rondelle au fond, dans le coin le moins gardé (permis), sauf seul devant.
   if (enDesavantage && u(s.x) < BLEUE - 1 && adv.some(o => u(o.x) > u(s.x) - 1)) {
     const coin = adv.filter(o => o.y > 0).length < adv.filter(o => o.y < 0).length ? 1 : -1;
@@ -1529,8 +1548,8 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
 /* `s` est-il, parmi les avants de `groupe`, le plus près du poste de l'écran ? */
 function plusPresDuFilet(etat, s, groupe, a) {
   const ecran = posteEcran(etat, s.equipe, a, etat.rondelle);
-  const F = groupe.filter(m => m.poste !== 'D');
-  return F.length > 0 && F.slice().sort((p, q) => hyp(p.x - ecran.x, p.y - ecran.y) - hyp(q.x - ecran.x, q.y - ecran.y))[0] === s;
+  const F = groupe.filter(m => m.poste !== 'D'), auPoste = p => hyp(p.x - ecran.x, p.y - ecran.y) - STYLE_IA.ecran * trait(p, 'power');
+  return F.length > 0 && F.slice().sort((p, q) => auPoste(p) - auPoste(q))[0] === s;
 }
 /* L'écran : sur la ligne de la rondelle au gardien adverse, à `ECRAN_D.distance` devant lui, hors du demi-cercle. */
 function posteEcran(etat, eq, a, R) {
@@ -1557,7 +1576,7 @@ function mettreEnEchec(etat, s, memo, adv, porteur, e) {
   if (dosSurLeChemin || dx * cx + dy * cy >= ECHEC_IA.cote * d) return e;
   // Un club qui frappait (son style) s'élance de plus loin, et moins vite.
   const frappe = 1 + STYLE.charge * styleDe(etat, s.equipe).frappe;
-  memo.frappe ??= etat.de() < ECHEC_IA.part * frappe * (s.p.echec ?? 1);
+  memo.frappe ??= etat.de() < ECHEC_IA.part * frappe * (s.p.echec ?? 1) * (1 + STYLE_IA.frappe * Math.max(trait(s, 'checker'), trait(s, 'bagarreur'), trait(s, 'physique')));
   if (memo.frappe && memo.chasseT === etat.t) {   // les autres gardent leur place : ils ne frappent que celui qui passe à portée
     const tf = Math.min(0.6, d / Math.max(3, vs)), fx = dx + porteur.vx * tf, fy = dy + porteur.vy * tf, fd = hyp(fx, fy) || 1;
     Object.assign(e, { x: fx / fd, y: fy / fd, recul: false });

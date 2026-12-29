@@ -55,8 +55,8 @@ import { GESTES_GLACE } from './gestes-glace.js';
 import { FOULEES_GLACE } from './foulees.js';
 import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprites.js';
 import { cellules, lignes } from './formation.js';
-import { nouvelleGraine, copieDeJoueur, badgesDe } from './sim.js';
-import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
+import { nouvelleGraine, copieDeJoueur } from './sim.js';
+import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, traitsDeGlace, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue } from './sons-glace.js';
 import { chargerLaBanque } from './sons-banque.js';
 import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration, nomCourt } from './util.js';
@@ -701,8 +701,9 @@ function pasDesTrios(cotes) {
     if (!p) return '<span class="sg-j sg-j-vide"></span>';
     const sorte = sorteDeLaPlace(i), c = joueurSur100(lireLeJoueur(p, tous), sorte);
     const poste = sorte === 'F' ? ['AG', 'C', 'AD'][i % 3] : sorte === 'D' ? 'D' : i === DEBUT_G ? 'Partant' : 'Auxiliaire';
+    const traits = traitsDeGlace(p);
     const tenuIci = tenuTrio && tenuTrio.k === k && tenuTrio.place === i;
-    return `<button type="button" class="sg-j${tenuIci ? ' sg-tenu' : ''}" data-sg="place" data-v="${i}" data-focus="place-${i}"${i === 0 || i === DEBUT_D ? ' data-focus-premier' : ''}${change ? '' : ' disabled'} aria-label="${esc(poste)} ${esc(p.n)}, OV ${c.ov}${c.cotes.map(([m, n]) => `, ${m} ${n}`).join('')}"><span class="sg-j-p">${poste}</span><b class="sg-j-ov">${c.ov}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span><span class="sg-j-c">${c.cotes.map(([, n]) => `<span>${n}</span>`).join('')}</span></button>`;
+    return `<button type="button" class="sg-j${tenuIci ? ' sg-tenu' : ''}" data-sg="place" data-v="${i}" data-focus="place-${i}"${i === 0 || i === DEBUT_D ? ' data-focus-premier' : ''}${change ? '' : ' disabled'} aria-label="${esc(poste)} ${esc(p.n)}, OV ${c.ov}${c.cotes.map(([m, n]) => `, ${m} ${n}`).join('')}${traits.map(t => `, ${esc(t.nom)}`).join('')}"><span class="sg-j-p">${poste} ${traits.map(t => t.ico).join('')}</span><b class="sg-j-ov">${c.ov}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span><span class="sg-j-c">${c.cotes.map(([, n]) => `<span>${n}</span>`).join('')}</span></button>`;
   };
   const places = placesDe(al);
   const auBanc = p => {
@@ -985,15 +986,10 @@ function surToucheDuMenu(ev) {
 
 /* ---------- un club de vrais joueurs ---------- */
 /*
- * SON BADGE À CÔTÉ DE SON NOM (JP, 19 déc. 2026), dans la barre du bas quand il porte la rondelle (JP, 21 déc.). L'icône du badge le
- * plus haut (js/sim.js `badgesDe` : 🎯 Sniper, 🅰 Passeur…, le même que sa carte au Rogue) ; à égalité de palier, son badge
- * principal ; sans badge, rien.
+ * SES TRAITS À CÔTÉ DE SON NOM (JP, 19 déc. 2026, puis *plusieurs traits possibles*, 28 déc.), dans la barre du bas quand il porte la
+ * rondelle : les icônes des traits qu'il joue sur la glace (js/cotes-sur-100.js `traitsDeGlace`, ceux de sa carte au Rogue) ; sans trait, rien.
  */
-function iconeDuBadge(p) {
-  const bs = badgesDe(p) || [];
-  const b = bs.slice().sort((x, y) => (y.palier || 0) - (x.palier || 0))[0];
-  return b ? b.ico : null;
-}
+const iconesDesTraits = p => traitsDeGlace(p).map(t => t.ico).join('') || null;
 /*
  * L'alignement de l'avant-match (`alignementDuCote` : celui que la ligue bâtirait, `autoRoster`, et tes échanges) : quatre
  * trios, trois paires, le partant et l'auxiliaire, et les unités spéciales. Ce que le moteur lit de chacun (`lireLeJoueur`, js/cotes-sur-100.js : les cotes sur 20
@@ -1004,7 +1000,7 @@ async function club(cote) {
   const { saison, club: code } = choix[cote];
   const { al, tous, style, unites } = await alignementDuCote(cote);
   const patineurs = [], allure = await alluresDuClub(saison, code);   // js/glace-allures.js
-  const aligner = (p, poste, ligne, cote = null) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), plein: p.n, visage: p.id, ...allure(p), badge: iconeDuBadge(p), poste, cote, ligne, gabarit: gabaritDessine(p.hgt, p.wgt), p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
+  const aligner = (p, poste, ligne, cote = null) => { if (p) patineurs.push({ id: p.id, nom: nomCourt(p.n), plein: p.n, visage: p.id, ...allure(p), badge: iconesDesTraits(p), poste, cote, ligne, gabarit: gabaritDessine(p.hgt, p.wgt), p: parametresDuPatineur(lireLeJoueur(p, tous)) }); };
   al.trios.forEach((t, l) => t.forEach((p, i) => aligner(p, ['AG', 'C', 'AD'][i], l)));
   al.paires.forEach((t, l) => t.forEach((p, i) => aligner(p, 'D', l, ['DG', 'DD'][i])));
   const g = al.gardien, x = al.auxiliaire;
@@ -1013,7 +1009,7 @@ async function club(cote) {
     // L'allure suit le gardien au changement, en reprise et dans le match gardé.
     tenue.allure.gabarit=gabaritDessine(q.hgt,q.wgt);
     return { nom:nomCourt(q.n), plein:q.n, visage:q.id, ...tenue,
-      p:parametresDuGardien({arrets:lireLeJoueur(q,tous).arrets,droite:ATTRAPE_DE_LA_DROITE.has(q.id)}) };
+      p:parametresDuGardien({...lireLeJoueur(q,tous),droite:ATTRAPE_DE_LA_DROITE.has(q.id)}) };
   };
   return { nom: ctxJeu.nom(code), tag: code, annee: parseInt(saison, 10) || null, patineurs, style, gardien: g ? gardien(g) : { nom: 'le gardien', p: parametresDuGardien() }, auxiliaire: x ? gardien(x) : null,
     unites: { an: unites.an.map(u => u.map(p => p.id)), dn: unites.dn.map(u => u.map(p => p.id)) } };

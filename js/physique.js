@@ -33,6 +33,7 @@
  * Le moteur de la saison (js/sim.js) reste le moteur des matchs du jeu : celui-ci joue UNE glace, à la main.
  */
 import { facteurPunitionsEpoque } from './sim.js';
+import { poserLesTraits } from './glace-traits.js';
 import { generateur, gauss, entierDeGraine, borne as clamp, adverse as autre, surLaLigne } from './util.js';
 
 const PIED = 0.3048;
@@ -85,15 +86,15 @@ export const PATIN = {
   sol: 2.0,         // le temps au sol après une chute, s (1,4 avant le 19 déc. 2026 ; NHL 94 : 2,3 à 2,5 s, mais le jeu court de 6 min ne doit pas se vider)
   // L'ÉCART ENTRE DEUX PATINEURS (JP, 1er nov. : *que les joueurs soient pas trop différents côté vitesse, pour éviter que
   // ça soit injouable, les défenseurs étant naturellement plus gros*) : la cote ne bouge la pointe et la poussée que de
-  // ±`ecart` entre un 1 et un 20 (±17 % avant), le trait de vitesse en ajoute la moitié, et le poids ne change le virage
+  // ±`ecart` entre un 1 et un 20 (±17 % avant), et le poids ne change le virage
   // que de ±`agilite` (un défenseur de 100 kg tournait 10 % moins court qu'un ailier de 75). Le poids reste la masse d'une
   // mise en échec : un gros frappe plus fort, il ne patine pas moins vite.
   ecart: 0.105, ecartDepart: 0.2, milieu: 10, ecartGabarit: 0.12,   // `ecartGabarit` : le départ d'un petit (+12 %) et d'un matador (−12 %), 21 déc. 2026 ;   // 16 déc. 2026 : la pointe et la poussée s'écartent autour de la cote du milieu, +10,5 % et +20 % à 20 (±6 % avant ; JP a rouvert sa consigne du 1er nov.)
   agilite: 0.05,
   // LE PROFIL FAIT LE PATIN (JP, 20 déc. 2026, sur carte : « Par le profil ») : à cote égale, le léger file, le lourd est plus lent
-  // (`ecartPoids` : ±6 % à 20 kg de `masse`, au plus ; 170 lb, 38,7 km/h, 230 lb, 35,6) ; le trait Vitesse, `trait` de plus (5 % avant,
-  // et il ne jouait pas : le bogue de `cle`). Le poids et le trait ne suivent pas le niveau du club : l'écart fort/faible tient.
-  ecartPoids: 0.06, trait: 0.1,
+  // (`ecartPoids` : ±6 % à 20 kg de `masse`, au plus ; 170 lb, 38,7 km/h, 230 lb, 35,6) ; le trait Vitesse
+  // est dans js/glace-traits.js. Le poids et le trait ne suivent pas le niveau du club : l'écart fort/faible tient.
+  ecartPoids: 0.06,
 };
 /*
  * LA FOULÉE (1er nov. 2026 ; JP : *patin pas le fun, ça feel zéro comme patiner*). On ne pousse pas comme un moteur :
@@ -538,15 +539,15 @@ export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (SNIPER.pl
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
  * un patineur ordinaire (10).
  */
-export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, vitesse = false, main = 'G', pim = null, finition = null, creation = null, gabarit = null, coups = null, avantage = null, desavantage = null, fo = null, so = null } = {}) {
+export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, main = 'G', pim = null, finition = null, creation = null, gabarit = null, coups = null, avantage = null, desavantage = null, fo = null, so = null, traits = [] } = {}) {
   // DES JOUEURS DIFFÉRENCIÉS (JP, 16 déc. 2026, sur carte : *le patin et les mains*) : entre un 4 et un 20, la pointe va de
   // 32 à 38 km/h (`PATIN.ecart`, autour de la cote `PATIN.milieu`), le départ s'écarte du double (`PATIN.ecartDepart`), et
   // le lancer de 15 % de moins à 25 % de plus (`BATON.ecartTir`). Avant : 37 à 40 km/h, le lancer de −12 % à +20 %.
   const rang = (c, milieu) => (clamp(c, 1, 20) - milieu) / (20 - milieu);
   const f = 1 + PATIN.ecart * rang(cote, PATIN.milieu), fd = 1 + PATIN.ecartDepart * rang(cote, PATIN.milieu);
   const masse = poidsLb ? poidsLb * 0.4536 : PATIN.masse;
-  return {
-    vMax: PATIN.vMax * f * (vitesse ? 1 + PATIN.trait : 1) * (1 + PATIN.ecartPoids * clamp((PATIN.masse - masse) / 20, -1, 1)),
+  return poserLesTraits({
+    vMax: PATIN.vMax * f * (1 + PATIN.ecartPoids * clamp((PATIN.masse - masse) / 20, -1, 1)),
     // LE DÉPART PAR LE PROFIL (JP, 21 déc. 2026, sur carte : *Par le profil*) : son gabarit (`gb`, js/ratings.js : sa taille et son
     // poids, en tiers de sa saison), le même que Sur table lit (le petit y gagne un cran de patin, le matador en perd un) ; un
     // joueur sans gabarit (une scène, un robot) part encore de sa cote, comme avant
@@ -579,7 +580,7 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     robuste: clamp(robustesse, 1, 20) / 20,          // la bagarre : sa Robustesse sur 20 (le lot 4)
     pim: pim == null ? null : Math.max(0, pim),      // … et ses vraies minutes de punition par match à la LNH, si le shard les a
     cotes: { tir: clamp(tir, 1, 20), jeu: clamp(jeu, 1, 20), defense: clamp(defense, 1, 20), dn: clamp(desavantage ?? 10, 1, 20) },   // l'IA (js/glace-ia.js) : le placement selon les cotes (le lot 5) ; le moteur ne la lit pas
-  };
+  }, traits);
 }
 /*
  * CE QUE L'ERRE COÛTE EN MÈTRES (18 déc. 2026) : lancé à `v` m/s, la distance pour s'arrêter, le bâton à l'envers
@@ -603,11 +604,11 @@ export const AIDE = { facile: { passe: 0.4, baton: 0.3, temps: 2, pres: 1.6, lib
 /* Le joueur que tient une main humaine. */
 const tienne = (etat, s) => etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
 export const aideA = (etat, s) => (etat.aide && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id ? etat.aide : AIDE.difficile);
-export function parametresDuGardien({ arrets = 10, droite = false } = {}) {
+export function parametresDuGardien({ arrets = 10, droite = false, traits = [] } = {}) {
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
   const engage = clamp(1 - GARDIEN.cote * (arrets - 10), 0.5, 1.5);   // un gardien ordinaire s'engage trop et se laisse emporter, un grand moins
-  return { reaction: GARDIEN.reaction - 0.004 * (arrets - 10), demi: GARDIEN.demi + 0.005 * (arrets - 10), vMax: GARDIEN.vMax, controle: 0.25 + 0.025 * arrets, harpon: GARDIEN.harpon.chance + GARDIEN.harpon.parArret * arrets,
-    defi: GARDIEN.defi.sortie * engage, suivi: GARDIEN.suivi / engage, main: droite ? 1 : -1 };   // `main` : la main de sa mitaine, −1 la gauche (presque tous), 1 la droite (data/mitaines.js)
+  return poserLesTraits({ reaction: GARDIEN.reaction - 0.004 * (arrets - 10), demi: GARDIEN.demi + 0.005 * (arrets - 10), vMax: GARDIEN.vMax, controle: 0.25 + 0.025 * arrets, harpon: GARDIEN.harpon.chance + GARDIEN.harpon.parArret * arrets,
+    defi: GARDIEN.defi.sortie * engage, suivi: GARDIEN.suivi / engage, main: droite ? 1 : -1 }, traits);   // `main` : la main de sa mitaine, −1 la gauche (presque tous), 1 la droite (data/mitaines.js)
 }
 /* Ce que la rondelle touche du gardien `Gd` : la jambière en bas, le tronc dans l'axe, sinon sa mitaine ou son bouclier, selon la main qui attrape. */
 export function partTouchee(Gd, R) {
@@ -1004,6 +1005,8 @@ function patineurContreFilet(s) {
  * (puissance `tir`) ; elle étale le tir et la passe (divisés par la forme à la puissance `precision`). NHL 94 : l'énergie
  * multiplie le plafond de vitesse et la puissance du tir.
  */
+/* LE MENEUR (le trait du Rogue, js/glace-traits.js) : en 3e et en prolongation, ses jambes s'usent `MENEUR` fois moins. */
+const MENEUR = 0.5;
 export const FORME = { seuil: 75, plancher: 0.78, tir: 1, precision: 2 };
 const formeDe = s => { const j = clamp(s.jambes, 0, 100); return j >= FORME.seuil ? 1 : FORME.plancher + (1 - FORME.plancher) * j / FORME.seuil; };
 /*
@@ -1041,7 +1044,7 @@ function relancer(s, phi, v) {
   s.vx = l2 * ux + px * f; s.vy = l2 * uy + py * f;
   return k;
 }
-function patiner(s, e, enJeu) {
+function patiner(s, e, enJeu, tard = false) {
   if (s.auSol > 0) {
     s.auSol = Math.max(0, s.auSol - PAS);   // à zéro juste : resté à −0,01, il empêchait la charge du frappé (`!s.auSol`) jusqu'au prochain changement
     if (s.couche > 0) s.couche -= PAS;
@@ -1111,7 +1114,7 @@ function patiner(s, e, enJeu) {
   s.cap = plier(s.cap);
   s.x += s.vx * PAS; s.y += s.vy * PAS;
   // Les jambes : une présence coûte, d'autant plus qu'on pousse. Le temps de glace se compte.
-  if (enJeu) { s.jambes = Math.max(0, s.jambes - JAMBES.usure * (s.p.usure ?? 1) * (0.4 + 0.6 * m) * PAS); s.stats.tg += PAS; }
+  if (enJeu) { s.jambes = Math.max(0, s.jambes - JAMBES.usure * (s.p.usure ?? 1) * (tard ? 1 - MENEUR * (s.p.traits?.MENEUR || 0) : 1) * (0.4 + 0.6 * m) * PAS); s.stats.tg += PAS; }
   // LE SOUFFLE : il remonte `delai` s après une charge ou une feinte, jusqu'au plafond que lui laissent les jambes.
   const plafond = Math.max(SOUFFLE.plancher, s.jambes);
   if (s.souffleRepos > 0) s.souffleRepos -= PAS;
@@ -3413,7 +3416,7 @@ function pas(etat, entrees, ev, aveugles) {
       if (s.elan <= 0 && s.elanSur == null && tienne(etat, s)) { s.elanRepos += ECHEC.manque.repos; s.vx *= ECHEC.manque.garde; s.vy *= ECHEC.manque.garde; }
     }
     if (s.elanRepos > 0) s.elanRepos -= PAS;
-    patiner(s, toi && s.elan > 0 ? viserLEchec(etat, s, e) : e, etat.enJeu);   // ta direction seulement, jamais celle de l'IA
+    patiner(s, toi && s.elan > 0 ? viserLEchec(etat, s, e) : e, etat.enJeu, !!etat.match && etat.match.periode >= 3);   // ta direction seulement, jamais celle de l'IA
   }
   collisions(etat, ev);
   for (const s of etat.patineurs) if (s.surGlace) { bander(s, s.rayon, PATIN.bande); patineurContreFilet(s); }

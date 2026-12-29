@@ -55,7 +55,7 @@ for (const s of saisons) {
   const pc = (a, b) => `${((b / a - 1) * 100).toFixed(0)} %`;
   const tir = v('tir').map(x => x * BATON.tirMax * 3.6), etTir = v('precision').map(x => x * VISEE.etale * 100), etPasse = v('passe');
   const seuil = par.map(x => Math.sqrt(x.p.masse / PATIN.masse) * x.p.equilibre);   // le seuil d'élan d'une chute, relatif (`renverse`)
-  lignes.push(`\n${s} : ${par.length} patineurs alignés, ${par.filter(x => x.j.vitesse).length} avec le trait Vitesse`);
+  lignes.push(`\n${s} : ${par.length} patineurs alignés, ${par.filter(x => (x.j.traits || []).some(t => t.cle === 'VITESSE')).length} avec le trait Vitesse`);
   lignes.push(`  cotes (5e–95e centile) : générale ${q(par.map(x => x.j.cote), 0.05)}–${q(par.map(x => x.j.cote), 0.95)}, Tir ${q(par.map(x => x.j.tir), 0.05)}–${q(par.map(x => x.j.tir), 0.95)}, Jeu ${q(par.map(x => x.j.jeu), 0.05)}–${q(par.map(x => x.j.jeu), 0.95)}, Défense ${q(par.map(x => x.j.defense), 0.05)}–${q(par.map(x => x.j.defense), 0.95)}, Robustesse ${q(par.map(x => x.j.robustesse), 0.05)}–${q(par.map(x => x.j.robustesse), 0.95)}`);
   lignes.push(`  la pointe : ${(m5.vMax * 3.6).toFixed(1)} → ${(m95.vMax * 3.6).toFixed(1)} km/h (+${pc(m5.vMax, m95.vMax)}) ; extrêmes ${(mL.vMax * 3.6).toFixed(1)} → ${(mV.vMax * 3.6).toFixed(1)} km/h (×${(mV.vMax / mL.vMax).toFixed(2)} ; NHL 94 : ×1,21 dans un match)`);
   lignes.push(`  le départ, 95 % de la pointe : ${m5.t95.toFixed(2)} → ${m95.t95.toFixed(2)} s ; 30 m de l'arrêt : ${m5.t30.toFixed(2)} → ${m95.t30.toFixed(2)} s (${pc(m95.t30, m5.t30)} de temps en plus pour le lent) ; repartir à 180° : ${m5.r180.toFixed(2)} → ${m95.r180.toFixed(2)} s`);
@@ -66,5 +66,5 @@ for (const s of saisons) {
 }
 // les profils, à cote égale (10) : le léger et le lourd, le patineur au trait Vitesse, le sniper et le tireur ordinaire
 const profil = (nom, o) => { const p = parametresDuPatineur({ cote: 10, ...o }), m = patin(p); return `${nom} ${(p.vMax * 3.6).toFixed(1)} km/h, 30 m en ${m.t30.toFixed(2)} s, tir ${(p.tir * BATON.tirMax * 3.6).toFixed(0)} km/h écart ${(p.precision * VISEE.etale * 100).toFixed(0)} %`; };
-lignes.push('\nà cote générale égale (10) :', '  ' + profil('léger (170 lb) :', { poidsLb: 170 }), '  ' + profil('lourd (230 lb) :', { poidsLb: 230 }), '  ' + profil('trait Vitesse :', { vitesse: true }), '  ' + profil('sniper (Tir 19) :', { tir: 19 }), '  ' + profil('Tir 8 :', { tir: 8 }));
+lignes.push('\nà cote générale égale (10) :', '  ' + profil('léger (170 lb) :', { poidsLb: 170 }), '  ' + profil('lourd (230 lb) :', { poidsLb: 230 }), '  ' + profil('trait Vitesse :', { traits: [{ cle: 'VITESSE', g: 'F', force: 1 }] }), '  ' + profil('sniper (Tir 19) :', { tir: 19 }), '  ' + profil('Tir 8 :', { tir: 8 }));
 console.log(lignes.join('\n'));
