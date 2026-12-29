@@ -443,25 +443,31 @@ if (jugeable) exiger('la parité est ORDONNÉE',
  * besoin de la Recrue — mais sur ses BUTS : elle doit encore marquer, sinon
  * elle n'est plus un adversaire. Le joueur naïf et l'apprenti, qui ont
  * choisi la forme, sont dans le commentaire de `RECRUE` (js/table.js).
+ * Depuis le 28 déc. 2026 (JP, sur carte : *test plus juste, limite à 60*), chaque
+ * duel contre la recrue se joue dans les deux sens, chaque club tenu une fois par
+ * la Pro : le camp A tombait plus souvent sur le fort, et sa force passait pour
+ * celle du niveau (84 sur 100 dans ce sens, 66 dans l'autre, le même jeu).
  */
 {
   const N = Math.min(100, Math.max(20, Math.round(MATCHS / 2)));
   let vPro = 0, vRec = 0, bRec = 0, bContre = 0, tRec = 0;
   for (let i = 0; i < N; i++) {
     const a = clubs[(i * 7 + 3) % clubs.length], b = clubs[(i * 13 + 5) % clubs.length];
-    const jouer = recrue => {
-      const m = nouveauMatch(equipeDeTable(a.nom, a.tag, a.roster, 'A'), equipeDeTable(b.nom, b.tag, b.roster, 'B'), `niveau-${i}`, { recrue });
+    const jouer = (recrue, x = a, y = b) => {
+      const m = nouveauMatch(equipeDeTable(x.nom, x.tag, x.roster, 'A'), equipeDeTable(y.nom, y.tag, y.roster, 'B'), `niveau-${i}`, { recrue });
       let g = 0;
       while (!m.fini && g++ < 4000) iaTour(m);
       return resultatDe(m);
     };
-    const pro = jouer(null), rec = jouer('B');
+    const pro = jouer(null), recs = [jouer('B'), jouer('B', b, a)];
     if (gagnantDuMatch(pro) === 'A') vPro++;
-    if (gagnantDuMatch(rec) === 'A') vRec++;
-    bRec += rec.gfB; bContre += rec.gfA; tRec += rec.B.tirs;
+    for (const rec of recs) {
+      if (gagnantDuMatch(rec) === 'A') vRec += 0.5;
+      bRec += rec.gfB / 2; bContre += rec.gfA / 2; tRec += rec.B.tirs / 2;
+    }
   }
   console.log(`\nLe niveau Recrue (${N} paires) : l'IA Pro bat la Pro ${Math.round(100 * vPro / N)} fois sur 100, la Recrue ${Math.round(100 * vRec / N)} — ${(bContre / N).toFixed(2)} buts à ${(bRec / N).toFixed(2)} contre la recrue, qui lance ${(tRec / N).toFixed(2)} fois`);
-  borne('la Recrue perd contre l\'IA Pro', 100 * vRec / N, 80, 100, ' sur 100');
+  borne('la Recrue perd contre l\'IA Pro', 100 * vRec / N, 60, 100, ' sur 100');
   borne('la Recrue marque encore', bRec / N, 0.15, 2.5, ' but par match');
   // S75b : la recrue qui ne faisait que se placer lançait 1,2 fois par match contre l'IA Pro ; l'élastique, 4,4.
   borne('la Recrue attaque encore', tRec / N, 2.5, 12, ' lancers par match');

@@ -2208,8 +2208,8 @@ export function caseApresSignature(S, p, sortant) {
 }
 /*
  * Tout l'alignement refait, sauf si le club-école ferait alors déborder le plafond : on garde l'alignement d'avant. Les robots
- * (`signer`, `auMieux`) prennent le glouton de l'IA ; ton bouton, chacun à sa position (JP, 28 déc. 2026 : *trios par défaut
- * met parfois deux gars bon trio, mais mauvaise position* : le glouton comble une case sans revenir sur la précédente).
+ * (`signer`, `auMieux`) prennent l'alignement de l'IA ; ton bouton, chacun à sa position (JP, 28 déc. 2026 : *trios par défaut
+ * met parfois deux gars bon trio, mais mauvaise position*), quitte à changer quelqu'un de trio.
  */
 function rangerSousLePlafond(S, ranger) {
   const avant = CASES.map(s => S.roster[s.i]);

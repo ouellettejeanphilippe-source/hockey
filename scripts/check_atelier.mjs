@@ -10,11 +10,10 @@
  *   1. un accident nuit, une retouche non (V21 : les protégés sont partis avec le personnel) ;
  *   2. « Le lustre » pose la carte suivante, et ses badges montent avec elle ;
  *   3. MONTER UN PALIER (V2.4) : au-delà de Platine, le palier de trop monte le second badge ; l'édition monte les
- *      siens — Cadre le second, Hors-cadre et Or les deux, Holo les deux de deux, un gardien de un à trois ; le
- *      mentor (le choix d'un fil) monte ses compagnons de ligne, et eux seulement ;
+ *      siens — Cadre le second, Hors-cadre et Or les deux, Holo les deux de deux, un gardien de un à trois ;
  *   4. une variante tire toujours la même carte, aux cotes de js/rarete.js ;
  *   5. (V27, tranche 5b : l'offre de trois retouches au palier est partie avec la main du deck) ;
- *   6. une saison avec le mentor se rejoue au but près, et la remise à zéro les efface d'une saison
+ *   6. une saison avec une modif de rôle se rejoue au but près, et la remise à zéro les efface d'une saison
  *      à l'autre ;
  *   7. (venu de check_deck, parti à la V27, tranche 5b) les doublons montent l'édition.
  * Les retouches gardées dans tes cartes, leurs cases du verso, l'échange d'un doublon et les missions du cartable sont
@@ -25,7 +24,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   autoRoster, registerHiddenRatings, createTeam, simulateLeague, SLOTS, getPlayerKey,
-  appliquerMutation, mutationNuit, badgesDe, profilMatch, activeLineup, joueursDeLigne,
+  appliquerMutation, mutationNuit, badgesDe,
 } from '../js/sim.js';
 import { carteDe, varianteTiree, COTES_VARIANTES, COTES_PAR_STATURE, statureDe, traitsDeCarte, VARIANTE_PALIERS, EDITIONS, NOM_VARIANTE } from '../js/rarete.js';
 import { niveauDe } from '../js/niveaux.js';
@@ -78,7 +77,6 @@ delete lustre._carte;
 
 // 3. Monter un palier (V2.4).
 {
-  const somme = p => badgesDe(p).reduce((a, b) => a + b.palier, 0);
   const deux = avants.map(x => x.p).find(p => badgesDe(p).length === 2 && badgesDe(p).every(b => b.palier <= 2));
   if (deux) {
     const [p1, p2] = badgesDe(deux).map(b => b.palier);
@@ -99,15 +97,6 @@ delete lustre._carte;
     exiger('un gardien en Holo monte son badge de trois', badgesDe(gard)[0].palier === 4, `${g0.nom} ${g0.palier} → ${badgesDe(gard)[0].palier}`);
     delete gard._carte;
   }
-  // Le mentor : sa ligne monte, les autres non.
-  const lu = activeLineup(toi), [l0, l1] = [0, 1].map(u => Object.values(joueursDeLigne(lu, u)).filter(Boolean));
-  const avantL = [l0, l1].map(js => js.map(somme));
-  appliquerMutation(toi, l0[0], 'mentorTrio', 13, 'choix');
-  profilMatch(toi, lu);
-  const apresL = [l0, l1].map(js => js.map(somme));
-  exiger('le mentor monte ses compagnons de ligne, et eux seulement', l0.slice(1).every((p, i) => apresL[0][i + 1] > avantL[0][i + 1] || badgesDe(p).every(b => b.palier >= 4))
-    && apresL[1].every((x, i) => x === avantL[1][i]) && apresL[0][0] === avantL[0][0],
-    `ligne 1 ${avantL[0].join(',')} → ${apresL[0].join(',')} · ligne 2 inchangée`);
 }
 
 // 4. Les variantes.
@@ -135,11 +124,11 @@ const saison = decisions => {
   return { moi, fiche: `${moi.W}-${moi.L}-${moi.OTL} ${moi.GF}-${moi.GA}` };
 };
 const cibleCle = getPlayerKey(SLOTS.filter(s => !s.scratch && s.group === 'F').map(s => ligue(78)[0].roster[s.i]).find(Boolean));
-const decisions = [{ jour: 30, equipe: 0, mutation: { cle: 'mentorTrio', joueur: cibleCle } }];
+const decisions = [{ jour: 30, equipe: 0, mutation: { cle: 'tir_gun', joueur: cibleCle } }];
 const A = saison(decisions), B = saison(decisions);
 const cible = Object.values(A.moi.roster).find(p => p && getPlayerKey(p) === cibleCle);
-const poses = p => ['mentorTrio'].filter(k => (p._mutCles || []).includes(k));
-exiger('la saison avec le mentor se rejoue au but près', A.fiche === B.fiche && poses(cible).length === 1, `${A.fiche} puis ${B.fiche} · ${poses(cible).join(', ')}`);
+const poses = p => ['tir_gun'].filter(k => (p._mutCles || []).includes(k));
+exiger('la saison avec une modif de rôle se rejoue au but près', A.fiche === B.fiche && poses(cible).length === 1, `${A.fiche} puis ${B.fiche} · ${poses(cible).join(', ')}`);
 // Les mêmes objets rejoués sans décision : les éditions de la saison d'avant disparaissent.
 simulateLeague([A.moi, ...ligue(78).slice(1)], 82, { graine: 'atelier', decisions: [] });
 exiger('et la remise à zéro les efface', !poses(cible).length, `${cible.n} : ${poses(cible).join(', ') || 'rien'}`);

@@ -266,18 +266,32 @@ async function comparerAuTour() {
   const premier = await retenu();
   await cartes.nth(1).click();
   await toucher('comparer');
-  const fixe = await retenu(), noms = page.locator('#runModal [data-a="face-au-choix"]');
-  await noms.nth(1).click();
-  // Le vis-à-vis se redessine après le toucher : sur une machine chargée, le lire tout de suite lisait celui d'avant.
-  await page.waitForFunction(() => [...document.querySelectorAll('#runModal .rn-commun')].some(x => x.textContent.includes('Les manieurs')), null, { timeout: 5000 }).catch(() => {});
-  const commun = await page.locator('#runModal .rn-commun').allTextContents();
-  exiger('Lindholm et McAvoy : une seule ligne pour les défenseurs et une pour les manieurs', commun.some(t => t.includes('Défenseurs')) && commun.some(t => t.includes('Les manieurs')), commun.join(' · '));
+  const noms = page.locator('#runModal [data-a="face-au-choix"]'), visAVis = page.locator('#runModal .rn-comparaison [data-a="voir-joueur"]:not([data-ici])');
+  // Ce que dit la comparaison de celui qui n'est pas retenu, et si ce que les deux partagent tient sur une ligne. Le tirage choisit
+  // les joueurs : on lit chacun, puis on en compare deux du même groupe au même effet sur le banc.
+  const lire = () => page.$eval('#runModal .rn-comparaison', x => {
+    const lignes = [...x.querySelectorAll('.rn-paire.rn-t > *')], k = [...x.querySelectorAll('[data-a="voir-joueur"]')].findIndex(e => !e.hasAttribute('data-ici'));
+    const [groupe, banc] = ['Après ton choix', 'Ton banc et tes lignes'].map(mot => { const n = lignes.findIndex(e => e.textContent === mot) + 1, une = lignes[n].className === 'rn-commun'; return { une, dit: lignes[une ? n : n + k].textContent }; });
+    return { groupe, banc };
+  });
+  const comparerA = async v => { for (let i = 0; i < 10 && !(await page.$(`#runModal [data-a="face-au-choix"][data-v="${v}"]`)); i++) await toucher('autres-noms'); await toucher('face-au-choix', v); };
+  const lus = new Map();
+  for (let i = 0; i < 10; i++) {
+    const deLaPage = await noms.evaluateAll(l => l.map(x => x.dataset.v));
+    if (deLaPage.every(v => lus.has(v))) break;
+    for (const v of deLaPage) if (!lus.has(v)) { await toucher('face-au-choix', v); const { groupe, banc } = await lire(); lus.set(v, `${groupe.dit} · ${banc.dit}`); }
+    if (await page.$('#runModal [data-a="autres-noms"]')) await toucher('autres-noms');
+  }
+  const pareils = [...lus].flatMap(([a, x], i) => [...lus].slice(i + 1).filter(([, y]) => x === y).map(([b]) => [a, b]))[0] || [];
+  if (pareils.length) { await comparerA(pareils[0]); await visAVis.click(); await comparerA(pareils[1]); }
+  const fixe = await retenu(), commun = pareils.length ? await lire() : null;
+  exiger('deux joueurs du même groupe au même effet sur le banc : une seule ligne pour chacun', !!commun && commun.groupe.une && commun.banc.une, commun ? `${commun.groupe.dit} · ${commun.banc.dit}` : `aucune paire pareille sur ${lus.size} joueurs`);
   await photo('comparer');
   await toucher('autres-noms');
   const autre = await noms.first().getAttribute('data-v');
   await noms.first().click();
-  exiger('feuilleter et remplacer le vis-à-vis garde le joueur retenu', fixe === await retenu() && autre === await cartes.last().getAttribute('data-v'));
-  await cartes.last().click();
+  exiger('feuilleter et remplacer le vis-à-vis garde le joueur retenu', fixe === await retenu() && autre === await visAVis.getAttribute('data-v'));
+  await visAVis.click();
   await page.keyboard.press('Escape');
   await toucher('mon-effectif');
   await toucher('fermer-tour');

@@ -105,8 +105,8 @@ const EFFETS_GLACE_G = {
   fer: (g, n) => (n > 3 ? `il enchaîne ${n} départs avant de s'user, au lieu de trois` : 'il joue tous les soirs ; à l\'Or, il enchaîne un départ de plus avant de s\'user'),
 };
 /*
- * UN PALIER GAGNÉ REND DU TALENT (oct., js/sim.js `EFFET_PALIER`) : la variante de sa carte, la carte d'entraînement
- * ou le mentor lui ont monté son badge, et ça se joue dans le canal du badge — la fiche dit ce que ça lui donne.
+ * UN PALIER GAGNÉ REND DU TALENT (oct., js/sim.js `EFFET_PALIER`) : la variante de sa carte ou la carte
+ * d'entraînement lui ont monté son badge, et ça se joue dans le canal du badge — la fiche dit ce que ça lui donne.
  */
 /* Une vraie stat d'abord (JP : *au lieu de dire 14 %, passé de 10 % à 11,4 %*) : sa saison, puis ce qu'elle devient. */
 const pct1 = x => `${(x * 100).toFixed(1).replace('.', ',')} %`;

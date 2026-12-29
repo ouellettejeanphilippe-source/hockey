@@ -35,10 +35,10 @@ const CIBLE = 44;
 if (DOSSIER) fs.mkdirSync(DOSSIER, { recursive: true });
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 
-/* Ouvre le plateau sur Canadiens - Bruins 1976-77 ; `contact` pose un patineur collé à un adversaire, un coéquipier en soutien. */
-async function ouvrir(page, contact) {
+/* Ouvre le plateau sur Canadiens - Bruins 1976-77 ; `contact` pose un patineur collé à un adversaire, un coéquipier en soutien ; `rondelle` la donne à notre centre si l'autre club l'a. */
+async function ouvrir(page, contact, rondelle = false) {
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });
-  await page.evaluate(async ({ graine, contact }) => {
+  await page.evaluate(async ({ graine, contact, rondelle }) => {
     const [sim, table, logos, plateau, game] = await Promise.all([import('/js/sim.js'), import('/js/table.js'), import('/js/logos.js'), import('/js/plateau.js'), import('/js/game.js')]);
     const shard = await (await fetch('/data/seasons/1976-77.json')).json();
     const club = t => { const pool = shard.players.filter(p => p.t === t).map(p => ({ ...p })); pool.forEach(sim.registerHiddenRatings); return sim.autoRoster(pool); };
@@ -55,6 +55,9 @@ async function ouvrir(page, contact) {
         // LE CONTACT POSÉ : l'ailier gauche collé à un défenseur d'en face, le centre collé lui aussi (son soutien).
         preparer: m => {
           if (m.tour !== 'A') table.iaTour(m);
+          // La mise en jeu se tire au sort : la rondelle va à notre centre quand l'essai demande un porteur à nous.
+          const A = table.eqDe(m, 'A').pieces;
+          if (rondelle && !A.includes(table.porteur(m))) { m.rondelle = { piece: A.find(x => x.role === 'C') }; m.possesseur = 'A'; m.ici = null; }
           if (!contact) return;
           const libre = (r, c) => r >= 1 && r < table.RANGS - 1 && c >= 0 && c < table.COLS && !table.surLaGlace(m).some(x => x.r === r && x.c === c) && !table.estFilet(r, c);
           const vise = table.eqDe(m, 'B').pieces.find(x => !x.gardien && x !== table.porteur(m));
@@ -69,7 +72,7 @@ async function ouvrir(page, contact) {
       },
       onTermine: () => {},
     });
-  }, { graine: GRAINE, contact });
+  }, { graine: GRAINE, contact, rondelle });
   // Le tour d'en face se joue devant nous : on attend nos tuiles.
   for (let i = 0; i < 120 && !(await page.$('#tableModal .t-tuile[data-tuile]')); i++) {
     const s = await page.$('#tableModal .t-suite'); if (s) await s.click().catch(() => {});
@@ -201,7 +204,7 @@ for (const [w, h] of TAILLES) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
   const erreurs = [];
   page.on('pageerror', e => erreurs.push(e.message));
-  await ouvrir(page, false);
+  await ouvrir(page, false, true);
   const q = await page.evaluate(() => { const j = [...document.querySelectorAll('#tableModal .t-jeton.mienne')].find(e => e.querySelector('.t-rondelle')); return j ? j.dataset.jeton.slice(2) : null; });
   const autres = (await page.$$eval('#tableModal .t-tuile[data-tuile]', bs => bs.map(b => b.dataset.tuile))).filter(r => r !== q);
   const ordre = await page.$$eval('#tableModal .t-tuile', bs => bs.map(b => b.dataset.tuile || ''));
