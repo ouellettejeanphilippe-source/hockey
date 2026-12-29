@@ -5679,7 +5679,7 @@ body.sur-glace { overflow: hidden; }
 /* LES SEGMENTS (JP, 29 déc. 2026 ; js/glace-segments.js) : l'avant-match, l'entracte et l'après-match, dans l'habillage de la bande. Un plan à la fois,
    la régie au bas ; à l'entracte, le plan se pose au bas de la glace. */
 .sg-rideau.sg-diffuse { padding: 0; background: none; overflow: hidden; }
-.sg:has(:is(.sg-alignements, .sg-final):not([hidden])) :is(.sg-haut, .sg-punis, .sg-flash, .sg-bas, .sg-doigt, .sg-puissance) { visibility: hidden; }
+.sg:has(:is(.sg-alignements, .sg-apres):not([hidden])) :is(.sg-haut, .sg-punis, .sg-flash, .sg-bas, .sg-doigt, .sg-puissance) { visibility: hidden; }
 .sg-emission { position: absolute; inset: calc(var(--esp-3) + var(--safe-top)) calc(var(--esp-3) + var(--safe-d)) calc(76px + var(--safe-bas)) calc(var(--esp-3) + var(--safe-g)); display: grid; align-items: center; }
 .sg-entracte .sg-emission { top: calc(var(--haut) + var(--esp-2)); align-items: end; }
 .sg-ecran { min-width: 0; }

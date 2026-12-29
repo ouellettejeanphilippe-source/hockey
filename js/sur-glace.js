@@ -266,9 +266,9 @@ let relachement = null;  // le geste à une main (`UNE_MAIN`), au doigt levé : 
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
 let reprise = null;      // { attente, t, de, fin, vitesse, sujet, eq, titre, dit, quand, but, images, carte } : un but (`but` : du journal) ou un geste à rejouer
 let gestes = [], tireur = null;   // LES REPRISES AUX ARRÊTS : les gestes des dernières secondes, le dernier tireur ; `decale` : px dont l'image monte sous un gros encadré
-let rideau = null;       // 'alignements', 'entracte' ou 'final' : un écran entre deux jeux, le match attend
+let rideau = null;       // 'alignements', 'entracte' ou 'apres' (l'après-match) : un écran entre deux jeux, le match attend
 /* CE QUE LE RIDEAU DIFFUSE : { plans, i, reste : s avant le plan suivant }. Le premier avant-match de la visite est au complet ; ensuite, l'histoire seule. */
-const PLAN = { alignements: 4, entracte: 7, final: 5 };
+const PLAN = { alignements: 4, entracte: 7, apres: 5 };
 let antenne = null, dejaPresente = false;
 let file = nouvelleFile(), encadreIci = null, attendre = 0;   // LES ENCADRÉS (js/glace-encadres.js) : leur file, le rectangle de celui qui se voit, avant de réessayer une place, s
 let tenuPasser = true, clique = false;   // le bouton qui passe la reprise ou ferme le rideau (son front), le doigt qui touche
@@ -4067,7 +4067,7 @@ function changerDePlan(oui, dt) {
   else if (rideau !== 'entracte') fermerRideau();
 }
 function fermerRideau() {
-  const final = rideau === 'final';
+  const final = rideau === 'apres';
   el.querySelector('.sg-rideau').hidden = true; montrerLArene(null);
   rideau = antenne = null;
   dernier = performance.now();
@@ -4593,7 +4593,7 @@ function finDuMatch() {
   if (enfin || rideau || !etat.match) return;
   effacerLeMatch();
   const M = etat.match, D = choix.diffusion, g = M.vainqueur, p = g === 'A' ? 'B' : 'A';
-  if (choix.encadres) ouvrirRideau('final'); else leSommaire();
+  if (choix.encadres) ouvrirRideau('apres'); else leSommaire();
   Object.assign(D, { n: D.n + 1, dernier: { clubs: [clubDe('A'), clubDe('B')], pointage: `${M.pointage[g]} à ${M.pointage[p]}`, vainqueur: clubDe(g) } });
   ecrire(choix);
 }

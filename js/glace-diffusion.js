@@ -210,7 +210,7 @@ export function apresMatch(f) {
   const S = sujets(f), fin = finale(f), g = f.vainqueur, p = autre(g), P = f.pointage, Gp = f.gardien(p), E = f.etoiles, T = f.tirsDuMatch;
   const but = f.fusillade ? null : vuDEnHaut(f, fin.gagnant, 'gagnant', 'Le but gagnant');
   const premiere = E[0], part = premiere && !premiere.gardien ? premiere.stats.buts + premiere.stats.aides : 0;
-  const etoiles = E.length ? { genre: 'etoiles', type: 'photos', titre: 'Les trois étoiles', gens: E.map((e, i) => ({ id: e.id, eq: e.eq, nom: e.nom, sous: `${'★'.repeat(i + 1)} ${e.gardien ? nb(e.stats.arrets, 'arrêt') : enChiffres(e.stats)}` })),
+  const etoiles = E.length ? { genre: 'etoiles', type: 'photos', titre: 'Les trois étoiles', gens: E.map((e, i) => ({ id: e.id, eq: e.eq, nom: e.nom, sous: `${'★'.repeat(i + 1)} ${e.gardien ? nb(e.stats.arrets, 'arrêt') : enChiffres(e.stats)}`.replace(/ 0 tir$/, '') })),
     dit: Gp.arrets >= 12 && E.some(e => e.id === Gp.id) ? `${Gp.nom} en a arrêté ${Gp.arrets}. Ça a pas suffi.` : part && part === P[premiere.eq] ? `${premiere.nom} est mêlé à tous les buts des siens.` : premiere?.gardien ? `Ce soir, le filet appartenait à ${premiere.nom}.` : '' } : null;
   // LE CHIFFRE DU MATCH : le plus parlant, pas celui d'hier
   const l = piecesDEntracte(f).filter(q => ['tirs', 'an', 'zone', 'echecs'].includes(q.genre));
