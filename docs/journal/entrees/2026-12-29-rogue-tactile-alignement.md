@@ -1,0 +1,1 @@
+**À l’Alignement, essaie deux joueurs sans perdre les trios de vue. « Comparer » montre les accords et les duos qui changent.** `js/run-scenes.js`, `js/run-jeu.js`, `style.css` : mêmes joueurs dans Plan de match et Effectif, fiche à droite dès 700 px, « Échanger » et « Défaire » au bas. `check_scene`, `essai_run`, `check_refonte docs/refonte-rogue-pc.md`.

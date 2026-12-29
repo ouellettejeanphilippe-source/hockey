@@ -270,7 +270,7 @@ export const CARTES_DE_RUN = {
   navette: { nom: 'La navette de Laval', ico: '🚍', court: 'Réservistes', texte: 'Tes réservistes sont au club-école : chacun ne compte que la moitié de son salaire au plafond. Remonter l\'un d\'eux demande l\'espace.' },
   deuxvolets: { nom: 'Le contrat à deux volets', ico: '📑', court: 'Un réserviste', texte: 'Ton réserviste le plus cher ne compte pas au plafond tant qu\'il est en civil. Le remonter demande l\'espace.' },
   dechire: { nom: 'Le contrat déchiré', ico: '✂', court: 'Dernier sorti', texte: 'Une fois dans la run, au bureau : ton dernier joueur sorti revient, et celui qui l\'avait remplacé repart.' },
-  siecle: { nom: 'L\'échange du siècle', ico: '📦', court: 'Échange', texte: 'Une fois dans la run, aux portes : ton meilleur joueur sort et les trois joueurs tendus entrent d\'un coup, avec une caisse de jetons.' },
+  siecle: { nom: 'L\'échange du siècle', ico: '📦', court: 'Échange', texte: `Une fois dans la run, signe tous les joueurs offerts (au moins trois) et gagne ${RUN.SIECLE} jetons. Autant de joueurs sortent, dont ton meilleur.` },
   boni: { nom: 'Le boni de signature', ico: '💸', court: 'Salaire', texte: `À chaque signature, tu peux payer ${RUN.BONI.JETONS} jetons : l'arrivant ne compte alors que les trois quarts de son salaire au plafond.` },
   adoucissant: { nom: 'L\'adoucissant', ico: '🍬', court: 'Rachat', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR.JETONS} jetons : celui qui sort ne laisse que le quart de son salaire au plafond, au lieu de la moitié.` },
   bonis: { nom: 'Le gars des bonis', ico: '🤑', court: 'Gros contrat', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
@@ -1098,7 +1098,7 @@ export const MISSIONS = [
   { cle: 'ballottage', dit: 'Réponds au ballottage', sert: S => !!trouDuSoir(S) },
   { cle: 'affiche', dit: 'Pose une affiche ce quart', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'match' && S.R.quart.affiches > 0 },
   { cle: 'rival', dit: 'Joue le rival du quart', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'rival' },
-  { cle: 'signer', dit: 'Signe un des trois joueurs', sert: S => S.R.phase === 'portes' && !!S.R.portes && !S.R.portes.pochette },
+  { cle: 'signer', dit: 'Signe un joueur', sert: S => S.R.phase === 'portes' && !!S.R.portes && !S.R.portes.pochette },
   { cle: 'marche', dit: 'Prends une pièce ou monte une carte', sert: S => S.R.phase === 'marche' },
   { cle: 'elite', dit: 'Mets l\'enjeu de l\'élite', sert: S => soirAuBureau(S) && S.R.soir.sorte === 'elite' },
 ];
@@ -1116,10 +1116,10 @@ export const INVITES = {
   affiche: { nom: 'Les affiches', texte: R => `${controleDe(R).affiches} par quart : un soir que tu veux gagner devient un duel. Gagnée, elle paie de ${RUN.JETONS_DE_L_AFFICHE[0]} à ${RUN.JETONS_DE_L_AFFICHE[1]} jetons au lieu de ${RUN.JETONS_DU_MATCH[0]} à ${RUN.JETONS_DU_MATCH[1]}, et trois clubs te tendent un joueur.` },
   pochettes: { nom: 'Les pochettes', texte: R => `Touche tes jetons, en haut : une pochette tend des joueurs ; tu en signes un par l'échange, sous ton plafond. Le Bronze coûte ${prixDeBase(R, 'j:bronze')} jetons, l'Époque ${prixDeBase(R, 'j:epoque')}${R && R.cartes ? ', un peu plus à chaque pochette de la même sorte dans le quart' : ''}.` },
   ballottage: { nom: 'Le ballottage', texte: () => 'Personne chez toi ne peut tenir la case d\'un blessé : tu réclames un des trois joueurs offerts, ou personne. Il joue sans salaire au plafond, le temps de la blessure.' },
-  rival: { nom: 'Le rival du quart', texte: () => `Le battre est une des trois demandes du proprio, et un duel en trois périodes. Battu, il paie ${RUN.JETONS_DU_RIVAL} jetons, une pièce de banc parmi trois et trois joueurs tendus.` },
+  rival: { nom: 'Le rival du quart', texte: R => `Le battre est une des trois demandes du proprio, et un duel en trois périodes. Battu, il paie ${RUN.JETONS_DU_RIVAL} jetons, une pièce de banc parmi trois et ${controleDe(R).offerts} joueurs au choix.` },
   elite: { nom: 'L\'élite et son enjeu', texte: () => `Avec l'enjeu, l'élite se joue en duel : gagnée, une pièce et de ${recompenseDeLElite(0.99)} à ${recompenseDeLElite(0.01)} jetons ; perdue, ${SONNES_ELITE} matchs sonnés et la moitié en moins, jamais un cœur. Sans l'enjeu, un soir ordinaire.` },
-  portes: { nom: 'Les trois joueurs', texte: () => `Après un gros match gagné, ${RUN.PORTES} clubs te tendent un joueur chacun ; tu en signes un par l'échange. Celui qui sort ne libère que ${Math.round(RUN.RACHAT * 100)} % de son salaire ; passer paie ${RUN.PASSER} jetons.` },
-  marche: { nom: 'Le marché du quart', texte: () => `Une pièce de banc parmi trois, ${PRIX_PIECE} jetons, et une carte montée d'une édition, ${RUN.MONTER} jetons. À la fin de la run, ${RUN.JETONS_PAR_MEDAILLE} jetons qui restent valent une médaille.` },
+  portes: { nom: 'Les joueurs offerts', texte: R => `Après une victoire en gros match, ${controleDe(R).offerts} clubs te tendent un joueur chacun. Celui qui sort libère ${Math.round(RUN.RACHAT * 100)} % de son salaire ; passer paie ${RUN.PASSER} jetons.` },
+  marche: { nom: 'Le marché du quart', texte: () => `Une pièce (${PRIX_PIECE} jetons), une montée d’édition (${RUN.MONTER}) ou les deux. En fin de run, ${RUN.JETONS_PAR_MEDAILLE} jetons valent une médaille.` },
   banc: { nom: 'Ton banc', texte: () => 'Chaque pièce compte un genre de joueur. Plus tu en as chez toi, plus elle t\'aide.' },
 };
 /* L'invite d'un écran : la première de `cles` (dans l'ordre de lecture) que le carnet n'a pas ; une par soir (`deja`). */
@@ -2144,8 +2144,8 @@ export function poserLaSequence(S, cle, qui = null) {
  * LA SIGNATURE DÉFAITE ET L'ÉCHANGE (V35, mécanique neuve 14 ; JP, 12 déc. 2026 : *par les portes, sans club*) : aucun club de
  * ta ligue ne reçoit personne. Le contrat déchiré ramène ton dernier sorti à la case de celui qui l'avait remplacé (une fois,
  * au bureau) : ce que le revenant laissait au plafond s'efface, celui qui repart y laisse sa part. L'échange du siècle fait
- * sortir ton meilleur joueur pour signer d'un coup les trois joueurs tendus aux portes (une fois) ; les deux autres places,
- * les plus faibles de leur groupe. Le plafond tient, sinon la carte ne se joue pas.
+ * sortir ton meilleur joueur pour signer d'un coup tous les joueurs offerts aux portes (trois ou quatre, une fois).
+ * Les autres départs sont les plus faibles de leur groupe. Le plafond tient, sinon la carte ne se joue pas.
  */
 export function dechirable(S) {
   const R = S.R, D = R.derniere;
@@ -2170,7 +2170,7 @@ export function dechirer(S) {
   rebatir(S); figer(S);
   return true;
 }
-/* Qui sort pour qui : le meilleur pour l'un des trois tendus de son groupe, les plus faibles de leur groupe pour les deux autres. */
+/* Le meilleur pour un joueur de son groupe, les plus faibles de leur groupe pour les autres. */
 export function echangeDuSiecle(S) {
   const R = S.R, P = R.portes;
   if (carteDeRun(R) !== 'siecle' || R.siecle || R.phase !== 'portes' || !P || P.pochette || !P.offerts) return null;

@@ -102,6 +102,38 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Cap 82-0 : la rondelle du titre (29 déc. 2026)
+
+JP voulait une rondelle. Elle porte l’étoile du club de départ et reprend l’or du 82-0. Le chargement, le menu, la pause et l’onglet utilisent le même dessin. Les lettres du titre restent du texte. Pour l’icône d’accueil de 512 px, un fond marine et une marge gardent les trois traits dans le cercle central de 80 % que garantit Android. Les écussons des clubs restent les leurs.
+
+### Rogue : comparer les départs avant de signer (29 déc. 2026)
+
+JP a choisi *A · Les départs*. En gardant Reeds, Winchester dépasse de 25 000 $, Dubinsky laisse 150 000 $ et Gourde 200 000 $. À 390 × 844, on lit les noms des trois joueurs et huit départs entiers. « Comparer » donne la place dans les lignes, les chiffres et les comptes du banc. On peut encore changer de départ à la confirmation. La liste se souvient du choix pour les avants, les défenseurs et les gardiens séparément. Dans une pochette hors plafond, proposer le départ qui libère le plus sert à chiffrer le manque. La prochaine offre garde ce joueur seulement si le gérant l’a choisi.
+
+Sur un téléphone ralenti quatre fois, deux touchers à 130 ms d’intervalle sur « Relancer » arrivaient au jeu à 694 ms d’intervalle, le temps de redessiner les cartes. Il restait 76 jetons sur 100 au lieu de 92. La protection de 400 ms tient maintenant compte de l’heure du toucher et de celle où l’écran le traite. `check_scene` envoie le deuxième toucher pendant le dessin du premier.
+
+Pour finir la [première phase](refonte-rogue-pc.md), j’ai repris le détail de la Ligue pour les séries et gardé les rondes connues en liste au téléphone. L’Album garde son champ de recherche pendant que les saisons arrivent. Dans le plan, déplacer une carte annonce aussi le nom de celle qui la remplace. Un moment sans porteur s’ouvre même si le coach l’a laissé vide.
+
+### Rogue : essayer une pièce avec les 23 joueurs (29 déc. 2026)
+
+JP a choisi *A · Ensemble*. En deux vues, il fallait quitter les trois pièces pour comparer les montées. À 390 × 844, les trois pièces restent au-dessus de la liste. Six joueurs se lisent au complet avec le tutoriel, sept avec La ligne bleue dans le marché à 64 jetons. Dès 700 px, les cinq cases du banc restent dans la colonne des pièces.
+
+Le premier joueur proposé suit la pièce. Dans cet exemple, La ligne bleue fait passer Klingberg devant Kempny. « Avec La ligne bleue » précise de quoi dépendent les trois tirs de plus par match. Toucher un nom le conserve pour les autres essais. À 42 jetons, il manque 10 jetons pour les deux achats, mais on peut encore faire l’un ou l’autre. Après un achat, le solde tient compte seulement de ce qu’il reste à payer. [Devis et essais](refonte-rogue-pc.md).
+
+### Rogue : les étoiles et les buts dès le résultat (29 déc. 2026)
+
+JP a choisi *A · Match* au téléphone. Au match 28 à Boston, il fallait descendre pour lire les trois étoiles. À 390 × 844, les trois étoiles et les quatre buts se lisent maintenant dès l’ouverture.
+
+« Continuer » prenait toute la largeur : 362 × 54 px. JP a choisi *A · Avec les onglets*. À droite de Feuille, le bouton fait 105 × 44 px. On gagne 64 px de lecture, assez pour lire aussi la manchette de Boston. À 320 × 568, le premier but et les deux passeurs entrent à l’écran. À 568 × 320, il reste 174 px de lecture, assez pour trois rangées de patineurs et les titres.
+
+Pour un match passé sur tablette, JP a choisi *A · Étoiles à gauche*. Les gardiens y suivent les étoiles pendant que tu lis les buts, les chiffres ou la feuille à droite. La feuille commence par tes patineurs, le pointage par le club à domicile. Le résultat d’une série se calcule jusqu’au match ouvert : même si le tableau vient de passer à la deuxième ronde, le gain de la première se lit encore 4-2. [Devis et essais](refonte-rogue-pc.md).
+
+### Rogue : garder les lignes pendant l’échange (29 déc. 2026)
+
+JP a choisi *A · Garder les lignes*. Quand tu tiens Hossa, tu peux essayer Marchment puis Sutter en regardant encore tes trios. Le résumé de Hossa avec Marchment indique trois accords gagnés et cinq duos modifiés. « Comparer » donne leurs noms par trio et les partenaires qui changent. Tu peux vérifier les deux points de Hossa aux Deux sens et revenir à l’échange. Dès 700 px, cette fiche se lit à droite des lignes ou du tableau triable.
+
+Les deux vues gardent le même duo. Un refus laisse le premier joueur en main et dit pourquoi l’autre ne peut pas prendre sa case. Un prêt se consulte, même depuis le nom d’un partenaire. Seul « Échanger » déplace les deux joueurs ; « Défaire » les remet où ils étaient. [Devis et essais](refonte-rogue-pc.md).
+
 ### Rogue : comparer les contrats et les clubs au doigt (29 déc. 2026)
 
 JP a choisi *A · Côte à côte* sur tablette et *B · Aperçu au bas* au téléphone. Au match 18 contre Vegas, les petits écrans montraient vingt matchs, les huit derniers et les douze suivants. On retrouve les 82 et les tris des 32 clubs à toutes les largeurs. On peut ouvrir les joueurs de Vegas ou la feuille du match 8, puis revenir à la comparaison. En séries, le numéro du match repart à un à chaque ronde et le lien garde le numéro de la bonne archive.

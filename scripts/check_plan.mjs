@@ -118,7 +118,8 @@ exiger('un but pousse l\'élan vers le club qui marque', buts > 10 && !mal.but.l
   const avant = laRun(S), premier = JSON.stringify(M[h].plan);
   G['plan-moment']('p3'); G['plan-carte']('sortie');
   const vue = colonnesDuPlan(M, V, mug), apres = JSON.stringify(V.vu.apres);
-  const dit = vue.choix.includes('Change aussi : 1re période') && vue.liste.includes('Modifié') && !V.vu.poses.p1;
+  const annonce = `Change aussi : 1re période (${esc(CARTES[V.vu.apres.p1.cle].nom)})`;
+  const dit = vue.choix.includes(annonce) && choixHtml(M, V.vu, mug).includes(annonce) && vue.liste.includes('Modifié') && !V.vu.poses.p1;
   G['plan-fermer']();
   exiger('La sortie reprise en 3e annonce son départ de la 1re ; annuler ne touche ni au match ni à la run', dit && !gardes && !V.vu && laRun(S) === avant && JSON.stringify(M[h].plan) === premier, vue.choix.match(/Change aussi : [^<]*/)?.[0] || 'avertissement absent');
   G['plan-carte']('sortie'); G['plan-garder']();
@@ -134,6 +135,14 @@ exiger('un but pousse l\'élan vers le club qui marque', buts > 10 && !mal.but.l
   M.intentions = { [c]: () => { throw new Error('Lire le plan ne doit pas jouer leur intention'); } };
   const duel = ['p1', 'p2', 'p3'].every(k => choixHtml(M, { k }, mug, true).includes('Leur intention remplace leur carte'));
   exiger('leur porteur vient de leur club ; en duel, leur intention ouvre les trois périodes', duel && ligne === `Leur carte : <b>${esc(CARTES[eux.plan[m].cle].nom)}</b> · ${esc(nomCourt(p))}`, ligne);
+  // Sans porteur pour L'ombre, le coach peut laisser « Tu marques » vide.
+  delete M[h].plan.marque;
+  G['plan-moment']('marque');
+  const vide = colonnesDuPlan(M, V, mug), feuille = choixHtml(M, { k: 'marque' }, mug);
+  G['plan-carte'](CARTE_DU_MOMENT.marque);
+  exiger('Un moment vide s’ouvre des deux côtés et permet de proposer la carte de base sans la signer', vide.liste.includes('Choisir une carte')
+    && vide.choix.includes('Tu marques') && feuille.includes('Retour au plan') && V.vu?.apres.marque.cle === CARTE_DU_MOMENT.marque && gardes === 2);
+  G['plan-fermer']();
   const maudite = Object.keys(CARTES).find(cle => CARTES[cle].sorte === 'maudite');
   M[h].maudits = { p1: maudite };
   const libre = colonnesDuPlan(M, {}, mug).actif;

@@ -105,18 +105,17 @@ const ficheMot = f => `${f[0]}-${f[1]}-${f[2]}`;
  * match), puis tes chiffres en cellules — ton rang et tes points, tes jetons, tes cœurs dessinés — et le menu. Rien de ce
  * qu'il dit ne se répète dans la scène. `etal` (V34) : aux onglets du bureau, tes jetons sont un bouton qui ouvre les pochettes.
  */
+const entete = (titre, petit = '', droite = '') => `<header class="rn-hud"><div class="rn-insigne">${logo('YOU', 34)}</div><span class="rn-acte">${titre}${petit ? `<small>${petit}</small>` : ''}</span>${droite}</header>`;
 function hud(S, { titre = null, petit = null, rang = true, bourse = true, pause = true, etal = false } = {}) {
   const R = S.R, L = R.ligue, enSerie = !!R.series, n = R.matchs.length;
   const nom = titre || (enSerie ? 'Les séries' : R.quart ? `Quart ${ROMAINS[R.quart.n]}` : 'Le départ');
   const sous = petit != null ? petit : enSerie || !R.quart ? '' : `Match ${Math.min(RUN.LIGUE.MATCHS, n + (R.phase === 'resultat' || R.phase === 'bilan' || R.phase === 'marche' ? 0 : 1))} de ${RUN.LIGUE.MATCHS}`;
   const place = rang && L && !enSerie ? rangDe(S, 0) : null;
-  return `<header class="rn-hud">${logo('YOU', 34)}
-    <span class="rn-acte">${nom}${R.cartes ? ' · Bêta' : ''}${sous ? `<small>${sous}</small>` : ''}</span>
+  return entete(nom + (R.cartes ? ' <span class="rn-beta">Bêta</span>' : ''), sous, `
     ${place ? `<span class="rn-cible${n && place <= RUN.LIGUE.PLACES ? ' rn-on' : ''}"><b>${n ? rangTxt(place) : '—'}</b><small>${pointsDe(L.fiches[0], S.R)} pts</small></span>` : ''}
     ${!bourse ? '' : etal ? `<button type="button" class="rn-jt" data-a="etal" aria-label="${pluriel(R.jetons, 'jeton')} : les pochettes"><i class="rn-piece"></i>${R.jetons}</button>` : `<span class="rn-jt"><i class="rn-piece"></i>${R.jetons}</span>`}
     <span class="rn-coeurs" role="img" aria-label="${R.coeurs} cœur${R.coeurs > 1 ? 's' : ''} sur ${controleDe(R).coeurs}">${Array.from({ length: controleDe(R).coeurs }, (_, i) => coeur(i < R.coeurs)).join('')}</span>
-    ${pause ? `<button type="button" class="rn-pause" data-a="pause" aria-label="Pause"><i>${ico('i-menu')}</i></button>` : ''}
-  </header>`;
+    ${pause ? `<button type="button" class="rn-pause" data-a="pause" aria-label="Pause"><i>${ico('i-menu')}</i></button>` : ''}`);
 }
 const banc = (S, { joue = null, libre = false } = {}) => `<div class="rn-banc">${
   S.R.banc.map(k => `<span class="${joue ? (joue.includes(k) ? 'rn-joue' : 'rn-eteinte') : ''}">${carteP(k)}</span>`).join('')
@@ -126,8 +125,7 @@ const plafond = (S, { masse = masseDe(S), neuf = 0, mort = 0 } = {}) => {
   const pc = x => `${Math.max(0, Math.min(100, (100 * x) / S.R.plafond)).toFixed(1)}%`, base = masse - neuf - mort;
   return `<div class="rn-plaf"><i style="width:${pc(base)}"></i>${neuf ? `<i class="rn-neuf" style="left:${pc(base)};width:${pc(neuf)}"></i>` : ''}${mort ? `<i class="rn-mort" style="left:${pc(base + neuf)};width:${pc(mort)}"></i>` : ''}</div>`;
 };
-/* Ton plafond en panneau, partout où l'on signe : la masse, le plafond, ton espace, la jauge. `apres` : la masse d'après un échange, sa jauge et sa phrase. */
-const panneauDuPlafond = (S, { apres = null, jauge = plafond(S, { mort: S.R.mort || 0 }), sous = '' } = {}) => `<section class="rn-panneau"><div class="rn-entete"><span class="rn-k">Ton plafond</span><span class="rn-t${apres != null && apres > S.R.plafond ? ' rn-rg' : ''}">${money(apres ?? masseDe(S))} <span class="rn-gris">/ ${money(S.R.plafond)}</span>${apres == null ? ` · <span class="rn-or">Espace ${money(espaceDe(S))}</span>` : ''}</span></div>${jauge}${sous}</section>`;
+const panneauDuPlafond = S => `<section class="rn-panneau"><div class="rn-entete"><span class="rn-k">Ton plafond</span><span class="rn-t">${money(masseDe(S))} / ${money(S.R.plafond)} · <span class="rn-or">Espace ${money(espaceDe(S))}</span></span></div>${plafond(S, { mort: S.R.mort || 0 })}</section>`;
 /* Un tableau : ses colonnes (`cols`, une grille), sa tête, ses lignes ; une ligne qu'on touche est un bouton de 44 px. */
 const tableau = (cols, tete, lignes, cls = '') => `<div class="rn-tab${cls ? ` ${cls}` : ''}" style="--cols:${cols}"><div class="rn-l rn-tete">${tete.map(x => `<span>${x}</span>`).join('')}</div>${lignes.join('')}</div>`;
 const ligne = (cellules, { cls = '', a = '', v = '', pressee = null } = {}) => (a ? `<button type="button" class="rn-l${cls ? ` ${cls}` : ''}" data-a="${a}" data-v="${esc(v)}"${pressee == null ? '' : ` aria-pressed="${pressee}"`}>` : `<div class="rn-l${cls ? ` ${cls}` : ''}">`) + cellules.map(x => `<span>${x}</span>`).join('') + (a ? '</button>' : '</div>');
@@ -141,8 +139,6 @@ export const sceneHorsReseau = () => `<main class="rn-milieu rn-attente rn-hors-
 const clubDuCoach = x => esc(clubMot({ t: x.tag, s: x.saison }));
 const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: clubDuCoach(x),
   statique: true, lecture: true, style: varsCarton(getTeamBand(x.tag, x)) });
-/* L'en-tête d'une scène sans run (le départ, le repêchage, la fin, le Club, le solde) : la même bande, à la même place — ton écusson, où tu es, et à droite ce que la scène compte. */
-const entete = (titre, petit = '', droite = '') => `<header class="rn-hud">${logo('YOU', 34)}<span class="rn-acte">${titre}${petit ? `<small>${petit}</small>` : ''}</span>${droite}</header>`;
 /* Une lecture d'un trait : le bilan et le solde. */
 const trait = (nom, html) => milieu(html, 'rn-lecture rn-trait', nom);
 /* Budget avant les joueurs imposés. L'avance est déjà retenue au premier tour, même à budget plein. */
@@ -243,9 +239,10 @@ function vestiaireVu(S, V, dedans, mot, ici = false) {
   const tuile = x => {
     const a = apportsHtml(S, x.p), hors = mot === 'espace' && !x.tient;
     const minimum = hors ? Math.min(...sortantsPour(S, x.p).map(q => masseApres(S, x.p, q, { geste: true }))) - S.R.plafond : 0;
-    return `<button type="button" class="${choisi === x ? 'rn-on' : ''}" aria-pressed="${choisi === x}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${ici && choisi === x ? ' data-ici' : ''}>${carteJ(x.p)}${a ? `<span class="rn-coin">${a}</span>` : ''}<span class="rn-sousc">${money(prixDe(S, x.p))}</span>${hors ? `<span class="rn-rg">Il manque au moins ${dollars(minimum)}</span>` : ''}</button>`;
+    const nom = mot === 'espace' && (etroit(V) || V.hauteur === 'court') ? `<b>${esc(court(x.p))}</b><br>` : '';
+    return `<button type="button" class="${choisi === x ? 'rn-on' : ''}" aria-pressed="${choisi === x}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${ici && choisi === x ? ' data-ici' : ''}>${carteJ(x.p)}${a ? `<span class="rn-coin">${a}</span>` : ''}<span class="rn-sousc">${nom}${(mot === 'espace' ? dollars : money)(prixDe(S, x.p))}</span>${hors ? `<span class="rn-rg">Il manque au moins ${dollars(minimum)}</span>` : ''}</button>`;
   };
-  const autres = pages > 1 ? `<button type="button" class="rn-plie" data-a="page-porte" data-v="${(page + 1) % pages}">${pluriel(dedans.length - vus.length, 'autre')}<br>dans ton<br>${mot}<small>Page ${page + 1} de ${pages}</small></button>` : '';
+  const autres = pages > 1 ? `<button type="button" class="rn-plie" data-a="page-porte" data-v="${(page + 1) % pages}">${pluriel(dedans.length - vus.length, 'autre')}<br>${mot === 'espace' ? 'à voir' : 'dans ton budget'}<small>Page ${page + 1} de ${pages}</small></button>` : '';
   const colonnes = mot === 'espace' && large(V) ? 3 : DE_FRONT[V.largeur] || 3;
   return { choisi, grille: `<div class="rn-grille" style="--n:${colonnes}">${vus.map(tuile).join('')}${autres}</div>` };
 }
@@ -365,7 +362,7 @@ function vueDuQuart(S) {
       <div class="rn-t rn-gris rn-pied">Match ${Number(kElite) + 1}, ${chez(mElite)} · ${rangTxt(rangDe(S, mElite.i))}<br>Tu y mets l'enjeu, ou non.</div></div></section>` : ''}
   ${ceQuartHtml(R)}
   <section class="rn-panneau"><div class="rn-k">Tes affiches</div>
-    <div class="rn-t"><b>${Q.affiches} à poser ce quart</b>, ce soir ou à la cédule. <span class="rn-gris">Gagnée : plus de jetons et trois portes. Non posées, elles se perdent à la fin du quart.</span></div></section>`, 'rn-lecture', 'quart')}
+    <div class="rn-t"><b>${Q.affiches} à poser ce quart</b>, ce soir ou à la cédule. <span class="rn-gris">Gagnée : plus de jetons et ${controleDe(R).offerts} joueurs au choix. Non posées, elles se perdent à la fin du quart.</span></div></section>`, 'rn-lecture', 'quart')}
   ${bas(bt('Ce soir', 'vue', { cls: 'go', petit: `Match ${c.k + 1} · ${lieuDe(c)}` }))}`;
 }
 
@@ -435,36 +432,35 @@ function chiffresDuTenu(S, p) {
   if (p.p === 'G') return [['Cote sur 20', coteDe(S, p), v => v], ['Victoires chez toi', n(STATS_G.V), v => v], ['% arr. chez toi', n(STATS_G.TR) ? 1 - n(STATS_G.BC) / n(STATS_G.TR) : 0, v => (v ? pct3(v) : '—')], ['% arr., sa carte', p.sv || 0, pct3], ['Jambes', jambesDe(p), v => v]];
   return [['Cote sur 20', coteDe(S, p), v => v], ['Points chez toi', n(STATS.B) + n(STATS.A), v => v], ['+/− chez toi', n(STATS.PM), signe], ['Glace par match', n(STATS.PJ) ? n(STATS.TG) / n(STATS.PJ) : 0, v => (v ? virgule(v) : '—')], ['Pts / m, sa carte', ...statsDuJoueur(p)[0].slice(1)], ['Jambes', jambesDe(p), v => v]];
 }
-/*
- * LE JOUEUR TENU, ET CELUI D'EN FACE. Sa carte (elle ouvre sa fiche) et ses chiffres ; dès qu'un deuxième est touché, les
- * deux côte à côte, le meilleur chiffre en vert, et ce que l'échange allume ou éteint dans leurs lignes.
- */
-function comparerLesCases(S, V) {
-  const a = S.roster[V.tenu], b = V.vise != null ? S.roster[V.vise] : null, si = V.vise != null ? siTenu(S, V.tenu, V.vise) : null;
-  const lui = p => `<button type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche ${deNom(esc(p.n))}">${large(V) ? `${visage(p)}<b>${esc(court(p))}</b>` : `<b>${esc(court(p))}</b>${carteJ(p)}`}</button>`;
-  const A = chiffresDuTenu(S, a), B = b && (b.p === 'G') === (a.p === 'G') ? chiffresDuTenu(S, b) : null;
-  const chiffres = A.map(([nom, x, dire], i) => `<span${B && x > B[i][1] ? ' class="rn-mieux"' : ''}>${dire(x)}</span><em>${nom}</em><span${B && B[i][1] > x ? ' class="rn-mieux"' : ''}>${B ? B[i][2](B[i][1]) : ''}</span>`).join('');
-  // Ce que l'écran répond : pourquoi une case refuse ; sinon quoi faire de celui qu'on tient ; sinon ce que l'échange allume ou éteint, par son nom.
-  const refus = V.refus != null ? refusDe(S, V.tenu, V.refus) : null, blesse = S.toi.injured.has(a), civil = SLOTS[V.tenu].scratch;
-  const place = i => { const s = SLOTS[i]; return s.scratch ? 'en civil' : `${s.role} ${s.unit + 1}`; };
-  const changements = () => {
-    const groupes = new Map();
-    for (const [liste, signe, cls] of [[si.deplaces, '→', 'rn-or'], [si.plus, '+', 'rn-vert'], [si.moins, '−', 'rn-rg'], [si.modifies, 'Duo', 'rn-gris']]) {
-      for (const x of liste) {
-        const titre = x.de == null ? `${signe} T${x.u + 1}` : `T${x.de + 1} → T${x.u + 1}`;
-        if (!groupes.has(titre)) groupes.set(titre, { cls, noms: [] });
-        groupes.get(titre).noms.push(esc(x.nom) + (x.a && signe === 'Duo' ? ` (${esc(court(x.a))} et ${esc(court(x.b))})` : ''));
-      }
+/* Les quatre comptes viennent de la même permutation que la liste par trio. Un déplacement ne paie pas deux fois. */
+function apercuDesCases(S, V, p, si) {
+  if (si) {
+    const { plus, moins, deplaces, modifies } = si;
+    return [plus.length && `+${pluriel(plus.length, 'accord')}`, moins.length && `−${pluriel(moins.length, 'accord')}`,
+      deplaces.length && `${pluriel(deplaces.length, 'accord')} déplacé${deplaces.length > 1 ? 's' : ''}`,
+      modifies.length && `${pluriel(modifies.length, 'duo')} modifié${modifies.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'Aucun accord ne change.';
+  }
+  if (V.tenu == null) return signesDe(S).includes(p) ? 'Touche un joueur pour le déplacer.' : 'Prêt · sa case est réservée.';
+  const refus = V.refus != null && refusDe(S, V.tenu, V.refus);
+  if (refus) {
+    const raison = refus.plafond ? 'dépasserait le plafond en remontant du club-école' : `ne joue pas ${{ F: 'à l’avant', D: 'à la défense', G: 'devant le filet' }[refus.groupe] || 'là'}`;
+    return `<span class="rn-rg">${esc(court(refus.p))} ${raison}.</span>`;
+  }
+  if (S.toi.injured.has(p)) return 'Blessé · touche son remplaçant.';
+  return SLOTS[V.tenu].scratch ? 'Touche un joueur habillé.' : 'Choisis un autre joueur.';
+}
+function accordsApresEchange(V, si) {
+  const place = i => { const s = SLOTS[i]; return s.scratch ? 'en civil' : s.group === 'G' ? s.role : `${s.role} ${s.unit + 1}`; };
+  const groupes = new Map();
+  for (const [liste, signe, cls] of [[si.deplaces, '→', 'rn-or'], [si.plus, '+', 'rn-vert'], [si.moins, '−', 'rn-rg'], [si.modifies, 'Duo', 'rn-gris']]) {
+    for (const x of liste) {
+      const titre = x.de == null ? `${signe} T${x.u + 1}` : `T${x.de + 1} → T${x.u + 1}`;
+      if (!groupes.has(titre)) groupes.set(titre, { cls, noms: [] });
+      groupes.get(titre).noms.push(esc(x.nom) + (signe === 'Duo' ? ` (${esc(court(x.a))} et ${esc(court(x.b))})` : ''));
     }
-    const detail = [...groupes].map(([titre, g]) => `<span class="${g.cls}">${titre} : ${g.noms.join(' · ')}</span>`).join('<br>');
-    return `${place(V.tenu)} ↔ ${place(V.vise)} · Banc inchangé<br>${detail || 'Aucun accord ne change.'}`;
-  };
-  const dit = refus && refus.plafond ? `<span class="rn-rg">${esc(court(refus.p))} ne remonte pas du club-école : le plafond déborderait.</span>`
-    : refus ? `<span class="rn-rg">${esc(court(refus.p))} ne joue pas ${{ F: 'à l\'avant', D: 'à la défense', G: 'devant le filet' }[refus.groupe] || 'là'}.</span>`
-    : V.vise == null ? (blesse ? 'Touche un réserviste : il jouera pour lui ce soir.' : civil ? 'Touche un joueur habillé : il prend sa case.' : 'Touche un autre joueur pour le mettre en face.')
-      : changements();
-  return `<section class="rn-panneau rn-tenu"><div class="rn-face">${lui(a)}<div class="rn-cmp">${chiffres}</div>${b ? lui(b) : '<span class="rn-gris rn-t">Qui d\'autre ?</span>'}</div>
-    <div class="rn-t rn-gris">${dit}</div><div class="rn-gestes">${bt('Lâcher', 'lacher')}${bt('Échanger', 'echanger', { cls: 'gold', off: V.vise == null })}</div></section>`;
+  }
+  const detail = [...groupes].map(([titre, g]) => `<span class="${g.cls}">${titre} : ${g.noms.join(' · ')}</span>`).join('<br>');
+  return `${place(V.tenu)} ↔ ${place(V.vise)} · Banc inchangé<br>${detail || 'Aucun accord ne change.'}`;
 }
 /* Ce qui cloche chez un habillé (`ceQuiCloche`, js/run.js), en deux ou trois mots sous son nom. */
 const CLOCHE_DITE = {
@@ -507,7 +503,7 @@ function planDeMatch(S, V) {
     ${libres ? rien(`${pluriel(libres, 'case')} libre${libres > 1 ? 's' : ''} : un rival battu, une élite, le marché du quart.`) : ''}
     ${sousLeBanc(R)}${inviteDe(['banc'], V.carnet || []) ? inviteHtml(S, 'banc') : ''}</div>`;
   const plan = boite('banc', liste), fiche = boite(`apports-${choix}`, detail);
-  if (etroit(V) && V.ficheBanc && detail) return milieu(fiche, 'rn-tables') + bas(bt('Retour au plan de match', 'fermer-plan'));
+  if (etroit(V) && V.ficheBanc && detail) return milieu(fiche, 'rn-tables') + bas(bt(V.detailBureau ? 'Retour aux joueurs' : 'Retour au plan de match', 'fermer-plan'));
   return milieu(vuesDAlignement(R, 'banc') + (etroit(V) || !detail ? plan : cote(plan, fiche)), 'rn-tables rn-banc-plan');
 }
 /* Les trois vues d'Alignement ; la troisième, dans la run aux cartes seulement. */
@@ -594,66 +590,88 @@ function effectifTrie(S, V, cases, liens, etat, versSaFiche, alerte) {
       cellules[0] = `${visage(p)}<span class="rn-qui"><span>${esc(p.n)}</span>${m ? `<small class="${m[0]}">${m[1]}</small>` : ''}</span>`;
       cellules[10] = money(valeurs[10]);
       if (!gardiens) { cellules[7] = signe(valeurs[7]); cellules[14] = valeurs[3] ? virgule(valeurs[14]) : '—'; }
-      return `<div class="al-rang">${ligne(cellules, { a: s.extra ? '' : 'case', v: s.i, cls: etat(s).trim() })}${versSaFiche(p)}</div>`;
+      return `<div class="al-rang">${ligne(cellules, { a: s.extra ? '' : 'case', v: s.i, cls: etat(s), pressee: [V.tenu, V.vise].includes(s.i) })}${versSaFiche(p)}</div>`;
     }).join('');
   };
   const filet = `<div class="rn-l al-groupe">${['Gardiens', '', '', 'D', 'V', 'P', 'DP', '% arr.', 'TR', '', '', '', '', 'BL', ''].map(t => `<span>${t}</span>`).join('')}</div>`;
   return boite('chiffres', tableau('minmax(162px,1fr) 48px 46px repeat(6,44px) 59px 72px 62px repeat(3,44px)', tete, [corps(false), filet, corps(true)], 'rn-alig rn-large rn-tri al-effectif'));
 }
-function portraitDuPlan(S, V, p, liens) {
-  const ligneAccord = x => {
-    const q = x.a === p ? x.b : x.a, s = SLOTS.find(c => S.roster[c.i] === q);
-    return `<button type="button" data-a="examiner" data-v="${s.i}"><span>${esc(x.aff.nom)}</span><b>${esc(q.n)} ›</b></button>`;
-  };
-  const apports = signesDe(S).includes(p) && S.R.banc.filter(k => apportDe(k, p)).map(k => `<button type="button" data-a="apport" data-v="${k}">${esc(PIECES[k].nom)}<b>+${compteDuBanc(apportDe(k, p))} ›</b></button>`).join('');
-  const stats = chiffresDuTenu(S, p).map(([nom, n, dire]) => `<div>${nom}<b>${dire(n)}</b></div>`).join('');
-  return `<section class="al-portrait rn-t">
-    <button class="al-identite" type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${esc(positionLabel(p))} · ${esc(p.s)} · ${money(prixDe(S, p))}</span></button>
-    <div class="rn-gris">${badgesDe(p).map(b => `${esc(b.nom)} ${PALIERS[b.palier].nom}`).join(' · ')}</div>
-    ${V.tenu == null ? stats : comparerLesCases(S, V)}
-    <h3>Accords sur la glace</h3>${liens(p).map(ligneAccord).join('') || 'Aucun accord dans cette case.'}
-    <h3>Ce qu’il apporte au banc</h3>${apports || 'Aucune pièce ne le compte.'}
-    ${V.tenu == null ? '<p class="rn-gris">Choisis deux joueurs pour essayer un échange.</p>' : ''}</section>`;
+// Le blessé garde sa case même si son remplaçant fait gagner un accord.
+function nomDuDuo(S, p) {
+  const matchs = S.toi.injured.get(p);
+  return esc(court(p)) + (matchs ? ` <span class="rn-rg">(blessé · ${matchs})</span>` : '');
+}
+/* Le comparatif ouvre les deux cartes. En dessous, les partenaires actuels du premier joueur, avant l’échange. */
+function ficheDesCases(S, V, p, liens, si, resume) {
+  const q = si && S.roster[V.vise], stats = chiffresDuTenu(S, p);
+  const carte = j => `<button type="button" data-a="fiche" data-v="${esc(getPlayerKey(j))}" aria-label="La fiche ${deNom(esc(j.n))}${S.toi.injured.has(j) ? ', blessé' : ''}">${visage(j)}<b>${nomDuDuo(S, j)}</b></button>`;
+  const accords = liens.map(x => {
+    const autre = x.a === p ? x.b : x.a, s = SLOTS.find(c => S.roster[c.i] === autre);
+    const noms = `<span>${esc(x.aff.nom)}</span><b>${esc(autre.n)}</b>`;
+    return s ? `<button type="button" data-a="examiner" data-v="${s.i}">${noms} ›</button>` : `<div>${noms}</div>`;
+  }).join('');
+  const identite = `${esc(positionLabel(p))} · ${esc(p.s)} · ${signesDe(S).includes(p) ? money(prixDe(S, p)) : 'Prêt'}`;
+  const badges = badgesDe(p).map(b => `${esc(b.nom)} ${PALIERS[b.palier].nom}`).join(' · ');
+  let haut;
+  if (q) {
+    const autres = chiffresDuTenu(S, q);
+    const chiffres = stats.map(([nom, x, dire], i) => {
+      const [, y, direY] = autres[i];
+      return `<span${x > y ? ' class="rn-mieux"' : ''}>${dire(x)}</span><em>${nom}</em><span${y > x ? ' class="rn-mieux"' : ''}>${direY(y)}</span>`;
+    }).join('');
+    haut = `<section class="rn-tenu"><div class="rn-face">${carte(p)}<div class="rn-cmp">${chiffres}</div>${carte(q)}</div>
+      <div aria-live="polite">${accordsApresEchange(V, si)}</div></section><h3>${esc(p.n)}</h3><div>${identite}</div><div class="rn-gris">${badges}</div>`;
+  } else {
+    haut = `<button class="al-identite" type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${identite}</span></button>
+      <div aria-live="polite" class="rn-gris">${resume}</div><div class="rn-gris">${badges}</div>${stats.map(([nom, n, dire]) => `<div>${nom}<b>${dire(n)}</b></div>`).join('')}`;
+  }
+  return `<section class="al-portrait rn-t">${haut}<h3>Accords sur la glace</h3>${accords || 'Aucun accord dans cette case.'}</section>`;
 }
 function alignementDuSoir(S, V) {
   const R = S.R, seg = V.segA || 'lignes';
   if (seg === 'paquet' && R.cartes) return scenePlan(S, V);
   if (seg === 'banc') return planDeMatch(S, V);
-  const tenu = V.tenu, pc = large(V), cases = SLOTS.filter(s => S.roster[s.i]);
+  const tenu = V.tenu, pc = large(V), tel = etroit(V), cases = SLOTS.filter(s => S.roster[s.i]);
   const joueurs = cases.map(s => S.roster[s.i]);
   const joueur = S.roster[tenu] || joueurs.find(p => getPlayerKey(p) === V.observe) || joueurs.find(p => p === V.intention?.cible) || joueurs[0];
-  const unites = accordsDe(S), accords = unites.flat();
+  if (!joueur) return milieu(vuesDAlignement(R, seg) + rien('Aucun joueur à afficher.'), 'rn-tables');
+  const unites = accordsDe(S), accords = unites.flat(), essais = new Map();
+  const essai = i => {
+    if (tenu == null || i == null || i === tenu) return null;
+    if (!essais.has(i)) essais.set(i, siTenu(S, tenu, i));
+    return essais.get(i);
+  };
   const liens = p => accords.filter(x => x.a === p || x.b === p);
   const proches = new Set(liens(joueur).map(x => x.a === joueur ? x.b : x.a));
   // Qui joue pour qui ce soir : le blessé garde sa case, le jeu dit son remplaçant ; mettre un autre joueur à sa case, c'est le choisir.
   const subs = remplacantsDuSoir(S), pourLui = new Map(subs.map(x => [x.blesse, x.pour])), ilRemplace = new Map(subs.filter(x => x.pour).map(x => [x.pour, x.blesse]));
   const cloche = ceQuiCloche(S);
-  // Un mot par joueur, le plus pressant d'abord : l'accord qu'un échange allumerait, blessé, qui il remplace, ce qui cloche, sa lancée.
-  const mot = (s, p, si) => {
-    const bl = S.toi.injured.get(p), c = cloche.get(s.i), pour = pourLui.get(p);
-    if (si && si.plus.length) return ['rn-vert', `+ ${esc(si.plus[0].nom)}${si.plus.length > 1 ? ` +${si.plus.length - 1}` : ''}`];
+  const mot = (s, p) => {
+    const bl = S.toi.injured.get(p), c = cloche.get(s.i), pour = pourLui.get(p), si = essai(s.i);
     if (bl) return ['rn-rg', `blessé · ${bl}${pourLui.has(p) ? ` · ${pour ? `${esc(court(pour))} joue` : 'un remplaçant'}` : ''}`];
+    if (s.extra) return ['rn-gris', `Prêt${ilRemplace.has(p) ? ` · pour ${esc(court(ilRemplace.get(p)))}` : ''}`];
     if (ilRemplace.has(p)) return ['rn-or', `joue pour ${esc(court(ilRemplace.get(p)))}`];
+    if (si?.moins.length) return ['rn-rg', `${si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span> ` : ''}−${pluriel(si.moins.length, 'accord')}`];
+    if (si?.plus.length) return ['rn-vert', `+ ${esc(si.plus[0].nom)}${si.plus.length > 1 ? ` +${si.plus.length - 1}` : ''}`];
     if (c) return ['rn-rg', esc(CLOCHE_DITE[c.sorte](c))];
     // Sur sa lancée (`lanceeDe`, js/sim.js) : le moteur le fait mieux finir tant que ça dure ; la seule marque verte.
     if (!s.scratch && p._dette && p._dette.n > 0) return ['rn-vert', p.p === 'G' ? `vole le filet · ${p._dette.n} d` : `séquence · ${p._dette.n} m`];
     return !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? ['rn-vert', 'sur sa lancée'] : null;
   };
   const poste = s => (s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role);
-  const etat = (s, si) => {
-    if (tenu === s.i || V.vise === s.i || (tenu == null && (V.bouge || []).includes(s.i))) return ' rn-on';
-    const lien = proches.has(S.roster[s.i]) ? ' al-partenaire' : S.roster[s.i] === joueur ? ' al-observe' : '';
-    return (pc ? lien : '') + (tenu != null && !si ? ' rn-non' : '');
+  const etat = s => {
+    if (tenu === s.i || V.vise === s.i || V.bouge?.includes(s.i)) return 'rn-on';
+    if (tenu != null && !essai(s.i)) return 'rn-non';
+    return proches.has(S.roster[s.i]) ? 'al-partenaire' : S.roster[s.i] === joueur ? 'al-observe' : '';
   };
   // Le reste de la case tient le joueur ; par-dessus son visage, un bouton à lui ouvre sa fiche (deux boutons ne s'emboîtent pas).
   const versSaFiche = p => `<button type="button" class="rn-vers-fiche" data-a="fiche" data-v="${esc(getPlayerKey(p))}" aria-label="La fiche ${deNom(esc(p.n))}"></button>`;
-  const enCase = s => (s.extra ? 'disabled' : `data-a="case" data-v="${s.i}"`);
-  const siPourLui = s => (tenu != null && tenu !== s.i ? siTenu(S, tenu, s.i) : null);
+  const enCase = s => (s.extra ? 'disabled' : `data-a="case" data-v="${s.i}" aria-pressed="${tenu === s.i || V.vise === s.i}"`);
   const tuile = s => {
     const p = S.roster[s.i];
     if (!p) return `<span class="al-case al-vide">${poste(s)} · case vide</span>`;
-    const si = siPourLui(s), m = mot(s, p, si), n = coteDe(S, p), j = jambesDe(p);
-    return `<div class="al-case${etat(s, si)}${m && m[0] === 'rn-rg' ? ' al-presse' : ''}"><button type="button" class="al-joueur" ${enCase(s)}>${visage(p)}<span class="al-nom">${esc(court(p))}</span><span class="al-pts"><i class="al-place">${poste(s)} · </i>${pointsChezToi(S, p)}${p.p === 'G' ? '' : ' pts'}</span><b class="${n >= 14 ? 'rn-vert' : n >= 10 ? '' : 'rn-gris'}">${n || '—'}</b>${m ? `<span class="al-mot ${m[0]}">${m[1]}</span>` : `<span class="al-mot">${badgesHtml(p)}</span>`}<i class="al-jambes${j < 70 ? ' al-lourdes' : j < 85 ? ' al-usees' : ''}" style="width:${j}%" role="img" aria-label="jambes ${j}"></i></button>${versSaFiche(p)}</div>`;
+    const m = mot(s, p), n = coteDe(S, p), j = jambesDe(p);
+    return `<div class="al-case ${etat(s)}"><button type="button" class="al-joueur" ${enCase(s)}>${visage(p)}<span class="al-nom">${esc(court(p))}</span><span class="al-pts"><i class="al-place">${poste(s)} · </i>${pointsChezToi(S, p)}${p.p === 'G' ? '' : ' pts'}</span><b class="${n >= 14 ? 'rn-vert' : n >= 10 ? '' : 'rn-gris'}">${n || '—'}</b>${m ? `<span class="al-mot ${m[0]}">${m[1]}</span>` : `<span class="al-mot">${badgesHtml(p)}</span>`}<i class="al-jambes${j < 70 ? ' al-lourdes' : j < 85 ? ' al-usees' : ''}" style="width:${j}%" role="img" aria-label="jambes ${j}"></i></button>${versSaFiche(p)}</div>`;
   };
   const enTuiles = !V.chiffres;
   const unite = (nom, groupe, u) => {
@@ -665,25 +683,31 @@ function alignementDuSoir(S, V) {
   const glace = () => {
     const devant = [0, 1, 2, 3].map(u => unite(`${ord(u + 1)} trio`, 'F', u)).join('');
     const derriere = [0, 1, 2].map(u => unite(`${u + 1}${u ? 'e' : 're'} paire`, 'D', u)).join('') + unite('Le filet', 'G') + unite('En civil');
-    if (etroit(V)) return boite('lignes', devant + derriere);
-    const a = boite('avants', devant), b = boite('arriere', derriere);
-    return pc ? `<div class="al-glace">${a}${b}</div>` : cote(a, b);
+    return pc ? `<div class="al-glace">${boite('avants', devant)}${boite('arriere', derriere)}</div>` : boite('lignes', devant + derriere);
   };
-  const lignes = enTuiles ? glace() : effectifTrie(S, V, cases, liens, s => etat(s, siPourLui(s)), versSaFiche, (s, p) => mot(s, p, siPourLui(s)));
+  const detail = tel && V.detailBureau, si = essai(V.vise), resume = apercuDesCases(S, V, joueur, si);
+  const lignes = detail ? '' : enTuiles ? glace() : effectifTrie(S, V, cases, liens, etat, versSaFiche, mot);
   // « Ranger au mieux » refait tout, alors il se confirme d'un second toucher.
-  const tete = `<div class="al-tete">${[['', pc ? 'Plan de match' : "Coup d'œil"], ['tout', pc ? 'Effectif' : 'Tous les chiffres']].map(([k, nom]) => `<button type="button" class="${(V.chiffres ? 'tout' : '') === k ? 'rn-on' : ''}" aria-pressed="${(V.chiffres ? 'tout' : '') === k}" data-a="chiffres" data-v="${k}">${nom}</button>`).join('')}<button type="button" class="al-ranger${V.ranger ? ' rn-arme' : ''}" data-a="ranger">${V.ranger ? 'Refaire tout ? Touche encore' : 'Ranger au mieux'}</button></div>`;
+  const tete = `<div class="al-tete">${[['', 'Plan de match'], ['tout', 'Effectif']].map(([k, nom]) => `<button type="button" class="${(V.chiffres ? 'tout' : '') === k ? 'rn-on' : ''}" aria-pressed="${(V.chiffres ? 'tout' : '') === k}" data-a="chiffres" data-v="${k}">${nom}</button>`).join('')}<button type="button" class="al-ranger${V.ranger ? ' rn-arme' : ''}" data-a="ranger">${V.ranger ? 'Tout refaire ?' : 'Ranger au mieux'}</button></div>`;
+  const menu = detail ? retourListe(enTuiles ? 'Plan de match' : 'Effectif') : `<div class="al-menu">${vuesDAlignement(R, seg)}${tete}</div>`;
   // Après un échange : ce qui a bougé reste allumé, une ligne le dit, « Défaire » y ramène (un seul niveau).
   const ou = i => { const c = SLOTS[i]; return c.scratch ? 'en civil' : c.group === 'G' ? (c.unit ? 'auxiliaire' : 'devant le filet') : c.group === 'F' ? `au ${ord(c.unit + 1)} trio` : `à la ${c.unit + 1}${c.unit ? 'e' : 're'} paire`; };
   const bouge = tenu == null && V.bouge ? `<section class="rn-panneau rn-bouge"><div class="rn-t">${V.bouge.filter(i => S.roster[i]).map(i => `<b>${esc(court(S.roster[i]))}</b> ${ou(i)}`).join(' · ')}</div>${bt('Défaire', 'defaire')}</section>` : '';
-  if (!pc || !joueur) return milieu(`${vuesDAlignement(R, seg)}${tete}${lignes}${bouge}${tenu != null && S.roster[tenu] ? comparerLesCases(S, V) : ''}`, 'rn-tables');
-  const leur = leurJeuDit(V);
-  const banc = R.banc.map(k => {
-    const { compte, effet } = etatPiece(S, k), apport = signesDe(S).includes(joueur) && apportDe(k, joueur);
+  const gestes = tenu == null ? bouge : `<div class="rn-gestes">${bt('Lâcher', 'lacher')}${bt('Échanger', 'echanger', { cls: 'gold', off: !si })}</div>`;
+  if (tel && !detail) {
+    const nom = si ? `${nomDuDuo(S, joueur)} ↔ ${nomDuDuo(S, S.roster[V.vise])}` : esc(joueur.n);
+    const bas = bouge || apercuListe('', nom, resume, si ? 'Comparer' : 'Détail') + (si || V.refus != null ? gestes : '');
+    return milieu(`${menu}${lignes}<div class="al-bas">${bas}</div>`, 'rn-tables al-bureau');
+  }
+  const leur = leurJeuDit(V), signe = signesDe(S).includes(joueur);
+  const banc = `<div class="al-pieces">${R.banc.map(k => {
+    const { compte, effet } = etatPiece(S, k), apport = signe && apportDe(k, joueur);
     return `<button type="button" data-a="apport" data-v="${k}"><b>${esc(PIECES[k].nom)}${apport ? ` <span class="rn-vert">+${compteDuBanc(apport)}</span>` : ''}</b> · ${compte}<br><span class="rn-gris">${effet()}</span></button>`;
-  }).join('');
+  }).join('')}</div>`;
   const contexte = `<div class="al-contexte rn-t">${R.soir ? `Contre ${esc(leClub(R.soir.t))} · ` : ''}${leur || 'Plan de match'}<span>Masse ${money(masseDe(S))} · Espace ${money(espaceDe(S))}</span></div>`;
-  return milieu(`<div class="al-menu">${vuesDAlignement(R, seg)}${tete}</div>${contexte}${enTuiles ? `<div class="al-pieces">${banc}</div>` : ''}
-    ${cote(lignes, boite(`portrait-${getPlayerKey(joueur)}`, bouge + portraitDuPlan(S, V, joueur, liens)))}`, 'rn-tables al-bureau');
+  const pieces = `<h3 class="rn-t">Ton banc · apport ${esc(deNom(court(joueur)))}</h3>${banc}`;
+  const fiche = boite('joueurs-alignement', ficheDesCases(S, V, joueur, liens(joueur), si, resume) + (pc && enTuiles ? '' : pieces) + (pc ? '' : contexte));
+  return milieu(menu + (pc ? contexte + (enTuiles ? banc : '') : '') + (detail ? fiche + gestes : cote(lignes, pile(fiche, gestes))), 'rn-tables al-bureau');
 }
 /* MASSE. Deux façons de classer les mêmes joueurs : par salaire ou par espace disponible après leur départ. */
 /* Le contrat déchiré (V35), quand ta carte de run le permet : qui revient, qui repart, d'un toucher. */
@@ -694,10 +718,11 @@ function panneauDechire(S) {
   return `<section class="rn-panneau"><div class="rn-k">${C.ico} ${esc(C.nom)}</div><div class="rn-t"><b>${esc(court(d.revient))}</b> revient, ${esc(court(d.repart))} repart. <span class="rn-gris">Une fois dans la run.</span></div><div class="rn-gestes">${bt('Déchirer le contrat', 'dechirer', { cls: 'gold' })}</div></section>`;
 }
 /* À deux colonnes on lit la fiche en choisissant. Au téléphone on garde la liste et son aperçu jusqu’à « Détail ». */
+const retourListe = nom => `<button type="button" class="rn-retour-liste" data-a="fermer-detail" data-ici>‹ ${nom}</button>`;
+const apercuListe = (image, nom, chiffre, action = 'Détail') => `<button type="button" class="rn-apercu-bas" data-a="detail-bureau">${image}<span aria-live="polite"><b>${nom}</b><br>${chiffre}</span><b>${action} ›</b></button>`;
 function comparaisonDuBureau(V, liste, fiche, retour, image, nom, chiffre) {
   if (!etroit(V)) return cote(liste, fiche);
-  if (V.detailBureau) return `<button type="button" class="rn-retour-liste" data-a="fermer-detail" data-ici>‹ ${retour}</button>${fiche}`;
-  return `${liste}<button type="button" class="rn-apercu-bas" data-a="detail-bureau">${image}<span aria-live="polite"><b>${nom}</b><br>${chiffre}</span><b>Détail ›</b></button>`;
+  return V.detailBureau ? retourListe(retour) + fiche : liste + apercuListe(image, nom, chiffre);
 }
 /* L'arrivant peut lui-même changer les allègements. Ici on libère la case ; à l'échange on y met le vrai joueur. */
 function contratsEtDeparts(S) {
@@ -934,7 +959,11 @@ export const nomQuiOuvre = (p, html) => `<button type="button" class="lien-joueu
  */
 export function ficheDuJoueur(S, cle) {
   const x = joueurDeLaRun(S, cle);
-  if (!x) return null;
+  if (!x) {
+    // Un prêt rendu ou un joueur parti peut encore figurer sur une feuille de match.
+    const p = S.trouver(cle);
+    return p ? { p, opts: { apercu: true } } : null;
+  }
   const { p, club } = x, R = S.R, s = (statsDe(S, R.series ? 'saison' : null) || {})[cle] || [], n = i => s[i] || 0, td = v => `<td>${v}</td>`;
   const G = p.p === 'G';
   if (club) {
@@ -1158,7 +1187,8 @@ function gesteDuMatch(S) {
   const R = S.R, c = R.soir, Q = R.quart, n = R.matchs.length, tendrait = controleDe(R).voir && c.sorte !== 'serie' ? ceQuIlTendrait(S, c) : null;
   const avance = tendrait != null ? `<small>S'il tombe, il te tendrait jusqu'à : <b class="rn-or">${esc(nomDuNiveau(tendrait))}</b></small>` : '';
   if (c.sorte === 'serie') return '';
-  if (c.sorte === 'rival') return `<div class="rn-geste rn-fixe"><span><b class="rn-rg">Le rival du quart</b><small>Battu : une pièce de banc parmi trois, puis trois portes</small>${avance}</span></div>`;
+  const offres = `${controleDe(R).offerts} joueurs au choix`;
+  if (c.sorte === 'rival') return `<div class="rn-geste rn-fixe"><span><b class="rn-rg">Le rival du quart</b><small>Battu : une pièce parmi trois, puis ${offres}</small>${avance}</span></div>`;
   if (c.sorte === 'elite') {
     // Ce qui se gagne et ce qui se perd, sur une ligne : avec une nouvelle du matin, Ce soir d'élite doit tenir à 390 × 844 (`check_scene`).
     const J = c.J != null ? `${c.J} jetons` : 'des jetons', perte = c.J != null ? `−${Math.round(c.J / 2)}` : 'des jetons de moins';
@@ -1167,7 +1197,7 @@ function gesteDuMatch(S) {
   // « 2 pour 14 soirs » : tes affiches libres, et les soirs ordinaires qui restent au quart, ce soir compris (ni le rival ni
   // l'élite) ; celles posées d'avance à la cédule se disent à part.
   const posee = c.sorte === 'affiche', reste = affichesLibres(R), davance = (Q.encercles || []).length, soirs = Array.from({ length: Q.fin - n }, (_, j) => n + j).filter(k => !Q.gros[k]).length;
-  const dit = posee ? `${c.jetons} jetons, trois portes · <b>la retirer</b>` : reste > 0 ? `Gagné : ${jetonsDeLAffiche(S)} jetons et trois portes` : davance ? 'Tes affiches sont posées d\'avance' : 'Plus d\'affiche ce quart';
+  const dit = posee ? `${c.jetons} jetons, ${offres} · <b>la retirer</b>` : reste > 0 ? `Gagné : ${jetonsDeLAffiche(S)} jetons et ${offres}` : davance ? 'Tes affiches sont posées d\'avance' : 'Plus d\'affiche ce quart';
   return `<button type="button" class="rn-geste${posee ? ' rn-on' : ''}" aria-pressed="${posee}" data-a="affiche" data-v="${posee ? '' : '1'}"${!posee && reste <= 0 ? ' disabled' : ''}><i class="rn-rond"></i><span><b>${posee ? 'Affiche posée' : 'En faire une affiche'}</b><small>${dit}</small>${davance ? `<small>${davance} posée${davance > 1 ? 's' : ''} d'avance à la cédule</small>` : ''}${avance}</span><em>${reste}<small>pour ${pluriel(soirs, 'soir')}</small></em></button>`;
 }
 /* Les pochettes (JP, 7 déc. 2026 : *chaque soir, tant qu'il en reste*) : une ligne, à la Masse (tes jetons, dans l'en-tête, ouvrent le même étal) ; un prix qu'on ne peut pas payer est en gris, et ce qui manque se dit. */
@@ -1188,7 +1218,7 @@ const VUES_DES_CLUBS = [['clubs', 'Les clubs'], ['surveiller', 'À surveiller']]
 function accueilDuSoir(S, V) {
   const R = S.R, c = R.soir, serie = c.sorte === 'serie', duel = estDuel(c), club = S.clubs.find(x => x.s === c.s && x.t === c.t), jeu = styleDe(S, c), T = faitsDuSoir(S), vedette = vedettesDe(club)[0];
   const trou = !serie && trouDuSoir(S), jetons = c.sorte === 'elite' && c.enjeu ? (c.J != null ? `${c.J} jetons` : 'des jetons') : `${c.jetons} jetons`;
-  const paie = serie ? (renfortDu(S) ? 'D\'abord le renfort' : 'Quatre victoires pour passer') : `Gagné : 2 points, ${jetons}${c.sorte === 'rival' || (c.sorte === 'elite' && c.enjeu) ? ', une pièce' : ''}${duel ? ', trois portes' : ''}`;
+  const paie = serie ? (renfortDu(S) ? 'D\'abord le renfort' : 'Quatre victoires pour passer') : `Gagné : 2 points, ${jetons}${c.sorte === 'rival' || (c.sorte === 'elite' && c.enjeu) ? ', une pièce' : ''}${duel ? `, ${controleDe(R).offerts} offres` : ''}`;
   const petit = p => (!c.chance ? 'Ta chance se calcule…' : trou ? `D'abord le ballottage · 2 points, ${jetons}` : p);
   // LA BÊTA (V35, § 3.3) : un soir ordinaire au choix, « Simuler » (le match d'aujourd'hui) ou « Au match » aux cartes ; un gros match, aux cartes seulement.
   const filet = choixDuFilet(S), avec = filet.nom && !trou && !serie ? ` avec ${filet.nom}` : '';
@@ -1250,86 +1280,113 @@ export function duelsDuSoirHtml(M) {
 /* ---------- le résultat : le sommaire du match, la ligue qui bouge ---------- */
 /* Le galon du soir (js/run.js `galonsDuSoir`) : « 🎩 Le Chapeau, Lafleur », et « +1 » s'il y en a d'autres. */
 const galonsDuSoirHtml = a => { const l = a.galons || [], g = l[0]; return g ? `<span class="rn-or">${LEGENDES[g.type].ico} ${esc(LEGENDES[g.type].nom)}, ${esc(court(g))}${l.length > 1 ? ` +${l.length - 1}` : ''}</span>` : ''; };
-const gainsDuMatch = a => [a.pts ? `<span class="rn-vert">+${a.pts} point${a.pts > 1 ? 's' : ''}</span>` : '', a.jetons + a.prime > 0 ? `<span class="rn-or">+${pluriel(a.jetons + a.prime, 'jeton')}</span>` : a.jetons < 0 ? `<span class="rn-rg">${a.jetons} jeton${a.jetons < -1 ? 's' : ''}</span>` : '', galonsDuSoirHtml(a) || (a.etoile ? `${esc(court(a.etoile))} ${pluriel(a.etoile.buts, 'but')}` : '')].filter(Boolean).join(' · ');
-/* Le même sommaire pour le soir et les archives. Les trois onglets restent sur les petits écrans. */
-function partiesDuMatch(S, V, M, serie, fiche = null, cible = null) {
-  const vise = large(V) && cible && getPlayerKey(cible);
+/* La ronde a pu changer depuis le dernier but. Recompter jusqu'à ce match, y compris dans la cédule. */
+function serieAuMatch(R, k) {
+  const m = R.matchs[k];
+  if (m.sorte !== 'serie') return null;
+  const joues = R.matchs.slice(0, k + 1).filter(x => x.sorte === 'serie');
+  const duel = joues.filter(x => x.i === m.i), w = duel.filter(x => x.gagne).length, l = duel.length - w;
+  const ronde = new Set(joues.map(x => x.i)).size - 1;
+  const etat = w === RUN.SERIE ? (ronde === RONDES.length - 1 ? 'Coupe gagnée' : 'Série gagnée') : l === RUN.SERIE ? 'Série perdue' : '';
+  return { titre: `Match ${duel.length}`, petit: RONDES[ronde], bilan: etat ? `${etat} ${Math.max(w, l)}-${Math.min(w, l)}` : etatDeLaSerie({ w, l }) };
+}
+function enjeuDuMatch(a, fiche, serie) {
+  const jetons = a.jetons + a.prime, ton = { vert: 'rn-vert', rouge: 'rn-rg' }[tonDuRang(a.rang, a.gagne)] || '';
+  const rang = a.rang ? `<span>${a.rang[0] == null ? '—' : rangTxt(a.rang[0])} → <b class="${ton}">${rangTxt(a.rang[1])}</b></span>` : '';
+  const gain = jetons ? `<b class="${jetons > 0 ? 'rn-or' : 'rn-rg'}">${signe(jetons)} jeton${Math.abs(jetons) > 1 ? 's' : ''}</b>` : '';
+  return `<div class="rn-enjeu">${serie ? serie.bilan : `${rang}<span>Fiche ${ficheMot(fiche)}</span>`}${gain}</div>`;
+}
+/* Une seule boîte par vue, défilant dans les deux sens pour la feuille. Sur PC les buts restent ouverts avec les chiffres. */
+function lectureDuMatch(S, V, k, M, bouton, soir = null) {
+  const R = S.R, m = R.matchs[k], serie = serieAuMatch(R, k), passe = soir === null, F = R.ligue.fiches[0];
+  const entete = serie || (passe ? { titre: `Match ${k + 1}`, petit: 'Saison régulière' } : {});
+  const haut = hud(S, { ...entete, rang: !passe }) + (passe ? onglets(S, V, true) : '');
+  const fin = M?.f.fusillade ? ' en tirs de barrage' : m.ot ? ' en prolongation' : '';
+  const verdict = `<div class="rn-issue">${m.gagne ? 'Gagné' : 'Perdu'}${fin} ${esc(m.visiteur ? aLaVille(m.t) : `contre ${leClub(m.t)}`)}</div>`;
+  const enjeu = !passe ? enjeuDuMatch(R.apres, F, serie) : serie ? `<div class="rn-enjeu">${serie.bilan}</div>` : '';
+  if (!M) {
+    const toi = `Toi ${m.gf}`, eux = `${esc(clubCourt(m))} ${m.ga}`;
+    return haut + milieu(boite('resume', `${verdict}<div class="rn-t">${m.visiteur ? `${eux} · ${toi}` : `${toi} · ${eux}`}</div>${enjeu}${soir || ''}`), 'rn-resultat') + bas(bouton);
+  }
+  const vise = !passe && V.cibleDuSoir && getPlayerKey(V.cibleDuSoir);
   const lien = (p, t, html) => nomQuiOuvre(p, vise && getPlayerKey(p) === vise ? `${html}<small class="rn-cible-match">Visé</small>` : html);
-  return sommaireHtml({ f: M.f, A: M.A, B: M.B, premierClub: large(V) ? S.toi : M.A, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche, lien, court: true }).parts;
+  const fiche = passe || serie ? null : { v: F[0], d: F[1], pr: F[2] };
+  const { parts: P } = sommaireHtml({ ...M, premierClub: S.toi, pied: serie ? 'séries' : 'saison régulière', fiche, lien, court: true });
+  const tel = etroit(V), pc = large(V), separe = passe && !tel;
+  const vue = (passe ? V.segM : V.segR) || 'sommaire', feuille = vue === 'feuille', stats = pc || vue === 'chiffres';
+  const choix = pc ? [['chiffres', 'Buts et chiffres']] : [['sommaire', tel ? 'Match' : 'Buts'], ['chiffres', 'Chiffres']];
+  const tabs = segment(passe ? 'seg-m' : 'seg-r', pc && !feuille ? 'chiffres' : vue, [...choix, ['feuille', 'Feuille']]);
+  const score = `<div class="rn-pointage">${P.lignes}<div>${verdict}${enjeu}</div></div>`;
+  const bloc = (nom, html, cls = '') => boite(nom, `<div class="som-racine${cls}">${html}</div>`);
+  const bilan = separe ? P.etoiles + P.gardiens : laUne(M) + P.saillants + (soir || '');
+  const buts = (separe ? '' : P.etoiles) + P.periodes + (M.f.fusillade ? '<p>Le but décisif aux tirs de barrage compte seulement au pointage du club.</p>' : '');
+  const chiffres = P.tableau + P.glace + (separe ? '' : P.gardiens) + P.incidents;
+  const detail = feuille ? bloc('feuille', P.feuille, ' som-plus rn-large') : stats ? bloc('chiffres', chiffres, ' som-plus') : bloc('buts', buts + (tel ? bilan : ''));
+  const contenu = tel ? detail : cote(bloc('bilan', bilan), pc && !feuille ? bloc('buts', buts) : '', pile(tabs, detail));
+  return haut + milieu(score + contenu, 'rn-resultat') + bas(tel ? tabs : '', bouton);
 }
-const VUES_DU_RESULTAT = [['sommaire', 'Sommaire'], ['chiffres', 'Chiffres'], ['feuille', 'Feuille']];
-/* Une vue du sommaire d'un match (`sommaireHtml`, js/bilan.js). Sous « Sommaire », les périodes ne montrent que leurs buts (sans `som-plus`) ; sous « Chiffres », que leurs punitions et leurs coups (`som-seuls`). */
-const som = (html, cls = ' som-plus') => `<div class="som-racine${cls}">${html}</div>`;
-/* Le bilan reste à gauche quand la feuille prend la place des buts et des chiffres. */
-function vuesDuMatch(P, V, geste, choix, tete, soir = '', fin = '') {
-  const vue = VUES_DU_RESULTAT.some(([k]) => k === choix) ? choix : 'sommaire', feuille = vue === 'feuille';
-  const bloc = (nom, html) => boite(nom, `<div class="rn-somm">${html}</div>`);
-  const bilan = P.saillants + P.lignes + soir, buts = P.etoiles + P.periodes;
-  const detail = () => som(feuille ? P.feuille : `${P.tableau}${P.glace}${P.gardiens}<div class="som-seuls">${P.periodes}</div>`);
-  if (!large(V)) return segment(geste, vue, VUES_DU_RESULTAT) + bloc('vue', vue === 'sommaire' ? tete + som(bilan + buts, '') + fin : detail());
-  const gauche = bloc('sommaire', tete + som(bilan, '') + fin);
-  const centre = feuille ? '' : bloc('buts', som(buts, ''));
-  const onglets = segment(geste, feuille ? 'feuille' : 'chiffres', [['chiffres', 'Buts et chiffres'], ['feuille', 'Feuille']]);
-  return `<div class="rn-cote rn-resultat-pc">${gauche}${centre}${pile(onglets, bloc(vue === 'sommaire' ? 'chiffres' : vue, detail()))}</div>`;
-}
-/* Ce qui fait d'une ligne de match une ligne qui rouvre sa feuille de match : rien, pour un match d'avant les archives. */
-const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.b.vieux ? { a: 'match-vu', v: k } : {}; };
-/* Les archives de Mon club et de la cédule ne gardent ni chaque tir ni chaque coup. */
+const quiRouvre = (S, k) => { const a = S.R.archives?.[k]; return a?.adv && a.b?.s?.length && !a.b.vieux ? { a: 'match-vu', v: k } : {}; };
 export function sceneMatchVu(S, V) {
-  const k = V.matchVu, m = S.R.matchs[k], M = matchPasse(S, k), serie = m.sorte === 'serie';
-  const P = partiesDuMatch(S, V, M, serie);
-  const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? esc(aLaVille(m.t)) : `contre ${esc(leClub(m.t))}`}</div>`;
-  return `${hud(S)}${onglets(S, V, true)}${milieu(vuesDuMatch(P, V, 'seg-m', V.segM, tete), 'rn-tables')}${bas(bt('Retour', 'fermer-match-vu'))}`;
+  return lectureDuMatch(S, V, V.matchVu, matchPasse(S, V.matchVu), bt('Retour', 'fermer-match-vu'));
 }
-/* LA UNE DU MATCH (28 déc. 2026) : la première étoile qui a sa photo, sous le verdict, comme la une d'un journal. Sans photo, le verdict seul. */
-function laUne(M, verdict) {
+/* La première étoile qui a sa photo, dans le bilan du soir. */
+function laUne(M) {
   const e = M && troisEtoiles(M.f, M.A, M.B).find(x => photoAction(x.p));
-  if (!e) return verdict;
+  if (!e) return '';
   const large = photoCouchee(e.p), c = large ? cadrePhotoCouchee(e.p) : cadrePhoto(e.p);
-  return `<div class="rn-une"><img src="${large || photoAction(e.p)}" alt="" decoding="sync"${c ? ` style="object-position:${Math.round(100 * c[0])}% ${Math.round(100 * c[1])}%"` : ''}>${verdict}</div>`;
+  return `<div class="rn-une"><img src="${large || photoAction(e.p)}" alt="" decoding="sync"${c ? ` style="object-position:${Math.round(100 * c[0])}% ${Math.round(100 * c[1])}%"` : ''}></div>`;
 }
 export function sceneResultat(S, V) {
-  const R = S.R, a = R.apres, serie = a.sorte === 'serie', X = R.series, M = dernierMatch(S), F = R.ligue.fiches[0];
+  const R = S.R, a = R.apres, serie = a.sorte === 'serie';
   const autres = (a.autres || []).slice(0, 10).map(m => `<div><span>${logoNo(S, m.a, 16)} ${nomDuClubNo(S, m.a)}</span><b>${m.gfA}-${m.gfB}${m.ot ? ' P' : ''}</b><span>${nomDuClubNo(S, m.b)} ${logoNo(S, m.b, 16)}</span></div>`).join('');
-  const ton = { vert: 'rn-vert', rouge: 'rn-rg' }[tonDuRang(a.rang, a.gagne)] || '';
-  const rang = a.rang ? `<div class="rn-cellules"><div><b>${a.rang[0] == null ? '—' : rangTxt(a.rang[0])}</b><small>Hier</small></div><div><b class="${ton}">${rangTxt(a.rang[1])}</b><small>Ce soir</small></div><div><b>${ficheMot(F)}</b><small>Ta fiche</small></div></div>` : '';
-  const laSerie = serie ? `<div class="rn-t"><b>La série : ${X.moi.w}-${X.moi.l}</b> <span class="rn-gris">· ${R.fin ? (R.fin.coupe ? 'la Coupe est à toi.' : 'la saison s\'arrête ici.') : 'quatre victoires pour passer.'}</span></div>` : '';
+  const distinction = galonsDuSoirHtml(a) || (a.etoile ? `${esc(court(a.etoile))} ${pluriel(a.etoile.buts, 'but')}` : '');
+  const gains = [serie ? '' : a.pts ? `+${pluriel(a.pts, 'point')}` : 'Aucun point', distinction].filter(Boolean).join(' · ');
   const pieces = a.pieces.length ? `<div class="rn-k">Ton banc ce soir</div>${banc(S, { joue: a.pieces })}<div class="rn-t">${a.pieces.map(k => `<span class="rn-vert">${esc(PIECES[k].nom)}</span> <span class="rn-gris">· ${ligneCourte(S, k, ' · ')}</span>`).join('<br>')}</div>` : '';
   // Tes cartes de ce soir (la bêta) : chacune dit ce qu'elle a donné, un but en vert, rien en gris ; celles qui ont marqué d'abord.
   const cartes = a.cartes && a.cartes.length ? `<div class="rn-k">Tes cartes ce soir</div><div class="rn-t">${a.cartes.map(d => ({ d, b: bilanDeLaCarte(d) })).sort((x, y) => y.b.marque - x.b.marque || x.b.rien - y.b.rien).map(({ d, b }) => `<b>${esc((CARTES_JEU[d.cle] || { nom: d.cle }).nom)}</b>${d.n > 1 ? ` ×${d.n}` : ''} <span class="${b.marque ? 'rn-vert' : 'rn-gris'}">· ${esc(b.texte)}</span>`).join('<br>')}</div>` : '';
-  const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}${cartes}</div>`;
-  const P = M && partiesDuMatch(S, V, M, serie, serie ? null : { v: F[0], d: F[1], pr: F[2] }, V.cibleDuSoir);
-  const verdict = laUne(M, `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? esc(aLaVille(a.t)) : `contre ${esc(leClub(a.t))}`}</div>`);
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';
-  // Une run gardée avant le 25 nov. 2026 n'a pas la feuille de son dernier match : le pointage et le soir, sans le sommaire.
-  const corps = P ? vuesDuMatch(P, V, 'seg-r', V.segR, verdict, soir, ailleurs) : boite('vue', `<div class="rn-somm">${verdict}<div class="rn-titre">${a.gf} · ${a.ga}</div>${soir}${ailleurs}</div>`);
-  const suite = R.fin ? 'Voir la fin' : R.suite[0] === 'piece' ? 'Ta pièce' : R.suite[0] === 'portes' ? 'Tes trois portes' : R.suite[0] === 'bilan' ? 'Le bilan du proprio' : serie ? 'Le tableau' : 'Continuer';
-  return `${hud(S, { petit: serie ? RONDES[Math.min(RONDES.length - 1, X.ronde)] : null })}${milieu(corps, 'rn-tables')}${bas(bt(suite, 'continuer', { cls: 'go' }))}`;
+  const soir = `<div class="rn-soir">${gains ? `<div class="rn-t">${gains}</div>` : ''}${pieces}${cartes}${ailleurs}</div>`;
+  const suite = R.fin ? 'Voir la fin' : R.suite[0] === 'piece' ? 'Ta pièce' : R.suite[0] === 'portes' ? `Tes ${controleDe(R).offerts} offres` : R.suite[0] === 'bilan' ? 'Le bilan du proprio' : serie ? 'Le tableau' : 'Continuer';
+  return lectureDuMatch(S, V, R.matchs.length - 1, dernierMatch(S), bt(suite, 'continuer', { cls: 'go' }), soir);
 }
 
 /* ---------- les portes, la porte ouverte, l'échange ---------- */
 /* Le match gagné qui ouvre la scène : son pointage, ce qu'on a battu, ce que ça donne. Les portes et la pièce gagnée le disent du même bloc. */
 const verdict = (S, donne) => { const a = S.R.apres; return a && a.gf != null ? `<section class="rn-panneau rn-verdict"><b class="rn-titre rn-vert">${a.gf}-${a.ga}</b><div class="rn-t"><b>${{ rival: 'Le rival est battu', elite: 'L\'élite est battue', affiche: 'L\'affiche est gagnée' }[a.sorte] || 'Gagné'}</b><br><span class="rn-gris">${donne}</span></div></section>` : ''; };
 const dollars = n => `${n.toLocaleString('fr-CA', { maximumFractionDigits: 2 })} $`;
-/* Le premier joueur admissible de chaque vestiaire. Entrée vise une offre, jamais « Passer ». */
-export function scenePortes(S, V) {
-  const R = S.R, P = R.portes, a = R.apres, relance = prixDeLaRelance(S);
-  const offres = P.clubs.map(c => ({ c, x: vestiaireDe(S, c).find(y => y.tient) || null })), choisi = (offres.find(o => o.x && getPlayerKey(o.x.p) === V.joueur) || offres.find(o => o.x) || {}).x || null;
-  const tuile = ({ c, x }) => (x ? `<button type="button" class="${choisi === x ? 'rn-on' : ''}" aria-pressed="${choisi === x}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${choisi === x ? ' data-ici' : ''}>${carteJ(x.p)}${apportsHtml(S, x.p) ? `<span class="rn-coin">${apportsHtml(S, x.p)}</span>` : ''}<span class="rn-prix">${money(prixDe(S, x.p))}</span><p>${logo(c.t, 18, c)} ${esc(clubCourt(c))}${P.affronte === `${c.s}:${c.t}` ? '<br><span class="rn-rg">Le club battu</span>' : ''}</p></button>`
-    : `<div><span class="rn-c rn-vide"></span><p>${logo(c.t, 18, c)} ${esc(clubCourt(c))}<br>Personne ne tient dans ton espace</p></div>`);
-  const gain = verdict(S, a && a.sorte === 'rival' ? 'Des vestiaires du haut de l\'échelle.' : `Des vestiaires à la hauteur ${esc(avecArticle('de', surnom(a ? a.t : '')))}.`);
-  const cartes = `${gain}${ligneDeMission(S) || chapeau('Trois joueurs, un par vestiaire', 'Tu en signes un, ou aucun', 'rn-centre')}<div class="rn-etal">${offres.map(tuile).join('')}</div>${panneauDuSiecle(S)}`;
-  const fiche = ficheDuChoix(S, choisi, 'Aucun des trois ne tient dans ton espace.'), aide = inviteDe(['portes'], V.carnet || []) ? inviteHtml(S, 'portes') : '';
-  const contenu = large(V) && choisi ? comparaison(S, V, choisi.p, pile(cartes, fiche, aide || panneauDuBanc(S))) : comptoir('portes', cartes, fiche + (aide || panneauDuPlafond(S) + panneauDuBanc(S)));
-  return `${hud(S)}${contenu}
-  ${bas(bt('Passer', 'passer', { petit: `+${RUN.PASSER} jetons` }), bt('Relancer', 'relancer', { petit: relance === 0 ? `Gratuite · reste ${R.relances}` : relance == null ? 'Plus ce soir' : relance > R.jetons ? `Il te manque ${relance - R.jetons}` : `${relance} jetons`, off: relance == null || relance > R.jetons }), bt('Voir l\'échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi }))}`;
+/* Une seule sélection, du tirage à la signature. Le premier départ admissible épargne le banc. */
+export function choixDeSignature(S, V) {
+  const R = S.R, P = R.portes, offres = P.clubs.map(c => ({ c, x: vestiaireDe(S, c).find(y => y.tient) }));
+  const tous = P.pochette && !P.signe ? vestiaireDe(S, null).sort((a, b) => b.tient - a.tient) : [];
+  const { choisi, grille } = P.pochette ? vestiaireVu(S, V, tous, 'espace', true)
+    : { choisi: (offres.find(o => o.x && getPlayerKey(o.x.p) === V.joueur) || offres.find(o => o.x))?.x };
+  const tirage = { offres, choisi, grille, tous };
+  if (!choisi) return tirage;
+  const p = choisi.p, groupe = groupeDe(p), G = gesteDeSignature(S), geste = !!(G && (!choisi.tient || V.geste) && R.jetons >= G.jetons);
+  const lignes = sortantsPour(S, p).map(q => ({ q, cle: getPlayerKey(q), compte: R.banc.some(k => apportDe(k, q) > 0), espace: R.plafond - masseApres(S, p, q, { geste }) }));
+  lignes.sort((a, b) => (!choisi.tient && b.espace - a.espace) || a.compte - b.compte || getHiddenRatings(a.q).v - getHiddenRatings(b.q).v);
+  const depart = lignes.find(x => x.cle === V.departs?.[groupe]) || lignes.find(x => x.espace >= 0) || lignes[0];
+  return { ...tirage, groupe, lignes, depart, G, geste };
+}
+/* Chaque offre garde son club et son apport, même en présence du quatrième joueur du Contrôle. */
+function joueursTendus(S, V, { offres, choisi }) {
+  const { portes: P, apres: a } = S.R;
+  const cartes = offres.map(({ c, x }) => {
+    const club = `<p>${logo(c.t, 16, c)} ${esc(clubCourt(c))}${P.affronte === `${c.s}:${c.t}` ? ' · Battu' : ''}</p>`;
+    if (!x) return `<div>${club}Aucun joueur admissible</div>`;
+    const apport = apportsHtml(S, x.p), nom = esc(court(x.p));
+    return `<button type="button" class="${x === choisi ? 'rn-on' : ''}" aria-pressed="${x === choisi}" data-a="voir-joueur" data-v="${getPlayerKey(x.p)}"${x === choisi ? ' data-ici' : ''}>${carteJ(x.p)}${apport ? `<span class="rn-coin">${apport}</span>` : ''}${etroit(V) || V.hauteur === 'court' || offres.length > 3 ? `<b>${nom}</b>` : ''}<b>${dollars(prixDe(S, x.p))}</b>${club}</button>`;
+  });
+  const gain = a?.gf == null ? '' : `<div class="pt-entete"><span><b class="rn-vert">${a.gf}-${a.ga}</b> · ${{ rival: 'Le rival est battu', elite: 'L’élite est battue', affiche: 'L’affiche est gagnée' }[a.sorte] || 'Victoire'}</span><span class="rn-gris">${a.sorte === 'rival' ? 'Les meilleurs clubs' : `Du rang ${esc(avecArticle('de', surnom(a.t)))}`}</span></div>`;
+  const aide = inviteDe(['portes'], V.carnet || []) ? inviteHtml(S, 'portes') : '';
+  return `${gain}<div class="rn-etal">${cartes.join('')}</div>${ligneDeMission(S)}${aide}${panneauDuSiecle(S)}`;
 }
 /* L'échange du siècle (V35), quand ta carte de run le permet ce soir : qui sort pour qui, la caisse, d'un toucher. */
 function panneauDuSiecle(S) {
   const e = echangeDuSiecle(S);
   if (!e) return '';
   const C = CARTES_DE_RUN.siecle;
-  return `<section class="rn-panneau"><div class="rn-k">${C.ico} ${esc(C.nom)}</div><div class="rn-t">${e.paires.map(([p, q]) => `<b>${esc(court(p))}</b> <span class="rn-gris">pour</span> ${esc(court(q))}`).join('<br>')}<br><span class="rn-or">+${pluriel(e.jetons, 'jeton')}</span> <span class="rn-gris">· une fois dans la run</span></div><div class="rn-gestes">${bt('Les trois d\'un coup', 'siecle', { cls: 'gold' })}</div></section>`;
+  return `<section class="rn-panneau"><div class="rn-k">${C.ico} ${esc(C.nom)}</div><div class="rn-t">${e.paires.map(([p, q]) => `<b>${esc(court(p))}</b> <span class="rn-gris">pour</span> ${esc(court(q))}`).join('<br>')}<br><span class="rn-or">+${pluriel(e.jetons, 'jeton')}</span> <span class="rn-gris">· une fois dans la run</span></div><div class="rn-gestes">${bt(`Les ${e.paires.length === 4 ? 'quatre' : 'trois'} d’un coup`, 'siecle', { cls: 'gold' })}</div></section>`;
 }
 /* Essayer aussi le quatrième trio pour la troisième paire. */
 function accordQuIlAllume(S, p) {
@@ -1345,88 +1402,84 @@ function accordQuIlAllume(S, p) {
   }
   return null;
 }
-/* La pochette est déjà payée. Échap ouvre la pause ; seule une action explicite la ferme. */
-export function scenePorte(S, V) {
-  const P = S.R.portes, mixte = !!P.cartes, signe = mixte && P.signe ? S.trouver(P.signe) : null, gardees = mixte ? P.gardees.length : 0;
-  const tous = signe ? [] : vestiaireDe(S, null), dedans = tous.filter(x => x.tient), hors = tous.filter(x => !x.tient);
-  const pc = large(V) && tous.length > 0, { choisi, grille } = vestiaireVu(S, V, pc ? [...dedans, ...hors] : dedans, 'espace');
-  const titre = `<div class="rn-plaque"><div class="rn-nom">Ta pochette<small>${signe ? `Il te reste ${money(espaceDe(S))} d'espace` : `${dedans.length} sur ${tous.length} sous le plafond · ${money(espaceDe(S))}`}</small></div></div>`;
-  const avis = !pc && hors.length ? `<div class="rn-t rn-gris rn-centre">${esc(court(hors[0].p))}, ${money(prixDe(S, hors[0].p))} : hors de ton espace${hors.length > 1 ? `, comme ${pluriel(hors.length - 1, 'autre')}` : ''}.</div>` : '';
-  const joueurs = signe ? `<div class="rn-t rn-centre"><b>${esc(court(signe))}</b> est signé. <span class="rn-gris">Un joueur par pochette.</span></div>` : grille + avis;
-  const cartes = mixte ? cartesDeLaPochette(S, V.J) : '', fiche = signe ? '' : ficheDuChoix(S, choisi, 'Personne ici ne tient dans ton espace.');
-  const contenu = pc ? comparaison(S, V, choisi.p, pile(titre, joueurs, fiche, cartes, panneauDuBanc(S)), !choisi.tient) : comptoir('porte', titre + joueurs + cartes, fiche + panneauDuBanc(S));
-  const quitter = mixte ? bt(signe || gardees ? 'Continuer' : 'Ne rien garder', 'rien-signer', { cls: signe ? 'go' : '', petit: gardees ? `${pluriel(gardees, 'carte')} gardée${gardees > 1 ? 's' : ''}` : 'Aucune carte gardée' })
-    : bt('Ne rien signer', 'rien-signer', { petit: `${P.prix ?? RUN.POCHETTES[P.pochette] ?? 0} jetons perdus` });
-  return hud(S) + contenu + bas(quitter, ...(signe ? [] : [bt(choisi && !choisi.tient ? 'Hors plafond' : 'Voir l’échange', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi?.tient })]));
+/* La pochette est déjà payée. Ses cartes restent accessibles après la signature. */
+function pochetteOuverte(S, V, { tous, grille }) {
+  const P = S.R.portes, signe = P.signe && S.trouver(P.signe);
+  const joueurs = signe ? `<b>${esc(signe.n)} est signé.</b> Un joueur par pochette.` : `${tous.filter(x => x.tient).length} sur ${tous.length} sous le plafond`;
+  return `<div class="pt-entete"><b>Ta pochette</b>${dollars(espaceDe(S))} d’espace</div>${joueurs}${signe ? '' : grille}${P.cartes ? cartesDeLaPochette(S) : ''}`;
+}
+function commandesDesOffres(S, choisi) {
+  const R = S.R, P = R.portes, n = P.gardees?.length || 0, prix = prixDeLaRelance(S);
+  const voir = P.signe ? '' : bt(choisi?.tient ? 'Voir l’échange' : choisi ? 'Hors plafond' : 'Aucun joueur', 'vers-echange', { cls: 'go', v: choisi ? getPlayerKey(choisi.p) : '', off: !choisi?.tient });
+  if (P.pochette) return bas(P.cartes ? bt(P.signe || n ? 'Continuer' : 'Ne rien garder', 'rien-signer', { cls: P.signe ? 'go' : '', petit: n ? `${pluriel(n, 'carte')} gardée${n > 1 ? 's' : ''}` : 'Aucune carte gardée' })
+    : bt('Ne rien signer', 'rien-signer', { petit: `${P.prix ?? RUN.POCHETTES[P.pochette] ?? 0} jetons perdus` }), voir);
+  const petit = prix === 0 ? `Gratuite · reste ${R.relances}` : prix == null ? 'Plus ce soir' : prix > R.jetons ? `Il te manque ${prix - R.jetons}` : `${prix} jetons`;
+  return bas(bt('Passer', 'passer', { petit: `+${RUN.PASSER} jetons` }), bt('Relancer', 'relancer', { petit, off: prix == null || prix > R.jetons }), voir);
 }
 /*
  * LES CARTES D'UNE POCHETTE MIXTE (docs/refonte-v35-paquet.md § 3.5) : chacune dit ce qu'elle fait et se touche pour la garder
  * ou la laisser ; gardée, elle est à toi jusqu'à la fin de la run, et peut se poser à ton plan. Une charge d'adjoint va à ton banc.
  */
-function cartesDeLaPochette(S, J) {
+function cartesDeLaPochette(S) {
   const P = S.R.portes;
   const une = (c, i) => {
     if (c.adjoint) { const A = ADJOINTS_JEU[c.adjoint]; return `<div class="rn-carte-p rn-on"><span class="rn-entete"><b>${A.ico} ${esc(A.nom)}</b><span class="rn-gris">Adjoint</span></span><span class="rn-t">${esc(A.texte)}</span><em class="rn-vert">Une charge, à ton banc</em></div>`; }
     const C = CARTES_JEU[c.cle], g = P.gardees.includes(i), q = porteurChezToi(S, c.cle);
     return `<button type="button" class="rn-carte-p${g ? ' rn-on' : ''}" aria-pressed="${g}" data-a="garder-carte" data-v="${i}"><span class="rn-entete"><b>${C.ico} ${esc(C.nom)}</b><span class="rn-or">${'◆'.repeat(C.niveau || 1)}</span></span><span class="rn-t">${esc(C.texte)}</span>${q ? `<span class="rn-t ${q.personne ? 'rn-gris' : 'rn-vert'}">Chez toi : ${esc(q.texte)}</span>` : ''}<em class="${g ? 'rn-vert' : 'rn-gris'}">${g ? 'Gardée · à toi' : 'Touche pour la garder'}</em></button>`;
   };
-  return `<div class="rn-k rn-entete"><span>Ses cartes</span><span>${pluriel(nombreDeCartes(S.R), 'carte')} à toi</span></div><div class="rn-cartes-p" data-defile="cartes-p">${P.cartes.map(une).join('')}</div>`;
+  return `<div class="pt-entete"><b>Ses cartes</b><span>${pluriel(nombreDeCartes(S.R), 'carte')} à toi</span></div><div class="rn-cartes-p">${P.cartes.map(une).join('')}</div>`;
 }
 const statsDuJoueur = p => (p.p === 'G' ? [['Victoires', p.w || 0, x => x], ['% d\'arrêts', p.sv || 0, pct3], ['Matchs', p.gp || 0, x => x]]
   : [['Points / match', (p.pt ?? (p.g || 0) + (p.a || 0)) / Math.max(1, p.gp), x => x.toFixed(2).replace('.', ',')], ['Tirs / match', (p.sh || 0) / Math.max(1, p.gp), x => x.toFixed(1).replace('.', ',')], ['% au tir', p.sh ? (100 * (p.g || 0)) / p.sh : 0, x => `${x.toFixed(1).replace('.', ',')} %`]]);
-/*
- * L'ÉCHANGE (JP : *un comparatif en haut entre les deux joueurs, style Yahoo Fantasy*). Ce qu'on te tend : l'arrivant face à
- * celui qui sort, et leurs chiffres ligne à ligne. Ton côté : qui sort (la sortie proposée d'avance, V29 : le plus faible que
- * ton banc ne compte pas ; ceux qu'il compte ne sortent que si tu les touches) et ton plafond après ; « Signer » le redit,
- * pour qu'on ne signe jamais sans l'avoir à l'écran.
- */
-export function sceneEchange(S, V) {
-  return comparaison(S, V, V.arrivant);
+function sortiesPossibles({ lignes, depart, G, geste }) {
+  const boutons = lignes.map(({ q, cle, compte, espace }) => {
+    const dit = `${positionLabel(q)} · ${q.n}${compte ? ', ton banc le compte' : ''} · ${espace < 0 ? 'Dépassement' : 'Espace'} : ${dollars(Math.abs(espace))}`;
+    return `<button type="button" data-a="sortant" data-v="${esc(cle)}" aria-label="${esc(dit)}" aria-pressed="${cle === depart.cle}"><span>${esc(positionLabel(q))}</span><b>${esc(q.n)}${compte ? ' <span class="rn-vert">●</span>' : ''}</b><span class="${espace < 0 ? 'rn-rg' : ''}">${dollars(espace)}</span></button>`;
+  });
+  return pile(`<div class="pt-entete"><b>Qui sort · ${lignes.length}</b><span>${geste ? `Avec ${esc(CARTES_DE_RUN[G.cle].nom)}` : 'Espace après signature'}</span></div>`,
+    boite('departs', boutons.join('')), '<div class="pt-legende"><span class="rn-vert">●</span> Ton banc le compte</div>');
 }
-function comparaison(S, V, p, offres = '', hors = false) {
-  const R = S.R, compte = x => Number(R.banc.some(k => apportDe(k, x) > 0));
-  const sortants = sortantsPour(S, p).sort((a, b) => compte(a) - compte(b) || getHiddenRatings(a).v - getHiddenRatings(b).v);
-  // Le geste de ta carte de run (V35 : le boni de signature, l'adoucissant), payé en jetons s'il est pris.
-  const G = gesteDeSignature(S), geste = !!(G && (hors || V.geste) && R.jetons >= G.jetons), o = { geste };
-  if (hors) sortants.sort((a, b) => masseApres(S, p, a, o) - masseApres(S, p, b, o));
-  const sortant = sortants.find(x => getPlayerKey(x) === V.sortant) || sortants.find(x => masseApres(S, p, x, o) <= R.plafond) || sortants[0];
-  const apres = masseApres(S, p, sortant, o), ok = apres <= R.plafond, reste = resteDe(S, sortant, o);
+/* Les mêmes chiffres pour la liste, le comparatif et la confirmation. Aucune signature en consultant. */
+export function sceneSignature(S, V, choix) {
+  const R = S.R, { choisi, depart, G, geste } = choix, confirme = V.ecran === 'echange', petit = etroit(V);
+  const offres = confirme ? '' : R.portes.pochette ? pochetteOuverte(S, V, choix) : joueursTendus(S, V, choix);
+  const commandes = confirme ? '' : commandesDesOffres(S, choisi);
+  if (!choisi) return hud(S) + milieu(boite('offres', offres + panneauDuBanc(S) + panneauDuPlafond(S)), 'pt-portes') + commandes;
+  const { p } = choisi, { q: sortant, espace } = depart, apres = R.plafond - espace, ok = espace >= 0, reste = resteDe(S, sortant, { geste });
   const A = statsDuJoueur(p), B = statsDuJoueur(sortant);
   // Où il jouera, dit d'avance : l'arrivant prend la case de celui qui sort, rien d'autre ne bouge.
   const { cas, avec } = caseApresSignature(S, p, sortant), ou = cas.scratch ? 'en civil' : cas.group === 'G' ? (cas.unit ? 'auxiliaire' : 'partant') : cas.group === 'F' ? `${ord(cas.unit + 1)} trio` : `${ordF(cas.unit + 1)} paire`;
   const jouera = cas.scratch ? `${esc(court(p))} sera <b class="rn-or">en civil</b> : habille-le à l'Alignement.` : `${esc(court(p))} jouera <b class="rn-or">${cas.group === 'G' ? ou : cas.group === 'F' ? `au ${ou}` : `à la ${ou}`}</b>${avec.length ? `, avec ${avec.map(x => esc(court(x))).join(' et ')}` : ''}.`;
-  const lui = (mot, cls, x) => `<span><b class="${cls}">${mot}</b>${carteJ(x)}</span>`;
   // Ton banc, avant et après : chaque pièce dont le compte bouge, sa marche d'après en points (une marche perdue en rouge).
   const tonBanc = R.banc.map(k => {
     const { n, marche } = etatPiece(S, k), m = n - apportDe(k, sortant) + apportDe(k, p), suite = marcheDe(k, m);
-    const nom = offres ? esc(PIECES[k].nom) : PIECES[k].ico;
-    return m === n ? '' : `<span class="${suite < marche ? 'rn-rg' : suite > marche ? 'rn-vert' : ''}">${nom} ${compteDuBanc(n)} › ${compteDuBanc(m)} ${points(suite)}</span>`;
-  }).filter(Boolean).join(offres ? '<br>' : ' · ');
-  const salaire = offres ? dollars : money, entree = prixDe(S, p), sortie = prixDe(S, sortant);
+    return m === n ? '' : `<span class="${suite < marche ? 'rn-rg' : suite > marche ? 'rn-vert' : ''}">${esc(PIECES[k].nom)} ${compteDuBanc(n)} › ${compteDuBanc(m)} ${points(suite)}</span>`;
+  }).filter(Boolean).join('<br>');
+  const entree = prixDe(S, p), sortie = prixDe(S, sortant);
   const chiffres = `<section class="rn-panneau rn-cmp">${A.map(([nom, a, dire], i) => `<span${a > B[i][1] ? ' class="rn-mieux"' : ''}>${dire(a)}</span><em>${nom}</em><span${B[i][1] > a ? ' class="rn-mieux"' : ''}>${dire(B[i][1])}</span>`).join('')}
-    <span${entree < sortie ? ' class="rn-mieux"' : ''}>${salaire(entree)}</span><em>Salaire</em><span${sortie < entree ? ' class="rn-mieux"' : ''}>${salaire(sortie)}</span></section>`;
-  if (offres) {
-    const lignes = sortants.map(x => {
-      const espace = R.plafond - masseApres(S, p, x, o);
-      return `<button type="button" data-a="sortant" data-v="${esc(getPlayerKey(x))}" aria-pressed="${x === sortant}"><span>${esc(positionLabel(x))}</span><b>${esc(x.n)}${compte(x) ? ' <span class="rn-vert">●</span>' : ''}</b><span class="${espace < 0 ? 'rn-rg' : ''}">${dollars(espace)}</span></button>`;
-    });
-    const departs = pile('<div class="pt-entete"><b>Qui sort</b><span>Espace après signature</span></div>', boite('departs', lignes.join('')), '<div class="rn-gris"><span class="rn-vert">●</span> Ton banc le compte</div>');
-    const effets = pile(`<div class="pt-entete"><b>${esc(court(p))} arrive</b><b>${esc(court(sortant))} sort</b></div>`, chiffres, `<div>${jouera}</div>`,
-      `<div><b>Ton banc</b><br>${tonBanc || 'Aucun changement'}</div>`,
-      `<div>Retenue : ${dollars(reste)}<br>Masse : ${dollars(apres)} / ${dollars(R.plafond)}<br><b class="${ok ? 'rn-vert' : 'rn-rg'}">${ok ? 'Espace' : 'Dépassement'} : ${dollars(Math.abs(R.plafond - apres))}</b></div>`,
-      G && (!hors || geste) ? `<div>${esc(CARTES_DE_RUN[G.cle].nom)} · ${G.jetons} jetons ${hors ? 'inclus dans la simulation' : geste ? 'à la confirmation (activé)' : 'à la confirmation (facultatif)'}</div>` : '');
-    return milieu(cote(boite('offres', offres), departs, boite('effets', effets)), 'rn-tables pt-portes');
+    <span${entree < sortie ? ' class="rn-mieux"' : ''}>${dollars(entree)}</span><em>Salaire</em><span${sortie < entree ? ' class="rn-mieux"' : ''}>${dollars(sortie)}</span></section>`;
+  const montant = `<b class="${ok ? 'rn-vert' : 'rn-rg'}">${ok ? 'Espace' : 'Dépassement'} : ${dollars(Math.abs(espace))}</b>`;
+  const passe = !ok && !geste && G && masseApres(S, p, sortant, { geste: true }) <= R.plafond;
+  const carte = G ? `${esc(CARTES_DE_RUN[G.cle].nom)} · ${G.jetons} jetons` : '';
+  const option = !G ? '' : confirme ? `<button type="button" class="pt-option" data-a="geste" aria-pressed="${geste}"${R.jetons < G.jetons ? ' disabled' : ''}><b>${geste ? '✓ ' : ''}${carte}</b><br>${R.jetons < G.jetons ? `Il te manque ${pluriel(G.jetons - R.jetons, 'jeton')}` : esc(CARTES_DE_RUN[G.cle].texte)}</button>`
+    : `<div>${carte} · ${geste ? 'inclus dans les montants' : passe ? 'nécessaire pour ce duo' : 'à la confirmation'}</div>`;
+  const duo = `<div class="pt-entete"><b>${esc(p.n)} arrive</b><b>${esc(sortant.n)} sort</b></div>`;
+  const budget = `<div>Espace avant : ${dollars(espaceDe(S))}<br>Retenue : ${dollars(reste)}<br>Masse : ${dollars(apres)} / ${dollars(R.plafond)}<br>${montant}</div>`;
+  const effets = pile(duo, option, chiffres, `<div>${jouera}</div>`, `<div><b>Ton banc</b><br>${tonBanc || 'Aucun changement'}</div>`, budget);
+  const liste = sortiesPossibles(choix);
+  if (confirme) {
+    const face = `<div class="rn-face">${carteJ(p)}<i>›‹</i>${carteJ(sortant)}</div>`;
+    const colonnes = boite('confirmer', effets + face) + liste;
+    return hud(S, { titre: 'Signer', petit: esc(ou), rang: false }) + milieu(colonnes, 'pt-portes pt-confirmer')
+      + bas(bt('Retour', 'fermer-echange'), bt(`Signer ${esc(court(p))}`, 'signer', { cls: 'gold', off: !ok, v: depart.cle, petit: ok ? `${dollars(apres)} / ${dollars(R.plafond)}` : `Il manque ${dollars(-espace)}` }));
   }
-  return `${hud(S, { titre: 'Signer', petit: `À la place ${deNom(esc(court(sortant)))} · ${esc(ou)}`, rang: false })}${comptoir('echange',
-    // En large, le comparatif tient entre les deux cartes ; sinon dessous.
-    large(V) ? `<div class="rn-face rn-entre">${lui('Il arrive', 'rn-vert', p)}${chiffres}${lui('Il sort', 'rn-rg', sortant)}</div>`
-      : `<div class="rn-face">${lui('Il arrive', 'rn-vert', p)}<i>›‹</i>${lui('Il sort', 'rn-rg', sortant)}</div>${chiffres}`,
-    `<section class="rn-panneau"><div class="rn-k">Qui sort · touche un joueur${sortants.slice(0, 14).some(compte) ? ' · <span class="rn-vert">●</span> ton banc le compte' : ''}</div>
-        <div class="rn-sortants">${sortants.slice(0, 14).map(x => `<button type="button" class="${x === sortant ? 'rn-on' : masseApres(S, p, x, o) > R.plafond ? 'rn-non' : ''}${compte(x) ? ' rn-compte' : ''}" aria-pressed="${x === sortant}" data-a="sortant" data-v="${getPlayerKey(x)}" aria-label="${esc(x.n)}">${carteJ(x)}</button>`).join('')}</div></section>
-      ${G ? `<section class="rn-panneau"><div class="rn-k">${CARTES_DE_RUN[G.cle].ico} ${esc(CARTES_DE_RUN[G.cle].nom)}</div><div class="rn-t rn-gris">${G.cle === 'boni' ? `${esc(court(p))} ne comptera que les trois quarts de son salaire.` : `${esc(court(sortant))} ne laissera rien au plafond.`}</div><div class="rn-crans"><button type="button" class="${geste ? 'rn-on' : ''}" aria-pressed="${geste}" data-a="geste"${R.jetons < G.jetons ? ' disabled' : ''}><b>${geste ? '✓' : '+'}</b>${R.jetons < G.jetons ? `Il te manque ${pluriel(G.jetons - R.jetons, 'jeton')}` : `${G.jetons} jetons`}</button></div></section>` : ''}
-      ${panneauDuPlafond(S, { apres, ...(ok ? { jauge: plafond(S, { masse: apres, neuf: prixDe(S, p), mort: reste }) } : {}),
-        sous: `<div class="rn-t rn-gris rn-pied">${jouera} <span class="rn-or">+${money(prixDe(S, p))}</span>. ${esc(court(sortant))} sort : ${reste ? `<span class="rn-rg">${money(reste)} restent à ton plafond</span> pour la saison` : '<span class="rn-vert">rien ne reste à ton plafond</span>'}.${ok ? '' : ' <span class="rn-rg">Ça ne passe pas.</span>'}<br>Ton banc : ${tonBanc || 'rien ne change'}.</div>` })}`)}
-  ${bas(bt('Retour', 'fermer-echange'), bt('Signer', 'signer', { cls: 'gold', off: !ok, v: getPlayerKey(sortant), petit: ok ? `${money(apres)} / ${money(R.plafond)}` : 'Ça ne passe pas' }))}`;
+  const apercu = `<button type="button" class="pt-apercu" data-a="comparer-depart"><span><b>${esc(court(p))} pour ${esc(court(sortant))} · ${esc(ou)}</b><br>${montant}${passe ? `<br>Possible : ${carte}` : ''}</span><strong>Comparer ›</strong></button>`;
+  const retour = petit ? '<button type="button" class="pt-retour" data-a="fermer-depart">‹ Retour aux départs</button>' : '';
+  const fiche = ficheDuChoix(S, choisi), bancActuel = panneauDuBanc(S), pc = large(V);
+  const detail = boite('effets', (pc ? '' : fiche) + effets + (pc ? '' : bancActuel));
+  const gauche = boite('offres', offres + (pc ? fiche + bancActuel : ''));
+  const contenu = petit ? gauche + (V.detailDepart ? pile(retour, detail) : liste + apercu) : gauche + liste + detail;
+  return hud(S) + milieu(contenu, 'pt-portes') + commandes;
 }
 /*
  * UN RIVAL OU UNE ÉLITE BATTUS : leur pièce, avant leurs portes. Ce qu'on te tend : le match gagné, trois pièces, chacune avec
@@ -1454,45 +1507,67 @@ export function sceneBilan(S) {
   <div class="rn-t rn-gris rn-centre">${suite}</div>`)}
   ${bas(bt(congedie ? 'Voir la fin' : 'Le marché du quart', 'apres-bilan', { cls: 'go' }))}`;
 }
-/* La liste lit le banc projeté ; les deux achats restent indépendants. */
-function listeDesMontees(S, candidats, cm, choix, attente) {
-  const R = S.R, cout = RUN.MONTER + (choix ? PRIX_PIECE : 0), solde = R.jetons - cout;
-  const titre = attente ? 'Choisis la pièce qui sort pour voir le nouveau banc' : choix ? `Avec ${esc(PIECES[choix].nom)}` : 'Avec ton banc actuel';
-  const lignes = candidats.map(({ p, gains }) => {
-    const effets = gains.map(({ cle, d }) => {
-      const { n, marche } = etatPiece(S, cle), apres = marcheDe(cle, n + d);
-      const gain = apres > marche ? lignesDeLaPiece(cle, apres, forceDeLaPiece(S.toi.perso, cle))[0]?.txt : '';
-      return `<span${gain ? ' class="rn-vert"' : ''}>${esc(PIECES[cle].nom)} : ${compteDuBanc(n)} → ${compteDuBanc(n + d)}${gain ? ` · ${esc(gain)}` : ''}</span>`;
-    });
-    const e = editionDe(p);
-    return `<button type="button" data-a="choix-montee" data-v="${esc(getPlayerKey(p))}" aria-pressed="${p === cm.p}">${visage(p)}<span><b>${esc(p.n)}</b><br>${esc(NOM_VARIANTE[e])} → ${esc(NOM_VARIANTE[EDITIONS[EDITIONS.indexOf(e) + 1]])}</span><span>${effets.join('<br>') || 'Aucun gain au banc'}</span></button>`;
-  });
-  return pile(`<div class="mq-titre"><b>${titre}</b><span>${choix ? 'Les deux achats' : 'La montée'} : ${cout} jetons · ${solde < 0 ? `il manque ${-solde}` : `il reste ${solde}`}</span></div>`, boite('montees', `<div class="mq-liste">${lignes.join('')}</div>`));
+/* Marché et renfort : essayer une pièce reclasse les joueurs. Celui qu'on a touché garde la priorité. */
+function monteesDuMarche(S, candidats, joueur, titre, detail, aide) {
+  const gain = ({ cle, d }) => {
+    const { n, marche } = etatPiece(S, cle), apres = marcheDe(cle, n + d);
+    const effet = apres > marche && lignesDeLaPiece(cle, apres, forceDeLaPiece(S.toi.perso, cle))[0]?.txt;
+    return `<span${effet ? ' class="rn-vert"' : ''}>${esc(PIECES[cle].nom)} : ${compteDuBanc(n)} → ${compteDuBanc(n + d)}${effet ? ` · ${esc(effet)}` : ''}</span>`;
+  };
+  const ligne = ({ p, gains }) => {
+    const e = editionDe(p), apres = EDITIONS[EDITIONS.indexOf(e) + 1];
+    return `<button type="button" data-a="choix-montee" data-v="${esc(getPlayerKey(p))}" aria-pressed="${p === joueur}">${visage(p)}
+      <span><b>${esc(p.n)}</b><small>${esc(NOM_VARIANTE[e])} → ${esc(NOM_VARIANTE[apres])}</small></span>
+      <span>${gains.map(gain).join('<br>') || 'Aucun gain au banc'}</span></button>`;
+  };
+  const compte = joueur ? `${pluriel(candidats.length, 'montée')} · ${RUN.MONTER} jetons` : S.R.marche.montee ? 'Carte montée' : 'Toutes tes cartes sont au sommet.';
+  const liste = joueur ? `<div class="mq-liste">${candidats.map(ligne).join('')}</div>` : S.R.banc.map(k =>
+    `<div class="mq-ligne"><b>${esc(PIECES[k].nom)}</b><span>${ligneCourte(S, k, ' · ')}</span></div>`).join('');
+  return pile(detail, `<div class="mq-ligne"><b>${titre}</b><span>${compte}</span></div>`, boite('montees', aide + liste));
+}
+function achatsDuMarche(R, piece, attente, joueur) {
+  const M = R.marche, cout = (joueur ? RUN.MONTER : 0) + (piece ? PRIX_PIECE : 0), reste = R.jetons - cout;
+  const achats = piece && joueur ? 'Les deux achats' : piece ? 'La pièce' : 'La montée';
+  const total = cout ? `${achats} · ${cout} jetons` : M.piece ? 'Achats terminés' : 'Une pièce au choix';
+  const solde = `<div class="mq-ligne" role="status" tabindex="-1"><span>${total}</span><b class="${reste < 0 ? 'rn-rg' : 'rn-vert'}">${reste < 0 ? `Il manque ${-reste}` : `Il reste ${reste}`}</b></div>`;
+  const prix = n => R.jetons < n ? `Il te manque ${n - R.jetons}` : `${n} jetons`;
+  const monter = joueur && R.jetons >= RUN.MONTER, prendre = piece && !attente && R.jetons >= PRIX_PIECE;
+  return bas(solde, bt('Continuer', 'quitter-marche', { cls: prendre || monter ? '' : 'go' }),
+    bt(joueur ? `Monter ${esc(court(joueur))}` : 'Monter', 'monter-au-marche', { cls: 'gold', v: joueur ? getPlayerKey(joueur) : '', off: !monter,
+      petit: M.montee ? 'Déjà montée' : !joueur ? 'Tout est au sommet' : prix(RUN.MONTER) }),
+    bt('Prendre la pièce', 'acheter-piece', { cls: 'gold', v: piece || '', off: !prendre,
+      petit: M.piece ? 'Déjà prise' : R.jetons < PRIX_PIECE ? prix(PRIX_PIECE) : !piece ? 'Touche une pièce' : attente ? 'Choisis qui sort' : prix(PRIX_PIECE) }));
 }
 export function sceneMarche(S, V) {
-  const R = S.R, M = R.marche, plein = R.banc.length >= CASES_DU_BANC;
-  const pc = large(V), choisie = !M.piece && M.pieces.includes(V.piece) ? V.piece : null;
-  const attente = plein && !R.banc.includes(V.sort), choix = pc && !attente ? choisie : null;
-  const projection = choix ? { ...S, R: { ...R, banc: poserLaPiece(R.banc, choix, V.sort) } } : S;
-  const abordable = R.jetons >= PRIX_PIECE, prixPiece = M.piece ? 'Prise' : `<i class="rn-piece"></i>${PRIX_PIECE}`;
-  const piece = k => `<button type="button" class="${choisie === k ? 'rn-on' : ''}" aria-pressed="${choisie === k}" data-a="voir-piece" data-v="${k}"${M.piece || (!pc && !abordable) ? ' disabled' : ''}>${carteP(k)}<span class="rn-prix${abordable && !M.piece ? '' : ' rn-non'}">${prixPiece}</span><p>${ligneCourte(S, k)}</p></button>`;
-  const candidats = M.montee ? [] : aMonter(projection), cm = candidats.find(x => getPlayerKey(x.p) === V.montee) || candidats[0];
-  const peutMonter = !!cm && R.jetons >= RUN.MONTER, peutPrendre = !!choisie && !attente && abordable;
-  const manque = prix => (R.jetons < prix ? `Il te manque ${prix - R.jetons}` : `${prix} jetons`);
-  const offre = `${inviteDe(['marche'], V.carnet || []) ? inviteHtml(S, 'marche') : ligneDeMission(S) || '<div class="rn-k">Une pièce de banc · une seule</div>'}<div class="rn-etal">${M.pieces.map(piece).join('')}</div>${bancQuiRecoit(S, V, !!M.piece)}`;
-  let cartes = `<div class="rn-t rn-gris">${M.montee ? 'Carte montée · une seule par marché' : 'Toutes tes cartes sont au sommet.'}</div>`;
-  if (cm && pc) cartes = listeDesMontees(S, candidats, cm, choix, choisie && attente);
-  if (cm && !pc) {
-    const e = editionDe(cm.p), apres = EDITIONS[EDITIONS.indexOf(e) + 1], gains = cm.gains.map(g => `${PIECES[g.cle].ico} +${compteDuBanc(g.d)}`).join(' · ');
-    cartes = `<div class="rn-k">Une carte à monter · ${candidats.indexOf(cm) + 1} de ${candidats.length} · toucher la carte : la suivante</div>
-      <section class="rn-panneau rn-monter"><button type="button" data-a="voir-montee" aria-label="Une autre carte">${carteJ(cm.p)}</button><b class="rn-h rn-or">›</b><span class="rn-c rn-cj" style="${varsEquipe(cm.p)}">${cartonDe(cm.p, { rar: apres })}</span>
-      <div class="rn-t"><b>${esc(court(cm.p))}</b><br><span class="rn-gris">${esc(NOM_VARIANTE[e])} › </span><span class="rn-vert">${esc(NOM_VARIANTE[apres])}</span><br>${gains || 'Rien pour ton banc'}<span class="rn-prix"><i class="rn-piece"></i>${RUN.MONTER}</span></div></section>`;
-  }
-  const contenu = pc ? milieu(cote(boite('offres', pile(offre)), cartes), 'rn-tables mq-marche') : comptoir('marche', offre, cartes);
-  return `${hud(S, M.ronde != null ? { titre: 'Le renfort', petit: `Avant : ${RONDES[M.ronde]}` } : { titre: 'Le marché', petit: `Quart ${ROMAINS[R.quart.n]}` })}${contenu}
-  ${bas(bt('Continuer', 'quitter-marche', peutMonter || peutPrendre ? {} : { cls: 'go' }),
-    bt(cm ? `Monter ${esc(court(cm.p))}` : 'Monter', 'monter-au-marche', { cls: 'gold', v: cm ? getPlayerKey(cm.p) : '', off: !peutMonter, petit: M.montee ? 'Déjà montée' : !cm ? 'Tout est au sommet' : manque(RUN.MONTER) }),
-    bt('Prendre la pièce', 'acheter-piece', { cls: 'gold', v: choisie || '', off: !peutPrendre, petit: M.piece ? 'Déjà prise' : R.jetons < PRIX_PIECE ? manque(PRIX_PIECE) : !choisie ? 'Touche une pièce' : plein && !V.sort ? 'Touche celle qui sort' : manque(PRIX_PIECE) }))}`;
+  const R = S.R, M = R.marche, petit = etroit(V), detail = petit && V.bancMarche;
+  const piece = !M.piece && M.pieces.includes(V.piece) ? V.piece : null;
+  const plein = R.banc.length >= CASES_DU_BANC, sortie = plein && R.banc.includes(V.sort) ? V.sort : null;
+  const attente = piece && plein && !sortie, choix = !attente && piece;
+  const projection = choix ? { ...S, R: { ...R, banc: poserLaPiece(R.banc, choix, sortie) } } : S;
+  const candidats = M.montee ? [] : aMonter(projection);
+  const joueur = (candidats.find(x => getPlayerKey(x.p) === V.montee) || candidats[0])?.p;
+  const nom = k => esc(PIECES[k].nom);
+  const offre = (k, i) => {
+    const { compte, marche, effet } = etatPiece(S, k), ici = k === piece;
+    return `<button type="button" data-a="voir-piece" data-v="${k}" aria-pressed="${ici}"${ici || (!piece && !i) ? ' data-ici' : ''}>
+      ${carteP(k)}<b>${nom(k)}</b><span>${compte} ${points(marche)}</span>${petit && !detail ? '' : `<span>${effet()}</span>`}</button>`;
+  };
+  const bancOuvert = !petit || detail;
+  const mot = detail ? 'Retour au marché' : attente ? 'Qui sort ?' : sortie ? `Sortie : ${nom(sortie)} ›` : `Ton banc · ${R.banc.length} / ${CASES_DU_BANC}`;
+  const voir = petit ? `<button type="button" data-a="${detail ? 'fermer-banc-marche' : 'banc-marche'}"${detail || M.piece ? ' data-ici' : ''}>${mot}</button>` : '';
+  const prise = M.piece && M.pieces.find(k => R.banc.includes(k));
+  const pieces = prise ? `Pièce prise · ${nom(prise)}` : `Pièces · ${PRIX_PIECE} jetons`;
+  const aide = !M.montee && !M.piece && inviteDe(['marche'], V.carnet || []) ? inviteHtml(S, 'marche') : ligneDeMission(S);
+  const cases = bancOuvert ? bancQuiRecoit(S, V, M.piece) : '';
+  const offres = boite('offres', `<div class="mq-ligne"><b>${pieces}</b>${voir}</div>
+    ${detail ? cases : ''}${M.piece ? '' : `<div class="rn-etal">${M.pieces.map(offre).join('')}</div>`}
+    ${petit ? '' : cases}${bancOuvert ? aide : ''}`);
+  const titre = choix ? `Avec ${nom(choix)}` : 'Avec ton banc actuel';
+  const effet = petit && piece ? `<div class="mq-effet">${attente ? 'Banc plein · choisis qui sort' : etatPiece(S, piece).effet()}</div>` : '';
+  const liste = detail ? '' : monteesDuMarche(projection, candidats, joueur, titre, effet, !bancOuvert && !piece ? aide : '');
+  const contenu = milieu(offres + liste, 'mq-marche');
+  const entete = M.ronde != null ? { titre: 'Le renfort', petit: RONDES[M.ronde] } : { titre: 'Le marché', petit: `Quart ${ROMAINS[R.quart.n]}` };
+  return hud(S, entete) + contenu + achatsDuMarche(R, piece, attente, joueur);
 }
 /*
  * LES POCHETTES, au bureau : le Bronze et l'Époque, une de chaque par quart. Ce qu'on te tend : les deux pochettes, leur prix,
@@ -1537,7 +1612,7 @@ export function ceQuiSort(S, V) {
   }
   if (R.phase === 'portes') {
     const offres = R.portes.clubs.map(c => (vestiaireDe(S, c).find(y => y.tient) || {}).p).filter(Boolean);
-    return { titre: 'Trois joueurs', quoi: chapeau(a && a.t ? `Victoire contre ${esc(leClub(a.t))}` : 'Trois vestiaires', 'Un joueur par vestiaire', 'rn-centre'), suite: 'Voir les trois',
+    return { titre: pluriel(offres.length, 'joueur'), quoi: chapeau(a && a.t ? `Victoire contre ${esc(leClub(a.t))}` : 'Les joueurs offerts', 'Un joueur par vestiaire', 'rn-centre'), suite: 'Voir les joueurs',
       pochette: enveloppe(a && a.t ? a.t : 'YOU', a && a.t ? surnom(a.t) : 'Les portes', METAL_DU_GROS[a && a.sorte] || '--club-vif', a), cartes: offres.map(joueur) };
   }
   if (R.phase === 'piece') return { titre: 'Ta pièce', quoi: chapeau(`Victoire contre ${esc(leClub(a.t))}`, 'Une pièce de banc parmi trois', 'rn-centre'), suite: 'Choisir ta pièce',
@@ -1601,30 +1676,26 @@ export function sceneHistoire(S, V) {
 }
 
 /* ---------- les séries : les vraies, seize clubs, quatre rondes ---------- */
-const pointsDeSerie = (w, l) => `<div class="rn-pts">${Array.from({ length: 7 }, (_, i) => `<i class="${i < w ? 'rn-g' : i < w + l ? 'rn-p' : ''}"></i>`).join('')}</div>`;
 /* Le tableau reste consultable sans changer l’adversaire de « Ce soir ». */
 function pageSeries(S, V) {
-  const R = S.R, X = R.series, M = X.moi, adv = clubNo(S, M.adv), ronde = X.rondes[X.ronde], tete = i => X.tetes.indexOf(i) + 1;
-  const autres = ronde.filter(x => x.a !== 0 && x.b !== 0).map(x => ligne([`${tete(x.a)}`, `${logoNo(S, x.a)} ${nomDuClubNo(S, x.a)}`, `<b>${x.w}-${x.l}</b>`, `${logoNo(S, x.b)} ${nomDuClubNo(S, x.b)}`, `${tete(x.b)}`]));
-  const maSerie = `<div class="rn-k">${RONDES[X.ronde]} · quatre victoires pour passer</div>
-    <div class="rn-ronde rn-on">${logo(adv.t, 44, adv)}<b>${esc(clubMot(adv))}<small>${tete(M.adv)}e contre toi, ${tete(0)}e · ${M.w}-${M.l}</small></b>${pointsDeSerie(M.w, M.l)}</div>
-    ${X.faites.length ? `<div class="rn-t rn-gris">Déjà battus : ${X.faites.map(f => `${esc(surnom(f.t))} ${f.w}-${f.l}`).join(' · ')}</div>` : ''}`;
-  const lesAutres = autres.length ? `<section class="rn-panneau rn-sans">${tableau('22px 1fr 34px 1fr 22px', ['', 'Les autres séries', '', '', ''], autres, 'rn-series')}</section>` : '';
-  const pied = bas(bt('Ce soir', 'match-de-serie', { cls: 'rn-combat', petit: `Match ${M.w + M.l + 1} ${large(V) ? `· ${nomDuClubNo(S, M.adv)}` : 'de la série'}` }));
-  // Ta série d'abord (c'est le prochain match), puis les autres séries de la ronde : côte à côte dès qu'il y a la place.
-  if (!large(V)) return `${etroit(V) ? milieu(`${maSerie}${lesAutres}`, 'rn-lecture', 'series') : milieu(`${colonne('serie', maSerie)}${colonne('autres', lesAutres)}`, 'rn-colonnes')}${pied}`;
+  const R = S.R, X = R.series, M = X.moi, ronde = X.rondes[X.ronde], tete = i => X.tetes.indexOf(i) + 1;
+  const pied = bas(bt('Ce soir', 'match-de-serie', { cls: 'rn-combat', petit: `Match ${M.w + M.l + 1} · ${nomDuClubNo(S, M.adv)}` }));
   const [r, k] = (V.duelSerie || '').split(':').map(Number), choisi = X.rondes[r]?.[k], duel = choisi || ronde.find(x => !x.a || !x.b);
   const mienne = !duel.a || !duel.b, adversaire = duel.a || duel.b;
   const score = `<strong>${duel.w}</strong><span>Victoires</span><strong>${duel.l}</strong>`;
   const rencontres = mienne ? R.matchs.flatMap((m, j) => m.sorte === 'serie' && m.i === adversaire ? [{ m, j }] : []) : [];
   const feuilles = rencontres.map(({ m, j }, n) => ligne([`Match ${n + 1}`, m.visiteur ? 'Chez eux' : 'Chez toi', `<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}${m.ot ? ' P' : ''}</b>`], quiRouvre(S, j)));
-  const detail = colonne('serie', `<b>${RONDES[choisi ? r : X.ronde]} · quatre victoires pour passer</b>`, chiffresFaceAFace(S, duel.a, duel.b, score),
+  const tour = RONDES[choisi ? r : X.ronde];
+  const detail = boite('serie', pile(`<b>${tour} · quatre victoires pour passer</b>`, chiffresFaceAFace(S, duel.a, duel.b, score),
     feuilles.length ? tableau('1fr 90px 64px', ['Tes matchs', 'Lieu', 'Résultat'], feuilles) : '',
-    mienne && adversaire === M.adv ? '' : bt(`Ta série · ${nomDuClubNo(S, M.adv)} ${M.w}–${M.l}`, 'duel-serie', { v: '' }));
+    mienne && adversaire === M.adv ? '' : bt(`Ta série · ${nomDuClubNo(S, M.adv)} ${M.w}–${M.l}`, 'duel-serie')));
   const club = (i, n, gagne) => `<span class="${i === 0 ? 'rn-moi' : ''}${gagne ? ' rn-gagne' : ''}"><i>${tete(i)}</i>${logoNo(S, i)} ${nomDuClubNo(S, i)}<b>${n}</b></span>`;
   const serie = (x, cle) => x ? `<button type="button" class="rn-duo" aria-pressed="${x === duel}" data-a="duel-serie" data-v="${cle}">${club(x.a, x.w, x.w >= RUN.SERIE)}${club(x.b, x.l, x.l >= RUN.SERIE)}</button>` : '<div class="rn-duo rn-attend"><span></span><span></span></div>';
-  const arbre = `<section class="rn-arbre" aria-label="Le tableau des séries">${RONDES.map((nom, r) => `<div><div class="rn-k">${nom}</div><div class="rn-branche">${Array.from({ length: 8 >> r }, (_, k) => serie(X.rondes[r]?.[k], `${r}:${k}`)).join('')}</div></div>`).join('')}</section>`;
-  return `${milieu(detail + colonne('arbre', arbre), 'rn-colonnes rn-c-series')}${pied}`;
+  const arbre = `<section class="rn-arbre" aria-label="Le tableau des séries">${RONDES.map((nom, r) => !large(V) && !X.rondes[r]?.length ? '' : `<div><div class="rn-k">${nom}</div><div class="rn-branche">${Array.from({ length: 8 >> r }, (_, k) => serie(X.rondes[r]?.[k], `${r}:${k}`)).join('')}</div></div>`).join('')}</section>`;
+  const liste = boite('arbre', arbre);
+  const vues = large(V) ? cote(detail, liste) : comparaisonDuBureau(V, liste, detail, 'Les séries', logoNo(S, adversaire, 36),
+    `${nomDuClubNo(S, duel.a)} · ${nomDuClubNo(S, duel.b)}`, `${tour} · ${duel.w}-${duel.l}`);
+  return milieu(vues, 'rn-tables rn-c-series') + pied;
 }
 /* ---------- la fin, la pause ---------- */
 const CAUSES = { congedie: 'Congédié', saison: 'Hors des séries', serie: 'Éliminé en séries', coupe: 'La Coupe', quitte: 'Run quittée' };
@@ -1679,10 +1750,8 @@ function comparerAuClub(V, pages, liste, fiche, pied, classe = '') {
 export function sceneClub(C, V) {
   const haut = entete(esc(C.nom), esc(PRESTIGES[C.rang].nom), medailles(C.meta.ecussons || 0));
   const pages = `<div class="rn-seg">${PAGES_DU_CLUB.map(([k, mot]) => `<button type="button" class="${C.page === k ? 'rn-on' : ''}" aria-pressed="${C.page === k}" data-a="page" data-v="${k}">${mot}</button>`).join('')}</div>`;
-  const comparer = { controle: controleDuClub, variete: varieteDuClub, club: tenueDuClub, palmares: palmaresDuClub }[C.page];
-  if (comparer) return haut + comparer(C, V, pages);
-  const [offre, toi, pied] = pageAlbum(C, V);
-  return haut + milieu(`${pages}<div class="rn-comptoir" data-defile="club">${colonne('club-offre', offre)}${colonne('club-toi', toi)}</div>`, 'rn-tables') + pied;
+  const comparer = { controle: controleDuClub, variete: varieteDuClub, club: tenueDuClub, palmares: palmaresDuClub, album: pageAlbum }[C.page];
+  return haut + comparer(C, V, pages);
 }
 /* Le Contrôle (JP, A puis B) : les chiffres qui changent se lisent ensemble, les autres une seule fois. */
 function controleDuClub(C, V, pages) {
@@ -1855,14 +1924,14 @@ function filtresAlbum(A) {
   const clubs = [...new Set(A.cartes.map(x => x.club))].sort();
   return `<div class="ab-filtres"><input type="search" aria-label="Nom" data-filtre="nom" placeholder="Chercher un nom" value="${esc(f.nom)}">${A.seg === 'coachs' ? '' : choix('club', 'Tous les clubs', clubs) + choix('position', 'Position', ['C', 'AG', 'AD', 'DG', 'DD', 'G']) + choix('ed', 'Édition', EDITIONS, v => NOM_VARIANTE[v])}</div>`;
 }
-function pageAlbum(C, V) {
+function pageAlbum(C, V, menu) {
   const A = C.album, liste = listeDeLAlbum(A), parPage = tuilesDe(V), pages = Math.max(1, Math.ceil(liste.length / parPage)), page = Math.min(A.page, pages - 1);
   const ici = liste.slice(page * parPage, (page + 1) * parPage), id = x => x.k || x.id, vue = ici.find(x => id(x) === A.vue) || ici[0];
-  const pc = large(V), carte = (x, p = A.joueurs.get(x.k)) => x.k ? (p ? `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: x.ed })}</span>` : '<span class="rn-c rn-vide"></span>') : `<span class="rn-c">${carteDuCoachHtml(x)}</span>`;
+  const carte = (x, p = A.joueurs.get(x.k)) => x.k ? (p ? `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: x.ed })}</span>` : '<span class="rn-c rn-vide"></span>') : `<span class="rn-c">${carteDuCoachHtml(x)}</span>`;
   const tuile = x => `<button type="button" class="${x === vue ? 'rn-on' : ''}" aria-pressed="${x === vue}" data-a="voir-carte" data-v="${esc(id(x))}" aria-label="${esc(x.k ? A.joueurs.get(x.k)?.n || x.k : x.n)}">${carte(x)}${x.k && x.legendes.length ? `<span class="rn-tag">${x.legendes.length} 🏵</span>` : ''}</button>`;
   const max = marcheDeLAmelioration(C.meta, 'verrou'), verrous = verrousDe(C.meta);
   const verrou = k => (!max ? '' : `<div class="rn-pied">${bt(verrous.includes(k) ? 'Déverrouiller' : verrous.length >= max ? `${max} de ${max} verrouillées` : 'Verrouiller', 'verrou', { v: k, petit: `${verrous.length} de ${max} verrous`, off: !verrous.includes(k) && verrous.length >= max })}</div>`);
-  const gravures = l => l.slice(pc ? 0 : -3).reverse().map(g => `${LEGENDES[g.type].ico} <b>${esc(LEGENDES[g.type].nom)}</b> · ${esc(LEGENDES[g.type].recit(g))}`).join('<br>') + (!pc && l.length > 3 ? `<br><span class="rn-gris">et ${l.length - 3} de plus</span>` : '');
+  const gravures = l => l.slice().reverse().map(g => `${LEGENDES[g.type].ico} <b>${esc(LEGENDES[g.type].nom)}</b> · ${esc(LEGENDES[g.type].recit(g))}`).join('<br>');
   const detail = x => {
     const nom = x.k ? A.joueurs.get(x.k)?.n || '…' : x.n, club = clubMot({ t: x.club || x.tag, s: x.saison });
     const quantite = x.k ? esc(NOM_VARIANTE[x.ed]) + (x.n > 1 ? ` · ${x.n} copies` : '') : pluriel(x.r || 1, 'run');
@@ -1871,11 +1940,15 @@ function pageAlbum(C, V) {
   };
   const segs = [['joueurs', `Joueurs · ${A.cartes.length}`], ['gravees', `Gravées · ${A.cartes.filter(x => x.legendes.length).length}`], ['coachs', `Entraîneurs · ${A.coachs.length}`]];
   const vide = A.seg === 'gravees' ? 'Aucune carte gravée encore. Un chapeau ou un jeu blanc de 30 arrêts dans un gros match, 50 buts dans la saison se gravent sur la carte du joueur.' : A.seg === 'coachs' ? 'Aucun entraîneur encore : celui d\'une run entre ici.' : 'Ton album est vide. Un joueur de ton effectif y entre, à la fin de la run.';
-  return [`<div class="rn-k">${A.cartes.length} carte${A.cartes.length > 1 ? 's' : ''} de ${A.clubs} club${A.clubs > 1 ? 's' : ''}-saison${A.clubs > 1 ? 's' : ''} · ${A.galons} galon${A.galons > 1 ? 's' : ''}</div>
-    ${segment('album-seg', A.seg, segs)}${pc ? filtresAlbum(A) : ''}
-    ${ici.length ? `<div class="rn-grille rn-album" style="--n:${DE_FRONT[V.largeur] || 3}">${ici.map(tuile).join('')}</div>` : `<section class="rn-panneau"><div class="rn-t rn-gris">${A.requete ? 'Recherche en cours…' : Object.values(A.filtres).some(Boolean) ? 'Aucun résultat avec ces filtres.' : vide}</div></section>`}`,
-    vue ? `<section class="${pc ? 'ab-fiche' : 'rn-panneau rn-on'}">${pc ? carte(vue) : ''}${detail(vue)}</section>` : '',
-    bas(bt('Retour', 'fermer-club'), bt('‹', 'album-page', { v: '-1', off: page <= 0, dit: 'Page précédente' }), bt(`${page + 1} / ${pages} ›`, 'album-page', { v: '1', cls: 'go', off: page >= pages - 1, dit: `Page suivante, tu es à la ${page + 1} sur ${pages}` }))];
+  const grille = ici.length ? `<div class="rn-grille rn-album" style="--n:${DE_FRONT[V.largeur] || 3}">${ici.map(tuile).join('')}</div>`
+    : rien(A.requete ? 'Recherche en cours…' : Object.values(A.filtres).some(Boolean) ? 'Aucun résultat avec ces filtres.' : vide);
+  const cartes = boite('album', pile(`<div class="rn-gris">${pluriel(A.cartes.length, 'carte')} · ${A.clubs} ${A.clubs > 1 ? 'clubs-saisons' : 'club-saison'} · ${pluriel(A.galons, 'galon')}</div>`,
+    segment('album-seg', A.seg, segs), filtresAlbum(A), grille));
+  const fiche = vue ? boite(`carte-${id(vue)}`, `<section class="ab-fiche">${carte(vue)}${detail(vue)}</section>`) : '';
+  const ouverte = etroit(V) && vue && A.detail;
+  const pied = ouverte ? bas(bt('Retour à l’Album', 'fermer-album')) : bas(bt('Retour', 'fermer-club'), bt('‹', 'album-page', { v: '-1', off: page <= 0, dit: 'Page précédente' }),
+    bt(`${page + 1} / ${pages} ›`, 'album-page', { v: '1', cls: 'go', off: page >= pages - 1, dit: `Page suivante, tu es à la ${page + 1} sur ${pages}` }));
+  return milieu(menu + (etroit(V) ? ouverte ? fiche : cartes : cote(cartes, fiche)), 'rn-tables ab-album') + pied;
 }
 /* Palmarès : le solde du jour reste en tête. Le prestige, lui, compte toutes les médailles gagnées. */
 const entier = n => Number(n || 0).toLocaleString('fr-CA');

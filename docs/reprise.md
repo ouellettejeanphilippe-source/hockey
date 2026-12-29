@@ -6,7 +6,7 @@ Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on
 
 ## Rogue sur PC, tablette et téléphone au 29 déc. 2026
 
-Le [devis du Rogue PC](refonte-rogue-pc.md) rassemble les choix de JP. Il veut d’abord toutes les fonctions et les renseignements sur PC et tablette, puis revoir avec lui la navigation mobile. Garder l’ardoise de Ce soir et comparer les valeurs qui changent. Sont passés par ce travail : le repêchage, Ce soir, l’alignement et le banc, la Masse, le marché, les portes et les pochettes, les résultats et les archives, la Ligue, les séries et l’Album.
+La [première phase](refonte-rogue-pc.md) couvre le départ, le repêchage, Ce soir, les cinq onglets, le marché, les signatures, le plan de la bêta, les résultats et les archives, les séries et le Club. JP a choisi les maquettes PC et tablette, puis la navigation tactile jusqu’aux départs. Il a confié les derniers choix de cette phase à l’agent. Garder l’ardoise de Ce soir et comparer les valeurs qui changent.
 
 Dans la bêta, les dix moments et la séquence se préparent avant le match, depuis Ce soir ou Alignement › Cartes (#823). Au Club, JP a choisi *A puis B* pour Contrôle : les neuf améliorations puis le remplacement, à essayer avec quatre cases pleines. Pour Variété, *C · Tableau et tirage* : comparer les huit règles et les cartes qui changent avant d’ouvrir Le Doc. Depuis la fin, on voit un exemple. Pour Ton club, *B · Les deux ensemble* : essayer les Bûcherons en vert et crème, prendre seulement l’écusson puis revenir aux Harfangs sans repayer.
 
@@ -14,7 +14,15 @@ Au Palmarès, *B · Tableau et fiche* : à 1 127 médailles à vie et la finale 
 
 Masse et Ligue : JP a choisi la fiche à droite dès 700 px, l’aperçu au bas au téléphone. Au match 18 contre Vegas, choisir Bourque, ouvrir Remplacements (5 312 500 $ disponibles), tourner le téléphone dans Détail et revenir au même contrat. À la Ligue, comparer Vegas, relire le match 8, puis vérifier les 82 rencontres. Les essais tactiles ici sont ceux de Chromium.
 
-À revoir avec JP : comment préparer un échange dans l’Alignement au téléphone. Sur PC, la fiche indique les accords et l’apport aux pièces, encore absents des lignes sous 1 200 px. Garder le joueur et l’échange en passant de Plan de match à Effectif.
+Alignement : JP a choisi *A · Garder les lignes*. Essayer Hossa avec Marchment : trois accords gagnés, cinq duos modifiés. Vérifier « Comparer », les deux points de Hossa aux Deux sens, trier l’Effectif, puis « Échanger » et « Défaire ». Les chiffres et le duo suivent les deux vues et la rotation. Au téléphone couché à 690 × 320, les cinq onglets du rail tiennent maintenant à l’écran.
+
+Résultat : JP a choisi *A · Match*, *A · Avec les onglets* pour « Continuer » et *A · Étoiles à gauche* pour les archives sur tablette. Au match 28 perdu 3 à 1 à Boston, vérifier les trois étoiles, les quatre buts et la manchette à 390 × 844, les 36 patineurs dans Feuille et les 36 arrêts de Marco Baron dans Chiffres. Rouvrir le premier match depuis Mon club, puis la carte de Darcy Tucker, déjà parti. Sur tablette, les gardiens de ce match restent avec les étoiles.
+
+Marché : JP a choisi *A · Ensemble*. Au premier quart à 64 jetons, comparer La ligne bleue et La muraille. Klingberg passe devant Kempny avec La ligne bleue (7,5 → 8, trois tirs de plus par match). Choisir un joueur loin dans la liste, ouvrir « Ton banc » et revenir au même nom. Banc plein, « Qui sort ? » ouvre les cinq cases. À vérifier sur Android : les trois cartes, les six premiers noms et les deux achats séparés au bas.
+
+Signatures : JP a choisi *A · Les départs*. À 390 × 844, après le 5-4 contre les Blues, toucher Reeds puis Winchester, Dubinsky et Gourde. Il manque 25 000 $ pour le premier et il reste 150 000 $ et 200 000 $ pour les deux autres. Essayer « Comparer », puis « Voir l’échange », changer de départ et revenir. Dans une pochette mixte, garder une carte avant la signature et la laisser après.
+
+Pour l’essai sur Android : chercher un nom dans l’Album avec le clavier ouvert, consulter les gravures et tourner l’écran. En deuxième ronde, rouvrir le match qui a donné la première, puis « Ta série ». Au titre, vérifier la rondelle dans l’onglet et sur l’écran d’accueil. Les captures et les gestes tactiles ont été faits dans Chromium.
 
 ## Sur glace au 26 déc. 2026
 

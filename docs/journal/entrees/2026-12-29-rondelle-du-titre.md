@@ -1,0 +1,1 @@
+**Une rondelle pour Cap 82-0.** L’étoile du club de départ sur la rondelle, du chargement à la pause et dans l’onglet. Les trois traits dorés restent dans le masque Android — favicon.svg, icon-180.png, icon-192.png, icon-512.png, index.html, style.css ; `essai_ecrans`, `check_coquille`.

@@ -1,0 +1,1 @@
+**Au marché et entre les rondes, essaie une pièce et vois tout de suite qui la ferait monter.** `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css` : les trois offres et les montées ensemble, les cinq cases à gauche dès 700 px, le solde des deux achats au bas. `check_scene`, `essai_run`, `check_refonte docs/refonte-rogue-pc.md`.
