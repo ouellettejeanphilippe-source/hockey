@@ -6,7 +6,7 @@
  *   PENDANT, rien à gérer : la carte qui vient de partir en grand, ce qu'elle a donné, et tes dix moments en pastilles (`suivreLePlan`).
  * Les chiffres sont ceux que le moteur lit (js/combat.js `apercuDeCarte`), jamais recalculés ici.
  */
-import { MOMENTS_DU_PLAN, CARTE_DU_MOMENT, CARTES, REGLE, vaAuMoment, porteursAuPlan, leurCarte, apercuDeCarte, valeurDe, jambesDUnite, nomCourt } from './combat.js';
+import { MOMENTS_DU_PLAN, CARTE_DU_MOMENT, CARTES, REGLE, vaAuMoment, porteursAuPlan, leurCarte, apercuDeCarte, valeurDe, jambesDUnite, nomCourt, poserAuPlan, completerLePlan } from './combat.js';
 import { getPlayerKey } from './sim.js';
 import { esc, pluriel } from './util.js';
 
@@ -32,58 +32,84 @@ function enBref(o, cle) {
   if (o.jambes) return { dit: 'Des jambes pour tout ton club', fx: `+${o.jambes}` };
   return { dit: `${avec}${o.bref || o.texte}`, fx: '' };
 }
-const carton = (cle, o, mug, { cls = '', attr = '', forte = '' } = {}) => {
+const carton = (cle, o, mug, attr, ici = false, forte = false) => {
   const b = enBref(o, cle);
-  return `<button type="button" class="pm-carte fam-${CARTES[cle].famille}${cls}" ${attr}>${visage(o && o.porteur, mug)}<span class="pm-nom"><b>${esc(CARTES[cle].nom)}${forte}</b><small>${esc(b.dit.charAt(0).toUpperCase() + b.dit.slice(1))}</small></span>${b.fx ? `<em>${b.fx.replace(/ %/, ' %')}</em>` : ''}</button>`;
+  return `<button type="button" class="pm-carte fam-${CARTES[cle].famille}${ici ? ' pm-ici' : ''}" ${attr}>${visage(o?.porteur, mug)}<span class="pm-nom"><b>${esc(CARTES[cle].nom)}${forte ? ' ★' : ''}</b><small>${esc(b.dit.charAt(0).toUpperCase() + b.dit.slice(1))}</small></span>${b.fx ? `<em>${b.fx}</em>` : ''}</button>`;
 };
-const option = (M, cle, qui) => apercuDeCarte(M, M[M.humain], { id: 'apercu', cle, qui });
+const option = (M, cle, qui, cote = M.humain) => apercuDeCarte(M, M[cote], { id: 'apercu', cle, qui, compte: M[cote].paquet.find(x => x.cle === cle && x.compte)?.compte });
 
 /* ---------- avant le match ---------- */
-/* Les dix moments et leur carte. `M` : le match de ce soir, prêt et pas joué (js/run.js `preparerAuxCartes`). */
-export function planHtml(M, mug) {
+const moments = Object.keys(MOMENTS_DU_PLAN);
+const momentLu = (M, e) => e.momentPlan && !M[M.humain].maudits[e.momentPlan] ? e.momentPlan : moments.find(k => !M[M.humain].maudits[k]);
+const different = (x, y) => x?.cle !== y?.cle || x?.qui !== y?.qui;
+export function planHtml(M, mug, { actif, vu } = {}) {
   const S = M[M.humain];
   const rang = ([k, m]) => {
-    const maudite = S.maudits[k], x = S.plan[k];
+    const maudite = S.maudits[k], x = (vu?.apres || S.plan)[k], change = vu?.changements?.includes(k);
+    const attr = `data-a="plan-moment" data-v="${k}"${actif ? ` aria-pressed="${k === actif}"` : ''}${vu?.apres ? ' disabled' : ''}`;
     const carte = maudite ? `<div class="pm-carte pm-prise"><span class="pm-nom"><b>${esc(CARTES[maudite].nom)}</b><small>Une maudite prend ce moment ce soir</small></span></div>`
-      : x ? carton(x.cle, option(M, x.cle, x.qui), mug, { attr: `data-a="plan-moment" data-v="${k}" aria-label="${esc(`${m.nom} : ${CARTES[x.cle].nom}. Changer`)}"` })
-        : `<button type="button" class="pm-carte pm-vide" data-a="plan-moment" data-v="${k}">Choisir une carte</button>`;
-    return `<li class="pm-rang"><span class="pm-quand"><b>${esc(m.nom)}</b><small>${esc(m.quand)}</small></span>${carte}</li>`;
+      : x ? carton(x.cle, option(M, x.cle, x.qui), mug, `${attr} aria-label="${esc(`${m.nom} : ${CARTES[x.cle].nom}. Changer`)}"`)
+        : `<button type="button" class="pm-carte pm-vide" ${attr}>Choisir une carte</button>`;
+    return `<li class="pm-rang"><span class="pm-quand"><b>${esc(m.nom)}</b><small>${change ? 'Modifié · ' : ''}${esc(m.quand)}</small></span>${carte}</li>`;
   };
   return `<ol class="pm-plan">${Object.entries(MOMENTS_DU_PLAN).map(rang).join('')}</ol>`;
 }
-/*
- * CHANGER UNE CARTE. `vu` : { k, cle, qui }, le moment ouvert, la carte et le joueur touchés. La carte propose son meilleur porteur ; tu en
- * nommes un autre d'un toucher (JP : *un moyen de privilégier un joueur*), et son trio saute avec lui.
- */
-export function choixHtml(M, vu, mug) {
-  const S = M[M.humain], { k } = vu, pose = S.plan[k] || {}, base = CARTE_DU_MOMENT[k];
-  const cartes = [...new Set([...S.paquet.map(x => x.cle), base])].filter(cle => vaAuMoment(cle, k)).map(cle => {
-    const L = porteursAuPlan(M, M.humain, cle), o = L[0] ? L[0].op : option(M, cle);
-    return { cle, L, o, v: o && (L[0] || !CARTES[cle].badges) ? valeurDe(o) : -1 };
-  }).sort((a, b) => b.v - a.v);
-  const cle = vu.cle || pose.cle || (cartes[0] && cartes[0].cle);
-  // Une carte dont tous les exemplaires servent déjà ailleurs quitte cet autre moment : dit avant de la prendre.
-  const ailleurs = c => { const o = Object.keys(S.plan).filter(m => m !== k && S.plan[m].cle === c && !S.plan[m].base); return c !== base && o.length >= S.paquet.filter(x => x.cle === c).length ? o[0] : null; };
-  const une = c => {
-    const ici = c.cle === cle, qui = ici ? vu.qui || (pose.cle === cle ? pose.qui : null) : null, porte = c.L.find(x => getPlayerKey(x.p) === qui) || c.L[0], o = porte ? porte.op : c.o, prise = ailleurs(c.cle);
-    const joueurs = ici && c.L.length > 1 ? `<div class="pm-qui" role="group" aria-label="Qui la joue">${c.L.map(x => `<button type="button" data-a="plan-qui" data-v="${esc(getPlayerKey(x.p))}" aria-pressed="${x === porte}">${visage(x.p, mug)}<b>${esc(nomCourt(x.p))}</b><small>${enBref(x.op, c.cle).fx}</small></button>`).join('')}</div>` : '';
-    const cout = o && /^−/.test(o.cout || '') ? ` Coûte ${o.cout.slice(1)}.` : '';
-    return `${carton(c.cle, o, mug, { cls: ici ? ' pm-ici' : '', forte: o && o.forte ? ' ★' : '', attr: `data-a="plan-carte" data-v="${c.cle}" aria-pressed="${ici}"` })}${ici ? `<p class="pm-detail">${esc((o ? o.texte : CARTES[c.cle].texte).replace(/([^.!?])$/, '$1.'))}${esc(cout)}${prise ? ` <b>Elle quitte « ${esc(MOMENTS_DU_PLAN[prise].nom)} ».</b>` : ''}</p>${joueurs}` : ''}`;
-  };
-  const eux = leurCarte(M, k);
-  return `<div class="pm-voile" data-a="plan-fermer"></div><section class="pm-feuille" role="dialog" aria-modal="true" aria-label="${esc(MOMENTS_DU_PLAN[k].nom)}">
-    <header><h3>${esc(MOMENTS_DU_PLAN[k].nom)}</h3><button type="button" class="pm-x" data-a="plan-fermer" aria-label="Fermer">✕</button><p>Tes cartes de ce moment, la plus forte pour ton club en premier.</p><p class="pm-eux">Leur carte : ${eux ? `<b>${esc(CARTES[eux].nom)}</b> · ${esc(enBref(option(M, eux), eux).dit)}` : 'cachée'}</p></header>
-    <div class="pm-choix" data-defile="plan-choix">${cartes.map(une).join('')}</div>
-    <button type="button" class="btn gold pm-garder" data-a="plan-garder">${pose.cle === cle ? 'Garder' : 'Prendre'} ${esc(CARTES[cle].nom)}</button></section>`;
+function adversaire(M, k) {
+  const c = autre(M.humain), cle = leurCarte(M, k);
+  if (M.intentions?.[c] && MOMENTS_DU_PLAN[k].per != null) return 'Leur intention remplace leur carte';
+  if (!cle) return 'Leur carte : cachée';
+  const p = option(M, cle, M[c].plan[k].qui, c)?.porteur;
+  return `Leur carte : <b>${esc(CARTES[cle].nom)}</b>${p ? ` · ${esc(nomCourt(p))}` : ''}`;
 }
-/*
- * LES GESTES DU PLAN, les mêmes aux deux écrans. `E.vu` est le moment ouvert ; `poser(k, cle, qui)` garde le choix et prépare le match de nouveau.
- */
-export const gestesDuPlan = (E, M, poser) => ({
-  'plan-moment': k => { E().vu = { k }; },
-  'plan-carte': cle => { const e = E(); e.vu = { k: e.vu.k, cle }; },
-  'plan-qui': qui => { const e = E(), S = M()[M().humain]; e.vu = { ...e.vu, cle: e.vu.cle || S.plan[e.vu.k].cle, qui }; },
-  'plan-garder': () => { const { k, cle, qui } = E().vu; E().vu = null; if (cle) poser(k, cle, qui || null); },
+/* Les mêmes offres triées pour la feuille et les deux colonnes. Le joueur choisi change son chiffre, jamais sa place. */
+export function choixHtml(M, vu, mug, pc = false) {
+  const S = M[M.humain], { k } = vu, pose = S.plan[k], cle = vu.cle || pose.cle, nom = esc(CARTES[cle].nom);
+  const titre = esc(MOMENTS_DU_PLAN[k].nom), eux = adversaire(M, k), qui = vu.qui || (pose.cle === cle && pose.qui);
+  const cartes = [...new Set([...S.paquet.map(x => x.cle), CARTE_DU_MOMENT[k]])].filter(c => vaAuMoment(c, k)).map(c => {
+    const L = porteursAuPlan(M, M.humain, c), o = L[0]?.op || option(M, c);
+    return { c, L, o, v: o && (L.length || !CARTES[c].badges) ? valeurDe(o) : -1 };
+  }).sort((a, b) => b.v - a.v);
+  const choix = cartes.find(x => x.c === cle), L = choix.L, porte = L.find(x => getPlayerKey(x.p) === qui) || L[0], o = porte?.op || choix.o;
+  const cout = /^−/.test(o?.cout || '') ? ` Coûte ${o.cout.slice(1)}.` : '';
+  const autres = (vu.changements || []).filter(m => m !== k);
+  const avertir = autres.length ? ` <b>Change aussi : ${autres.map(m => esc(MOMENTS_DU_PLAN[m].nom)).join(', ')}.</b>` : '';
+  const detail = `<p class="pm-detail" aria-live="polite">${esc((o?.texte || CARTES[cle].texte).replace(/([^.!?])$/, '$1.'))}${esc(cout)}${avertir}</p>`;
+  const joueurs = L.length > (pc ? 0 : 1) ? `<div class="pm-qui" role="group" aria-label="Qui la joue"${pc ? '' : ` data-defile="joueurs-${cle}"`}>${L.map(x => `<button type="button" data-a="plan-qui" data-v="${esc(getPlayerKey(x.p))}" aria-pressed="${x === porte}">${visage(x.p, mug)}<b>${esc(nomCourt(x.p))}</b><small>${enBref(x.op, cle).fx}</small></button>`).join('')}</div>` : '';
+  const liste = cartes.map(x => {
+    const ici = x === choix, op = ici ? o : x.o;
+    return carton(x.c, op, mug, `data-a="plan-carte" data-v="${x.c}" aria-pressed="${ici}"`, ici, op?.forte) + (ici && !pc ? detail + joueurs : '');
+  }).join('');
+  if (pc) return `<h3>${titre}<small class="pm-eux">${eux}</small></h3><div class="pm-choix">${liste}</div>${detail}${joueurs ? `<h3>Qui joue ${nom}<small>${pluriel(L.length, 'joueur')}</small></h3>${joueurs}` : ''}`;
+  return `<div class="pm-voile" data-a="plan-fermer"></div><section class="pm-feuille" role="dialog" aria-modal="true" aria-label="${titre}">
+    <header><h3>${titre}</h3><button type="button" class="pm-x" data-a="plan-fermer" aria-label="Fermer">✕</button><p>Tes cartes de ce moment, la plus forte pour ton club en premier.</p><p class="pm-eux">${eux}</p></header>
+    <div class="pm-choix" data-defile="plan-choix">${liste}</div>
+    <button type="button" class="btn gold pm-garder" data-a="plan-garder">${pose.cle === cle ? 'Garder' : 'Prendre'} ${nom}</button></section>`;
+}
+export function colonnesDuPlan(M, V, mug) {
+  const actif = momentLu(M, V), vu = V.vu || { k: actif };
+  const choix = actif ? choixHtml(M, vu, mug, true) : 'Les maudites prennent tous tes moments ce soir.';
+  return { actif, choix, liste: planHtml(M, mug, { actif, vu }) };
+}
+/* Le moment lu survit au changement de largeur. Seul un choix à confirmer ouvre la feuille au retour au téléphone. */
+const enColonnes = e => e.largeur && e.largeur !== 'etroit';
+function essayer(e, M, poses, carte, joueur) {
+  const k = momentLu(M, e), S = M[M.humain], pose = S.plan[k], cle = carte || e.vu?.cle || pose.cle;
+  if (carte && carte === (e.vu?.cle || pose.cle)) return;
+  const qui = joueur || (pose.cle === cle ? pose.qui : null);
+  e.momentPlan = k;
+  if (cle === pose.cle && qui === pose.qui) { e.vu = enColonnes(e) ? null : { k }; return; }
+  // Un exemplaire déplacé peut aussi changer les choix du coach. On garde la copie jusqu'à la confirmation.
+  const R = { plan: poses };
+  if (!poserAuPlan({ R }, k, cle, qui, S.paquet.filter(x => x.cle === cle).length || Infinity)) return;
+  const apres = completerLePlan(M, S, R.plan);
+  const changements = moments.filter(m => different(apres[m], S.plan[m]) || (poses?.[m] && !R.plan[m]));
+  e.vu = { k, cle, qui: apres[k].qui, apres, changements, poses: R.plan };
+}
+export const gestesDuPlan = (E, M, R, garder) => ({
+  'plan-moment': k => { const e = E(); if (e.vu?.cle) return; e.momentPlan = k; e.vu = enColonnes(e) ? null : { k }; },
+  'plan-carte': cle => essayer(E(), M(), R().plan, cle),
+  'plan-qui': qui => essayer(E(), M(), R().plan, null, qui),
+  'plan-garder': () => { const poses = E().vu?.poses; E().vu = null; if (poses) { R().plan = poses; garder(); } },
   'plan-fermer': () => { E().vu = null; },
 });
 

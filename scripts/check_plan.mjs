@@ -20,8 +20,9 @@
 import { exiger, informer, verdict } from './verdict.mjs';
 import { soirsDuMalin, rouvrir, planAuHasard } from './lib/run_robot.mjs';
 import { figer, preparerAuxCartes, matchACartes, resDuMatchACartes, conclure, jouerLeMatch, estUnDuel, classement } from '../js/run.js';
-import { CARTES, MOMENTS_DU_PLAN, poserAuPlan, CARTE_DU_MOMENT, ELAN, elanDe, vaAuMoment, momentsMaudits, porteursAuPlan, leurCarte, jouerLeMatchACartes, usageDe } from '../js/combat.js';
-import { planHtml, choixHtml } from '../js/plan.js';
+import { CARTES, MOMENTS_DU_PLAN, poserAuPlan, CARTE_DU_MOMENT, ELAN, elanDe, vaAuMoment, momentsMaudits, porteursAuPlan, leurCarte, jouerLeMatchACartes, usageDe, nomCourt } from '../js/combat.js';
+import { planHtml, choixHtml, gestesDuPlan, colonnesDuPlan } from '../js/plan.js';
+import { esc } from '../js/util.js';
 import { getPlayerKey } from '../js/sim.js';
 
 const GRAINES = (process.env.GRAINES || '7,11,13').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 14);
@@ -106,6 +107,39 @@ exiger('un but pousse l\'élan vers le club qui marque', buts > 10 && !mal.but.l
     for (const x of M[h].planJoue) if (!x.raison && x.qui && voulus[x.moment] && M[h].plan[x.moment].cle === x.cle) { nommes++; if (getPlayerKey(x.qui) === voulus[x.moment]) lui++; else if (!absents.has(voulus[x.moment])) faux.push(`soir ${n}, ${x.moment} : ${x.cle}`); }
   });
   exiger('le joueur que tu nommes joue sa carte, sauf blessé ou puni ce soir-là', nommes > 50 && !faux.length, dire(faux, `${lui} fois sur ${nommes}`));
+}
+
+/* ---------- le plan de gauche est celui qui partira ---------- */
+{
+  const S = rouvrir(soirs[0]), V = { largeur: 'large' }, mug = () => '';
+  S.R.plan = { p1: { cle: 'sortie' }, p3: { cle: 'entree' } };
+  let M = preparerAuxCartes(S), gardes = 0;
+  const h = M.humain, G = gestesDuPlan(() => V, () => M, () => S.R, () => { gardes++; M = preparerAuxCartes(S); });
+  const avant = laRun(S), premier = JSON.stringify(M[h].plan);
+  G['plan-moment']('p3'); G['plan-carte']('sortie');
+  const vue = colonnesDuPlan(M, V, mug), apres = JSON.stringify(V.vu.apres);
+  const dit = vue.choix.includes('Change aussi : 1re période') && vue.liste.includes('Modifié') && !V.vu.poses.p1;
+  G['plan-fermer']();
+  exiger('La sortie reprise en 3e annonce son départ de la 1re ; annuler ne touche ni au match ni à la run', dit && !gardes && !V.vu && laRun(S) === avant && JSON.stringify(M[h].plan) === premier, vue.choix.match(/Change aussi : [^<]*/)?.[0] || 'avertissement absent');
+  G['plan-carte']('sortie'); G['plan-garder']();
+  exiger('chaque carte et chaque porteur annoncés sont ceux du match préparé de nouveau', gardes === 1 && apres === JSON.stringify(M[h].plan) && !S.R.plan.p1 && S.R.plan.p3.cle === 'sortie', JSON.stringify(S.R.plan));
+  const k = MOMENTS.find(m => porteursAuPlan(M, h, M[h].plan[m].cle).length > 1), x = M[h].plan[k];
+  const qui = getPlayerKey(porteursAuPlan(M, h, x.cle).find(y => getPlayerKey(y.p) !== x.qui).p);
+  G['plan-moment'](k); G['plan-qui'](qui); G['plan-carte'](x.cle); G['plan-garder'](); G['plan-carte'](x.cle);
+  exiger('retoucher la carte laisse le joueur nommé et ne redemande pas de confirmer', !V.vu && gardes === 2 && S.R.plan[k].qui === qui && M[h].plan[k].qui === qui, qui);
+  const c = autre(h), eux = M[c], m = MOMENTS.find(k => eux.plan[k].qui);
+  const p = [...eux.U.F.flat(), ...eux.U.D.flat()].find(p => getPlayerKey(p) === eux.plan[m].qui);
+  M.intentions = null; M.lecture = { connu: 2 };
+  const ligne = choixHtml(M, { k: m }, mug, true).match(/class="pm-eux">(.+?)<\/small>/)?.[1];
+  M.intentions = { [c]: () => { throw new Error('Lire le plan ne doit pas jouer leur intention'); } };
+  const duel = ['p1', 'p2', 'p3'].every(k => choixHtml(M, { k }, mug, true).includes('Leur intention remplace leur carte'));
+  exiger('leur porteur vient de leur club ; en duel, leur intention ouvre les trois périodes', duel && ligne === `Leur carte : <b>${esc(CARTES[eux.plan[m].cle].nom)}</b> · ${esc(nomCourt(p))}`, ligne);
+  const maudite = Object.keys(CARTES).find(cle => CARTES[cle].sorte === 'maudite');
+  M[h].maudits = { p1: maudite };
+  const libre = colonnesDuPlan(M, {}, mug).actif;
+  M[h].maudits = Object.fromEntries(MOMENTS.map(k => [k, maudite]));
+  const prises = colonnesDuPlan(M, V, mug);
+  exiger('la première carte libre s’ouvre, même si la 1re période est prise ; dix maudites laissent le plan lisible', libre === 'p2' && !prises.actif && (prises.liste.match(/pm-prise/g) || []).length === 10, libre);
 }
 
 /* ---------- il reste ---------- */

@@ -1,0 +1,2 @@
+**Préparer le match en voyant les dix moments, les cartes et les joueurs** (JP : *B · Deux colonnes*). Dès 700 px, Ce soir et Alignement › Cartes montrent les autres moments touchés avant de confirmer. La séquence donne tous les candidats. Échap annule le choix.
+`js/plan.js`, `js/combat.js`, `js/run-scenes.js`, `js/run-jeu.js`, `js/game.js`, `js/manette.js`, `js/match-cartes.js`, `style.css` ; `check_plan`, `check_scene`, `essai_plan`.

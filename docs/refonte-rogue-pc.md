@@ -10,6 +10,10 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 
 ## 3. Les règles du jeu
 
+Plan de match de la bêta : JP a choisi *B · Deux colonnes*. Avant de jouer, le gérant retrouve à gauche les dix moments, à droite les cartes du moment puis les joueurs qui peuvent les jouer. Même plan depuis Alignement › Cartes. Un changement montre les autres moments touchés, y compris les choix automatiques. Confirmer inscrit la carte et le joueur nommé ; Annuler ou Échap rétablit le plan. Le match ne peut pas partir pendant ce choix. Quand la carte adverse est connue, son porteur vient de leur club. En duel, leur intention remplace la carte à la mise en jeu de chaque période.
+
+Sous les dix moments, la séquence ouvre les trois cartes à droite et donne tous les candidats. Dans la partie contre les Panthers, le quinzième joueur, Tikkanen, est admissible lui aussi. Le gérant peut annuler jusqu’à ce qu’il touche « Lancer ». Une séquence en cours indique qui est en feu et pour combien de matchs ou de départs.
+
 Album : le nom et la position demandent les joueurs des saisons du cartable. Le club et l’édition permettent de restreindre les saisons à charger. Le tri du cartable reste le même après filtrage.
 
 Séries : les duels connus des quatre rondes se consultent. Les feuilles conservées des matchs du gérant se rouvrent à gauche. Le prochain match reste le sien, quel que soit le duel consulté.
@@ -32,6 +36,8 @@ Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression 
 
 ## 4. Les chiffres
 
+Au match 4 contre les Panthers, huit cartes au choix en première période. Pour Le tableau, Hunter sert Larionov (1 sur 6). Jones donne 1 sur 16. Les deux chiffres viennent de l’aperçu du moteur.
+
 Cartable d’essai : 23 cartes, dont 18 sur la première page à 1 440 × 900. Les cinq gravures de Palat sont lisibles. La recherche retrouve un nom de la deuxième page.
 
 Le gérant mène 2–0 contre les Whalers après deux victoires, 2–1 en prolongation puis 1–0. Cliquer sur Toronto et l’Avalanche montre leur égalité 1–1. « Ce soir » reste le match 3 contre les Whalers.
@@ -48,15 +54,21 @@ La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 
 
 ## 5. Les cas limites
 
+Une maudite prend son moment pour le soir. Le premier moment libre s’ouvre ; si les dix sont pris, le match reste accessible. Une carte sans porteur garde son effet. Au téléphone, la feuille s’ouvre au toucher. Un changement de largeur garde le choix en cours.
+
 Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refus de position ou de plafond sans engagement. Pas de prime de saison en séries. Les fonctions du téléphone restent accessibles pendant la refonte PC. Le détail du banc a son propre Retour au téléphone.
 
 ## 6. Ce qu’il touche
+
+Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes autonome. `js/combat.js` complète le plan de la même façon pour l’aperçu et la partie. `js/game.js` traite le retour. Aucun changement de règle de match.
 
 `js/bilan.js` accepte le club à montrer en premier sur la feuille des patineurs. Le compte des buts et le tableau gardent leur ordre.
 
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`pagePlan` et `choixDuPlan` cèdent la place au même écran pour les deux entrées du Rogue. Le voile et le défilement horizontal des joueurs restent réservés à la feuille du téléphone et au mode d’essai.
 
 `pageMasse` et la séparation des contrats en deux moitiés sur PC cèdent la place au tableau et à la fiche du joueur choisi.
 
@@ -66,10 +78,13 @@ Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refu
 
 ## 8. Les réglages
 
+Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile seule. Le nombre de cartes et de joueurs par rangée dépend de la place dans la colonne de droite.
+
 Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
 
 ## 9. Les critères d’acceptation
 
+- `check_plan` : l’aperçu complet est le plan confirmé, sans modifier la partie. `check_scene` : deux entrées, choix du joueur, confirmation et retour, tablette et PC. `essai_plan` : le mode d’essai garde sa feuille et son direct.
 - `check_scene` : les 23 joueurs à 1440 × 900, le tri conserve les deux cases, chaque compte est la somme des apports.
 - `essai_run` : le parcours du quart et les ouvertures ; `check_refonte` : les anciennes fonctions partent.
 - À juger par JP : lire un échange sans parcourir trois onglets.
@@ -79,5 +94,5 @@ Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement em
 1. Alignement, effectif, banc et interactions du soir (`check_scene`).
 2. Bureau, objectifs, adversaire, résultat et historique du match (`essai_run`).
 3. Construction du club : départ, repêchage, masse, portes, marché et pochettes (`check_run`).
-4. Saison, ligue, séries, collection, cartes et décisions en match (`check_scene`, `check_pouvoirs`).
+4. Saison, ligue, séries, collection et plan de match avant la mise au jeu (`check_scene`, `check_plan`, `essai_plan`).
 5. Revue mobile avec JP une fois les fonctions PC établies, en vérifiant leur parité.

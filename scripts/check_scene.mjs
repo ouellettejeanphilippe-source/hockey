@@ -43,7 +43,7 @@
  * Le ballottage et une histoire s'ouvrent si une des saisons jouées en garde une sauvegarde ; sinon ils s'impriment absents.
  * LA BÊTA À CARTES (V36, tranche 4, docs/refonte-v36-banque-de-cartes.md § 3.5 et § 9) : une run · bêta du robot, ouverte par
  * le menu ; la pochette ouverte dit sous chaque carte qui la porte chez toi (« Chez toi : … »), rien n'en dépasse ; la fiche
- * d'une carte d'Alignement › Paquet le dit aussi. Les deux scènes passent par les mêmes mesures que les autres.
+ * du plan dans Alignement › Cartes et avant de jouer : aperçu, confirmation, retour et séquence.
  *
  *   node scripts/check_scene.mjs http://localhost:8000 [dossier]     (neuf minutes ; une capture par scène dans le dossier,
  *                                                                     et une par scène et par écran ; `NETTETE=2` : nettes)
@@ -410,6 +410,7 @@ if (saves.resultat) {
  * portable et un grand écran), Ce soir et ses vues seulement.
  */
 const ECRANS = [[360, 640], [820, 1180], [844, 390], [1366, 650], [1440, 900]], ECRANS_DU_SOIR = [[1280, 720], [1920, 1080]];
+const ECRANS_DU_PLAN = [[700, 390], [820, 1180], [1366, 650], [1440, 900]];
 /* [la scène, ses gestes] ; un geste est [a, v, facultatif] : en large, un segment déplié n'a plus le bouton de sa seconde vue. */
 /* Ce soir et ses vues : au téléphone, « Les deux clubs » est à un toucher ; dès deux colonnes, il est déjà ouvert à côté. */
 const DU_SOIR = [['Ce soir, les clubs', [['vue', 'clubs', true]]], ['Ce soir, à surveiller', [['vue', 'surveiller', true]]], ['la vue du quart', [['vue', '', true], ['vue', 'quart']]],
@@ -646,6 +647,82 @@ if (saves.resultat) {
   if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/ecran-320x568-en-tete.png` });
   await page.close();
 }
+/* Le même soir par les deux entrées du plan. Une consultation n'écrit rien ; un choix se confirme une fois. */
+async function verifierPlanDuSoir(page) {
+  const racine = page.locator('#runModal'), lire = () => page.evaluate(() => localStorage.getItem('cap82_beta'));
+  const colonne = racine.locator('.rn-plan-cartes'), carte = colonne.locator('.pm-choix .pm-ici'), joueurs = colonne.locator('.pm-qui button');
+  const moments = colonne.locator('ol.pm-plan .pm-rang'), taille = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.waitForSelector(width < 700 ? '.pm-milieu' : '.rn-plan-cartes');
+  };
+  await page.waitForSelector('#runModal [data-a="jouer-cartes"]:enabled');
+  await geste(page, 'onglet', 'alignement'); await geste(page, 'seg-a', 'paquet');
+  await page.waitForSelector('.pm-plan');
+  const tailles = ECRANS_DU_PLAN, fautes = [];
+  for (const [L, H] of tailles) {
+    await taille(L, H);
+    await mesurer(page, 'Les cartes du plan', { garde: false });
+    const bon = await colonne.evaluate(el => {
+      const [g, d] = el.querySelectorAll('.rn-col');
+      return g && d && g.getBoundingClientRect().right < d.getBoundingClientRect().left
+        && !document.querySelector('.pm-feuille, .pm-voile') && d.querySelector('.pm-eux') && d.querySelector('.pm-detail')
+        && [...el.querySelectorAll('.rn-col, .pm-qui, .pm-quand, .pm-carte, button')].every(x => x.scrollWidth <= x.clientWidth + 1);
+    });
+    if (!bon || await moments.count() !== 10 || await joueurs.count() < 2) fautes.push(L);
+  }
+  exiger('Alignement › Cartes : les dix moments à gauche, les cartes et les joueurs à droite, sans débordement', !fautes.length, fautes.length ? `à revoir à ${fautes.join(', ')} px` : tailles.map(t => t.join(' × ')).join(', '));
+  const avant = await lire(), autre = await colonne.locator('.pm-choix .pm-carte:not(.pm-ici)').first().getAttribute('data-v');
+  await geste(page, 'plan-carte', autre);
+  const bloque = !await racine.locator('[data-a="onglet"]:enabled, [data-a="seg-a"]:enabled, [data-a="plan-moment"]:enabled').count();
+  await taille(390, 844);
+  const feuille = await racine.evaluate(el => !!el.querySelector('.pm-milieu[inert]') && !!document.activeElement.closest('.pm-feuille') && el.querySelector('.pm-feuille .pm-ici')?.dataset.v);
+  await taille(820, 1180);
+  const retour = await carte.getAttribute('data-v');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[data-a="plan-moment"]:enabled');
+  exiger('le choix passe du PC au téléphone et revient ; Échap l’annule sans quitter ni enregistrer', bloque && feuille === autre && retour === autre && avant === await lire() && !await racine.locator('.rn-pauseur, [data-a="plan-garder"]').count(), `${autre} → ${feuille} → ${retour}`);
+  const cle = await carte.getAttribute('data-v'), qui = await colonne.locator('.pm-qui button[aria-pressed="false"]').last().getAttribute('data-v');
+  await geste(page, 'plan-qui', qui); await geste(page, 'plan-carte', cle);
+  const apercu = await moments.locator('.pm-carte').allTextContents();
+  await geste(page, 'plan-garder');
+  const pose = JSON.parse(await lire()).plan?.p1;
+  await geste(page, 'onglet', 'bureau'); await geste(page, 'jouer-cartes');
+  await taille(1440, 900);
+  await mesurer(page, 'Le plan avant de jouer', { garde: false });
+  const relu = await moments.locator('.pm-carte').allTextContents();
+  exiger('le joueur nommé dans Alignement reste dans le plan de Ce soir, avec toutes les cartes annoncées', pose?.qui === qui && pose.cle === cle && apercu.join() === relu.join() && await colonne.locator('.pm-qui [aria-pressed="true"]').getAttribute('data-v') === qui, `${cle} · ${qui}`);
+  await geste(page, 'plan-carte', autre);
+  const jouer = racine.locator('[data-a="jouer-plan"]'), confirmer = racine.locator('[data-a="plan-garder"]'), interdit = await jouer.isDisabled(), place = await confirmer.boundingBox();
+  await confirmer.focus(); await page.keyboard.press('Enter');
+  const focus = await page.evaluate(() => document.activeElement.dataset.a);
+  await page.keyboard.press('Enter');
+  const partie = await jouer.boundingBox();
+  exiger('une confirmation suivie d’une deuxième pression ne joue pas le match', interdit && focus === 'plan-moment' && partie && place.x + place.width <= partie.x && await jouer.isEnabled() && JSON.parse(await lire()).plan?.p1?.cle === autre, `focus : ${focus}`);
+  const garde = await lire();
+  await geste(page, 'sequence-ouvrir');
+  const n = await joueurs.count(), dernier = await joueurs.last().getAttribute('data-v');
+  await geste(page, 'plan-en-feu', dernier);
+  const choisi = await colonne.locator('.pm-qui [aria-pressed="true"]').getAttribute('data-v');
+  const sequence = await colonne.locator('[data-a="plan-sequence"]').count() === 3 && await jouer.isDisabled();
+  await taille(390, 844);
+  await page.keyboard.press('ArrowDown');
+  const visible = await racine.locator('.pm-feuille .pm-qui [aria-pressed="true"]').evaluate(b => {
+    const r = b.getBoundingClientRect(), l = b.parentElement.getBoundingClientRect();
+    return document.activeElement.closest('.pm-feuille') && r.left >= l.left && r.right <= l.right && b.dataset.v;
+  });
+  await taille(820, 1180);
+  await geste(page, 'plan-fermer');
+  exiger('la séquence montre le dernier joueur choisi même au téléphone ; Annuler garde la place libre', sequence && n > 12 && choisi === dernier && visible === dernier && await lire() === garde && await jouer.isEnabled(), `${n} joueurs, ${choisi}`);
+  await taille(390, 844);
+  await geste(page, 'plan-moment', 'p1');
+  const bouton = await confirmer.boundingBox();
+  await page.mouse.dblclick(bouton.x + bouton.width / 2, bouton.y + bouton.height / 2);
+  exiger('au téléphone, deux pressions sur Garder ne lancent pas le match derrière la feuille', !await confirmer.count() && await jouer.count() === 1 && await lire() === garde);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#runModal [data-a="jouer-cartes"]:enabled');
+  await page.setViewportSize({ width: LARGEUR, height: HAUTEUR });
+}
+
 /* LA BÊTA À CARTES : la pochette ouverte et le plan de match disent qui porte une carte chez toi. */
 const beta = { pochette: null, plan: null, sequence: null };
 {
@@ -664,6 +741,7 @@ const beta = { pochette: null, plan: null, sequence: null };
     await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
     await page.click('#menuDepart [data-menu="beta"]');
     await page.waitForSelector('#runModal .rn-plan [data-a]', { timeout: 90000 });
+    await verifierPlanDuSoir(page);
     if (await geste(page, 'etal') && await geste(page, 'pochette')) {
       await page.waitForTimeout(600);
       beta.pochette = await page.evaluate(() => { const c = [...document.querySelectorAll('#runModal .rn-carte-p[data-a="garder-carte"]')];
@@ -722,7 +800,8 @@ exiger('« Tous les chiffres » montre les mêmes vingt-trois, en tableau', !!ta
 exiger('l\'alignement montre tes vingt-trois', !!tableaux['l\'alignement'] && tableaux['l\'alignement'].lignes >= 23, tableaux['l\'alignement'] ? `${tableaux['l\'alignement'].lignes} lignes` : 'pas de tableau');
 exiger('aucun bloc ni aucune cible ne passe sous les boutons du bas ni sous les onglets, aucune réponse d\'histoire n\'est coupée', !fautes.couvert.length, fautes.couvert.slice(0, 4).join(' · '));
 exiger('l\'en-tête dit où tu en es sans le couper, à chaque écran et à 320 × 568', !fautes.acte.length && !etroit.coupe.length && etroit.vu === 2, [...etroit.coupe, ...fautes.acte].slice(0, 4).join(' · ') || `à 320 × 568 : ${etroit.vu} scène(s) lue(s)`);
-exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs au même pixel, à chaque écran', !fautes.hud.length && huds.size === ECRANS.length + ECRANS_DU_SOIR.length + 1, fautes.hud.slice(0, 4).join(' · ') || [...huds].map(([e, h]) => `${e} : ${h.slice(0, 2).join(',')}`).join(' · '));
+const taillesDuHud = new Set([[LARGEUR, HAUTEUR], ...ECRANS, ...ECRANS_DU_SOIR, ...ECRANS_DU_PLAN].map(t => t.join(' × ')));
+exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs au même pixel, à chaque écran', !fautes.hud.length && huds.size === taillesDuHud.size && [...taillesDuHud].every(e => huds.has(e)), fautes.hud.slice(0, 4).join(' · ') || [...huds].map(([e, h]) => `${e} : ${h.slice(0, 2).join(',')}`).join(' · '));
 // ---- Ce soir (V34, docs/refonte-v34.md § 9) ----
 {
   const a = (nom, ecran) => accueils[`${nom} à ${ecran}`] || null, dit = x => (x ? `${x.nouv} nouvelle${x.nouv > 1 ? 's' : ''}, ${x.defile ? 'défile' : 'sans défiler'}` : 'pas mesuré');

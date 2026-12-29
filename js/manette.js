@@ -59,7 +59,7 @@ function score(r, s, dir) {
 
 function deplacer(dir) {
   const couche = coucheDuDessus();
-  const items = [...couche.querySelectorAll(FOCALISABLE)].filter(visible);
+  const items = [...couche.querySelectorAll(FOCALISABLE)].filter(el => !el.closest('[inert]') && visible(el));
   if (!items.length) return false;
   const ici = document.activeElement;
   let cible = null;
@@ -67,7 +67,7 @@ function deplacer(dir) {
     // Sans focus, on part du bouton qui avance : « Continuer » au menu, la section ouverte ; dans le Rogue, « Reprendre » sous la pause, sinon là où la scène
     // pose le focus (une porte, une pièce : jamais un bouton qui renonce), sinon le bouton du bas qui avance.
     cible = couche.querySelector('.menu-continuer, .navtab.on') || couche.querySelector('.rn-pauseur .rn-on') || couche.querySelector('[data-ici], .rn-bas .go:not(:disabled), .rn-bas .rn-combat:not(:disabled)') || couche.querySelector('.rn-bas .rn-bt:not(:disabled)') || items[0];
-    if (!visible(cible)) cible = items[0];
+    if (!items.includes(cible)) cible = items[0];
   } else {
     const r = ici.getBoundingClientRect();
     let meilleur = Infinity;

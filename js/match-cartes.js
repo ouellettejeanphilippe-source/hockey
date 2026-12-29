@@ -12,7 +12,7 @@
  */
 import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { couleurVive } from './logos.js';
-import { creerMatch, jouerLeMatchACartes, lectureDuJeu, feuilleDeFin, identiteDe, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN, MOMENTS_DU_PLAN, poserAuPlan } from './combat.js';
+import { creerMatch, jouerLeMatchACartes, lectureDuJeu, feuilleDeFin, identiteDe, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN, MOMENTS_DU_PLAN } from './combat.js';
 import { chargerOrigines } from './origines.js';
 import { actionsDisponibles, faceAFaceHtml } from './actions.js';
 import { coupDEnvoi } from './mouvement.js';
@@ -224,7 +224,7 @@ const GESTES = {
     preparer(); rendre();
     return true;
   },
-  ...gestesDuPlan(() => E, () => E.M, (k, cle, qui) => { poserAuPlan({ R: E }, k, cle, qui, E.M.A.paquet.filter(x => x.cle === cle).length || Infinity); preparer(); }),
+  ...gestesDuPlan(() => E, () => E.M, () => E, preparer),
   'jouer-plan'() { E.phase = 'match'; E.feuille = null; jouerLeMatchACartes(E.M); rendre(); lancerDirect(); return true; },
   fermer() { E.feuille = null; E.vu = null; },
   regles() { E.feuille = 'regles'; },
