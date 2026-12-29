@@ -118,7 +118,7 @@ export const joueursDuCartable = (c = lireCartable()) => Object.keys(c.joueurs |
  */
 export const LEGENDES = {
   mur: { ico: '🗿', nom: 'Le Mur', recit: m => (m.extra ? `${m.extra} arrêts, victoire arrachée` : 'une victoire arrachée') },
-  jeuBlanc: { ico: '🔒', nom: 'Le jeu blanc', recit: () => 'la porte était fermée' },
+  jeuBlanc: { ico: '🔒', nom: 'Le jeu blanc', recit: m => (m.extra ? `un jeu blanc de ${m.extra} arrêts` : 'la porte était fermée') },
   chapeau: { ico: '🎩', nom: 'Le Chapeau', recit: m => `${m.extra || 'trois'} buts dans un match` },
   grandMatch: { ico: '⭐', nom: 'Le grand soir', recit: m => `${m.extra || 'plusieurs'} points dans un match` },
   cinquanteButs: { ico: '🏵', nom: 'Cinquante buts', recit: m => `${m.extra || 'cinquante'} buts dans une saison` },
