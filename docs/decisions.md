@@ -57,6 +57,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : essayer l’écusson avec ses couleurs (28 déc. 2026)
+
+JP a choisi *B · Les deux ensemble* pour [Ton club](refonte-rogue-pc.md). Avant, passer aux couleurs effaçait l’écusson à l’essai. Maintenant, Forêt et crème recolore les vingt écussons. Les Harfangs gardent leurs vraies couleurs dans le comparatif jusqu’à l’achat. À 147 médailles, les Bûcherons et Forêt et crème en laissent 97. À 49, il en manque une pour les deux. Les acheter séparément reste possible tant qu’on a de quoi payer le choix confirmé. L’autre reste à l’essai.
+
+`projeterTenue` vérifie les acquis et le rang avant de compter les deux prix. `prendreAuClub` enregistre le tout en une écriture. Si le stockage est plein, le solde, le nom et les couleurs restent intacts. Sur tablette les deux listes partagent la colonne de gauche. Le téléphone garde le comparatif en haut. Retour abandonne les essais.
+
 ### Rogue : savoir qui on garde avant d’ouvrir une philosophie (28 déc. 2026)
 
 JP a choisi *C · Tableau et tirage* pour [Variété](refonte-rogue-pc.md). Avec les Harfangs, ouvrir Le Doc pour 60 médailles fait entrer Bryan Murray des Red Wings de 1992-93 à la place de Bruce Boudreau des Ducks de 2015-16. Pat Quinn reste sélectionné, même s’il change de place. Le tableau laisse les huit règles côte à côte avec ce tirage et indique ce que chacune paie en saison régulière.
