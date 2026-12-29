@@ -51,12 +51,13 @@ function mainsDuGeste(pose) {
 
 // UN GESTE NE SAUTE PAS D'UN TEMPS À L'AUTRE (JP, 29 déc. 2026 : *plus naturel, plus fluide*). Les tables ci-dessus donnent deux à cinq
 // temps par geste ; les mains vont de l'un à l'autre, vite pour un tir ou une passe, et reviennent à leur place au lieu d'y sauter.
-const SUITE = {coup:36, geste:21, corps:19, lame:28, fini:.5};   // par seconde ; `fini` : en pixels, sous lequel les mains sont revenues
+const SUITE = {coup:36, geste:21, corps:19, lame:28, range:9, fini:.5};   // par seconde ; `range` : la palette étirée qui revient, la rondelle dessus ; `fini` : en pixels, sous lequel les mains sont revenues
 function mainsSuivies(avant,cible,pose,dt) {
   if(!avant && !cible)return null;
   const part=1-Math.exp(-dt*(/^(tir|passe|mejTape)/.test(pose) ? SUITE.coup : SUITE.geste));
-  const mains=[0,1,2,3].map(i=>{const de=avant?.[i] || 0;return de+((cible?.[i] || 0)-de)*part;});
-  return cible || Math.max(Math.abs(mains[0]),Math.abs(mains[1]),Math.abs(mains[2])*30,Math.abs(mains[3]))>SUITE.fini ? mains : null;
+  const range=1-Math.exp(-dt*SUITE.range);
+  const mains=[0,1,2,3,4,5].map(i=>{const de=avant?.[i] || 0,a=cible?.[i] || 0;return de+(a-de)*(i>3 && Math.abs(a)<Math.abs(de) ? range : part);});
+  return cible || Math.max(Math.abs(mains[0]),Math.abs(mains[1]),Math.abs(mains[2])*30,Math.abs(mains[3]),Math.abs(mains[4]),Math.abs(mains[5]))>SUITE.fini ? mains : null;
 }
 
 // Le moteur lâche la rondelle à l'événement tir. Pendant l'armé la rondelle
@@ -82,12 +83,17 @@ function fouetter(r) {
   const mx=(f.hx+f.bx)/2-112,my=(f.hy+f.by)/2-140+baisse;
   const depart=Math.atan2(x-mx,y-my);
   if(r.mains) {
-    const [avance,cote,arc,haut=0]=r.mains;
+    const [avance,cote,arc,haut=0,plusLoin=0,plusACote=0]=r.mains;
     const a=depart+arc*Math.sign(x-mx || 1);
     const ux=Math.sin(a),uy=Math.cos(a);
     const dx=(avance*Math.cos(cap)-cote*Math.sin(cap))*sens;
     const dy=(avance*Math.sin(cap)+cote*Math.cos(cap))*.58-haut;
     const l=Math.hypot(x-mx,y-my),d=Math.hypot(f.hx-f.bx,f.hy-f.by)/2;
+    if(plusLoin || plusACote) {   // la palette va plus loin que les mains (`tendu`) : le manche se couche et pointe vers elle
+      const X=mx+dx+ux*l+(plusLoin*Math.cos(cap)-plusACote*Math.sin(cap))*sens,Y=my+dy+uy*l+(plusLoin*Math.sin(cap)+plusACote*Math.cos(cap))*.58;
+      const lx=X-mx-dx,ly=Y-my-dy,L=Math.hypot(lx,ly) || 1,vx=lx/L,vy=ly/L;
+      return {hx:mx+dx-vx*d,hy:my+dy-vy*d,bx:mx+dx+vx*d,by:my+dy+vy*d,x:X,y:Y,ux:vx,uy:vy,ex:r.dx*2,ey:r.dy*2};
+    }
     return {hx:mx+dx-ux*d,hy:my+dy-uy*d,bx:mx+dx+ux*d,by:my+dy+uy*d,
       x:mx+dx+ux*l,y:my+dy+uy*l,ux,uy,ex:r.dx*2,ey:r.dy*2};
   }

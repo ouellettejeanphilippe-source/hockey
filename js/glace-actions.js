@@ -22,6 +22,7 @@ export function noterAction(etat,s,v,now) {
   }
 }
 
+const PAR_METRE=45;   // les pixels de planche dans un mètre de glace
 const borne=x=>Math.min(1,Math.max(0,x));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function lutte(s,etat) {
@@ -62,6 +63,12 @@ export function actionDuJeu(s,pose,etat,now) {
       case 'souleve': return {mains:[10*onde,0,.38*onde,15*onde],auSol:true};
       case 'perdBaton': return {mains:[-4*onde,0,.52*onde,19*onde],rotation:-.12*onde};
     }
+  }
+  // LE BÂTON S'ÉTIRE (`TEND`, js/physique.js ; JP, 29 déc. 2026 : *on dirait que la puck se téléporte*) : la prise, le poke check et la garde. Les
+  // mains font une part du chemin, la palette va jusqu'au point du moteur ; une main lâche quand c'est loin.
+  if(s.tendu && !/^(tir|frappe|passe|charge)/.test(pose)) {
+    const x=s.tendu.av*PAR_METRE,y=s.tendu.lat*PAR_METRE,d=Math.hypot(x,y),q=Math.min(1,22/d);
+    return {mains:[x*q,y*q,0,0,x*(1-q),y*(1-q)],uneMain:borne((d-14)/20),pli:6*borne(d/40)};
   }
   if(pose==='harpon' && s.petit>0 && !(s.harpon>0))return {mains:[5+4*Math.sin(Math.PI*s.petit/HARPON.duree),0,0]};
   const r=etat.rondelle;
