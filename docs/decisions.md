@@ -6470,3 +6470,14 @@ JP, 5 h 36 UTC : *Cette nuit, améliorer les animations encore et sprites, joueu
 - **Parti du match à cartes, avant le match** : les trois petits visages et les trois noms de chaque club, remplacés par une photo de chaque côté.
 - **Essayé et écarté** : les deux couleurs vives au coup d'envoi (un club bleu foncé sortait en gris) ; elles sont maintenant celles du bandeau du direct. Un écusson au centre de la patinoire : le direct ne sait pas toujours qui est chez lui, il aurait menti une fois sur deux.
 - **La bobine de la roulette ne touche pas au hasard du jeu** : les clubs qui passent se tirent du vestiaire déjà sorti.
+
+## Sur glace : la diffusion au ruban et au crayon, les menus couchés (29 déc. 2026)
+
+JP : *Je veux un full broadcast package avec avant match, entre période, post match, avec personnalité et variété*. Trois dessins sur maquettes (l'époque du club local, le ruban et le crayon, le chandail) ; il a pris le deuxième. Le devis : `docs/refonte-v44-sur-glace-diffusion.md`.
+
+- **Pourquoi** : la télé avait un seul habillage (une barre à la couleur du club) et disait la même chose dans le même ordre à chaque match. L'après-match n'existait pas : le sommaire arrivait d'un coup.
+- **La variété se compte** : une histoire vue passe en dernier. Le premier essai racontait la revanche trois matchs de suite ; la mémoire est passée à 24 histoires, et seules les histoires s'usent (l'ouverture, le pointage et les étoiles reviennent chaque fois).
+- **Les tirs au crayon** : le moteur compte un tir au but à l'arrêt ou au but, pas au lancer. L'écran garde d'où le lancer est parti et n'écrit sa croix que si le moteur l'a compté : autant de croix que de tirs.
+- **Trouvé par le juge** : l'aubergine d'Anaheim et le bleu de Toronto n'avaient aucune encre assez loin d'eux ; le bleu du crayon est plus clair, et le rouge s'ajoute.
+- **Défait** : la présentation de 5 s, puis de 2 s (24 déc.). Trois plans de 4 s, puis un seul dans la même visite. `check_tele` tenait ces deux bornes ; `essai_glace_encadres` tient les neuves (13,5 s et 5,5 s, chargement compris).
+- **Couché** : deux façons de jouer posées à JP, « Ni l'un ni l'autre ». La vue de jeu n'est pas touchée ; seulement les menus, qui défilaient sur deux à trois écrans.

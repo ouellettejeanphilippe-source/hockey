@@ -10,15 +10,15 @@ import { L, W, COIN, BLEUE, LIGNE_BUT, FILET, POINT } from './physique.js';
 import { esc, hache } from './util.js';
 
 /* ---------- les crayons ---------- */
-/* Le crayon de chaque club : sa couleur qui se lit sur le blanc du tableau et le crème du ruban ; deux clubs pareils, l'autre couleur, puis le noir, puis le bleu. */
-const NOIR = '#1c1c1c', BLEU = '#234f94', LISIBLE = 4.5, SEPARE = 110, CREME = 0.8;
+/* Le crayon de chaque club : sa couleur qui se lit sur le blanc du tableau et le crème du ruban ; deux clubs pareils, l'autre couleur, puis le noir, le bleu, le rouge. */
+const NOIR = '#1c1c1c', BLEU = '#1f57b0', ROUGE = '#a3161c', LISIBLE = 4.5, SEPARE = 110, CREME = 0.8;
 const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const clarte = h => rvb(h).map(v => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((n, v, i) => n + v * [0.2126, 0.7152, 0.0722][i], 0);
 export const seLit = h => /^#[0-9a-f]{6}$/i.test(h || '') && (CREME + 0.05) / (clarte(h) + 0.05) >= LISIBLE;
 export const separes = (a, b) => Math.hypot(...rvb(a).map((v, i) => v - rvb(b)[i])) >= SEPARE;
 export function crayons(a, b) {
   const de = c => [c.bg, c.stripe, c.ink].filter(seLit), A = de(a)[0] || NOIR;
-  return { A, B: [...de(b), NOIR, BLEU].find(c => separes(A, c)) };
+  return { A, B: [...de(b), NOIR, BLEU, ROUGE].find(c => separes(A, c)) };
 }
 const encre = eq => (eq ? ` style="color:var(--c${eq.toLowerCase()})"` : '');
 

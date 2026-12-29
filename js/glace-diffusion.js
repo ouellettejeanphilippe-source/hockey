@@ -12,7 +12,7 @@ import { LIGNE_BUT } from './physique.js';
 import { auPluriel, avecArticle, deNom } from './util.js';
 
 const CLUBS = ['A', 'B'], autre = eq => (eq === 'A' ? 'B' : 'A');
-export const nb = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const nb = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const virgule = (x, k) => Number(x).toFixed(k).replace('.', ',');
 /* Le % d'arrêts d'un club, en chiffres de la LNH (« 91,2 % »), sans les tirs de barrage : ses deux gardiens, quand l'un a relevé l'autre. */
 export function pctArrets({ gardiens, equipes, match }, eq) {
@@ -30,7 +30,7 @@ const dire = (f, l) => { const v = l.filter(Boolean); return v[f.n % v.length]; 
 
 /* ---------- la variété ---------- */
 /* Ce que coûte d'avoir été vu : beaucoup hier, plus rien `MEMOIRE` histoires plus tard. */
-export const MEMOIRE = 24;
+const MEMOIRE = 24;
 const USURE = 9;
 const usure = (genre, vus) => { const k = vus.lastIndexOf(genre); return k < 0 ? 0 : USURE * Math.max(0, 1 - (vus.length - 1 - k) / MEMOIRE); };
 export const choisirHistoire = (l, vus) => l.reduce((m, q) => { const v = q.poids - usure(q.genre, vus); return !m || v > m.v ? { q, v } : m; }, null)?.q || null;
@@ -138,7 +138,7 @@ export function avantMatch(f) {
  */
 const APRES = { 1: 'Après une période', 2: 'Après deux périodes', 3: 'Après trois périodes' };
 const ECART = { tirs: 3, part: 1.4, echecs: 6, zone: 62, secondes: 20, enclave: 5, gardien: 8 };
-export const enChiffres = v => [v.buts && nb(v.buts, 'but'), v.aides && nb(v.aides, 'passe'), !(v.buts + v.aides) && nb(v.tirs, 'tir')].filter(Boolean).join(' · ');
+const enChiffres = v => [v.buts && nb(v.buts, 'but'), v.aides && nb(v.aides, 'passe'), !(v.buts + v.aides) && nb(v.tirs, 'tir')].filter(Boolean).join(' · ');
 export function lePointage(f) {
   const S = sujets(f), P = f.pointage, buts = f.journal.map((j, i) => ({ ...j, i })).filter(j => j.periode === f.periode && !j.fusillade), n = { A: buts.filter(j => j.equipe === 'A').length, B: buts.filter(j => j.equipe === 'B').length };
   let dit;
@@ -211,7 +211,8 @@ export function lesDevoirs(f) {
     : d < 0 ? `Il en manque ${d === -1 ? 'un' : -d}. ${reste}` : d === 0 ? 'Égal. Le prochain but vaut cher.' : d === 1 ? 'Un but d\'avance, _c\'est rien_.' : `${d} buts d'avance. Personne regarde le tableau.`;
   return { genre: 'devoirs', type: 'liste', titre: `Au tableau ${s.de}`, cases: true, lignes: l.length ? l.slice(0, 3) : [{ eq, gros: P[eq] > P[o] ? 'Refaire la même chose' : 'Tirer, tirer, tirer', petit: `${nb(T[eq], 'tir')} contre ${T[o]}` }], dit };
 }
-export const entrePeriodes = f => [lePointage(f), choisirHistoire(piecesDEntracte(f), f.vus), lesDevoirs(f)].filter(Boolean);
+/* Rien de neuf à raconter ? Deux plans suffisent : jamais la même histoire deux fois de suite. */
+export const entrePeriodes = f => [lePointage(f), choisirHistoire(piecesDEntracte(f).filter(q => q.genre !== f.vus.at(-1)), f.vus), lesDevoirs(f)].filter(Boolean);
 
 /* ---------- l'après-match ---------- */
 /* Les mêmes faits qu'à l'entracte, plus { vainqueur, etoiles : [{ id, eq, nom, gardien, stats }], fusillade, prolongation }. */
