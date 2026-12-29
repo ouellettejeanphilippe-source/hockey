@@ -155,7 +155,7 @@ async function enJeu(cond = () => true, tours = cond === maLame ? 240 : 90) {
  * le jeu ne fait que pour ton joueur) : ton joueur a pu prendre la rondelle entre la lecture et le toucher, et sa passe
  * partie ne se lisait pas.
  */
-const VIB = { elan: '30', passe: '28', frappe: '33' };   // js/sur-glace.js `HAPTIQUE`, au téléphone
+const VIB = { elan: '31', passe: '28', frappe: '33' };   // js/sur-glace.js `HAPTIQUE`, au téléphone
 function effet(avant, apres, vibsDepuis) {
   const tien = id => id === avant.ctl || id === apres.ctl;
   const elan = Object.entries(apres.nous).some(([id, x]) => tien(id) && x.elanRepos > ((avant.nous[id] || {}).elanRepos ?? 0) + 0.001) || vibsDepuis.includes(VIB.elan);

@@ -1940,15 +1940,15 @@ const HAPTIQUE = {
   tir: [0.15, 0.6, 70, 40],
   poteau: [0.3, 0.6, 110, [30, 50, 30]],
   frappe: [0.1, 0.4, 45, 33],               // la charge vient de passer du poignet au frappé (à deux doigts)
-  arretContre: [0.35, 0.5, 90, 28],         // le gardien a ton tir ; plus court que tes gestes : au téléphone, la plus longue passe, et il mangeait ton élan
-  arretPour: [0.5, 0.3, 120, 28],           // ton gardien l'a ; court pour la même raison
+  arretContre: [0.35, 0.5, 90, 27],         // le gardien a ton tir ; plus court que tes gestes : au téléphone, la plus longue passe, et il mangeait ton élan
+  arretPour: [0.5, 0.3, 120, 27],           // ton gardien l'a ; court pour la même raison
   harpon: [0.2, 0.5, 60, 30],               // ton harpon qui sort la rondelle
   echecDonne: [0.45, 0.7, 110, 50],
   echecRecu: [0.9, 0.5, 170, [70, 40, 40]],
   butPour: [1, 0.8, 420, [80, 60, 80, 60, 160]],
   butContre: [0.4, 0.8, 300, 70],
   bouton: [0, 0, 0, 25],                    // un piton du doigt sous ton pouce
-  elan: [0.2, 0.3, 40, 30],                 // ton élan de mise en échec part
+  elan: [0.2, 0.3, 40, 31],                 // ton élan de mise en échec part ; 31 et non 30 : les essais le distinguent du harpon réussi
   refus: [0.35, 0.1, 60, [30, 50, 30]],     // ton geste n'est pas permis à cet instant : deux coups courts et sourds, jamais rien
 };
 // le dernier à avoir joué, le doigt ou la manette : c'est lui qui vibre. Une manette seulement présente dans `getGamepads()`

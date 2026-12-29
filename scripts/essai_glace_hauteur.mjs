@@ -119,7 +119,7 @@ async function lire() {
   });
 }
 
-const VIB_PASSE = '28', VIB_ELAN = '30';
+const VIB_PASSE = '28', VIB_ELAN = '31';
 const resultats = [];
 const POIGNET_MAX = BATON.tirMax * 0.98;   // m/s : le poignet, l'élan du tireur compris, reste dessous (88 à 106 km/h) ; le frappé, dessus (121 à 127)
 async function essai(nom, geste, voulu) {
