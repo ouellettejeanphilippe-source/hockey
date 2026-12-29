@@ -1092,6 +1092,9 @@ function blockedBannerEl(st) {
   return el;
 }
 
+// Le vestiaire est une liste au téléphone, debout ou couché : la même condition que dans style.css (« une LISTE »).
+const EN_LISTE = '(max-width: 679.98px), (orientation: landscape) and (max-height: 500px)';
+
 export function renderPool() {
   const host = $('pool');
   if (!host) return;
@@ -1136,7 +1139,7 @@ export function renderPool() {
    */
   // Au téléphone, la liste (1.0, R4) : six colonnes qu'on balaie sous des filtres qui font la même chose, c'était deux
   // façons de chercher le même joueur ; la bascule y est cachée (style.css, .pool-tools .seg-view).
-  const byPos = !MODE().loto && G.poolView === 'POS' && G.filter === 'ALL' && !matchMedia('(max-width: 679.98px)').matches;
+  const byPos = !MODE().loto && G.poolView === 'POS' && G.filter === 'ALL' && !matchMedia(EN_LISTE).matches;
   host.className = 'pool' + (byPos ? ' by-pos' : '');
 
   if (byPos) {
