@@ -121,7 +121,7 @@ js/table.js           Sur table : le moteur du plateau et reglesDuPlateau()
 js/plateau.js         Sur table : l'écran du plateau
 js/tournoi.js         Sur table : le tournoi de six clubs
 js/sons.js            les effets sonores synthétisés (Web Audio) ; ses briques servent js/sons-glace.js
-js/sons-glace.js      Sur glace : la foule en trois couches réelles (une intensité), le ohhh, la clameur, les huées, le tir, la bande, le poteau, le sifflet, la sirène ; l'écho de l'aréna, la gauche et la droite (des patins, le frein seulement)
+js/sons-glace.js      Sur glace : la foule en trois couches réelles (une intensité), le ohhh, la clameur, les huées, le tir, la bande, le poteau, le sifflet, le klaxon ; l'écho de l'aréna, la gauche et la droite (des patins, le frein seulement)
 js/sons-banque.js     Sur glace : les vrais enregistrements (sons/*.mp3, CC0, montés par scripts/sons_glace.py), chargés et joués
 js/orgue.js           Sur glace, l'organiste, pur : où est chaque air dans sons/orgue.mp3, lequel se joue à quel moment ; check_orgue
 js/sprites.js         Sur glace : les sprites en lettres (écrit par scripts/sprites/rendu.mjs, ne pas éditer à la main)

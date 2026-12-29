@@ -29,22 +29,16 @@ AIRS = {
     'guillaume-tell': (152, 'G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 C5:.25 E5:.25 E5:.5 D5:.5 B4:.5 '
                              'G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 G4:.5 G4:.25 G4:.25 C5:.5 D5:.5 E5:.5 C5:.25 E5:.25 G5:1 F5:.17 E5:.16 D5:.17 C5:.5 E5:.5 C5:1',
                        'C:2 C:2 C:2 G7:2 C:2 C:2 C:1 G7:1 C:2', 'pompe'),   # Rossini, 1829
-    'alouette': (138, 'C5:1.5 D5:.5 E5:1 E5:1 D5:.5 C5:.5 D5:.5 E5:.5 C5:1 G4:1 C5:1.5 D5:.5 E5:1 E5:1 D5:.5 C5:.5 D5:.5 E5:.5 C5:2', 'C:4 G7:2 C:2 C:4 G7:2 C:2', 'pompe'),   # traditionnel
     'cucaracha': (176, 'C5:.5 C5:.5 C5:.5 F5:1.5 A5:1 C5:.5 C5:.5 C5:.5 F5:1.5 A5:1 r:1.5 F5:1.5 F5:.5 E5:.5 E5:.5 D5:.5 D5:.5 C5:2', 'r:1.5 F:4 F:4 F:2 G7:2 C:2', 'pompe'),   # traditionnel
-    'nuit': (138, 'G5:1 r:.5 D5:.5 G5:1 r:.5 D5:.5 G5:.5 D5:.5 G5:.5 B5:.5 D6:1 r:1 C6:1 r:.5 A5:.5 C6:1 r:.5 A5:.5 C6:.5 A5:.5 F#5:.5 A5:.5 D5:1.5', 'G:4 G:4 D7:4 D7:3.5', 'tenu'),   # Mozart, 1787
-    'donna': (168, 'E5:1 E5:1 E5:1 G5:1.5 F5:.5 D5:1 D5:1 D5:1 D5:1 F5:1.5 E5:.5 C5:1 E5:1 D5:1 C5:1 G5:1 B4:1 D5:1 C5:2', 'C:3 G7:3 G7:3 C:3 C:3 G7:3 C:2', 'valse'),   # Verdi, Rigoletto, 1851
-    'walkyries': (88, 'F#4:.25 B4:.75 F#4:.25 B4:.5 D5:1.5 B4:1.5 D5:.75 B4:.25 D5:.5 F#5:1.5 D5:1.5 F#5:.75 D5:.25 F#5:.5 A5:1.5 A4:1.5 D5:.75 A4:.25 D5:.5 F#5:2.2', 'r:.25 Bm:4.5 Bm:4.5 D:4.5 D:3.7', 'tenu'),   # Wagner, 1870
     'montagne': (168, 'A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:1 D#4:.5 B3:.5 D#4:1 D4:.5 Bb3:.5 D4:1 A3:.5 B3:.5 C4:.5 D4:.5 E4:.5 C4:.5 E4:.5 A4:.5 G4:.5 E4:.5 C4:.5 E4:.5 G4:2 '
                        'A4:.4 B4:.4 C5:.4 D5:.4 E5:.4 C5:.4 E5:.8 D#5:.4 B4:.4 D#5:.8 D5:.4 Bb4:.4 D5:.8 A4:.3 B4:.3 C5:.3 D5:.3 E5:.3 C5:.3 E5:.3 A5:.3 A5:1.2',
                  'Am:4 B:2 Bb:2 Am:4 C:4 Am:3.2 B:1.6 Bb:1.6 Am:2.4 Am:1.2', 'pompe'),   # Grieg, Peer Gynt, 1875
     # ---- les visiteurs punis ----
     'marche-funebre': (76, 'Bb3:1 Bb3:.75 Bb3:.25 Bb3:1 Db4:.75 C4:.25 C4:.75 Bb3:.25 Bb3:.75 A3:.25 Bb3:1.6', 'Bbm:1 Gb:1 Bbm:1 Gb:1 Bbm:1 Gb:1 Bbm:1.6', 'tenu'),   # Chopin, 1839
-    'destin': (108, 'r:.25 G4:.33 G4:.33 G4:.34 Eb4:2 F4:.33 F4:.33 F4:.34 D4:2.6', 'r:6.85', 'octaves'),   # Beethoven, 5e symphonie, 1808
     'toccata': (80, 'A5:.12 G5:.12 A5:1.5 r:.4 G5:.17 F5:.17 E5:.17 D5:.17 C#5:.6 D5:1.4 r:.4 A4:.12 G4:.12 A4:1 r:.2 E4:.3 F4:.3 C#4:.3 D4:1.6', 'r:9.16', 'octaves'),   # Bach
     # ---- le but des locaux ----
     'cancan': (184, 'C5:2 D5:.5 F5:.5 E5:.5 D5:.5 G5:1 G5:1 G5:.5 A5:.5 E5:.5 F5:.5 D5:1 D5:1 D5:.5 F5:.5 E5:.5 D5:.5 C5:.5 C6:.5 B5:.5 A5:.5 G5:.5 F5:.5 E5:.5 D5:.5 C5:1.5', 'C:2 G7:2 C:4 G7:4 C:2 G7:2 C:1.5', 'pompe'),   # Offenbach, 1858
     'saints': (208, 'C5:1 E5:1 F5:1 G5:4 r:1 C5:1 E5:1 F5:1 G5:4 r:1 C5:1 E5:1 F5:1 G5:2 E5:2 C5:2 E5:2 D5:4', 'r:3 C:8 C:8 C:4 C:4 G7:4', 'pompe'),   # traditionnel
-    'joie': (152, 'E5:1 E5:1 F5:1 G5:1 G5:1 F5:1 E5:1 D5:1 C5:1 C5:1 D5:1 E5:1 D5:1.5 C5:.5 C5:2', 'C:4 G7:4 C:4 G7:2 C:2', 'pompe'),   # Beethoven, 9e symphonie, 1824
     # ---- la victoire ----
     'au-revoir': (120, 'G4:1 C5:1.5 C5:.5 C5:1 E5:1 D5:1.5 C5:.5 D5:1 E5:1 C5:1.5 C5:.5 E5:1 G5:1 A5:3 A5:1 G5:1.5 E5:.5 E5:1 C5:1 D5:1.5 C5:.5 D5:1 E5:1 C5:1.5 A4:.5 A4:1 G4:1 C5:3',
                   'r:1 C:4 G7:4 C:4 F:4 C:4 G7:4 F:2 G7:2 C:3', 'tenu'),   # traditionnel (Ce n'est qu'un au revoir)
