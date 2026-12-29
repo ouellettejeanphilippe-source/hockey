@@ -67,6 +67,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : essayer une pièce avec les 23 joueurs (29 déc. 2026)
+
+JP a choisi *A · Ensemble*. En deux vues, il fallait quitter les trois pièces pour comparer les montées. À 390 × 844, les trois pièces restent au-dessus de la liste. Six joueurs se lisent au complet avec le tutoriel, sept avec La ligne bleue dans le marché à 64 jetons. Dès 700 px, les cinq cases du banc restent dans la colonne des pièces.
+
+Le premier joueur proposé suit la pièce. Dans cet exemple, La ligne bleue fait passer Klingberg devant Kempny. « Avec La ligne bleue » précise de quoi dépendent les trois tirs de plus par match. Toucher un nom le conserve pour les autres essais. À 42 jetons, il manque 10 jetons pour les deux achats, mais on peut encore faire l’un ou l’autre. Après un achat, le solde tient compte seulement de ce qu’il reste à payer. [Devis et essais](refonte-rogue-pc.md).
+
 ### Rogue : les étoiles et les buts dès le résultat (29 déc. 2026)
 
 JP a choisi *A · Match* au téléphone. Au match 28 à Boston, il fallait descendre pour lire les trois étoiles. À 390 × 844, les trois étoiles et les quatre buts se lisent maintenant dès l’ouverture.

@@ -2,6 +2,8 @@
 
 ## 1. Ce que JP a dit
 
+Marché tactile, 29 déc. : **A · Ensemble**. Sur la maquette du premier quart, les trois pièces restent au-dessus des joueurs. « Ton banc » donne accès aux cinq cases. Dès 700 px, les pièces et le banc restent à gauche, les montées à droite.
+
 Résultat tactile, 29 déc. : **A · Match**. Sur la maquette du match 28 à Boston, les étoiles et les buts viennent en premier. Le bilan du soir reste à gauche sur tablette. Les matchs passés suivent le même ordre avec ce que la run a gardé.
 
 Commandes au téléphone : JP a choisi **A · Avec les onglets**. Au bas de l’écran, Match, Chiffres, Feuille et Continuer tiennent sur une rangée. Dans un match passé, Retour occupe la place de Continuer. Le bouton de droite mesure 105 × 44 px à 390 px de large. À Boston, ça laisse 623 px pour lire le match, contre 559 px avec le bouton pleine largeur.
@@ -26,6 +28,8 @@ Pour le départ de la treizième run des Bûcherons : *A · Ensemble*.
 
 ## 2. Ce que le joueur ressent
 
+Au marché, je peux essayer La ligne bleue et voir tout de suite qui la ferait marcher. Je sais si j’ai assez de jetons pour les deux achats avant de payer le premier.
+
 Le gérant voit pourquoi ses 37 tirs n’ont donné qu’un but : Baron en a arrêté 36. Il peut vérifier la deuxième période, lire les chiffres d’Aucoin puis retrouver sa place. Sur le téléphone actuel, les trois étoiles finissent à 967 px sur un écran de 844 et la feuille commence par le club qui recevait.
 
 Je tiens Hossa et j’essaie Marchment, puis Sutter, sans perdre les trios de vue. Je vois ce que je gagne et ce que je brise. Je peux relire chaque duo avant de confirmer.
@@ -43,6 +47,10 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 Au Club, je peux garder Boudreau ou faire entrer Murray. Avant de dépenser mes médailles, je sais aussi que Quinn restera au choix dans les deux cas.
 
 ## 3. Les règles du jeu
+
+Marché et renfort des séries : le même calcul classe les joueurs sur tous les écrans. Au départ, il lit le banc actuel. Toucher une pièce essaie le banc avec elle. La retoucher revient au banc actuel. Le premier joueur suit le classement tant que je n’en ai pas choisi un moi-même. Chaque ligne donne son édition avant et après, tout ce qui change au banc et les marches franchies en chiffres de match.
+
+Le total et ce qui reste ou manque se lisent au-dessus des trois boutons. « Prendre la pièce » et « Monter » paient chacun leur part. Après un achat, seul le prix de l’autre compte encore. « Continuer » quitte sans acheter ce qu’on essaie.
 
 Résultat : au téléphone, « Match » montre les étoiles, les buts par période, puis le bilan, le banc, les cartes jouées et les autres pointages. Le pointage des deux clubs, leurs tirs, le mouvement au classement, la fiche et les gains restent visibles sous l’en-tête. En séries, afficher la série à la place du rang. « Chiffres » donne les stats, la carte des tirs, les gardiens et les événements par période. « Feuille » commence par tes patineurs. Les noms ouvrent leur carte.
 
@@ -106,6 +114,8 @@ Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression 
 
 ## 4. Les chiffres
 
+Marché : dans la maquette à 64 jetons, monter Klingberg avec La ligne bleue fait passer le compte de 7,5 à 8, soit 3 tirs de plus par match. La pièce coûte 32 jetons, la montée 20. Il reste 12 jetons. Dans l’autre partie, à 42 jetons, il en manque 10 pour les deux.
+
 Résultat : au match 28, Boston 1981-82 gagne 3 à 1 aux tirs 29 à 37. Le club du gérant passe du 1er au 2e rang, fiche de 22-2-4, un jeton gagné. La feuille compte 18 patineurs de chaque côté.
 
 Avec Hossa et Marchment aux ailes gauches 1 et 2, `siTenu` compte trois accords gagnés au premier trio et cinq duos modifiés. Avec Sutter en deuxième choix, cinq accords gagnés et deux duos modifiés. Hossa donne toujours 2 aux Deux sens (23 sur 25) : changer de trio ne change pas les signés.
@@ -138,6 +148,8 @@ La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 
 
 ## 5. Les cas limites
 
+Marché : banc plein, « Ton banc » devient « Qui sort ? ». Il ouvre les cinq cases en premier, même sur un petit téléphone. La liste lit le banc actuel tant que la sortie manque. On peut comparer une pièce trop chère, mais le bouton dit le manque et ne débite rien. Une carte Holo compte toujours au banc ; elle ne peut plus monter. Une rotation, le retour du banc et l’achat de la pièce gardent le choix du joueur. Après la montée, la liste cède sa place aux comptes des pièces. Une reprise garde les achats seulement.
+
 Garder le pointage dans l’ordre de la glace même quand le gérant joue à l’extérieur. Garder la marque « Visé » dans le résultat du duel seulement. Prévoir les prolongations, les tirs de barrage, les matchs de séries, la photo absente, les noms longs, les anciens matchs sans feuille complète et les archives sans détail des tirs. Retour doit retrouver la bonne rencontre dans la cédule, Mon club ou les séries. Aucun choix de consultation ne fait avancer la saison.
 
 La série se compte jusqu’au match lu : si tu viens de passer la première ronde 4-2, le résultat parle encore de cette ronde. Les tirs de barrage expliquent le but de plus au pointage sans donner un but au dernier marqueur. Un autre match repart en haut de sa propre vue.
@@ -164,6 +176,8 @@ Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refu
 
 ## 6. Ce qu’il touche
 
+Marché tactile : `js/run-scenes.js` pour les offres, les montées et le solde, `js/run-jeu.js` pour les gestes et le retour, `js/run.js` pour le texte du tutoriel, `style.css`, `scripts/check_scene.mjs`, `scripts/essai_run.mjs`. Aucune nouvelle clé de sauvegarde. Le marché du quart et le renfort des séries partagent cet écran.
+
 Résultat tactile : `js/run-scenes.js`, `js/run-jeu.js`, `js/bilan.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/essai_run.mjs`, `.claude/rules/interface.md`, `.claude/rules/vocabulaire.md`. Garder les données de `sommaireHtml`, le déroulement du match et la sauvegarde.
 
 Alignement tactile : `js/run-scenes.js`, `js/run-jeu.js`, `style.css`, `scripts/check_scene.mjs`. Les chiffres et les permissions viennent du même calcul que sur PC. Les choix de consultation restent hors de la sauvegarde.
@@ -187,6 +201,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`voir-montee`, `.rn-monter`, `listeDesMontees`, `.mq-titre` : le défilement des cartes une par une, la comparaison réservée au PC et le total qui disparaît après la montée. Garder les cartes de jeu, le tutoriel, les trois marches, le classement de la run et les deux achats séparés.
 
 `vuesDuMatch`, `partiesDuMatch`, `VUES_DU_RESULTAT` : le sommaire en un seul bloc qui repousse les étoiles, le pointage qui disparaît en consultant les chiffres, les deux ordres de patineurs selon la largeur. Garder les calculs du sommaire, la photo disponible et l’accès aux fiches.
 
@@ -214,6 +230,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 
 ## 8. Les réglages
 
+Marché : trois pièces de front et six joueurs entiers à 390 × 844 dans le cas de la maquette. Au téléphone couché, placer les trois pièces à côté de la liste pour garder les joueurs accessibles. Dès 700 px, les deux colonnes défilent indépendamment. Les trois commandes restent au bas.
+
 Résultat : téléphone sous 700 px, deux colonnes de 700 à 1 199 px, PC dès 1 200 px. Seule la feuille glisse de côté dans sa boîte. Le geste qui avance reste au bas.
 
 Alignement : mêmes seuils de 700 et 1 200 px que le bureau ; cibles de 44 px au minimum. Aucun réglage de saison.
@@ -235,6 +253,8 @@ Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile s
 Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
 
 ## 9. Les critères d’acceptation
+
+Marché : comparer les clés, les éditions et les gains des candidats avec le banc projeté à toutes les largeurs. Choisir loin dans la liste, changer de pièce, ouvrir le banc et tourner l’écran. Vérifier les cinq sorties, la carte au sommet, les soldes juste en dessous et à chaque prix, les deux ordres d’achat, la reprise et le retour au match après le renfort. Les essais de pièces et de montées ne changent pas la sauvegarde.
 
 Résultat et archives : à 390 × 844, les trois étoiles et le premier but sont visibles dès l’ouverture. Vérifier les trois vues, le pointage dans chaque vue, les 36 noms dans le même ordre que sur PC, la dernière colonne, l’ouverture d’une carte et le retour au même joueur. À 320 × 568 et 568 × 320, garder des gestes de 44 px et une zone de lecture. À 700 × 390 et 820 × 1 180, le bilan défile indépendamment. Tourner dans la feuille, puis revenir. À 1 440 px, le bilan reste en place quand la feuille remplace les buts et les chiffres. Le direct, la sauvegarde et la feuille disent le même résultat.
 

@@ -55,7 +55,11 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { ciblesTropPetites } from './lib/cibles.mjs';
 import { jouerLaRun, DONNEES, rouvrir } from './lib/run_robot.mjs';
 import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN,
-  continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser, siTenu, refusDe, accordsDe, offresVues, reclamer, dernierMatch, matchPasse, joueurDeLaRun } from '../js/run.js';
+  continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser, siTenu, refusDe, accordsDe, offresVues, reclamer, dernierMatch, matchPasse, joueurDeLaRun,
+  apresLeBilan, aMonter, editionDe, signesDe, allerAuMatchDeSerie, ouvrirLeRenfort, renfortDu } from '../js/run.js';
+import { CASES_DU_BANC, PIECES, poserLaPiece, compteDe, marcheDe, forceDeLaPiece } from '../js/pieces.js';
+import { lignesDeLaPiece } from '../js/impact.js';
+import { EDITIONS, NOM_VARIANTE } from '../js/rarete.js';
 import { SLOTS, getPlayerKey } from '../js/sim.js';
 import { estD } from '../js/util.js';
 import { PRIX_PIECE } from '../js/actes.js';
@@ -87,7 +91,7 @@ const SUITES = {
     ['Ce soir, l\'affiche posée', [['vue', ''], ['affiche', '1']]], ['Ce soir, le duel', [['vue', 'duel']]], ['le résultat d\'une affiche', [['vue', ''], ['jouer']]]],
   piece: [['la pièce d\'un rival battu', [['continuer']]]],
   portes: [['l\'échange', [['vers-echange']]]],
-  bilan: [['le marché du quart', [['apres-bilan']]], ['le marché, une autre carte à monter', [['voir-montee']]]],
+  bilan: [['le marché du quart', [['apres-bilan']]], ['le marché, une pièce et sa montée', [['voir-piece'], ['choix-montee']]]],
   elite: [['Ce soir, l\'élite, l\'enjeu mis', [['enjeu', '1']]]],
   histoire: [['une histoire', [['ouvrir-histoire']]]],
   ballottage: [],
@@ -1132,6 +1136,173 @@ if (saves.resultat) {
   await verifierLignes(saves.resultat);
 }
 if (saves.ballottage) await verifierPret(saves.ballottage);
+async function verifierMarche(source) {
+  const total = PRIX_PIECE + RUN.MONTER;
+  const ouvrirMarche = (jetons, plein = false) => {
+    const R = copie(source);
+    R.jetons = jetons;
+    R.banc = [...new Set([...R.banc, ...Object.keys(PIECES)])].slice(0, CASES_DU_BANC - Number(!plein));
+    const S = rouvrir(R);
+    apresLeBilan(S);
+    return S;
+  };
+  const S = ouvrirMarche(total + 12), [piece, autre] = S.R.marche.pieces;
+  const p = await ouvrir(S.R), lire = () => p.evaluate(() => localStorage.cap82_run), avant = await lire();
+  const cible = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`);
+  const toucher = (a, v) => cible(a, v).first().tap({ timeout: 5000 });
+  const taille = async (width, height) => {
+    await p.setViewportSize({ width, height });
+    await p.locator('[data-a=banc-marche]').waitFor({ state: width < 700 ? 'visible' : 'hidden', timeout: 5000 });
+  };
+  const lignes = cible('choix-montee'), solde = p.locator('.rn-bas [role=status]');
+  const ordre = async (cle, sort, page = p, run = S) => {
+    const banc = poserLaPiece(run.R.banc, cle, sort), candidats = aMonter({ ...run, R: { ...run.R, banc } });
+    const vues = await page.locator('.mq-liste button').evaluateAll(l => l.map(b => [b.dataset.v, b.innerText]));
+    const n = x => String(x).replace('.', ',');
+    return vues.length === candidats.length && candidats.every(({ p, gains }, i) => {
+      const [k, texte] = vues[i], ed = editionDe(p);
+      return k === getPlayerKey(p) && texte.includes(p.n) && texte.includes(`${NOM_VARIANTE[ed]} → ${NOM_VARIANTE[EDITIONS[EDITIONS.indexOf(ed) + 1]]}`)
+        && (gains.length ? gains.every(({ cle, d }) => {
+          const x = compteDe(cle, signesDe(run)), marche = marcheDe(cle, x + d);
+          const gain = marche > marcheDe(cle, x) ? lignesDeLaPiece(cle, marche, forceDeLaPiece(run.toi.perso, cle))[0].txt : '';
+          return texte.includes(`${PIECES[cle].nom} : ${n(x)} → ${n(x + d)}`) && texte.includes(gain);
+        }) : texte.includes('Aucun gain au banc'));
+    });
+  };
+  const choix = async () => cible('monter-au-marche').getAttribute('data-v');
+  const visible = () => p.locator('.mq-liste [aria-pressed=true]').evaluate(b => {
+    const r = b.getBoundingClientRect(), t = b.closest('.rn-boite').getBoundingClientRect();
+    return r.top >= t.top - 1 && r.bottom <= t.bottom + 1;
+  });
+  const sixieme = await lignes.nth(5).evaluate(b => b.getBoundingClientRect().bottom <= b.closest('.rn-boite').getBoundingClientRect().bottom + 1);
+  exiger('Marché : avant de choisir, le tutoriel et six joueurs du banc actuel à 390 px', sixieme && await cible('compris').count() === 1 && await ordre());
+  await toucher('compris');
+  exiger('Après « Compris », la mission du premier marché reste visible', await p.locator('.mq-marche .rn-mission').isVisible());
+  await toucher('voir-piece', piece);
+  const premier = await lignes.first().getAttribute('data-v');
+  for (const [w, h] of [[390, 844], [320, 568], [568, 320], [700, 390], [820, 1180], [1440, 900]]) {
+    await taille(w, h);
+    await mesurer(p, 'le marché, les montées', { garde: false });
+    const vue = await p.evaluate(() => {
+      const entier = b => {
+        const r = b.getBoundingClientRect(), t = b.closest('.rn-boite').getBoundingClientRect();
+        return r.top >= t.top - 1 && r.bottom <= t.bottom + 1;
+      };
+      const boutons = [...document.querySelectorAll('.rn-bas button')];
+      return { joueurs: [...document.querySelectorAll('.mq-liste button')].filter(entier).length,
+        offres: [...document.querySelectorAll('.mq-marche .rn-etal button')].filter(entier).length,
+        bas: boutons.length === 3 && boutons.every(b => b.offsetHeight >= 44 && b.getBoundingClientRect().bottom <= innerHeight &&
+          b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1) };
+    });
+    exiger(`Marché à ${w} × ${h} : les trois pièces, les éditions, le banc projeté et les deux prix`,
+      vue.offres === 3 && vue.bas && vue.joueurs >= (w === 390 ? 6 : 1) && await ordre(piece) && await choix() === premier
+        && (await p.locator('.mq-marche > .rn-pilier > .mq-ligne').innerText()).includes(`Avec ${PIECES[piece].nom}`)
+        && (await solde.innerText()).includes(`${total} jetons`) && (await solde.innerText()).includes('Il reste 12'), `${vue.offres} pièces · ${vue.joueurs} joueurs visibles`);
+  }
+  await taille(390, 844);
+  const joueur = await lignes.nth(17).getAttribute('data-v');
+  await toucher('choix-montee', joueur);
+  await toucher('voir-piece', autre);
+  const reclasse = await ordre(autre) && await visible();
+  await p.keyboard.press('Tab');
+  await cible('banc-marche').focus();
+  await p.keyboard.press('Enter');
+  const banc = await p.evaluate(() => document.activeElement.dataset.a === 'fermer-banc-marche');
+  await p.keyboard.press('Escape');
+  const retour = banc && await p.evaluate(() => document.activeElement.dataset.a === 'banc-marche') && await visible() && await choix() === joueur;
+  for (const [w, h] of [[844, 390], [390, 844], [699, 640], [320, 568], [568, 320], [320, 568], [390, 844]]) {
+    await taille(w, h);
+    await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    exiger(`Marché : la montée choisie reste en vue à ${w} × ${h}`, await visible() && await choix() === joueur);
+  }
+  await toucher('voir-piece', autre);
+  exiger('Marché : le joueur reste au retour du banc et quand on lâche la pièce, sans payer',
+    reclasse && retour && await ordre() && await visible() && await choix() === joueur && await lire() === avant && await cible('acheter-piece').isDisabled());
+  await toucher('voir-piece', piece);
+  const achat = async a => {
+    await p.keyboard.press('Tab');
+    await cible(a).focus();
+    await p.keyboard.press('Enter');
+    await p.keyboard.press('Enter');
+    return JSON.parse(await lire());
+  };
+  const monte = await achat('monter-au-marche');
+  exiger('Monter en premier : deux Entrée, une montée, le prix et le solde de la pièce encore visible', monte.phase === 'marche'
+    && monte.marche.montee && !monte.marche.piece && monte.jetons === S.R.jetons - RUN.MONTER && (await solde.innerText()).includes(`${PRIX_PIECE} jetons`)
+    && (await solde.innerText()).includes('Il reste 12') && await cible('monter-au-marche').isDisabled());
+  const fin = await achat('acheter-piece');
+  exiger('Prendre la pièce : double Entrée sans sortie du marché', fin.phase === 'marche' && fin.jetons === 12 && fin.banc.includes(piece) && await cible('acheter-piece').isDisabled());
+  await p.close();
+  const q = await ouvrir(S.R);
+  await geste(q, 'voir-piece', piece);
+  await geste(q, 'choix-montee', joueur);
+  await geste(q, 'acheter-piece');
+  const paye = await q.evaluate(() => JSON.parse(localStorage.cap82_run));
+  const garde = await q.locator('[data-a=monter-au-marche]').getAttribute('data-v');
+  await q.close();
+  const reprise = await ouvrir(paye);
+  const repriseIntacte = await reprise.locator('[data-a=acheter-piece]').isDisabled() && await reprise.locator('[data-a=monter-au-marche]').isEnabled();
+  await geste(reprise, 'choix-montee', joueur);
+  await geste(reprise, 'monter-au-marche', joueur);
+  const bis = await reprise.evaluate(() => JSON.parse(localStorage.cap82_run));
+  exiger('Pièce en premier : la montée choisie reste, la reprise conserve le débit et les deux ordres donnent le même club',
+    repriseIntacte && garde === joueur && paye.jetons === S.R.jetons - PRIX_PIECE && !paye.marche.montee && bis.jetons === fin.jetons
+    && bis.banc.join() === fin.banc.join() && JSON.stringify(bis.joueurs) === JSON.stringify(fin.joueurs));
+  await reprise.close();
+  for (const jetons of [RUN.MONTER - 1, RUN.MONTER, PRIX_PIECE - 1, PRIX_PIECE, total - 1, total]) {
+    const R = ouvrirMarche(jetons).R, page = await ouvrir(R, null, null, [320, 568]);
+    await geste(page, 'voir-piece', piece);
+    const texte = await page.locator('.rn-bas [role=status]').innerText();
+    exiger(`À ${jetons} jetons, la pièce se consulte et chaque achat suit son prix`,
+      await page.locator('[data-a=monter-au-marche]').isEnabled() === (jetons >= RUN.MONTER)
+      && await page.locator('[data-a=acheter-piece]').isEnabled() === (jetons >= PRIX_PIECE)
+      && texte.includes(jetons < total ? `Il manque ${total - jetons}` : 'Il reste 0'), texte.replace(/\n/g, ' '));
+    await page.close();
+  }
+  const plein = ouvrirMarche(total, true).R, [a, b] = plein.marche.pieces;
+  for (const j of plein.joueurs) j.ed = EDITIONS.at(-2);
+  plein.joueurs[0].ed = EDITIONS.at(-1);
+  const club = rouvrir(plein);
+  const r = await ouvrir(plein, null, null, [320, 568]), lireR = () => r.evaluate(() => localStorage.cap82_run), initial = await lireR();
+  await geste(r, 'voir-piece', a);
+  const attend = await r.locator('[data-a=acheter-piece]').isDisabled() && await r.locator('[data-a=choix-montee]').count() === plein.joueurs.length - 1;
+  await geste(r, 'banc-marche');
+  await mesurer(r, 'les cinq sorties du marché', { garde: false });
+  const cinq = await r.locator('[data-a=piece-sort]').count() === CASES_DU_BANC;
+  const sort = plein.banc.at(-1);
+  await geste(r, 'piece-sort', sort);
+  await geste(r, 'voir-piece', b);
+  const pret = (await r.locator('[data-a=banc-marche]').innerText()).includes(PIECES[sort].nom) && await ordre(b, sort, r, club) && await lireR() === initial;
+  exiger('Les montées Or → Holo donnent tous les gains du banc essayé', await r.locator('.mq-liste button:has(br)').count() > 0 && pret);
+  await geste(r, 'acheter-piece');
+  const apres = JSON.parse(await lireR());
+  exiger('Banc plein : une Holo de moins, cinq sorties, aucun débit avant le remplacement dans la bonne case', attend && cinq && pret
+    && apres.banc.join() === poserLaPiece(plein.banc, b, sort).join() && apres.jetons === RUN.MONTER);
+  await r.close();
+  for (const j of plein.joueurs) j.ed = EDITIONS.at(-1);
+  const sommet = await ouvrir(plein, null, null, [320, 568]);
+  await geste(sommet, 'voir-piece', a);
+  await geste(sommet, 'banc-marche');
+  await geste(sommet, 'piece-sort', sort);
+  exiger('Club tout Holo : seule la pièce se paie encore', !await sommet.locator('.mq-liste button').count() &&
+    await sommet.locator('[data-a=monter-au-marche]').isDisabled() && await sommet.locator('[data-a=acheter-piece]').isEnabled()
+    && (await sommet.locator('.rn-bas [role=status]').innerText()).includes(`Il reste ${RUN.MONTER}`));
+  await sommet.close();
+  if (soirs.ronde) {
+    const serie = rouvrir(soirs.ronde);
+    continuer(serie); allerAuMatchDeSerie(serie); ouvrirLeRenfort(serie);
+    const v = await ouvrir(serie.R, null, null, [320, 568]);
+    await geste(v, 'voir-piece');
+    await mesurer(v, 'le renfort', { garde: false });
+    const renfort = (await v.locator('.rn-acte').innerText()).toLowerCase().includes('renfort') && await v.locator('[data-a=choix-montee]').count() === aMonter(serie).length;
+    await geste(v, 'quitter-marche');
+    const suite = await v.evaluate(() => JSON.parse(localStorage.cap82_run));
+    exiger('Le renfort des séries : même liste, puis retour au match sans frais', renfort && suite.phase === 'feuille' && !renfortDu(rouvrir(suite))
+      && suite.series.renfort === serie.R.series.ronde && suite.jetons === serie.R.jetons);
+    await v.close();
+  }
+}
+if (saves.bilan) await verifierMarche(saves.bilan);
 const tableaux = {}, soir = {};
 for (const [cle, suites] of Object.entries(SUITES)) {
   if (!saves[cle]) continue;
@@ -1264,7 +1435,7 @@ const lire = page => page.evaluate(() => {
   const coupe = el => el.scrollWidth > el.clientWidth + 1;
   return { milieu: m ? b(m) : null, panneaux: [...plan.querySelectorAll('.rn-milieu .rn-panneau')].map(b), colonnes: plan.querySelectorAll('.rn-milieu > .rn-col').length,
     // Un comptoir : ses deux blocs (ce qu'on te tend, ton côté) ; les portes ; les joueurs d'une porte et sa tuile ; la plus large des cartes.
-    blocs: [...plan.querySelectorAll('.rn-comptoir > .rn-col, .mq-marche > .rn-cote > *')].filter(x => x.offsetHeight > 0).map(b), offres: plan.querySelectorAll('.rn-etal > *').length,
+    blocs: [...plan.querySelectorAll('.rn-comptoir > .rn-col, .mq-marche > *')].filter(x => x.offsetHeight > 0).map(b), offres: plan.querySelectorAll('.rn-etal > *').length,
     joueurs: [...plan.querySelectorAll('.rn-grille [data-a="voir-joueur"]')].map(x => x.dataset.v), tuile: (plan.querySelector('.rn-plie') || {}).textContent || '',
     carte: Math.max(0, ...[...plan.querySelectorAll('.rn-milieu .rn-c')].map(x => x.getBoundingClientRect().width)), onglets: !!plan.querySelector('.rn-onglets') && plan.querySelector('.rn-onglets').offsetHeight > 0,
     // Ce qui décide est à l'écran : la tuile qui mène aux autres joueurs, les réponses d'une histoire dans le bas, ce que « Signer » dit.
@@ -1450,7 +1621,7 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
         const retenu = await p2.locator('.pt-portes [data-a="sortant"][aria-pressed=true]').getAttribute('data-v');
         exiger(`portes à ${cle} : le duo et les effets restent au retour, sans signature`, confirme && retenu === depart && await p2.locator('[data-defile="effets"]').innerText() === effets && await sauvegarde() === avant);
       }
-      if (nom === 'le marché' && ecran[0] >= 1200) {
+      if (nom === 'le marché') {
         const lireRun = () => p2.evaluate(() => JSON.parse(localStorage.getItem('cap82_run')));
         const avant = await lireRun(), piece = avant.marche.pieces[0];
         await geste(p2, 'voir-piece', piece);
@@ -1698,8 +1869,11 @@ exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs a
   exiger('ce qui s\'ouvre du soir s\'ouvre aux cinq autres écrans : les pochettes, une pochette ouverte, les trois joueurs, l\'échange, la pièce gagnée, le repêchage', ['les pochettes', 'la pochette ouverte', 'les trois portes', 'l\'échange', 'la pièce gagnée', 'le repêchage'].every(n => scenes.includes(n)) && !manquent.length, manquent.slice(0, 4).join(' · ') || `${scenes.length} scènes à ${ecrans.length} écrans`);
   // Le comptoir : côte à côte quand l'écran est large ou couché (la règle du rail), d'un trait sinon.
   const COMPTOIRS = scenes.filter(n => n !== 'le Club'), cote = x => x.blocs.length < 2 || x.blocs[1].g >= x.blocs[0].d - 1, trait = x => x.blocs.length < 2 || x.blocs[1].h >= x.blocs[0].b - 1;
-  const faux = [...['844 × 390', '1366 × 650', '1440 × 900'].flatMap(k => COMPTOIRS.filter(n => e(k, n) && !cote(e(k, n))).map(n => `${n} à ${k} : d'un trait`)), ...['360 × 640', '820 × 1180'].flatMap(k => COMPTOIRS.filter(n => e(k, n) && !trait(e(k, n))).map(n => `${n} à ${k} : côte à côte`))];
-  exiger('… ce qu\'on te tend et ton côté : côte à côte quand l\'écran est large ou couché, d\'un trait au téléphone et à la tablette debout', !faux.length, faux.slice(0, 4).join(' · ') || `${COMPTOIRS.length} scènes`);
+  const faux = ecrans.flatMap(k => COMPTOIRS.filter(n => {
+    const x = e(k, n), ensemble = !['360 × 640', '820 × 1180'].includes(k) || (n === 'le marché' && k === '820 × 1180');
+    return x && ((n === 'le marché' && x.blocs.length !== 2) || !(ensemble ? cote : trait)(x));
+  }).map(n => `${n} à ${k}`));
+  exiger('… les comptoirs côte à côte quand l’écran est large ou couché, le marché aussi sur tablette debout', !faux.length, faux.slice(0, 4).join(' · ') || `${COMPTOIRS.length} scènes`);
   // Trois joueurs, un par vestiaire : trois tuiles de front, à chaque écran.
   const trois = ecrans.filter(k => e(k, 'les trois portes')).map(k => [k, e(k, 'les trois portes').offres]);
   exiger('… après un gros match gagné : trois joueurs de front, un par vestiaire, à chaque écran', trois.length === ecrans.length && trois.every(([, n]) => n === 3), trois.map(([k, n]) => `${k} : ${n}`).join(' · '));

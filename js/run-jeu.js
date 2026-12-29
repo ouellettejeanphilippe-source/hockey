@@ -42,7 +42,7 @@ import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDUneSaison, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
   ouvrirLeBallottage, ouvrirLeRenfort, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
-  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, SEQUENCES, sequencesPour, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
+  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, SEQUENCES, sequencesPour, poserLaSequence, apresLeBilan, acheterLaPiece, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   preparerAuxCartes, matchACartes, resDuMatchACartes, garderLaCarte, heriterDeLaCollection, convertirLaRun,
   seriesPerdues, pasDuSaut, CHANCE_DU_SOIR,
@@ -121,6 +121,10 @@ const largeurDe = () => (MOTS_DE_LARGEUR.find(([, q]) => window.matchMedia(q).ma
 /* Et sa hauteur, pour ce qui se compte en rangées (les joueurs d'une porte) : court, moyen, haut. */
 const MOTS_DE_HAUTEUR = [['haut', '(min-height: 860px)'], ['moyen', '(min-height: 620px)']];
 const hauteurDe = () => (MOTS_DE_HAUTEUR.find(([, q]) => window.matchMedia(q).matches) || ['court'])[0];
+// De 320 × 568 à 568 × 320, la scène reste « étroite et courte », mais les montées changent de colonne.
+const suivreLaMontee = () => {
+  if (pageVue === 'marche' && V.montee) plan.querySelector('.mq-liste [aria-pressed=true]')?.scrollIntoView({ block: 'center' });
+};
 /* L'écran change de mot (une fenêtre élargie, un téléphone tourné) : la scène se redessine, avec ou sans run ; une grille qui se feuillette revient à sa première page. */
 const surLaLargeur = () => {
   if (!plan || V.ecran === 'chargement' || reessai || (largeurDe() === V.largeur && hauteurDe() === V.hauteur)) return;
@@ -147,7 +151,8 @@ function montrer(html, { rouge = false, page = null } = {}) {
   const match = /^(resultat|match-vu):/.test(page);
   const memoire = avant || bureau ? (V.placesBureau ??= new Map()) : new Map();
   // Les colonnes du même match gardent chacune leurs deux défilements. Sa liste d'origine a sa propre mémoire.
-  const places = match ? (V.placesMatch ??= new Map()) : memoire;
+  const marche = page === 'marche', duBanc = marche && plan.querySelector('[data-a=fermer-banc-marche]');
+  const places = match ? (V.placesMatch ??= new Map()) : marche ? (V.placesMarche ??= new Map()) : memoire;
   if (avant || meme) for (const b of plan.querySelectorAll('[data-defile]')) {
     // En tournant l'écran dans Détail, la liste de la tablette peut être plus courte : garder la place du téléphone.
     if (avant && V.detailBureau && b.closest('.rn-cote') && ['masse', 'classement', 'lignes', 'chiffres'].includes(b.dataset.defile)) continue;
@@ -156,7 +161,8 @@ function montrer(html, { rouge = false, page = null } = {}) {
   const { recaler, retourBureau } = V;
   V.recaler = V.retourBureau = null;
   const aligne = bureau && V.onglet === 'alignement';
-  if (recaler) places.delete(aligne ? 'joueurs-alignement' : V.onglet === 'masse' ? 'comptes' : 'adversaire');
+  if (recaler && bureau) places.delete(aligne ? 'joueurs-alignement' : V.onglet === 'masse' ? 'comptes' : 'adversaire');
+  if (marche && !!duBanc !== !!(V.bancMarche && V.largeur === 'etroit')) places.delete('offres');
   const tenu = document.activeElement && plan.contains(document.activeElement) ? document.activeElement : null, geste = tenu && tenu.dataset.a ? [tenu.dataset.a, tenu.dataset.v] : null;
   plan.className = `rn-plan${rouge ? ' rn-rouge' : ''}`;
   plan.innerHTML = html;
@@ -177,7 +183,9 @@ function montrer(html, { rouge = false, page = null } = {}) {
     } else if (moi) b.scrollTop = Math.max(0, moi.offsetTop - b.clientHeight / 2);
     else if (b.dataset.defile === 'philosophies') b.querySelector('[data-ici]')?.scrollIntoView({ block: 'nearest' });
     else if (b.matches('.tc-tenue .rn-boite')) b.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
-    if (aligne && (recaler || !meme || retourBureau === 'liste' || V.detailBureau) && ['lignes', 'chiffres', 'avants', 'arriere'].includes(nom)) {
+    if (marche && nom === 'montees' && (V.montee || recaler)) {
+      b.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+    } else if (aligne && (recaler || !meme || retourBureau === 'liste' || V.detailBureau) && ['lignes', 'chiffres', 'avants', 'arriere'].includes(nom)) {
       b.querySelector(caseChoisie())?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     } else if (bureau && (recaler || retourBureau === 'liste' || (p && (!meme || V.detailBureau))) && ['masse', 'classement'].includes(nom)) {
       b.querySelector('.rn-l[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -208,7 +216,9 @@ function montrer(html, { rouge = false, page = null } = {}) {
     const moment = (V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`))
       || (retourPlan && (ou.querySelector('[data-a="plan-moment"]:enabled') || ou.querySelector('[data-a="quitter-plan"]:enabled')));
     const selection = aligne ? caseChoisie() : '.rn-l[aria-pressed=true]:is([data-a=contrat],[data-a=comparer-club])';
-    const retour = bureau && retourBureau && ou.querySelector(retourBureau === 'liste' ? selection : retourBureau);
+    const retour = marche && geste && ['acheter-piece', 'monter-au-marche'].includes(geste[0]) ? ou.querySelector('.mq-ligne[role=status]')
+      : duBanc && !V.bancMarche ? ou.querySelector('[data-a=banc-marche]')
+      : bureau && retourBureau && ou.querySelector(retourBureau === 'liste' ? selection : retourBureau);
     const cible = retour || memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
     if (cible) cible.focus({ preventScroll: cible !== moment && !cible.closest('.ct-controle .rn-boite') });
   }
@@ -277,6 +287,7 @@ function fermer() {
   clearTimeout(minuterie);
   if (reessai) setTimeout(reessai);   // le chargement qui attendait le réseau se libère, et voit le Rogue fermé
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).removeEventListener('change', surLaLargeur);
+  window.removeEventListener('resize', suivreLaMontee);
   document.removeEventListener('click', nomDuDirect);
   for (const fin of ['pointerup', 'pointercancel']) window.removeEventListener(fin, doigtLeve, true);
   if (racine) racine.remove();
@@ -300,6 +311,7 @@ export async function ouvrirRun(c = {}) {
   document.body.append(racine);
   document.body.classList.add('run-ouverte');
   for (const [, q] of [...MOTS_DE_LARGEUR, ...MOTS_DE_HAUTEUR]) window.matchMedia(q).addEventListener('change', surLaLargeur);
+  window.addEventListener('resize', suivreLaMontee);
   document.addEventListener('click', nomDuDirect);
   racine.addEventListener('input', e => {
     const cle = e.target.dataset.filtre, A = V.club?.album;
@@ -317,7 +329,7 @@ export async function ouvrirRun(c = {}) {
     if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = t;
     // Une marche, un échange ou la sortie du résultat peut placer une autre commande sous le même doigt.
     if (decision && e.detail && t - decision.t < PLANCHER && Math.hypot(e.clientX - decision.x, e.clientY - decision.y) < GLISSE_PX) return;
-    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach', 'echanger', 'continuer'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
+    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach', 'echanger', 'continuer', 'quitter-marche', 'acheter-piece', 'monter-au-marche'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
     const feuille = b.closest('.rn-resultat [data-defile=feuille]');
     if (feuille && b.dataset.a === 'fiche') V.joueurFeuille = { cle: b.dataset.v, haut: feuille.scrollTop };
     geste(b.dataset.a, b.dataset.v);
@@ -854,10 +866,16 @@ const GESTES = {
     if (S.R.phase !== 'fin') finir(S, 'quitte');
     return suivre();
   },
-  // une pièce offerte : au départ, d'un rival, d'une élite
-  // Retoucher la pièce choisie la lâche (au marché, on peut repartir sans rien prendre).
-  'voir-piece': v => { V.piece = V.piece === v && S && S.R.phase === 'marche' ? null : v; },
-  'piece-sort': v => { V.sort = V.sort === v ? null : v; },
+  // Une pièce offerte : au départ, d'un rival, d'une élite ou au marché, où on peut la lâcher.
+  'voir-piece': v => {
+    const marche = S.R.phase === 'marche';
+    V.piece = marche && V.piece === v ? null : v;
+    if (marche) { V.recaler = true; V.bancMarche = false; }
+  },
+  'piece-sort': v => {
+    V.sort = V.sort === v ? null : v;
+    if (S.R.phase === 'marche') { V.recaler = true; V.bancMarche = false; }
+  },
   'prendre-piece': () => {
     const o = S.R.apres.offertes, cle = o.includes(V.piece) ? V.piece : o[0];
     if (!prendreLaPiece(S, cle, V.sort || null)) { jouerSon('refus'); return; }
@@ -1081,11 +1099,18 @@ const GESTES = {
   'apres-bilan': () => {
     apresLeBilan(S); return suivre();
   },
-  // La carte à monter : la première touche prend celui qui avance le plus ton banc, les suivantes passent au suivant.
+  'banc-marche': () => { V.bancMarche = true; },
+  'fermer-banc-marche': () => { V.bancMarche = false; },
   'choix-montee': v => { V.montee = v; },
-  'voir-montee': () => { const c = aMonter(S); if (!c.length) return; V.montee = getPlayerKey(c[(Math.max(0, c.findIndex(x => getPlayerKey(x.p) === V.montee)) + 1) % c.length].p); },
-  'monter-au-marche': v => { const p = joueurDe(v); if (p && monterAuMarche(S, p)) { jouerSon('recompense'); V.montee = null; garder(); } else jouerSon('refus'); },
-  'acheter-piece': v => { if (acheterLaPiece(S, v, V.sort || null)) { jouerSon('recompense'); V.piece = null; V.sort = null; garder(); } else jouerSon('refus'); },
+  'monter-au-marche': v => {
+    const p = joueurDe(v);
+    if (!p || !monterAuMarche(S, p)) return jouerSon('refus');
+    V.montee = null; jouerSon('recompense'); garder();
+  },
+  'acheter-piece': v => {
+    if (!acheterLaPiece(S, v, V.sort || null)) return jouerSon('refus');
+    V.piece = V.sort = null; V.bancMarche = false; jouerSon('recompense'); garder();
+  },
   'quitter-marche': () => { quitterLeMarche(S); return suivre(); },
 };
 async function ouvrirLaPochette(cle) {

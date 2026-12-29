@@ -40,6 +40,8 @@ import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { figer, trouDuSoir, RUN } from '../js/run.js';
+import { PRIX_PIECE } from '../js/actes.js';
+import { CASES_DU_BANC, poserLaPiece } from '../js/pieces.js';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -231,7 +233,26 @@ async function pas({ affiches = true } = {}) {
     return 'portes';
   }
   if (await la('apres-bilan')) { vu.bilans++; await photo(`bilan-${vu.bilans}`); return (await toucher('apres-bilan', null, 300)) && 'bilan'; }
-  if (await la('quitter-marche')) { vu.marches++; await toucher('acheter-piece'); await toucher('monter-au-marche'); return (await toucher('quitter-marche', null, 400)) && 'marché'; }
+  if (await la('quitter-marche')) {
+    vu.marches++;
+    const avant = await run(), piece = avant.marche.pieces[0], sort = avant.banc.length === CASES_DU_BANC ? avant.banc.at(-1) : null;
+    await toucher('voir-piece', piece);
+    if (sort) {
+      if (!await la('piece-sort')) await toucher('banc-marche');
+      await toucher('piece-sort', sort);
+    }
+    const joueur = await page.locator('#runModal [data-a=choix-montee]').first().getAttribute('data-v');
+    await toucher('choix-montee', joueur);
+    const gratuit = JSON.stringify(await run()) === JSON.stringify(avant);
+    const piecePayee = await toucher('acheter-piece'), apres = await run();
+    const montee = await toucher('monter-au-marche', joueur), fin = await run();
+    exiger('Au marché, essayer la pièce et la montée ne coûte rien, chaque achat se paie à part', gratuit
+      && piecePayee === (avant.jetons >= PRIX_PIECE) && apres.marche.piece === piecePayee && apres.jetons === avant.jetons - (piecePayee ? PRIX_PIECE : 0)
+      && apres.banc.join() === (piecePayee ? poserLaPiece(avant.banc, piece, sort) : avant.banc).join()
+      && montee === (apres.jetons >= RUN.MONTER) && fin.marche.montee === montee && fin.jetons === apres.jetons - (montee ? RUN.MONTER : 0),
+    `${avant.jetons} → ${apres.jetons} → ${fin.jetons} jetons`);
+    return (await toucher('quitter-marche', null, 400)) && 'marché';
+  }
   if (await la('jouer', null, BAS)) {
     const R = await run(), c = R.soir, ordinaire = c.sorte === 'match' && R.phase === 'bureau';
     vu.allumes.push(!!c.chance);

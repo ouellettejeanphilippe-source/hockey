@@ -1499,45 +1499,67 @@ export function sceneBilan(S) {
   <div class="rn-t rn-gris rn-centre">${suite}</div>`)}
   ${bas(bt(congedie ? 'Voir la fin' : 'Le marché du quart', 'apres-bilan', { cls: 'go' }))}`;
 }
-/* La liste lit le banc projeté ; les deux achats restent indépendants. */
-function listeDesMontees(S, candidats, cm, choix, attente) {
-  const R = S.R, cout = RUN.MONTER + (choix ? PRIX_PIECE : 0), solde = R.jetons - cout;
-  const titre = attente ? 'Choisis la pièce qui sort pour voir le nouveau banc' : choix ? `Avec ${esc(PIECES[choix].nom)}` : 'Avec ton banc actuel';
-  const lignes = candidats.map(({ p, gains }) => {
-    const effets = gains.map(({ cle, d }) => {
-      const { n, marche } = etatPiece(S, cle), apres = marcheDe(cle, n + d);
-      const gain = apres > marche ? lignesDeLaPiece(cle, apres, forceDeLaPiece(S.toi.perso, cle))[0]?.txt : '';
-      return `<span${gain ? ' class="rn-vert"' : ''}>${esc(PIECES[cle].nom)} : ${compteDuBanc(n)} → ${compteDuBanc(n + d)}${gain ? ` · ${esc(gain)}` : ''}</span>`;
-    });
-    const e = editionDe(p);
-    return `<button type="button" data-a="choix-montee" data-v="${esc(getPlayerKey(p))}" aria-pressed="${p === cm.p}">${visage(p)}<span><b>${esc(p.n)}</b><br>${esc(NOM_VARIANTE[e])} → ${esc(NOM_VARIANTE[EDITIONS[EDITIONS.indexOf(e) + 1]])}</span><span>${effets.join('<br>') || 'Aucun gain au banc'}</span></button>`;
-  });
-  return pile(`<div class="mq-titre"><b>${titre}</b><span>${choix ? 'Les deux achats' : 'La montée'} : ${cout} jetons · ${solde < 0 ? `il manque ${-solde}` : `il reste ${solde}`}</span></div>`, boite('montees', `<div class="mq-liste">${lignes.join('')}</div>`));
+/* Marché et renfort : essayer une pièce reclasse les joueurs. Celui qu'on a touché garde la priorité. */
+function monteesDuMarche(S, candidats, joueur, titre, detail, aide) {
+  const gain = ({ cle, d }) => {
+    const { n, marche } = etatPiece(S, cle), apres = marcheDe(cle, n + d);
+    const effet = apres > marche && lignesDeLaPiece(cle, apres, forceDeLaPiece(S.toi.perso, cle))[0]?.txt;
+    return `<span${effet ? ' class="rn-vert"' : ''}>${esc(PIECES[cle].nom)} : ${compteDuBanc(n)} → ${compteDuBanc(n + d)}${effet ? ` · ${esc(effet)}` : ''}</span>`;
+  };
+  const ligne = ({ p, gains }) => {
+    const e = editionDe(p), apres = EDITIONS[EDITIONS.indexOf(e) + 1];
+    return `<button type="button" data-a="choix-montee" data-v="${esc(getPlayerKey(p))}" aria-pressed="${p === joueur}">${visage(p)}
+      <span><b>${esc(p.n)}</b><small>${esc(NOM_VARIANTE[e])} → ${esc(NOM_VARIANTE[apres])}</small></span>
+      <span>${gains.map(gain).join('<br>') || 'Aucun gain au banc'}</span></button>`;
+  };
+  const compte = joueur ? `${pluriel(candidats.length, 'montée')} · ${RUN.MONTER} jetons` : S.R.marche.montee ? 'Carte montée' : 'Toutes tes cartes sont au sommet.';
+  const liste = joueur ? `<div class="mq-liste">${candidats.map(ligne).join('')}</div>` : S.R.banc.map(k =>
+    `<div class="mq-ligne"><b>${esc(PIECES[k].nom)}</b><span>${ligneCourte(S, k, ' · ')}</span></div>`).join('');
+  return pile(detail, `<div class="mq-ligne"><b>${titre}</b><span>${compte}</span></div>`, boite('montees', aide + liste));
+}
+function achatsDuMarche(R, piece, attente, joueur) {
+  const M = R.marche, cout = (joueur ? RUN.MONTER : 0) + (piece ? PRIX_PIECE : 0), reste = R.jetons - cout;
+  const achats = piece && joueur ? 'Les deux achats' : piece ? 'La pièce' : 'La montée';
+  const total = cout ? `${achats} · ${cout} jetons` : M.piece ? 'Achats terminés' : 'Une pièce au choix';
+  const solde = `<div class="mq-ligne" role="status" tabindex="-1"><span>${total}</span><b class="${reste < 0 ? 'rn-rg' : 'rn-vert'}">${reste < 0 ? `Il manque ${-reste}` : `Il reste ${reste}`}</b></div>`;
+  const prix = n => R.jetons < n ? `Il te manque ${n - R.jetons}` : `${n} jetons`;
+  const monter = joueur && R.jetons >= RUN.MONTER, prendre = piece && !attente && R.jetons >= PRIX_PIECE;
+  return bas(solde, bt('Continuer', 'quitter-marche', { cls: prendre || monter ? '' : 'go' }),
+    bt(joueur ? `Monter ${esc(court(joueur))}` : 'Monter', 'monter-au-marche', { cls: 'gold', v: joueur ? getPlayerKey(joueur) : '', off: !monter,
+      petit: M.montee ? 'Déjà montée' : !joueur ? 'Tout est au sommet' : prix(RUN.MONTER) }),
+    bt('Prendre la pièce', 'acheter-piece', { cls: 'gold', v: piece || '', off: !prendre,
+      petit: M.piece ? 'Déjà prise' : R.jetons < PRIX_PIECE ? prix(PRIX_PIECE) : !piece ? 'Touche une pièce' : attente ? 'Choisis qui sort' : prix(PRIX_PIECE) }));
 }
 export function sceneMarche(S, V) {
-  const R = S.R, M = R.marche, plein = R.banc.length >= CASES_DU_BANC;
-  const pc = large(V), choisie = !M.piece && M.pieces.includes(V.piece) ? V.piece : null;
-  const attente = plein && !R.banc.includes(V.sort), choix = pc && !attente ? choisie : null;
-  const projection = choix ? { ...S, R: { ...R, banc: poserLaPiece(R.banc, choix, V.sort) } } : S;
-  const abordable = R.jetons >= PRIX_PIECE, prixPiece = M.piece ? 'Prise' : `<i class="rn-piece"></i>${PRIX_PIECE}`;
-  const piece = k => `<button type="button" class="${choisie === k ? 'rn-on' : ''}" aria-pressed="${choisie === k}" data-a="voir-piece" data-v="${k}"${M.piece || (!pc && !abordable) ? ' disabled' : ''}>${carteP(k)}<span class="rn-prix${abordable && !M.piece ? '' : ' rn-non'}">${prixPiece}</span><p>${ligneCourte(S, k)}</p></button>`;
-  const candidats = M.montee ? [] : aMonter(projection), cm = candidats.find(x => getPlayerKey(x.p) === V.montee) || candidats[0];
-  const peutMonter = !!cm && R.jetons >= RUN.MONTER, peutPrendre = !!choisie && !attente && abordable;
-  const manque = prix => (R.jetons < prix ? `Il te manque ${prix - R.jetons}` : `${prix} jetons`);
-  const offre = `${inviteDe(['marche'], V.carnet || []) ? inviteHtml(S, 'marche') : ligneDeMission(S) || '<div class="rn-k">Une pièce de banc · une seule</div>'}<div class="rn-etal">${M.pieces.map(piece).join('')}</div>${bancQuiRecoit(S, V, !!M.piece)}`;
-  let cartes = `<div class="rn-t rn-gris">${M.montee ? 'Carte montée · une seule par marché' : 'Toutes tes cartes sont au sommet.'}</div>`;
-  if (cm && pc) cartes = listeDesMontees(S, candidats, cm, choix, choisie && attente);
-  if (cm && !pc) {
-    const e = editionDe(cm.p), apres = EDITIONS[EDITIONS.indexOf(e) + 1], gains = cm.gains.map(g => `${PIECES[g.cle].ico} +${compteDuBanc(g.d)}`).join(' · ');
-    cartes = `<div class="rn-k">Une carte à monter · ${candidats.indexOf(cm) + 1} de ${candidats.length} · toucher la carte : la suivante</div>
-      <section class="rn-panneau rn-monter"><button type="button" data-a="voir-montee" aria-label="Une autre carte">${carteJ(cm.p)}</button><b class="rn-h rn-or">›</b><span class="rn-c rn-cj" style="${varsEquipe(cm.p)}">${cartonDe(cm.p, { rar: apres })}</span>
-      <div class="rn-t"><b>${esc(court(cm.p))}</b><br><span class="rn-gris">${esc(NOM_VARIANTE[e])} › </span><span class="rn-vert">${esc(NOM_VARIANTE[apres])}</span><br>${gains || 'Rien pour ton banc'}<span class="rn-prix"><i class="rn-piece"></i>${RUN.MONTER}</span></div></section>`;
-  }
-  const contenu = pc ? milieu(cote(boite('offres', pile(offre)), cartes), 'rn-tables mq-marche') : comptoir('marche', offre, cartes);
-  return `${hud(S, M.ronde != null ? { titre: 'Le renfort', petit: `Avant : ${RONDES[M.ronde]}` } : { titre: 'Le marché', petit: `Quart ${ROMAINS[R.quart.n]}` })}${contenu}
-  ${bas(bt('Continuer', 'quitter-marche', peutMonter || peutPrendre ? {} : { cls: 'go' }),
-    bt(cm ? `Monter ${esc(court(cm.p))}` : 'Monter', 'monter-au-marche', { cls: 'gold', v: cm ? getPlayerKey(cm.p) : '', off: !peutMonter, petit: M.montee ? 'Déjà montée' : !cm ? 'Tout est au sommet' : manque(RUN.MONTER) }),
-    bt('Prendre la pièce', 'acheter-piece', { cls: 'gold', v: choisie || '', off: !peutPrendre, petit: M.piece ? 'Déjà prise' : R.jetons < PRIX_PIECE ? manque(PRIX_PIECE) : !choisie ? 'Touche une pièce' : plein && !V.sort ? 'Touche celle qui sort' : manque(PRIX_PIECE) }))}`;
+  const R = S.R, M = R.marche, petit = etroit(V), detail = petit && V.bancMarche;
+  const piece = !M.piece && M.pieces.includes(V.piece) ? V.piece : null;
+  const plein = R.banc.length >= CASES_DU_BANC, sortie = plein && R.banc.includes(V.sort) ? V.sort : null;
+  const attente = piece && plein && !sortie, choix = !attente && piece;
+  const projection = choix ? { ...S, R: { ...R, banc: poserLaPiece(R.banc, choix, sortie) } } : S;
+  const candidats = M.montee ? [] : aMonter(projection);
+  const joueur = (candidats.find(x => getPlayerKey(x.p) === V.montee) || candidats[0])?.p;
+  const nom = k => esc(PIECES[k].nom);
+  const offre = (k, i) => {
+    const { compte, marche, effet } = etatPiece(S, k), ici = k === piece;
+    return `<button type="button" data-a="voir-piece" data-v="${k}" aria-pressed="${ici}"${ici || (!piece && !i) ? ' data-ici' : ''}>
+      ${carteP(k)}<b>${nom(k)}</b><span>${compte} ${points(marche)}</span>${petit && !detail ? '' : `<span>${effet()}</span>`}</button>`;
+  };
+  const bancOuvert = !petit || detail;
+  const mot = detail ? 'Retour au marché' : attente ? 'Qui sort ?' : sortie ? `Sortie : ${nom(sortie)} ›` : `Ton banc · ${R.banc.length} / ${CASES_DU_BANC}`;
+  const voir = petit ? `<button type="button" data-a="${detail ? 'fermer-banc-marche' : 'banc-marche'}"${detail || M.piece ? ' data-ici' : ''}>${mot}</button>` : '';
+  const prise = M.piece && M.pieces.find(k => R.banc.includes(k));
+  const pieces = prise ? `Pièce prise · ${nom(prise)}` : `Pièces · ${PRIX_PIECE} jetons`;
+  const aide = !M.montee && !M.piece && inviteDe(['marche'], V.carnet || []) ? inviteHtml(S, 'marche') : ligneDeMission(S);
+  const cases = bancOuvert ? bancQuiRecoit(S, V, M.piece) : '';
+  const offres = boite('offres', `<div class="mq-ligne"><b>${pieces}</b>${voir}</div>
+    ${detail ? cases : ''}${M.piece ? '' : `<div class="rn-etal">${M.pieces.map(offre).join('')}</div>`}
+    ${petit ? '' : cases}${bancOuvert ? aide : ''}`);
+  const titre = choix ? `Avec ${nom(choix)}` : 'Avec ton banc actuel';
+  const effet = petit && piece ? `<div class="mq-effet">${attente ? 'Banc plein · choisis qui sort' : etatPiece(S, piece).effet()}</div>` : '';
+  const liste = detail ? '' : monteesDuMarche(projection, candidats, joueur, titre, effet, !bancOuvert && !piece ? aide : '');
+  const contenu = milieu(offres + liste, 'mq-marche');
+  const entete = M.ronde != null ? { titre: 'Le renfort', petit: RONDES[M.ronde] } : { titre: 'Le marché', petit: `Quart ${ROMAINS[R.quart.n]}` };
+  return hud(S, entete) + contenu + achatsDuMarche(R, piece, attente, joueur);
 }
 /*
  * LES POCHETTES, au bureau : le Bronze et l'Époque, une de chaque par quart. Ce qu'on te tend : les deux pochettes, leur prix,

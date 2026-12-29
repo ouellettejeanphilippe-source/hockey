@@ -18,6 +18,8 @@ Alignement : JP a choisi *A · Garder les lignes*. Essayer Hossa avec Marchment 
 
 Résultat : JP a choisi *A · Match*, *A · Avec les onglets* pour « Continuer » et *A · Étoiles à gauche* pour les archives sur tablette. Au match 28 perdu 3 à 1 à Boston, vérifier les trois étoiles, les quatre buts et la manchette à 390 × 844, les 36 patineurs dans Feuille et les 36 arrêts de Marco Baron dans Chiffres. Rouvrir le premier match depuis Mon club, puis la carte de Darcy Tucker, déjà parti. Sur tablette, les gardiens de ce match restent avec les étoiles.
 
+Marché : JP a choisi *A · Ensemble*. Au premier quart à 64 jetons, comparer La ligne bleue et La muraille. Klingberg passe devant Kempny avec La ligne bleue (7,5 → 8, trois tirs de plus par match). Choisir un joueur loin dans la liste, ouvrir « Ton banc » et revenir au même nom. Banc plein, « Qui sort ? » ouvre les cinq cases. À vérifier sur Android : les trois cartes, les six premiers noms et les deux achats séparés au bas.
+
 ## Sur glace au 26 déc. 2026
 
 Pause → Commandes → Dessin des joueurs : Nouveau garde ses cinq postures et ses proportions. La foulée suit les temps de Lisse, avec 24 images par cycle et quatre hauteurs du bâton. À essayer au téléphone : le retour en glisse et la lecture de la palette de dos. Trois angles de la planche sont encore en miroir ; la prise peut changer de côté quand le joueur tourne. Les gestes spécialisés utilisent Pixels.
