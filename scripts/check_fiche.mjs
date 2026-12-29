@@ -19,8 +19,10 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { shard } from './lib/shards.mjs';
 import { parametresDuPatineur, parametresDuGardien, nouveauMatch, avancer, surGlace, BLEUE, LIGNE_BUT } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur, surVingt, rangDeSaison } from '../js/cotes-sur-100.js';
-import { finitionDeSaison, coupsDe, COUP_MOYEN } from '../js/sim.js';
+import { TRAITS_GLACE, poserLesTraits } from '../js/glace-traits.js';
+import { FICHE, ficheDuJoueur, joueurSur100, lireLeJoueur, surVingt, rangDeSaison, traitsDeGlace, alignementDeGlace } from '../js/cotes-sur-100.js';
+import { finitionDeSaison, coupsDe, COUP_MOYEN, badgesDe, copieDeJoueur } from '../js/sim.js';
+import { getTraits } from '../js/traits.js';
 import { passesRelatives } from '../js/ratings.js';
 import { statsDeTable } from '../js/table.js';
 
@@ -35,8 +37,8 @@ for (const p of luIA) lu.add(p);
 const val = (o, p) => p.split('.').reduce((x, k) => (x == null ? x : x[k]), o);
 // les paramètres d'un joueur, les objets dépliés (`cotes` → `cotes.tir`, `cotes.jeu`, `cotes.defense`)
 const chemins = o => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? Object.keys(v).map(j => `${k}.${j}`) : [k]));
-const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, vitesse: false, main: 'G', pim: 1, finition: 10, creation: 10, gabarit: 1, coups: 10, avantage: 10, desavantage: 10, fo: 3, so: 4 };
-const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, vitesse: true, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15, gabarit: 0, coups: 15, avantage: 15, desavantage: 15, fo: 5, so: 6 };
+const base = { cote: 10, tir: 10, jeu: 10, defense: 10, robustesse: 10, poidsLb: 200, main: 'G', pim: 1, finition: 10, creation: 10, gabarit: 1, coups: 10, avantage: 10, desavantage: 10, fo: 3, so: 4 };
+const autre = { cote: 15, tir: 15, jeu: 15, defense: 15, robustesse: 15, poidsLb: 230, main: 'D', pim: 3, arrets: 15, finition: 15, creation: 15, gabarit: 0, coups: 15, avantage: 15, desavantage: 15, fo: 5, so: 6 };
 const bouge = (param, cle, ligne) => {
   const fautes = [];
   for (const p of ligne.params) {
@@ -59,6 +61,26 @@ const caches = [...chemins(parametresDuPatineur()), ...chemins(parametresDuGardi
   // ce qui ne dépend d'aucun joueur (le même pour tous) n'a rien à montrer
   .filter(p => [parametresDuPatineur, parametresDuGardien].some(f => { const k = chemins(f()); return k.includes(p) && val(f({ ...base, arrets: 10 }), p) !== val(f({ ...autre }), p); }));
 exiger('rien de ce que le moteur ou l\'IA lit d\'un joueur n\'est caché', !caches.length, caches.join(', ') || 'chaque paramètre lu vient d\'une ligne');
+
+// LES TRAITS DU ROGUE (JP, 28 déc. 2026 : *les stats et traits du Rogue, ça devrait être fitted avec le Sur glace* ; *plus gros impacts*)
+{
+  const fautesT = [], base0 = { patineur: parametresDuPatineur(base), gardien: parametresDuGardien() };
+  for (const [g, table] of Object.entries(TRAITS_GLACE)) for (const [cle, t] of Object.entries(table)) {
+    const gg = g === 'reputations' ? (['VEZINA', 'VOLEUR'].includes(cle) ? 'G' : 'F') : g, o = gg === 'G' ? base0.gardien : base0.patineur;
+    const p = poserLesTraits(o, [{ cle, g: gg, force: 1 }]);
+    for (const k of Object.keys(t.params)) { if (!(val(p, k) !== val(o, k))) fautesT.push(`${cle} ne bouge pas ${k}`); if (!lu.has(k)) fautesT.push(`${k} (${cle}) n'est lu nulle part`); }
+    if (!Object.keys(t.params).length && !new RegExp(`traits\\?\\.${cle}|'${cle}'`).test(source + sourceIA)) fautesT.push(`${cle} ne fait rien`);
+  }
+  exiger('chaque trait du Rogue fait bouger ce qu\'il annonce, et le moteur le lit', !fautesT.length, fautesT.join(' ; ') || `${Object.values(TRAITS_GLACE).reduce((n, t) => n + Object.keys(t).length, 0)} traits`);
+  let n = 0, avec = 0, trop = 0, neufs = 0;
+  for (const s of ['1984-85', '2021-22']) {
+    const e = shard(s);
+    for (const t of Object.keys(e.byTeam)) { const al = alignementDeGlace(e.byTeam[t].map(copieDeJoueur));
+      for (const p of [...al.trios.flat(), ...al.paires.flat()]) if (p) { const l = traitsDeGlace(p), rogue = new Set([...badgesDe(p).map(b => b.cle), ...getTraits(p).map(x => x.cle)]); n++; if (l.length) avec++; if (l.length > 3) trop++; neufs += l.filter(x => !rogue.has(x.cle)).length; } }
+  }
+  exiger('ceux qui se démarquent ont un trait, trois au plus, environ deux joueurs habillés sur trois (JP, sur carte)', !trop && avec / n > 0.55 && avec / n < 0.75, `${Math.round(100 * avec / n)} % de ${n}`);
+  exiger('… et aucun n\'est inventé : tous sont sur sa carte au Rogue', !neufs, `${neufs} de trop`);
+}
 
 // L'IA AUSSI (le lot 5) : chaque cote qu'elle lit a sa ligne, qui dit « le placement », et la décision de l'IA bouge pour vrai.
 const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
@@ -151,7 +173,7 @@ const wg = vrai('1984-85', 'Wayne Gretzky', 'F'), pr = vrai('1993-94', 'Patrick 
 const dire = f => `OV ${f.ov} · ${f.cotes.map(c => `${c.mot} ${c.n}`).join(', ')}${f.faits.length ? ` · ${f.faits.map(x => `${x.mot} ${x.v}`).join(', ')}` : ''}`;
 if (wg) informer('Wayne Gretzky, 1984-85', dire(wg));
 if (pr) informer('Patrick Roy, 1993-94', dire(pr));
-exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits dits', !!wg && !!pr && [...wg.cotes, ...pr.cotes].every(c => Number.isInteger(c.n) && c.n >= 40 && c.n <= 99) && wg.faits.some(f => f.mot === 'Poids') && pr.faits.length === 0,
+exiger('une vraie fiche : toutes ses cotes sur 100, entre 40 et 99, et ses faits dits', !!wg && !!pr && [...wg.cotes, ...pr.cotes].every(c => Number.isInteger(c.n) && c.n >= 40 && c.n <= 99) && wg.faits.some(f => f.mot === 'Poids') && pr.faits.length > 0 && pr.faits.every(f => /arrêts|vite|filet|retours/.test(f.joue)),
   wg && pr ? `${wg.cotes.length} cotes et ${wg.faits.length} faits ; ${pr.cotes.length} cote de gardien` : 'introuvables');
 // LES COTES DU MOTEUR DE SAISON (JP, 21 déc. 2026 : la même cote pour le même geste dans les trois modes) : la précision vient de
 // la finition (`finitionDeSaison`), la passe de la création (`passesRelatives`) — et, chez de vrais joueurs d'une même saison, le

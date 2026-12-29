@@ -16,6 +16,7 @@ const club = (tag, k0) => ({ nom: tag, tag, patineurs: [
   ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 14, poidsLb: 210 }) }))),
 ], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
 
+const freins = new Map(); let courts = 0, minutes = 0;   // les freinages de moins d'un dixième de seconde, sur les minutes de patin
 const departs = [], libre = [], corps = [], poses = [], traine = [];
 let secondes = 0;
 for (const graine of ['a', 'b']) {
@@ -25,6 +26,10 @@ for (const graine of ['a', 'b']) {
     const jouait = e.enJeu && !e.arret && !e.mej, ev = avancer(e, {}, DT);
     if (!jouait || !e.enJeu || e.arret || e.mej) continue;
     secondes += DT;
+    for (const s of e.patineurs) if (s.surGlace && s.auSol <= 0) {
+      minutes += DT / 60;
+      if (s.freine) freins.set(s.id, freins.get(s.id) || e.t); else if (freins.has(s.id)) { if (e.t - freins.get(s.id) < 0.1) courts++; freins.delete(s.id); }
+    }
     // ce que la rondelle a avancé de plus que ce que sa vitesse explique
     const saut = Math.hypot(R.x - a.x, R.y - a.y) - Math.max(Math.hypot(a.vx, a.vy), Math.hypot(R.vx, R.vy)) * DT;
     if (ev.some(v => v.type === 'passe' || v.type === 'tir')) departs.push(saut); else if (!a.porteur && !R.porteur) libre.push(saut);
@@ -44,4 +49,5 @@ const trop = poses.filter(p => p.perdu > RONDELLE.choc * (1 + RONDELLE.rebondSol
 exiger('elle se pose sans freiner d\'un coup : la perte suit la force de la chute, jamais une part fixe de sa vitesse', poses.length > 20 && trop.length <= poses.length * 0.05, `${trop.length} de trop sur ${poses.length}`);
 exiger('portée, elle suit la lame : à moins de 50 cm la moitié du temps, à moins de 1,3 m neuf fois sur dix', rang(traine, 0.5) < 0.5 && rang(traine, 0.9) < 1.3, `${rang(traine, 0.5).toFixed(2)} et ${rang(traine, 0.9).toFixed(2)} m`);
 exiger('un corps ne saute jamais : poussé hors d\'un autre, il s\'écarte (un demi-mètre d\'un coup avant le 25 déc. 2026)', plus(corps) < 0.3, `${plus(corps).toFixed(2)} m au plus`);
+exiger('l\'ordinateur ne tremble pas : il laisse glisser au lieu de freiner par à-coups d\'un dixième de seconde (`GLISSE_IA`, 28 déc. 2026)', courts / minutes < 25, `${(courts / minutes).toFixed(0)} par minute et par joueur`);
 verdict(`Le mouvement de Sur glace · ${((Date.now() - t0) / 1000).toFixed(1)} s`);

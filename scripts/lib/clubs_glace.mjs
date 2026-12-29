@@ -17,7 +17,7 @@ export function clubDeGlace(tag, pool, tous, complet = true) {
   const patineurs = [];
   trios.forEach((t, l) => t.forEach((p, i) => patineurs.push({ id: p.id, visage: p.id, nom: p.n, poste: ['AG', 'C', 'AD'][i], ligne: l, p: parametresDuPatineur(lireLeJoueur(p, tous)) })));
   paires.forEach((t, l) => t.forEach((p, i) => patineurs.push({ id: p.id, visage: p.id, nom: p.n, poste: 'D', cote: ['DG', 'DD'][i], ligne: l, p: parametresDuPatineur(lireLeJoueur(p, tous)) })));
-  const g = q => ({ nom: q.n, visage: q.id, p: parametresDuGardien({ arrets: lireLeJoueur(q, tous).arrets }) });
+  const g = q => ({ nom: q.n, visage: q.id, p: parametresDuGardien(lireLeJoueur(q, tous)) });
   const u = complet ? unitesParDefaut(al, tous) : null;
   return { nom: tag, tag, patineurs, gardien: g(al.gardien), auxiliaire: complet && al.auxiliaire ? g(al.auxiliaire) : null,
     unites: u ? { an: u.an.map(x => x.map(p => p.id)), dn: u.dn.map(x => x.map(p => p.id)) } : null };

@@ -37,25 +37,38 @@
  * module sert l'écran (js/sur-glace.js), le moteur de Sur glace (les paramètres de chaque joueur) et le juge.
  */
 import { axes20, cote20, niveauDe } from './niveaux.js';
-import { getTraits } from './traits.js';
-import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN } from './sim.js';
+import { getTraits, TRAITS } from './traits.js';
+import { FORCES, traitDeGlace } from './glace-traits.js';
+import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN, badgesDe, profilsDe, PALIERS } from './sim.js';
 import { auBonPoste } from './impact.js';
 import { passesRelatives } from './ratings.js';
 import { statsDeTable } from './table.js';
 import { borne, estD } from './util.js';
 
 /* ---------- un joueur ---------- */
+/*
+ * SES TRAITS SUR LA GLACE (JP, 28 déc. 2026, sur carte : *à tous ceux qui se démarquent, 3 max*) : ceux du Rogue, les mêmes. Ses badges
+ * (`badgesDe`), dès l'Argent, ou en Bronze si son rôle vaut `BRONZE_NET` sur 100 ; puis ses réputations que son badge ne dit pas déjà
+ * (`trait`, la raison du badge). Les plus forts d'abord, `TRAITS_MAX` au plus. Chacun : { cle, g, nom, ico, palier, force, joue }.
+ */
+const TRAITS_MAX = 3, BRONZE_NET = 68;
+export function traitsDeGlace(p) {
+  const g = p.p === 'G' ? 'G' : estD(p) ? 'D' : 'F', bs = badgesDe(p) || [], roles = profilsDe(p) || {};
+  const badges = bs.filter(b => b.palier >= 2 || (g !== 'G' && roles[b.cle] >= BRONZE_NET) || (g === 'G' && b.palier === 1))
+    .map(b => ({ cle: b.cle, nom: b.court || b.nom, ico: b.ico, palier: PALIERS[b.palier].nom, force: FORCES[b.palier] }));
+  const dits = new Set(bs.map(b => b.trait));
+  const reputations = (getTraits(p) || []).filter(t => !dits.has(t.cle)).map(t => ({ cle: t.cle, nom: TRAITS[t.cle].short, ico: TRAITS[t.cle].icon, palier: null, force: t.niveau ? 0.5 : 1 }));
+  return [...badges, ...reputations].filter(t => traitDeGlace(t.cle, g)).sort((a, b) => b.force - a.force).slice(0, TRAITS_MAX)
+    .map(t => ({ ...t, g, joue: traitDeGlace(t.cle, g).joue }));
+}
 /** Ce que le moteur de Sur glace lit d'un vrai joueur (js/sur-glace.js le donne à `parametresDuPatineur`). */
 export function lireLeJoueur(p, tous) {
-  if (p.p === 'G') return { arrets: (axes20(p, tous) || {}).arrets || 10 };
+  if (p.p === 'G') return { arrets: (axes20(p, tous) || {}).arrets || 10, traits: traitsDeGlace(p) };
   const ax = axes20(p, tous) || {};
-  const traits = getTraits(p) || [];
   return {
     cote: (niveauDe(p, tous) >= 0 && cote20(p, tous)) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10,
     avantage: ax.avantage || 10, desavantage: ax.desavantage || 10, poidsLb: p.wgt || null,
-    // LE TRAIT VITESSE : js/traits.js rend { cle, niveau } ; on le cherchait sous `key` jusqu'au 20 déc. 2026, et il n'avait jamais
-    // joué à Sur glace (trouvé par l'agent des menus). La cote VIT dit ce qu'il joue.
-    vitesse: traits.some(t => t === 'VITESSE' || (t && (t.cle ?? t.key) === 'VITESSE')),
+    traits: traitsDeGlace(p),
     // SA MAIN : la LNH la dit — un défenseur droitier est « RD », un avant lance de « R » ; sans donnée, gaucher.
     main: p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G',
     // SA RUDESSE : ses vraies minutes de punition par match à la LNH, si le shard les a (la bagarre).
@@ -171,7 +184,6 @@ export const FICHE = {
     { cle: 'poidsLb', mot: 'Poids', joue: 'masse, pointe, virage', params: ['masse', 'vMax', 'agilite'] },
     { cle: 'gabarit', mot: 'Gabarit', joue: 'son départ', params: ['accel'] },
     { cle: 'main', mot: 'Main', joue: 'le côté de sa lame', params: ['main'] },
-    { cle: 'vitesse', mot: 'Trait', joue: 'plus de pointe', params: ['vMax'] },
     { cle: 'pim', mot: 'Punitions', joue: 'la bagarre', params: ['pim'] },
     { cle: 'fo', mot: 'Mises au jeu', joue: 'la force de Sur table', params: ['mej'] },
     { cle: 'so', mot: 'Souffle', joue: 'ses jambes', params: ['usure'] },
@@ -181,7 +193,6 @@ const texteDuFait = {
   poidsLb: j => (j.poidsLb ? `${j.poidsLb} lb` : null),
   gabarit: j => (j.gabarit == null ? null : ['Petit', 'Moyen', 'Matador'][j.gabarit]),
   main: j => (j.main === 'D' ? 'Droitier' : 'Gaucher'),
-  vitesse: j => (j.vitesse ? 'Vitesse' : null),
   pim: j => (j.pim == null ? null : `${j.pim.toFixed(1).replace('.', ',')} par match`),
   fo: j => (j.fo == null ? null : `FO ${j.fo}`),
   so: j => (j.so == null ? null : `SO ${j.so}`),
@@ -189,8 +200,9 @@ const texteDuFait = {
 /** La fiche d'un joueur lu (`lireLeJoueur`) à son poste : { ov, cotes: [{ mot, n, joue }…], faits: [{ mot, v, joue }…] }. */
 export function ficheDuJoueur(j, poste) {
   const cotes = (poste === 'G' ? FICHE.gardien : FICHE.patineur).map(l => ({ mot: l.mot, n: surCent(j[l.cle]), joue: l.joue }));
+  const traits = (j.traits || []).map(t => ({ mot: `${t.ico} ${t.nom}`, v: t.palier || 'Réputé', joue: t.joue }));
   const faits = poste === 'G' ? [] : FICHE.faits.map(f => ({ mot: f.mot, v: texteDuFait[f.cle](j), joue: f.joue })).filter(f => f.v);
-  return { ov: joueurSur100(j, poste).ov, cotes, faits };
+  return { ov: joueurSur100(j, poste).ov, cotes, faits: [...traits, ...faits] };
 }
 
 /* ---------- l'alignement de Sur glace ---------- */
