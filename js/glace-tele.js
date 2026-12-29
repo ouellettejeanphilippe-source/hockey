@@ -93,7 +93,7 @@ export function presentation(clubs) {
   const un = c => `<section style="--eq:${c.bg};--eq-ink:${c.ink}"><span class="sg-pres-ecu">${c.ecusson ? `<img src="${esc(c.ecusson)}" alt="">` : `<b>${esc(c.tag)}</b>`}</span>
       <div><h2>${esc(c.nom)}</h2><small>${esc(c.saison)}${c.fiche ? ` · ${esc(c.fiche)}` : ''}</small>
       <p class="sg-pres-g">${c.visage}<span><b>${esc(c.gardien)}</b><small>Gardien${c.arr ? ` · Arrêts ${c.arr}` : ''}</small></span></p><p class="sg-pres-trio">${esc(c.trio)}</p></div></section>`;
-  return `<i class="sg-projo"></i><i class="sg-projo"></i><div class="sg-pres">${un(clubs.A)}${un(clubs.B)}</div><button type="button" class="btn go" data-rideau>▶ Au jeu</button>`;
+  return `<i class="sg-projo"></i><i class="sg-projo"></i><div class="sg-pres">${un(clubs.A)}${un(clubs.B)}</div>`;
 }
 
 /* ---------- les casquettes ---------- */

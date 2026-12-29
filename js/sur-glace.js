@@ -44,11 +44,13 @@ import { VITRE, horsGlace, placesDeFoule, habitDeFoule, etatDeFoule, autreTemps,
 import { PARTISAN } from './glace-partisans.js';
 import { PANNEAU, peindreLeDecor } from './glace-decor.js';
 import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
-import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, entracte, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
+import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
 import { ouvrirLaScene, sceneOfferte } from './glace-scene.js';
 import { plan, surLePlan, peindreLePlan, visages } from './glace-arene.js';
 import { anglesDuBut, anglesDeLArret, angleDEnBas, dessinerLeFilet } from './glace-angles.js';
-import { analyser, pctArrets } from './glace-analyse.js';
+import { pctArrets, sujet } from './glace-analyse.js';
+import { noterLeTir, avantMatch, entrePeriodes, apresMatch, retenir } from './glace-diffusion.js';
+import { segment, emission, toutesLesStats } from './glace-segments.js';
 import { ANCRE_ARBITRE, ATLAS_ARBITRE, PALETTE_ARBITRE, filetIndexe, IMPACTS, FLOCON, VOYANTS, occupantsDeBanc } from './arena-props.js';
 import { lesOfficiels, menerLesOfficiels, rendreLesOfficiels } from './glace-officiels.js';
 import { GESTES_GLACE } from './gestes-glace.js';
@@ -268,8 +270,10 @@ let relachement = null;  // le geste à une main (`UNE_MAIN`), au doigt levé : 
 let images = [];         // LA REPRISE : les dernières secondes dessinées (`REPRISE`)
 let reprise = null;      // { attente, t, de, fin, vitesse, sujet, eq, titre, dit, quand, but, images, carte } : un but (`but` : du journal) ou un geste à rejouer
 let gestes = [], tireur = null;   // LES REPRISES AUX ARRÊTS : les gestes des dernières secondes, le dernier tireur ; `decale` : px dont l'image monte sous un gros encadré
-let rideau = null;       // 'alignements' ou 'entracte' : un écran entre deux jeux, le match attend
-let presente = 0, dejaPresente = false;   // ce qui reste de la présentation (`PRESENTATION`), s ; la première est la longue
+let rideau = null;       // 'alignements', 'entracte' ou 'apres' (l'après-match) : un écran entre deux jeux, le match attend
+/* CE QUE LE RIDEAU DIFFUSE : { plans, i, reste : s avant le plan suivant }. Le premier avant-match de la visite est au complet ; ensuite, l'histoire seule. */
+const PLAN = { alignements: 4, entracte: 7, apres: 5 };
+let antenne = null, dejaPresente = false;
 let file = nouvelleFile(), encadreIci = null, attendre = 0;   // LES ENCADRÉS (js/glace-encadres.js) : leur file, le rectangle de celui qui se voit, avant de réessayer une place, s
 let tenuPasser = true, clique = false;   // le bouton qui passe la reprise ou ferme le rideau (son front), le doigt qui touche
 const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { return null; } };
@@ -354,6 +358,8 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     // LES VERROUS DU DÉ (JP, 21 déc. 2026 : *pouvoir bloquer année, club, décennie*), par club ; « même année » pour les deux
     verrous: Object.fromEntries(['A', 'B'].map(k => [k, Object.fromEntries(VERROUS.map(([v]) => [v, !!(m.verrous && m.verrous[k] && m.verrous[k][v])]))])),
     memeAnnee: !!m.memeAnnee,
+    // CE QUE LA TÉLÉ A DÉJÀ RACONTÉ (js/glace-diffusion.js) : `n` matchs, les dernières histoires, le dernier résultat
+    diffusion: { n: m.diffusion?.n || 0, vus: Array.isArray(m.diffusion?.vus) ? m.diffusion.vus : [], dernier: m.diffusion?.dernier || null },
     // LA CAMÉRA (V39 ; JP, 20 déc. 2026) : La 94 par défaut ; « vers le haut », éteint
     camera: CAMERAS[m.camera] ? m.camera : CAMERA_DEFAUT, versLeHaut: !!m.versLeHaut,
   };
@@ -709,7 +715,7 @@ function pasDesTrios(cotes) {
     const poste = sorte === 'F' ? ['AG', 'C', 'AD'][i % 3] : sorte === 'D' ? 'D' : i === DEBUT_G ? 'Partant' : 'Auxiliaire';
     const traits = traitsDeGlace(p);
     const tenuIci = tenuTrio && tenuTrio.k === k && tenuTrio.place === i;
-    return `<button type="button" class="sg-j${tenuIci ? ' sg-tenu' : ''}" data-sg="place" data-v="${i}" data-focus="place-${i}"${i === 0 || i === DEBUT_D ? ' data-focus-premier' : ''}${change ? '' : ' disabled'} aria-label="${esc(poste)} ${esc(p.n)}, OV ${c.ov}${c.cotes.map(([m, n]) => `, ${m} ${n}`).join('')}${traits.map(t => `, ${esc(t.nom)}`).join('')}"><span class="sg-j-p">${poste} ${traits.map(t => t.ico).join('')}</span><b class="sg-j-ov">${c.ov}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span><span class="sg-j-c">${c.cotes.map(([, n]) => `<span>${n}</span>`).join('')}</span></button>`;
+    return `<button type="button" class="sg-j${tenuIci ? ' sg-tenu' : ''}" data-sg="place" data-v="${i}" data-focus="place-${i}"${i === (ongletDesTrios === 'defense' ? DEBUT_D : 0) ? ' data-focus-premier' : ''}${change ? '' : ' disabled'} aria-label="${esc(poste)} ${esc(p.n)}, OV ${c.ov}${c.cotes.map(([m, n]) => `, ${m} ${n}`).join('')}${traits.map(t => `, ${esc(t.nom)}`).join('')}"><span class="sg-j-p"><span>${poste}</span> ${traits.map(t => t.ico).join('')}</span><b class="sg-j-ov">${c.ov}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span><span class="sg-j-c">${c.cotes.map(([, n]) => `<span>${n}</span>`).join('')}</span></button>`;
   };
   const places = placesDe(al);
   const auBanc = p => {
@@ -719,14 +725,14 @@ function pasDesTrios(cotes) {
   };
   const banc = L => (L.length ? `<h3 class="sg-titre-u">Au banc</h3><div class="sg-banc">${L.map(auBanc).join('')}</div>` : '');
   let corps;
-  if (ongletDesTrios === 'avants') {
+  if (ongletDesTrios !== 'unites') {
+    // les deux colonnes sont toujours là : debout, l'onglet n'en montre qu'une ; couché, l'alignement entier tient côte à côte
     const trio = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 'er'} trio${l ? '' : '<small>OV · TIR · JEU · VIT · DÉF</small>'}</h3><div class="sg-unite sg-u3">${[0, 1, 2].map(j => tuile(places[l * 3 + j], l * 3 + j)).join('')}</div>`;
-    corps = Array.from({ length: NB_TRIOS }, (_, l) => trio(l)).join('') + banc(al.banc.F);
-  } else if (ongletDesTrios === 'defense') {
     const paire = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 're'} paire${l ? '' : '<small>OV · DÉF · ROB · JEU · VIT</small>'}</h3><div class="sg-unite sg-u2">${[0, 1].map(j => tuile(places[DEBUT_D + l * 2 + j], DEBUT_D + l * 2 + j)).join('')}</div>`;
-    corps = Array.from({ length: NB_PAIRES }, (_, l) => paire(l)).join('')
+    const colonne = (o, html) => `<div class="sg-colonne${o === ongletDesTrios ? ' sg-vue' : ''}">${html}</div>`;
+    corps = `<div class="sg-alignement">${colonne('avants', Array.from({ length: NB_TRIOS }, (_, l) => trio(l)).join('') + banc(al.banc.F))}${colonne('defense', Array.from({ length: NB_PAIRES }, (_, l) => paire(l)).join('')
       + `<h3 class="sg-titre-u">Les gardiens<small>OV · ARR</small></h3><div class="sg-unite sg-u2">${tuile(places[DEBUT_G], DEBUT_G)}${tuile(places[DEBUT_G + 1], DEBUT_G + 1)}</div>`
-      + banc([...al.banc.D, ...al.banc.G]);
+      + banc([...al.banc.D, ...al.banc.G]))}</div>`;
   } else {
     const coteU = (p, genre) => surCent(lireLeJoueur(p, tous)[genre === 'an' ? 'avantage' : 'desavantage']);
     const unite = (genre, u, n) => `<h3 class="sg-titre-u">${genre === 'an' ? 'Avantage numérique' : 'Désavantage numérique'} · ${n + 1}${n ? 'e' : 're'} unité${n ? '' : `<small>${genre === 'an' ? 'AN' : 'DN'} sur 100</small>`}</h3>
@@ -737,11 +743,11 @@ function pasDesTrios(cotes) {
     const habilles = tenuUnite && tenuUnite.k === k ? [...al.trios.flat(), ...al.paires.flat()].filter(Boolean) : [];
     const genre = tenuUnite && tenuUnite.v.split(':')[0];
     // une place tenue : seulement les unités de son genre, puis qui peut la prendre (tout tient à 390 × 844)
-    corps = (genre !== 'dn' ? unites.an.map((u, n) => unite('an', u, n)).join('') : '') + (genre !== 'an' ? unites.dn.map((u, n) => unite('dn', u, n)).join('') : '')
-      + (habilles.length ? `<h3 class="sg-titre-u">Qui prend la place</h3><div class="sg-banc">${habilles.map(p => `<button type="button" class="sg-banc-j" data-sg="habille" data-v="${esc(cleJ(p))}" data-focus="h-${esc(cleJ(p))}">${esc(nomCourt(p.n))}<small>${sorteDuJoueur(p) === 'D' ? 'D ' : ''}${coteU(p, genre)}</small></button>`).join('')}</div>` : '');
+    corps = '<div class="sg-unites">' + (genre !== 'dn' ? unites.an.map((u, n) => unite('an', u, n)).join('') : '') + (genre !== 'an' ? unites.dn.map((u, n) => unite('dn', u, n)).join('') : '')
+      + (habilles.length ? `<h3 class="sg-titre-u">Qui prend la place</h3><div class="sg-banc">${habilles.map(p => `<button type="button" class="sg-banc-j" data-sg="habille" data-v="${esc(cleJ(p))}" data-focus="h-${esc(cleJ(p))}">${esc(nomCourt(p.n))}<small>${sorteDuJoueur(p) === 'D' ? 'D ' : ''}${coteU(p, genre)}</small></button>`).join('')}</div>` : '') + '</div>';
   }
   const segment = ['A', 'B'].map(x => `<button type="button" class="sg-seg${x === k ? ' sg-ici' : ''}" data-sg="vu" data-v="${x}" data-focus="vu-${x}" aria-pressed="${x === k}" style="--eq-bg:${ctxJeu.band(choix[x].club, choix[x].saison).bg};--eq-ink:${ctxJeu.band(choix[x].club, choix[x].saison).ink}">${esc(ctxJeu.nom(choix[x].club))}</button>`).join('');
-  const onglets = ONGLETS_TRIOS.map(([o, m]) => `<button type="button" class="sg-seg${o === ongletDesTrios ? ' sg-ici sg-ici-neutre' : ''}" data-sg="ongletT" data-v="${o}" data-focus="ot-${o}" aria-pressed="${o === ongletDesTrios}">${m}</button>`).join('');
+  const onglets = ONGLETS_TRIOS.map(([o, m]) => `<button type="button" class="sg-seg${o === ongletDesTrios ? ' sg-ici sg-ici-neutre' : ''}" data-sg="ongletT" data-v="${o}" data-focus="ot-${o}" aria-pressed="${o === ongletDesTrios}">${o === 'avants' ? '<span class="sg-debout">Avants</span><span class="sg-couche">Trios</span>' : m}</button>`).join('');
   const dit = motTrios || (!change ? 'Leur alignement : il se lit, il ne se change pas.'
     : ongletDesTrios === 'unites' ? (tenuUnite ? 'Touche le joueur qui prend cette place, ou une autre place.' : 'Touche une place, puis le joueur qui la prend.')
       : tenuTrio ? 'Touche celui avec qui il change de place.' : 'Touche un joueur, puis un autre : ils changent de place. Un appui long (F, Y) : sa fiche.');
@@ -816,7 +822,7 @@ const direLEssai = b => { const p = b.parentNode.querySelector('.sg-essai-dit');
 function pasDuMatch() {
   const pas_ = (cle, valeurs, mot) => `<span class="sg-pas-choix" role="group">${valeurs.map(([v, m]) => `<button type="button" class="sg-seg${choix[cle] === v ? ' sg-ici' : ''}" data-sg="reglage" data-cle="${cle}" data-v="${v}" data-focus="${cle}-${v}" aria-pressed="${choix[cle] === v}" aria-label="${esc(mot)} : ${esc(m)}">${esc(m)}</button>`).join('')}</span>`;
 const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglage" role="switch" aria-checked="${!!choix[cle]}" data-sg="bascule" data-cle="${cle}" data-focus="${cle}"><span>${esc(mot)}${sous ? `<small>${esc(sous)}</small>` : ''}</span><i class="sg-bascule" aria-hidden="true"></i></button>`;
-  return `<h3 class="sg-titre-u">Le match</h3>
+  return `<div class="sg-reglage-cols"><section><h3 class="sg-titre-u">Le match</h3>
     <div class="sg-reglages">
       <div class="sg-reglage-l"><span>Toi</span>${pas_('domicile', [['toi', 'Domicile'], ['eux', 'Visiteur']], 'Toi')}</div>
       <div class="sg-reglage-l"><span>Périodes</span>${pas_('periode', [60, 120, 180, 300].map(s => [s, `${s / 60}`]), 'Périodes de minutes')}</div>
@@ -824,18 +830,18 @@ const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglag
       <div class="sg-reglage-l"><span>Rythme</span>${pas_('rythme', Object.entries(RYTHMES).map(([k, r]) => [k, r.mot]), 'Rythme')}</div>
       ${bascule('deux', 'Deux joueurs', 'la deuxième manette joue Eux')}
     </div>
-    <h3 class="sg-titre-u">Les règles</h3>
+    </section><section><h3 class="sg-titre-u">Les règles</h3>
     <div class="sg-reglages">
       ${bascule('horsjeu', 'Hors-jeu')}${bascule('degagement', 'Dégagement refusé')}${bascule('series', 'Séries', 'la prolongation à cinq, autant qu\'il en faut')}
       <button type="button" class="sg-reglage" data-sg="regles-accueil" data-focus="regles" aria-expanded="false"><span>Ce que la glace fait</span><i aria-hidden="true">›</i></button>
     </div>
     <aside class="sg-regles sg-regles-accueil" hidden><ul>${reglesDeLaGlace(auDoigtSeul() ? TOUCHES_DU_DOIGT : undefined).map(r => `<li>${esc(r)}</li>`).join('')}</ul></aside>
-    <h3 class="sg-titre-u">Tes commandes</h3>
+    </section><section><h3 class="sg-titre-u">Tes commandes</h3>
     <div class="sg-reglages">
       <div class="sg-reglage-l"><span>Au doigt</span>${pas_('mains', [['deux', 'Deux doigts'], ['une', 'Une main'], ['boutons', 'Boutons']], 'Au doigt')}</div>
       ${TACTILE ? '<button type="button" class="sg-reglage" data-sg="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
       ${avecEssayer(bascule('vibration', 'Vibration', 'la manette ou le téléphone'), 'data-sg')}
-    </div>`;
+    </div></section></div>`;
 }
 function brancherLAccueil() {
   el.querySelectorAll('[data-sg]').forEach(b => {
@@ -1160,7 +1166,7 @@ async function lancer(e, repris = false) {
   officiels = e.match ? lesOfficiels(choix[locaux]?.saison || '') : null;
   officielsRevus = rondelleEnMain = bancsReprise = null; accessoires.clear();
   suiviR = suiviDeRondelle(); usure = null; gestesDroits = 0; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
-  images = []; reprise = null; rideau = null; casquettes = null; file = nouvelleFile(); encadreIci = null; attendre = 0; gestes = []; tireur = null;
+  images = []; reprise = null; rideau = null; casquettes = null; antenne = null; file = nouvelleFile(); encadreIci = null; attendre = 0; gestes = []; tireur = null;
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
   if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
@@ -1214,7 +1220,12 @@ async function lancer(e, repris = false) {
   el.querySelector('.sg-passer').addEventListener('click', () => { if (reprise && reprise.attente <= 0) clique = true; });
   // un doigt resté sur la glace pendant la carte ne clique pas, en se levant, le bouton revenu dessous (॥, la vue)
   canvas.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
-  el.querySelector('.sg-rideau').addEventListener('click', ev => { const n = ev.target.closest('.sg-vers-stats'); if (n) { const vues = n.getAttribute('aria-pressed') !== 'true'; n.setAttribute('aria-pressed', vues); n.textContent = vues ? 'L\'analyse' : 'Toutes les stats'; } if (rideau === 'alignements' || ev.target.closest('[data-rideau]')) clique = true; });
+  // AU RIDEAU, un toucher passe au plan suivant ; le bouton passe tout
+  el.querySelector('.sg-rideau').addEventListener('click', ev => {
+    const n = ev.target.closest('.sg-vers-stats');
+    if (n) { const vues = n.getAttribute('aria-pressed') !== 'true'; n.setAttribute('aria-pressed', vues); n.textContent = vues ? 'L\'analyse' : 'Toutes les stats'; montrerLePlan(antenne.i, vues); }
+    else clique = ev.target.closest('[data-rideau]') ? 'tout' : true;
+  });
   el.querySelector('.sg-balai').addEventListener('animationend', ev => { if (ev.target.parentNode === ev.currentTarget) ev.currentTarget.hidden = true; });
   if (etat.match && !repris && !lecon) ouvrirRideau('alignements');   // la leçon commence tout de suite
   window.addEventListener('keydown', surTouche, true);
@@ -1445,7 +1456,7 @@ function changerDOnglet(sens) {
  * Ils se gardent avec le match qui attend (`garderLeMatch`).
  */
 let suivi = null;
-const nouveauSuivi = () => ({ tirs: [], an: { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } }, anButs: [] });
+const nouveauSuivi = () => ({ tirs: [], an: { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } }, anButs: [], vus: { A: 0, B: 0 } });
 /* Le club en avantage numérique à cet instant (plus de punis chez l'autre), ou null. */
 function enAvantage(M) {
   const n = eq => M.penalites.filter(p => p.equipe === eq && p.avantage !== 0).length;
@@ -1681,6 +1692,13 @@ function poserLeDroit(id, p) {
 }
 /* Le bouton Tir tenu, tant que le pouce est posé : le frappé s'arme, ou le harpon sans la rondelle. */
 function armerLeDroit() { droit.tenu = true; vibrer(etat.humains[0], 'bouton'); }
+/*
+ * TENU OU GLISSÉ, C'EST L'HEURE DU DOIGT QUI LE DIT, pas celle de l'image : le téléphone qui gèle un instant livre le doigt posé et sa
+ * glissade d'un coup, et tenir partait en mise en échec ; à l'inverse, une glissade ou un toucher court livrés en retard ne faisaient qu'un harpon (au CI, 29 déc. 2026).
+ */
+const sansPasse = () => { const moi = etat && etat.patineurs.find(q => q.id === etat.controles[etat.humains[0]]); return !!moi && !recoitUnePasse(etat, moi); };
+const tenuAvantDeGlisser = ev => droit.tient || (!droit.baton && !droit.tenu && ev.timeStamp - droit.t0 >= DROIT.tenir && !!glissade(droit.trace) && sansPasse());
+const avantDeTenir = ev => ev.timeStamp - droit.t0 < DROIT.tenir;
 /* Le deuxième doigt `d` est tenu sans la rondelle : il harponne. Vrai tant que c'est lui qui tient le bâton. */
 function tenirLeHarpon(d) {
   const eq = etat.humains[0], moi = etat.patineurs.find(q => q.id === etat.controles[eq]);
@@ -1689,7 +1707,7 @@ function tenirLeHarpon(d) {
   if (recoitUnePasse(etat, moi)) { if (d === droit) d.poke = false; return !!d.poke; }   // une passe s'en vient : le pouce droit tenu arme le tir sur réception
   const debut = !d.poke;
   if (debut) {
-    if (performance.now() - (d.t0 ?? d.trace[0].t) < DROIT.tenir || glissade(d.trace)) return false;
+    if (performance.now() - (d.t0 ?? d.trace[0].t) < DROIT.tenir || (glissade(d.trace) && !d.tient)) return false;
     d.poke = true; vibrer(eq, 'bouton');
   }
   const p = etat.rondelle.porteur && etat.patineurs.find(q => q.id === etat.rondelle.porteur);
@@ -1737,9 +1755,9 @@ function gesteDroit(d) {
   return lui && lui.x * v.x + lui.y * v.y > 0.5 ? { echec: true, g: lui } : { echec: true, g: v };
 }
 /* Le pouce droit se lève : un toucher court passe, ou change de joueur ; armé, le frappé part. */
-function leverLeDroit() {
-  const d = droit; droit = null;
-  if (!etat || pause || d.fait || d.poke) return;
+function leverLeDroit(ev) {
+  const d = droit, court = avantDeTenir(ev); droit = null;
+  if (!etat || pause || d.fait || (d.poke && !court)) return;
   if (d.tenu) { if (d.baton) lacherLeFrappe(null); return; }
   // un bâton qui a mené la rondelle, ou un pouce resté là longtemps, se lève sans la donner
   if (d.baton && (d.baton.mene || performance.now() - d.t0 > MANCHE.tape)) return;
@@ -1764,15 +1782,16 @@ function brancherDoigt() {
     if (!d) return;
     if (d === doigt) { doigt.x = ev.clientX; doigt.y = ev.clientY; suivreLePouce(doigt); }
     d.trace.push(point(ev)); if (d.trace.length > 12) d.trace.splice(d === doigt ? 0 : 1, 1);   // le deuxième et le droit gardent d'où il est parti
-    if (d === droit && !droit.fait && !droit.poke && !(etat && etat.match && etat.arret)) {
-      if (toiLePorteur()) menerLeBaton();
+    if (d === droit && !droit.fait && !(droit.poke && !avantDeTenir(ev)) && !(etat && etat.match && etat.arret)) {
+      if (toiLePorteur()) { if (!droit.poke) menerLeBaton(); }
+      else if (tenuAvantDeGlisser(ev)) droit.tient = true;
       else if (etat) { batonDuDroit(); const v = glissade(droit.trace), f = v && gesteDroit(v); if (f) { relachement = f; droit.fait = true; vibrer(etat.humains[0], 'bouton'); } }
     }
     if (d === second && !second.fait && !second.poke) { const f = feinteAuDoigt(second.trace); if (f) { relachement = f; second.fait = true; } }
   });
   canvas.addEventListener('pointerup', ev => {
     if (relacherLeBouton(ev.pointerId)) return;
-    if (droit && ev.pointerId === droit.id) { leverLeDroit(); return; }
+    if (droit && ev.pointerId === droit.id) { leverLeDroit(ev); return; }
     if (second && ev.pointerId === second.id) {
       // le deuxième doigt : son toucher agit vers où le bâton du premier pointe ; le premier patine encore
       if (uneMain() && doigt && !second.fait && !second.poke) relachement = gesteAuLever({ x0: doigt.x0, y0: doigt.y0, x: doigt.x, y: doigt.y, trace: second.trace }, point(ev));
@@ -1960,9 +1979,11 @@ function boucle(now) {
   if (!el || !etat) return;
   // LA REPRISE et LE RIDEAU : le match attend ; A, X, Start ou le bouton passent (au rideau, le doigt aussi).
   if ((reprise && reprise.attente <= 0) || rideau) {
-    if (passer() || (rideau === 'alignements' && (presente -= dt) <= 0)) { if (rideau) fermerRideau(); else finDeReprise(true); }
-    else {
-      if (rideau) { camera(dt); dessiner(now); if (rideau === 'alignements' && planPret) peupler(planVu, el.querySelector('.sg-gens'), now); } else if (reprise.carte != null) montrerLaCarte(dt, now); else rejouer(dt, now);
+    const p = passer();
+    if (rideau && p !== 'tout') changerDePlan(p, dt);
+    else if (p) { if (rideau) fermerRideau(); else finDeReprise(true); }
+    if ((reprise && reprise.attente <= 0) || rideau) {
+      if (rideau) { camera(dt); dessiner(now); if (rideau !== 'entracte') { el.querySelector('.sg-plan').hidden = !planPret; if (planPret) peupler(planVu, el.querySelector('.sg-gens'), now); } } else if (reprise.carte != null) montrerLaCarte(dt, now); else rejouer(dt, now);
       relachement = null;
       hud(); encadrer(0); mesurerLEcran();
       raf = requestAnimationFrame(boucle);
@@ -1995,6 +2016,7 @@ function boucle(now) {
     sonner(v);
     animer(v, now);
     compter(v, avantageAvant);
+    if (suivi && etat.match) noterLeTir(suivi, etat, v, images);
     if (v.type === 'tir') tireur = v.qui;
     const geste = etat.match && !lecon && gesteARevoir(v, { t: etat.t, nom: nomDe, gardien: eq => etat.gardiens.find(g => g.equipe === eq), tireur });
     if (geste) gestes.push(geste);
@@ -3749,7 +3771,7 @@ function leBut(j) {
   return { ...bandeDe(eq), visage: j.qui ? laFace(j.qui) : `<img src="${ecussonDe(eq)}" alt="">`, club: noms[eq], quand: quandLeBut(j), total: totalDuMarqueur(J, J.indexOf(j)), marqueur: j.qui && leNom(j.qui), passes: j.aides.map(leNom) };
 }
 const faitsDuMatch = () => ({ etat, suivi, nom: nomDe, quand: quandLeBut, annee, trio: eq => trioALaRemise(etat, eq) });
-const decor = () => ({ bg: eq => bandeDe(eq).bg, ink: eq => bandeDe(eq).ink, ecusson: ecussonDe, nom: leNom, an: eq => choix[eq].saison, saison: laSaison });
+const decor = () => ({ bg: eq => bandeDe(eq).bg, ink: eq => bandeDe(eq).ink, ecusson: ecussonDe, photo: laFace, nom: leNom, an: eq => choix[eq].saison, saison: laSaison });
 /* CETTE ANNÉE-LÀ : la vraie fiche des clubs (data/fiches.json) et la vraie saison de chacun (son shard), pour js/glace-encadres.js. */
 let fiches = null, faces = null;
 const saVraieSaison = id => cotesDuMatch[id.startsWith('G:') ? `G:${gardienDe(id).visage}` : id]?.p || null;
@@ -3897,15 +3919,6 @@ function montrerLArene(q) {
   V.querySelectorAll('img').forEach((i, k) => { i.onerror = () => { i.onerror = null; i.parentNode.className = 'sg-cadre'; i.src = ecussonDe(q.ids ? q.ids[k].replace('G:', '')[0] : q.eq); }; });   // sans réseau : l'écusson de son club
   V.style.setProperty('--bande', `${taille.h - el.querySelector('.sg-tele').getBoundingClientRect().top}px`);   // deux ou trois visages s'assoient sur leur tableau
 }
-/* L'ENTRACTE, au bas de la glace : trois phrases (js/glace-analyse.js), les stats si on les demande, le bouton de la suite. */
-function lEntracte(periode) {
-  const M = etat.match, tirs = eq => { const n = tirsDeLaPeriode(eq, periode - 1); return typeof n === 'number' ? n : M.tirs[eq]; }, v = vedetteDe(faitsDuMatch());
-  const lignes = analyser({ periode, pointage: M.pointage, journal: M.journal, tirs, an: suivi ? suivi.an : nouveauSuivi().an, zone: suivi && suivi.zone, echecs: M.echecs, club: eq => noms[eq],
-    gardien: eq => ({ nom: nomDe(`G:${eq}`), arrets: etat.gardiens.find(g => g.equipe === eq).arrets }), vedette: v && { nom: nomDe(v.id), eq: v.equipe, ...v.stats } });
-  const suite = M.fusillade ? 'Les tirs de barrage' : M.prolongation ? 'La prolongation' : `La ${M.periode}e période`;
-  return entracte({ titre: finDePeriode(periode), lignes, stats: lignesDeStats(), suite });
-}
-const finDePeriode = n => (n > 3 ? 'Fin de la prolongation' : `Fin de la ${['première', 'deuxième', 'troisième'][n - 1]}`);
 /* Une bande, `duree` s : les passeurs du but, ou un plateau. Elle redescend juste avant la fin. */
 const SORTIE = 0.3;
 function commencerLaCarte() {
@@ -4020,12 +4033,12 @@ function rejouer(dt, now) {
 function passer() {
   const liste = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
   const appui = liste.some(p => on(p, 0) || on(p, 2)) || touche.passe || touche.tir || boutons.passe || boutons.tir;
-  const front = (appui && !tenuPasser) || clique;
+  const front = clique || (appui && !tenuPasser);
   tenuPasser = appui; clique = false;
   return front;
 }
 
-/* ---------- les alignements au départ, l'entracte (le lot 4) ---------- */
+/* ---------- la diffusion : l'avant-match, l'entracte, l'après-match ---------- */
 /* Les stats du match, côte à côte : l'entracte et la fin les lisent. */
 function statsDuMatch() {
   const M = etat.match, an = eq => (suivi ? `${suivi.an[eq].buts} en ${suivi.an[eq].occ}` : '—');
@@ -4033,30 +4046,66 @@ function statsDuMatch() {
     ['Mises en jeu gagnées', M.mej.A, M.mej.B], ['% d\'arrêts', pctArrets(etat, 'A'), pctArrets(etat, 'B')], ['Minutes de punition', M.pim.A, M.pim.B]];
 }
 const lignesDeStats = () => statsDuMatch().map(([mot, a, b]) => `<tr><td>${a}</td><th>${mot}</th><td>${b}</td></tr>`).join('');
+/* Ce que js/glace-diffusion.js raconte : les deux clubs, leur vraie saison ; pendant et après le match, les comptes du moteur et de l'écran. */
+const clubDe = eq => `${choix[eq].club}|${choix[eq].saison}`;
+/* LA PRÉSENTATION (js/glace-tele.js) : les écussons, le gardien partant, le trio qui commence. */
+function clubsPresentes() {
+  const ordre = ['AG', 'C', 'AD'];
+  return Object.fromEntries(['A', 'B'].map(eq => {
+    const sur = etat.patineurs.filter(s => s.equipe === eq && s.surGlace && s.poste !== 'D').sort((a, b) => ordre.indexOf(a.poste) - ordre.indexOf(b.poste));
+    const g = etat.gardiens.find(x => x.equipe === eq), q = cotesDuMatch[`G:${g.visage}`], an = annee.fiche(eq);
+    return [eq, { ...bandeDe(eq), nom: noms[eq], saison: choix[eq].saison, tag: etat.equipes[eq].tag, ecusson: ecussonDe(eq), fiche: an && `${enFiche(an.l, choix[eq].saison)} · ${an.l[4]} points`, gardien: g.nom, visage: mug(g.visage), arr: q && q.cotes[0][1], trio: sur.map(s => nomDe(s.id)).join(' – ') }];
+  }));
+}
+function faitsDesClubs() {
+  const D = choix.diffusion, saison = id => ({ id, nom: nomDe(id), p: saVraieSaison(id) });
+  const meneur = eq => etat.patineurs.filter(s => s.equipe === eq && saVraieSaison(s.id)?.pt != null).reduce((m, s) => (!m || saVraieSaison(s.id).pt > m.p.pt ? saison(s.id) : m), null);
+  return { nom: eq => noms[eq], saison: eq => choix[eq].saison, fiche: eq => annee.fiche(eq)?.l || null, dit: eq => { const l = annee.fiche(eq); return l ? enFiche(l.l, l.saison) : ''; }, gardien: eq => saison(`G:${eq}`), meneur,
+    franchise: eq => franchiseDuCode(choix[eq].club) || choix[eq].club, depart: eq => [...etat.patineurs.filter(s => s.equipe === eq && s.surGlace).map(s => ({ nom: s.nom, poste: s.poste })), { nom: nomDe(`G:${eq}`), poste: 'G' }], cle: clubDe, clubs: clubsPresentes(), n: D.n, vus: D.vus, dernier: D.dernier };
+}
+function faitsDeLaPeriode(periode) {
+  const M = etat.match, S = suivi || nouveauSuivi(), qui = p => p && { id: p.id, nom: nomDe(p.id), eq: p.equipe, ...p.stats };
+  return { ...faitsDesClubs(), periode, pointage: M.pointage, journal: M.journal, tirs: eq => { const n = tirsDeLaPeriode(eq, periode - 1); return typeof n === 'number' ? n : M.tirs[eq]; }, tirsDuMatch: M.tirs, lances: S.lances || [], traces: S.traces || {}, an: S.an, zone: S.zone, echecs: M.echecs, mej: M.mej,
+    gardien: eq => { const g = etat.gardiens.find(x => x.equipe === eq); return { id: `G:${eq}`, nom: g.nom, arrets: g.arrets, contre: g.contre || 0 }; }, joueur: id => ({ nom: nomDe(id), eq: id[0] }), vedette: eq => qui(vedetteDe(faitsDuMatch(), eq)), quand: quandLeBut,
+    toi: etat.humains.length === 1 ? etat.humains[0] : null, suite: M.fusillade ? 'fusillade' : M.prolongation ? 'prolongation' : 'periode',
+    vainqueur: M.vainqueur, etoiles: (M.etoiles || []).map(e => ({ ...e, eq: e.equipe })), fusillade: !!M.fusillade, prolongation: !!M.prolongation };
+}
 function ouvrirRideau(genre, periode = 0) {
-  const R = el.querySelector('.sg-rideau'), M = etat.match;
-  let html;
-  if (genre === 'alignements') {
-    // LA PRÉSENTATION (js/glace-tele.js) : les écussons, le gardien partant, le trio qui commence.
-    const ordre = ['AG', 'C', 'AD'];
-    const clubs = ['A', 'B'].map(eq => {
-      const sur = etat.patineurs.filter(s => s.equipe === eq && s.surGlace && s.poste !== 'D').sort((a, b) => ordre.indexOf(a.poste) - ordre.indexOf(b.poste));
-      const g = etat.gardiens.find(x => x.equipe === eq), q = cotesDuMatch[`G:${g.visage}`];
-      return { ...bandeDe(eq), nom: noms[eq], saison: choix[eq].saison, tag: etat.equipes[eq].tag, ecusson: ecussonDe(eq), fiche: annee.fiche(eq) && `${enFiche(annee.fiche(eq).l, choix[eq].saison)} · ${annee.fiche(eq).l[4]} points`, gardien: g.nom, visage: mug(g.visage), arr: q && q.cotes[0][1], trio: sur.map(s => nomDe(s.id)).join(' – ') };
-    });
-    html = presentation({ A: clubs[0], B: clubs[1] });
-    presente = dejaPresente ? PRESENTATION.courte : PRESENTATION.pleine; dejaPresente = true;
-  } else html = lEntracte(periode);
-  if (genre === 'alignements') montrerLArene({});
-  R.classList.toggle('sg-presente', genre === 'alignements'); R.classList.toggle('sg-entracte', genre === 'entracte');
-  R.innerHTML = html;
+  const R = el.querySelector('.sg-rideau'), M = etat.match, court = dejaPresente || !choix.encadres;
+  let plans, suite;
+  if (genre === 'alignements') { plans = avantMatch(faitsDesClubs()); if (court) plans = plans.slice(0, choix.encadres && plans.length > 2 ? 2 : 1); plans[0].duree = court ? PRESENTATION.courte : PRESENTATION.pleine; dejaPresente = true; suite = 'Au jeu'; }
+  else if (genre === 'entracte') { plans = entrePeriodes(faitsDeLaPeriode(periode)); suite = M.fusillade ? 'Les tirs de barrage' : M.prolongation ? 'La prolongation' : `La ${M.periode}e période`; }
+  else { plans = apresMatch(faitsDeLaPeriode(M.periode)); suite = 'Le sommaire'; }
+  R.className = `sg-rideau sg-diffuse sg-${genre}`; R.style.setProperty('--haut', `${el.querySelector('.sg-tableau').getBoundingClientRect().bottom}px`);
+  R.innerHTML = emission({ nombre: plans.length, suite, stats: genre === 'entracte' });
   R.hidden = false;
-  rideau = genre; tenuPasser = true;
+  montrerLArene(genre === 'entracte' ? null : {});
+  rideau = genre; antenne = { plans, i: 0, reste: 0 }; tenuPasser = true;
+  montrerLePlan(0);
+}
+/* Le plan `i` à l'écran, et retenu : il passera en dernier la prochaine fois. `stats` : la table au complet à sa place. */
+function montrerLePlan(i, stats = false) {
+  const R = el.querySelector('.sg-rideau'), D = choix.diffusion;
+  if (i !== antenne.i || !antenne.reste) { D.vus = retenir(D.vus, [antenne.plans[i]]); ecrire(choix); }
+  Object.assign(antenne, { i, reste: antenne.plans[i].duree || PLAN[rideau], stats });
+  R.classList.toggle('sg-presente', antenne.plans[i].type === 'presentation');
+  R.querySelector('.sg-ecran').innerHTML = stats ? toutesLesStats(lignesDeStats()) : segment(antenne.plans[i], decor());
+  R.querySelectorAll('.sg-points i').forEach((n, k) => n.classList.toggle('sg-ici', k === i));
+}
+/* Le temps du plan passe, ou on le passe (`oui`) ; au dernier, l'entracte attend le bouton, le reste se ferme seul. */
+function changerDePlan(oui, dt) {
+  if (antenne.stats) return;
+  antenne.reste -= dt;
+  if (!oui && antenne.reste > 0) return;
+  if (antenne.i + 1 < antenne.plans.length) montrerLePlan(antenne.i + 1);
+  else if (rideau !== 'entracte') fermerRideau();
 }
 function fermerRideau() {
+  const final = rideau === 'apres';
   el.querySelector('.sg-rideau').hidden = true; montrerLArene(null);
-  rideau = null;
+  rideau = antenne = null;
   dernier = performance.now();
+  if (final) leSommaire();
 }
 
 let calme = false;   // le téléphone demande moins de mouvement : lu une fois par image, pas à chaque corps
@@ -4573,10 +4622,17 @@ const enVingt = (s, prol = false) => { const M = etat.match; return prol && !M.s
 /* Quand un but s'est compté, à l'heure de la LNH : le temps écoulé de sa période. */
 const quandLeBut = j => { const M = etat.match, prol = j.periode > 3, ecoule = (prol && !M.series ? M.dureeOT : M.duree) - j.reste; return j.fusillade ? 'tirs de barrage' : `${j.periode > 3 ? 'prol.' : `${j.periode}${j.periode === 1 ? 're' : 'e'}`} · ${horloge(enVingt(ecoule, prol))}${j.punition ? ' · tir de punition' : ''}`; };
 const ONGLETS_FIN = [['sommaire', 'Sommaire'], ['joueurs', 'Joueurs'], ['buts', 'Buts']];
+/* La fin : l'après-match à la télé, puis le sommaire ; le réglage « Encadrés » fermé, le sommaire tout de suite. */
 function finDuMatch() {
-  if (enfin || !etat.match) return;
-  enfin = true;
+  if (enfin || rideau || !etat.match) return;
   effacerLeMatch();
+  const M = etat.match, D = choix.diffusion, g = M.vainqueur, p = g === 'A' ? 'B' : 'A';
+  if (choix.encadres) ouvrirRideau('apres'); else leSommaire();
+  Object.assign(D, { n: D.n + 1, dernier: { clubs: [clubDe('A'), clubDe('B')], pointage: `${M.pointage[g]} à ${M.pointage[p]}`, vainqueur: clubDe(g) } });
+  ecrire(choix);
+}
+function leSommaire() {
+  enfin = true;
   const M = etat.match, F = el.querySelector('.sg-fin');
   onglet = 'sommaire';
   const mot = `Final${M.fusillade ? ' · tirs de barrage' : M.prolongation ? ' · prolongation' : ''}`;

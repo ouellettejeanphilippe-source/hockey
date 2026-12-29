@@ -6,6 +6,8 @@
  *   2. les tirs de la période : qui domine, et si ça paie ;
  *   3. ce qui pèse le plus : l'avantage numérique, le temps en zone, les mises en échec, ou la vedette.
  */
+import { auPluriel, avecArticle } from './util.js';
+
 const CLUBS = ['A', 'B'], autre = eq => (eq === 'A' ? 'B' : 'A');
 /* À partir de quand un écart se dit. */
 const ECART = { tirs: 3, part: 1.4, echecs: 6, zone: 62, secondes: 20 };
@@ -15,10 +17,10 @@ export function pctArrets({ gardiens, equipes, match }, eq) {
   const arrets = gardiens.find(g => g.equipe === eq).arrets + (equipes[eq].auxiliaire?.arrets || 0), contre = match.journal.filter(j => j.equipe !== eq && !j.fusillade).length;
   return arrets + contre ? `${(100 * arrets / (arrets + contre)).toFixed(1).replace('.', ',')} %` : '—';
 }
-/* Un club comme sujet : « Les Penguins », « L'Avalanche », « Le Wild » ; `accorde(singulier, pluriel)`. */
-export function sujet(nom) {
-  const court = nom.split(/ (?:de|du|des) | d'/)[0], pluriel = /s$/i.test(court);
-  return { dit: pluriel ? `Les ${court}` : /^[AEIOUÉH]/.test(court) ? `L'${court}` : `Le ${court}`, accorde: (s, p) => (pluriel ? p : s) };
+/* Un club dans une phrase : « Les Penguins », « chez l'Avalanche », « du Wild » ; `accorde(singulier, pluriel)`. `an` : dit quand les deux clubs ont le même nom. */
+export function sujet(nom, an = '') {
+  const court = nom.split(/ (?:de|du|des) | d'/)[0], plus = an ? ` de ${an}` : '', le = avecArticle('le', court) + plus;
+  return { court, bas: le, dit: le[0].toUpperCase() + le.slice(1), de: avecArticle('de', court) + plus, accorde: (s, p) => (auPluriel(court) ? p : s) };
 }
 /*
  * `f` : { periode, pointage, journal, tirs(eq) : ceux de la période, an, zone, echecs, club(eq) : son nom, gardien(eq) : { nom, arrets },
