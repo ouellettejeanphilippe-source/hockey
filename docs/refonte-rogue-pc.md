@@ -12,7 +12,11 @@ Pour Ton club, les Harfangs qui essaient les Bûcherons en vert et crème : *B �
 
 Pour le Palmarès des Bûcherons, une fois l’écusson acheté : *B · Tableau et fiche*.
 
+Pour le départ de la treizième run des Bûcherons : *A · Ensemble*.
+
 ## 2. Ce que le joueur ressent
+
+Je compare les entraîneurs qui me sont offerts. Je garde Sorensen pour ses tireurs et je prends Les deux sens pour mes two-way. Je vois ce que l’avance me donne et ce qu’elle me coûte avant de commencer.
 
 J’ai payé les haches. Mes 122 médailles sont en haut, mes 1 127 à vie dans mon palmarès. Je vois que j’ai déjà joué la finale. Il me manque encore 73 médailles pour Dynastie. Je peux voir ce que le cran 2 me demanderait avant de retourner au départ.
 
@@ -23,6 +27,8 @@ Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, l
 Au Club, je peux garder Boudreau ou faire entrer Murray. Avant de dépenser mes médailles, je sais aussi que Quinn restera au choix dans les deux cas.
 
 ## 3. Les règles du jeu
+
+Départ : à gauche, les vraies cartes d’entraîneur, la fiche du choisi, sa règle en saison régulière et sa pièce. Une pièce parmi trois quand le Contrôle le permet. La bêta ajoute au centre les points de chaque résultat pour les 32 clubs et les quatre choix de carte de run. À droite, le budget avant les joueurs imposés, les jetons, les relances, les objectifs et les cœurs, puis les exigences cumulées après la première Coupe. Seul « Commencer » lance le repêchage. La première run indique d’où viennent les joueurs fournis. Le tirage reste le même au retour du Club.
 
 Palmarès : les runs, les Coupes, la meilleure run avec ses points et les médailles à vie précèdent deux tableaux. Chaque rang montre le seuil, l’exploit et l’état. La fiche du prochain rang s’ouvre d’abord. Elle indique ce qui reste à faire et montre les écussons et les couleurs de ce rang, avec les prix ou la mention « À toi ». Un cran montre les exigences cumulées, la prime sur les quarts et les séries et la Coupe à gagner pour avancer. Le cran se choisit au départ, les achats restent dans Ton club. Le Palmarès se consulte sans écrire.
 
@@ -62,6 +68,8 @@ Sur PC, Alignement ouvre le plan de match. Les pièces indiquent la progression 
 
 ## 4. Les chiffres
 
+Départ : dans la bêta à 1 440 × 900, l’ancienne colonne de 640 px demandait 1 409 px de hauteur pour 770 disponibles. Essai avec trois entraîneurs et une pièce au choix, quatre marches de budget et deux relances. L’avance sur salaire retire 3 M$ pour la saison (81,5 → 78,5 M$) et donne 40 jetons (40 → 80). La victoire à trois points paie 3, 2 ou 1 point selon le résultat. Le cran 2 ajoute 5 points à l’objectif du quart et une étape d’édition aux adversaires. Sa prime de médailles vaut ×1,30.
+
 Palmarès : cinq rangs, quatre lignes de 0 à 3. Au cran 2, cinq points de plus par quart et une étape d’édition de plus chez les adversaires. Sur 20 médailles des quarts et des séries, la prime donne 26. Les jetons qui restent sont convertis après la prime. Les prix du rang Dynastie sont de 55 pour les Royaux et de 60 pour Noir et or.
 
 Ton club : vingt écussons et 51 choix de couleurs, dont 13 par page sur PC. Nom et écusson ensemble à 25 pour les Bûcherons, couleurs Forêt et crème à 25. Les deux laissent 147 − 25 − 25 = 97 médailles. Reprendre un choix acquis coûte zéro. Les Royaux et Noir et or demandent le rang Dynastie.
@@ -86,6 +94,8 @@ La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 
 
 ## 5. Les cas limites
 
+Départ : une seule carte d’entraîneur, deux ou trois au choix, aucun cartable, cartes verrouillées, dernier cran fermé ou déjà gagné, retour du Club après achat ou retrait, autre entraîneur et pièce devenue impossible, fenêtre tournée, clavier et toucher. La règle et la carte de la bêta n’apparaissent jamais dans le Rogue ordinaire.
+
 Palmarès : première visite sans run finie, médailles suffisantes sans l’exploit, exploit déjà fait, anciennes dépenses, solde et arrêt du Rogue d’avant, dernier rang atteint et dernier cran gagné. Une sélection se consulte même si le rang ou le cran est fermé. Le redimensionnement conserve la fiche et le retour conserve le tirage.
 
 Ton club : aucune écriture pendant l’essai. Si les médailles ou le rang manquent, dire combien ou quel rang, sans bloquer l’autre achat permis. Un achat groupé échoue ou réussit au complet, en une écriture. Le double geste ne paie jamais l’autre choix. « Retour » et Échap abandonnent les essais. Garder les anciens achats, les choix du départ et la couleur essayée quand on change de page.
@@ -99,6 +109,8 @@ Une maudite prend son moment pour le soir. Le premier moment libre s’ouvre ; s
 Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refus de position ou de plafond sans engagement. Pas de prime de saison en séries. Les fonctions du téléphone restent accessibles pendant la refonte PC. Le détail du banc a son propre Retour au téléphone.
 
 ## 6. Ce qu’il touche
+
+Départ : `js/run-scenes.js`, `js/run-jeu.js`, `style.css`, `scripts/check_scene.mjs`. Le tirage, le budget, les points et la prime viennent des règles actuelles de la run et du Club.
 
 Palmarès : `js/rogue.js` pour les rangs et les exigences, `js/club.js` pour le catalogue, `js/run-scenes.js`, `js/run-jeu.js` et `style.css` pour la consultation. Aucun nouveau renseignement à sauvegarder.
 
@@ -115,6 +127,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`choixDuCoach`, `choixDeLaPiece` et `ligneSansRun` : le long départ sur une seule colonne, la deuxième carte du même entraîneur et les boutons de cran qui montraient seulement la dernière règle. La carte de jeu reste celle du jeu.
 
 `pagePalmares` et son récapitulatif du seul cran ouvert. Le record reste celui de la carrière, les points départagent deux runs à nombre de rondes gagnées égal.
 
@@ -134,6 +148,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 
 ## 8. Les réglages
 
+Départ : trois colonnes dans la bêta dès 1 200 px, deux dès 700 px en réunissant les choix à gauche. Le Rogue ordinaire utilise deux colonnes dès 700 px. Sur téléphone, les mêmes choix se suivent, avec les boutons du bas toujours à portée.
+
 Palmarès : les tableaux à gauche et la fiche à droite dès 700 px. Sur téléphone, on retrouve toutes les lignes et la fiche dans le même écran. Chaque ligne se touche sur au moins 44 px.
 
 Ton club : les deux listes côte à côte et le comparatif sur grand écran. Sur tablette les listes partagent une colonne, la comparaison garde l’autre. Au téléphone, comparaison au-dessus des choix. Aucun changement de prix ni de prestige.
@@ -147,6 +163,8 @@ Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile s
 Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
 
 ## 9. Les critères d’acceptation
+
+- Départ : `check_scene` compare les choix au repêchage gardé, change la taille de la fenêtre et vérifie l’avance, les crans et les retours du Club. `essai_run` joue la première run.
 
 - Palmarès : `check_meta` vérifie les rangs et les crans. `check_scene` parcourt chaque fiche, vérifie les montants et les cas limites, l’absence d’achat et le retour au départ.
 

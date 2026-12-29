@@ -123,7 +123,7 @@ const MOTS_DE_HAUTEUR = [['haut', '(min-height: 860px)'], ['moyen', '(min-height
 const hauteurDe = () => (MOTS_DE_HAUTEUR.find(([, q]) => window.matchMedia(q).matches) || ['court'])[0];
 /* L'écran change de mot (une fenêtre élargie, un téléphone tourné) : la scène se redessine, avec ou sans run ; une grille qui se feuillette revient à sa première page. */
 const surLaLargeur = () => {
-  if (!plan || (largeurDe() === V.largeur && hauteurDe() === V.hauteur)) return;
+  if (!plan || V.ecran === 'chargement' || reessai || (largeurDe() === V.largeur && hauteurDe() === V.hauteur)) return;
   V.page = 0;
   if (V.club) V.club.debutCouleurs = null;
   if (V.club && V.club.album) Object.assign(V.club.album, { page: 0, vue: null, filtres: {} });
@@ -279,7 +279,7 @@ export async function ouvrirRun(c = {}) {
     if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = t;
     // La marche suivante et le bouton après l'échange peuvent arriver sous le même doigt.
     if (decision && e.detail && t - decision.t < PLANCHER && Math.hypot(e.clientX - decision.x, e.clientY - decision.y) < GLISSE_PX) return;
-    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
+    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
     geste(b.dataset.a, b.dataset.v);
   });
   // Un doigt posé : la scène ne se refait pas sous lui (`refaireQuandLibre`) ; levé, son toucher d'abord, puis la scène.
@@ -322,28 +322,34 @@ async function versLeDepart(arret = null) {
   S = null; V = {};
   lireLesForces(false);
   montrer(sceneAttente('On sort les dossiers des coachs…'));
-  // LE TIRAGE DU DÉPART SE GARDE (la revue du 21 déc. 2026 : quitter « Le départ » et revenir retirait l'entraîneur « tiré pour
-  // toi », gratis, quand « Refaire le tirage » s'achète au Club) : la graine du départ attend dans le méta jusqu'à `commencer`.
+  // Chaque mode garde sa graine jusqu’à « Commencer », même en repassant par le menu.
   const solde = soldeAMontrer(), coachs = await avecReseau(chargerCoachs);
   if (!coachs || !racine) return;
   const tires = { ...(lireMeta().tirageDuDepart || {}) };
   if (!tires[cle]) { tires[cle] = nouvelleGraine(); ecrireMeta({ ...lireMeta(), tirageDuDepart: tires }); }
-  const meta = lireMeta(), graine = tires[cle], cranMax = cranOuvert(meta);
-  V = { ecran: solde ? 'solde' : 'depart', solde, arret, graine, coachs, numero: (meta.runs || 0) + 1, cranMax, cran: Math.min(meta.cran || 0, cranMax),
-    beta: cle === CLE_BETA, saison: null, posee: null, fourni: !joueursDuCartable().length };
+  const meta = lireMeta();
+  V = { ecran: solde ? 'solde' : 'depart', solde, arret, graine: tires[cle], coachs, numero: (meta.runs || 0) + 1,
+    beta: cle === CLE_BETA, saison: null, posee: null, cran: meta.cran || 0, fourni: !joueursDuCartable().length };
   relireLeDepart(meta);
   rendre();
   preparerLeMonde();
 }
-/* Même tirage à Variété et au départ. L'ordre peut changer quand une philosophie s'ouvre. */
+/* L’ordre peut changer au Club : retrouver la même carte par son club et sa saison. */
 const tirageDuDepart = (m, cartable) => lotoDesCoachs(V.coachs, voiesOuvertes(m), `${V.graine}:chef`, controleDuMeta(m).coachs, cartable, m.nouvelle);
+function retenirEntraineur(i, piece) {
+  V.coach = i;
+  V.offertes = V.controle.piece ? piecesDuDepart(V.loto[i].cle, V.graine) : [];
+  V.piece = V.offertes.includes(piece) ? piece : V.offertes[0] || null;
+}
 function relireLeDepart(m) {
   const id = V.loto?.[V.coach]?.id;
+  V.cranMax = cranOuvert(m);
+  V.cranGagne = m.exigence || 0;
+  V.cran = Number.isInteger(V.cran) ? Math.max(0, Math.min(V.cran, V.cranMax)) : 0;
   V.controle = controleDuMeta(m);
   V.medailles = m.ecussons || 0;
   V.loto = tirageDuDepart(m, coachsDuCartable());
-  V.coach = Math.max(0, V.loto.findIndex(c => c.id === id));
-  if (!V.controle.piece || !V.piece || !piecesDuDepart(V.loto[V.coach].cle, V.graine).includes(V.piece)) V.piece = null;
+  retenirEntraineur(Math.max(0, V.loto.findIndex(c => c.id === id)), V.piece);
 }
 /*
  * LE SOLDE DE L'ANCIEN ROGUE (js/rogue.js `solderLesDeblocages`), une fois : fait au premier départ ou à la première visite
@@ -434,16 +440,19 @@ function fermerLeClub() {
 }
 function relireLaFin(m) { V.medailles = m.ecussons || 0; V.approche = prochaineMarche(m); }
 async function commencer() {
-  const { graine, numero, cran, controle } = V, c = V.loto[V.coach], piece = controle.piece ? V.piece || piecesDuDepart(c.cle, graine)[0] : null;
+  if (V.ecran !== 'depart') return;
+  // Une rotation pendant le chargement ne doit pas rouvrir les choix ni permettre un deuxième départ.
+  const depart = V, { graine, numero, cran, controle, piece, beta, saison, posee } = V, c = V.loto[V.coach];
+  const coach = { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise };
+  V.ecran = 'chargement';
   montrer(sceneAttente('On ouvre les vestiaires…'));
-  if (!(await charger('On ouvre les vestiaires…'))) return;
-  S = creerLaRun(donnees(), { graine, numero, exigence: cran || 0, cartable: joueursDuCartable(), depart: true, controle, piece, coach: { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise }, cartes: V.beta, saison: V.saison, posee: V.posee });
+  if (!(await charger('On ouvre les vestiaires…')) || V !== depart) return;
+  S = creerLaRun(donnees(), { graine, numero, exigence: cran, cartable: joueursDuCartable(), depart: true, controle, piece, coach, cartes: beta, saison, posee });
   poserClubLu(() => (S ? { team: S.toi } : null));
   coachAuCartable(c, numero);
-  // La run compte ; son cran est celui qu'on proposera la prochaine fois ; la philosophie neuve a eu sa case au loto.
-  const tires = { ...(lireMeta().tirageDuDepart || {}) };
-  delete tires[cle];   // la run part : le prochain départ tirera neuf
-  ecrireMeta({ ...lireMeta(), runs: numero, cran: cran || 0, nouvelle: null, tirageDuDepart: tires });
+  const m = lireMeta();
+  delete m.tirageDuDepart?.[cle];
+  ecrireMeta({ ...m, runs: numero, cran, nouvelle: null });
   V = {};
   garder();
   rendre();
@@ -459,7 +468,7 @@ function rendre() {
   V.hauteur = hauteurDe();
   if (V.ecran === 'solde' && V.solde) return montrer(sceneSolde(V.solde));
   if (V.ecran === 'club' && V.club) return montrer(sceneClub(V.club, V), { page: `club:${V.club.page}:${V.club.album ? `${V.club.album.seg}:${V.club.album.page}` : ''}` });
-  if (!S) return montrer(V.ecran === 'depart' ? sceneDepart(V) : sceneAttente('Un instant…'));
+  if (!S) return V.ecran === 'depart' ? montrer(sceneDepart(V), { page: 'depart' }) : montrer(sceneAttente('Un instant…'));
   const R = S.R;
   if (R.cartes) V.J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
   // Alignement › Cartes montre le plan de ce soir, dès que les origines (lues par des cartes) sont là.
@@ -746,13 +755,13 @@ function porterAuClub(v) {
 }
 const ENTRE_LES_RUNS = {
   'prendre-coach': () => { commencer(); return false; },
-  'choisir-coach': v => { V.coach = Number(v) || 0; V.piece = null; },
-  'piece-depart': v => { V.piece = v; },
+  'choisir-coach': v => { if (V.loto[v] && +v !== V.coach) retenirEntraineur(+v); },
+  'piece-depart': v => { if (V.offertes.includes(v)) V.piece = v; },
   saison: v => { V.saison = v === 'aucune' ? null : v; },
   posee: v => { V.posee = v === 'aucune' ? null : v; },
   quitter: () => { fermer(); return false; },
   reessayer: () => { if (reessai) { montrer(sceneAttente('On réessaie…')); reessai(); } return false; },
-  cran: v => { V.cran = Math.min(Number(v) || 0, V.cranMax || 0); },
+  cran: v => { if (+v >= 0 && +v <= V.cranMax) V.cran = +v; },
   club: () => { versLeClub(S ? 'fin' : 'depart'); },
   'fermer-club': fermerLeClub,
   page: v => {

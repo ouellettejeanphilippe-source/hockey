@@ -25,10 +25,10 @@ import { PIECES, PIECE_DU_COACH, CASES_DU_BANC, apportDe, compteDe, marcheDe, se
 import { COACHS, REGLES_DU_COACH, VOIES } from './coachs.js';
 import { rayonsDuClub, projeterTenue } from './club.js';
 import { sceneDe } from './histoires.js';
-import { PRESTIGES, EXIGENCES, voiesOuvertes, prixDeLaVoie, ecussonsAVie, rangsDePrestige, cranOuvert, exigencesDe, ecussonsDesSeries, AMELIORATIONS, marcheDeLAmelioration, prixDeLAmelioration, projeterAmelioration, controleDuMeta, casesDe, activesDe, prochaineCase, verrousDe, famillesOuvertes } from './rogue.js';
+import { PRESTIGES, EXIGENCES, JETONS, voiesOuvertes, prixDeLaVoie, ecussonsAVie, rangsDePrestige, cranOuvert, exigencesDe, ecussonsDesSeries, AMELIORATIONS, marcheDeLAmelioration, prixDeLAmelioration, projeterAmelioration, controleDuMeta, casesDe, activesDe, prochaineCase, verrousDe, famillesOuvertes } from './rogue.js';
 import { LEGENDES } from './cartable.js';
 import { motDuRang, niveauDuCoach } from './coachs-reels.js';
-import { NIVEAUX, nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './niveaux.js';
+import { nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './niveaux.js';
 import { PRIX_PIECE } from './actes.js';
 import { lignesDeLaPiece, motsDeStats } from './impact.js';
 import { cartonDe, varsEquipe } from './repechage.js';
@@ -43,7 +43,7 @@ import { TEAMFULL, headshotHtml, ico, positionLabel } from './game.js';
 import { sommaireHtml } from './bilan.js';
 import { avecArticle, deNom, estElide, esc, money, pct3, ord, ordF, ord as rangTxt, varsCarton, pluriel, nomCourt, phraseDeClubs } from './util.js';
 import {
-  RUN, piecesDuDepart, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
+  RUN, peutRetirer, ceQuIlTendrait, masseDe, espaceDe, prixDe, masseApres, vestiaireDe, sortantsPour, accordsDe, siTenu, editionDe, jeuDe, leurBanc, signesDe, effectifDe, prixDeLaRelance, reglesDe, controleDe, aMonter,
   COMPOSITION, EFFECTIF, budgetDuTour, vestiaireDuRepechage, classement, rangDe, clubNo, meneursDe, matchNo, etatDeLObjectif, histoireDuJour, pochetteLibre, offresVues, dernierMatch, matchPasse, STATS, STATS_G,
   joueurDeLaRun, derniersMatchsDe, statsDe, faitsDuSoir, mesuresDuClub, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, refusDe, SEQUENCES, sequencesPour, sequenceEnCours, gardiensDe, CLUB, pointsDe, REGLES_DE_SAISON, regleDeSaison, reglesDuDepart, CARTES_DE_RUN, cartesDuDepart, carteDeRun, ecoleDe, gesteDeSignature, resteDe, DESTIN, destinDuJour, dechirable, echangeDuSiecle, nombreDeCartes, estUnDuel as estDuel,
   trouDuSoir, jetonsDeLAffiche, affichesLibres, soirsAPoser, etatDuFilet, leurFilet, prixDeLaPochette,
@@ -90,8 +90,6 @@ function ligneCourte(S, k, sep = '<br>') {
   const { compte, marche, effet } = etatPiece(S, k);
   return `${compte} ${points(marche)}${sep}${effet()}`;
 }
-/* Avant le repêchage, personne n'est signé : ce qu'elle compte et ses trois seuils. */
-const ligneSansRun = cle => `Compte ${esc(PIECES[cle].qui)} · à ${PIECES[cle].seuils.join(', ')}`;
 const badgeMot = p => { const b = badgesDe(p)[0]; return b ? `${b.ico} ${esc(b.nom)} ${PALIERS[b.palier].nom}` : ''; };
 const badgesHtml = p => badgesDe(p).slice(0, 2).map(b => `<i class="pal-${b.palier}" title="${esc(b.nom)} ${PALIERS[b.palier].nom}">${b.ico}</i>`).join('');
 const compteDuBanc = n => String(n).replace('.', ',');
@@ -145,30 +143,71 @@ const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.
   statique: true, lecture: true, style: varsCarton(getTeamBand(x.tag, x)) });
 /* L'en-tête d'une scène sans run (le départ, le repêchage, la fin, le Club, le solde) : la même bande, à la même place — ton écusson, où tu es, et à droite ce que la scène compte. */
 const entete = (titre, petit = '', droite = '') => `<header class="rn-hud">${logo('YOU', 34)}<span class="rn-acte">${titre}${petit ? `<small>${petit}</small>` : ''}</span>${droite}</header>`;
-/* Une lecture d'un trait, bornée (l'ouverture du quart, le bilan, le solde, le départ) : rien à peser, on lit et on avance. */
+/* Une lecture d'un trait : le bilan et le solde. */
 const trait = (nom, html) => milieu(html, 'rn-lecture rn-trait', nom);
 /* Budget avant les joueurs imposés. L'avance est déjà retenue au premier tour, même à budget plein. */
 const budgetDuDepart = (x, posee) => CAP - RUN.ESPACE - x.retenue - (posee === 'avance' ? RUN.AVANCE.RETENUE : 0);
-/* Le départ garde l'entraîneur et la pièce encore disponibles au retour du Club. */
+/* Le départ et le Palmarès lisent les mêmes crans. Seul le départ interdit les crans fermés. */
+function tableauDuClub(classe, action, choix, titres, lignes) {
+  const cellules = l => l.map(x => `<span${x === 'Ouvert' || x === 'Ton rang' ? ' class="rn-vert"' : ''}>${esc(x)}</span>`).join('');
+  const ligne = ([v, l, ferme]) => {
+    const ici = v === choix, dit = l.map((x, i) => `${titres[i]} : ${x}`).join(', ');
+    return `<button type="button" class="ct-ligne" data-a="${action}" data-v="${esc(v)}" aria-label="${esc(dit)}" aria-pressed="${ici}"${ici ? ' data-ici' : ''}${ferme ? ' disabled' : ''}>${cellules(l)}</button>`;
+  };
+  return `<div class="${classe}"><div class="ct-ligne">${cellules(titres)}</div>${lignes.map(ligne).join('')}</div>`;
+}
+const primeDuCran = e => `×${virgule(e.medailles, 2)}`;
+const crans = Array.from({ length: EXIGENCES.length + 1 }, (_, i) => exigencesDe(i));
+const etatDuCran = (n, ouvert, gagne) => !n ? 'Sans exigence' : n > ouvert ? 'Fermé' : n <= gagne ? 'Gagné' : 'Ouvert';
+function tableauDesCrans(choix, ouvert, gagne, depart = false) {
+  const lignes = crans.map(e => [depart ? e.n : `cran:${e.n}`, [e.n, e.cible ? signe(e.cible) : '—', e.etapes ? signe(e.etapes) : '—', primeDuCran(e), depart && !e.n ? 'Libre' : etatDuCran(e.n, ouvert, gagne)], depart && e.n > ouvert]);
+  return titreDuClub('Exigences') + tableauDuClub('pa-cran', depart ? 'cran' : 'voir-palmares', choix, ['Cran', depart ? 'Pts/quart' : 'Pts par quart', 'Éditions', 'Médailles', 'État'], lignes);
+}
+function bancDuDepart({ loto, coach, offertes, piece }) {
+  const c = loto[coach], k = PIECE_DU_COACH[c.cle], p = PIECES[k], regle = REGLES_DU_COACH[c.cle], seul = loto.length === 1;
+  const carte = x => `<span class="rn-c">${carteDuCoachHtml(x)}</span>`, nom = x => `<b>${esc(x.n)}</b><small>${esc(COACHS[x.cle].nom)}</small>`;
+  const choix = (a, v, ici, html, id) => `<button type="button" data-a="${a}" data-v="${v}" aria-pressed="${ici}"${ici ? ' data-ici' : ''}${id ? ` data-coach="${esc(id)}"` : ''}>${html}</button>`;
+  const offre = seul ? '' : `<div class="dp-cartes">${loto.map((x, i) => choix('choisir-coach', i, i === coach, carte(x) + nom(x), x.id)).join('')}</div>`;
+  const fiche = `<p>${clubDuCoach(c)} · ${c.fiche.v}-${c.fiche.d}-${c.fiche.n}${c.coupe ? ' · la Coupe' : ''} · ${esc(motDuRang(c.cle, c.rang))}</p>
+    <div class="dp-regle"><b>${esc(maj(regle.dit))}</b><b class="rn-vert">+${regle.jetons} jetons</b></div><small>En saison régulière, jusqu’à ${RUN.PRIME_DU_QUART} jetons par quart.</small>`;
+  const entraineur = seul ? `<div class="rn-vignette" data-coach="${esc(c.id)}" data-ici tabindex="-1">${carte(c)}<div>${nom(c)}${fiche}</div></div>` : offre + fiche;
+  const marches = cle => PIECES[cle].seuils.join(' · ');
+  const autre = !piece ? '<p>Deux autres pièces seront tirées pour toi.</p>' : `${titreDuClub('Ta pièce au choix', 'Marches sous chaque carte')}
+    <div class="dp-cartes">${offertes.map(x => choix('piece-depart', x, x === piece, `${carteP(x)}<b>${esc(PIECES[x].nom)}</b><small>${marches(x)}</small>`)).join('')}</div>
+    <p>Compte ${esc(PIECES[piece].qui)}. La dernière pièce sera tirée pour toi.</p>`;
+  const niveau = [seul && 'Tiré pour toi', esc(nomDuNiveau(c.niv - 1))].filter(Boolean).join(' · ');
+  return `${titreDuClub('Ton entraîneur', niveau)}${entraineur}
+    <div class="rn-vignette">${carteP(k)}<div>${titreDuClub(esc(p.nom), `Maîtrise ×${virgule(c.maitrise)}`)}Compte ${esc(p.qui)}.<small>Marches à ${marches(k)}</small></div></div>${autre}`;
+}
+function saisonDuDepart(V) {
+  const saison = V.saison || 'aucune', posee = V.posee || 'aucune';
+  const regles = ['aucune', ...reglesDuDepart(V.graine)].map(k => [k, [REGLES_DE_SAISON[k].court, ...REGLES_DE_SAISON[k].points]]);
+  const cartes = ['aucune', ...cartesDuDepart(V.graine)].map(k => [k, [CARTES_DE_RUN[k].nom, CARTES_DE_RUN[k].court]]);
+  return `${titreDuClub('Règle de la saison', 'Les 32 clubs')}${tableauDuClub('dp-points', 'saison', saison, ['Règle', 'V', 'VP', 'DP'], regles)}
+    <p>${esc(REGLES_DE_SAISON[saison].texte)} Le proprio suit la même règle.</p>
+    ${titreDuClub('Carte de ta run', 'Ton club seulement')}${tableauDuClub('dp-posee', 'posee', posee, ['Carte', 'Effet'], cartes)}<p>${esc(CARTES_DE_RUN[posee].texte)}</p>`;
+}
+function conditionsDuDepart(V) {
+  const x = V.controle, avance = V.posee === 'avance', n = x.verrous.length, e = crans[V.cran];
+  const avantApres = (a, b) => avance ? `${a} → <strong class="rn-or">${b}</strong>` : a;
+  const budget = compteDuClub('Budget', avantApres(money(budgetDuDepart(x)), money(budgetDuDepart(x, V.posee))));
+  const jetons = compteDuClub('Jetons', avantApres(JETONS.depart, JETONS.depart + RUN.AVANCE.JETONS));
+  const maximum = Object.values(RUN.IMPOSES).reduce((s, v) => s + v, 0);
+  const source = V.fourni ? `Un vrai club d'une autre saison te fournit jusqu'à ${maximum === 17 ? 'dix-sept' : maximum} joueurs au plus bas salaire.` : `Ton cartable en fournit jusqu’à ${maximum}.${n ? ` Priorité aux cartes verrouillées (${n}).` : ''}`;
+  const suite = V.cranMax < EXIGENCES.length ? ` Gagne la Coupe au cran ${V.cranMax} pour ouvrir le ${V.cranMax + 1}.` : '';
+  const exigence = e.n ? `${e.cible} points de plus par quart.${e.etapes ? ` Adversaires : +${pluriel(e.etapes, 'étape')} d’édition.` : ''}` : 'Aucune exigence de plus.';
+  return `${titreDuClub('Au repêchage', avance ? 'Avec l’avance' : '')}${ecartsDuClub(budget, jetons, compteDuClub('Relances', x.relances))}
+    <p>Budget avant les joueurs imposés. ${source} Tu repêches le reste.</p>
+    ${titreDuClub('Le proprio', 'Chaque quart')}${ecartsDuClub(compteDuClub('Objectifs à tenir', `${x.tenir} sur 3`), compteDuClub('Cœurs au départ', x.coeurs))}
+    ${V.cranMax ? tableauDesCrans(V.cran, V.cranMax, V.cranGagne, true) + `<p>${exigence}${suite}</p>` : ''}`;
+}
 export function sceneDepart(V) {
-  const c = V.loto[V.coach], X = V.controle, offertes = X.piece ? piecesDuDepart(c.cle, V.graine) : null, prise = V.piece || offertes?.[0];
-  const choixDuCoach = V.loto.length > 1 ? `<div class="rn-etal">${V.loto.map((x, i) => `<button type="button" data-coach="${esc(x.id)}" class="${x === c ? 'rn-on' : ''}" aria-pressed="${x === c}" data-a="choisir-coach" data-v="${i}"${x === c ? ' data-ici' : ''}>${carteDuCoachHtml(x)}<p${x === c ? ' class="rn-or"' : ''}>${esc(x.n)}</p></button>`).join('')}</div>` : '';
-  const choixDeLaPiece = offertes ? `${chapeau('Une de tes deux pièces', 'À choisir')}<div class="rn-etal">${offertes.map(k => `<button type="button" class="${k === prise ? 'rn-on' : ''}" aria-pressed="${k === prise}" data-a="piece-depart" data-v="${k}">${carteP(k)}<p${k === prise ? ' class="rn-or"' : ''}>Compte ${esc(PIECES[k].qui)}</p></button>`).join('')}</div>` : '';
-  const C = COACHS[c.cle], regle = REGLES_DU_COACH[c.cle], piece = PIECE_DU_COACH[c.cle], k = niveauDuCoach(c.rang) - 1;
-  return `${entete('Le départ', `Run ${V.numero}`, `<button type="button" class="rn-bande" data-a="club" aria-label="Le Club, ${V.medailles} médailles">Le Club${medailles(V.medailles)}</button>`)}${trait('depart', `
-  ${V.arret != null ? `<div class="rn-t rn-gris">Le Rogue est devenu une saison : ta run d'avant s'arrête. <span class="rn-or">+${pluriel(V.arret, 'médaille')}</span></div>` : ''}
-  ${chapeau('Ton entraîneur, cette run', V.loto.length > 1 ? `Un parmi ${V.loto.length}` : 'Tiré pour toi')}${choixDuCoach}
-  <section class="rn-panneau rn-on rn-vignette" data-coach="${esc(c.id)}"><span class="rn-c">${carteDuCoachHtml(c)}</span><div>
-    <div class="rn-entete"><b class="rn-h">${esc(c.n)}</b><span class="rn-puce rn-o">${esc(nomDuNiveau(k))}</span></div>
-    <div class="rn-t rn-gris">${clubDuCoach(c)} · ${c.fiche.v}-${c.fiche.d}-${c.fiche.n}${c.coupe ? ' · la Coupe' : ''}<br>${C.ico} ${esc(C.nom)} : ${esc(motDuRang(c.cle, c.rang))}, cette saison-là.</div>
-    ${regle ? `<div class="rn-t rn-pied"><span class="rn-k">Sa règle</span><br>${esc(maj(regle.dit))} : <span class="rn-or">+${regle.jetons} jetons</span> le soir.</div>` : ''}</div></section>
-  <section class="rn-panneau rn-vignette">${carteP(piece)}<div class="rn-t"><span class="rn-k">Sa pièce de départ${NIVEAUX[k].maitrise !== 1 ? ` · ×${String(NIVEAUX[k].maitrise).replace('.', ',')}` : ''}</span><br><b>${esc(PIECES[piece].nom)}</b><br><span class="rn-gris">${ligneSansRun(piece)}</span></div></section>
-  ${choixDeLaPiece}
-  ${V.beta ? `${chapeau('La règle de la saison', 'Pour les 32 clubs')}<div class="rn-crans">${['aucune', ...reglesDuDepart(V.graine)].map(k => `<button type="button" class="${k === (V.saison || 'aucune') ? 'rn-on' : ''}" aria-pressed="${k === (V.saison || 'aucune')}" data-a="saison" data-v="${k}"><b>${REGLES_DE_SAISON[k].ico}</b>${esc(REGLES_DE_SAISON[k].nom)}</button>`).join('')}</div><div class="rn-t rn-gris">${esc(REGLES_DE_SAISON[V.saison || 'aucune'].texte)} Le proprio compte ses points dans la même règle.</div>${chapeau('La carte de ta run', 'Posée toute la saison')}<div class="rn-crans">${['aucune', ...cartesDuDepart(V.graine)].map(k => `<button type="button" class="${k === (V.posee || 'aucune') ? 'rn-on' : ''}" aria-pressed="${k === (V.posee || 'aucune')}" data-a="posee" data-v="${k}"><b>${CARTES_DE_RUN[k].ico}</b>${esc(CARTES_DE_RUN[k].nom)}</button>`).join('')}</div><div class="rn-t rn-gris">${esc(CARTES_DE_RUN[V.posee || 'aucune'].texte)}</div>` : ''}
-  <div class="rn-t rn-pied"><b>${money(budgetDuDepart(X, V.posee))}</b> avant les joueurs imposés · ${pluriel(X.coeurs, 'cœur')} · ${X.tenir} ${X.tenir > 1 ? 'objectifs' : 'objectif'} sur 3 à tenir par quart.</div>
-  <div class="rn-t rn-gris">${V.fourni ? `Un vrai club d'une autre saison te fournit jusqu'à dix-sept joueurs, au plus bas salaire. Tu pars aussi avec ${offertes ? 'une autre pièce de banc' : 'deux pièces de banc'}, et tu repêches le reste.` : `Ton club sort de ton cartable : dix-sept joueurs au plus${X.verrous && X.verrous.length ? `, dont ${X.verrous.length} verrouillé${X.verrous.length > 1 ? 's' : ''}` : ''}, ${offertes ? 'une autre pièce de banc' : 'deux pièces de banc'}. Tu repêches le reste.`}</div>
-  ${V.cranMax > 0 ? `<div class="rn-crans">${Array.from({ length: EXIGENCES.length + 1 }, (_, n) => `<button type="button" class="${n === V.cran ? 'rn-on' : ''}" aria-pressed="${n === V.cran}" data-a="cran" data-v="${n}"${n > V.cranMax ? ' disabled' : ''}><b>${n}</b>${n ? esc(EXIGENCES[n - 1].court) : 'Sans exigence'}</button>`).join('')}</div>` : ''}`)}
-  ${bas(bt('Menu', 'quitter'), bt('Commencer', 'prendre-coach', { cls: 'go' }))}`;
+  const haut = entete('Le départ', `Run ${V.numero}`, `<button type="button" class="rn-bande" data-a="club" aria-label="Le Club, ${V.medailles} médailles">Le Club${medailles(V.medailles)}</button>`);
+  const banc = (V.arret != null ? `<p>Ta run d’avant s’arrête. +${pluriel(V.arret, 'médaille')}</p>` : '') + bancDuDepart(V);
+  const saison = V.beta ? saisonDuDepart(V) : '', conditions = conditionsDuDepart(V);
+  const colonnes = etroit(V) ? boite('depart', banc + saison + conditions) : boite('depart', banc + (large(V) ? '' : saison)) +
+    (large(V) && saison ? boite('regles', saison) : '') + boite('conditions', conditions);
+  return haut + milieu(cote(colonnes), 'rn-tables ct-controle rn-depart') + bas(bt('Menu', 'quitter'), bt('Commencer', 'prendre-coach', { cls: 'go' }));
 }
 /* Un titre de scène : son étiquette, puis sa ligne. */
 const chapeau = (k, h, cls = '') => `<div class="rn-chapo${cls ? ` ${cls}` : ''}"><div class="rn-k">${k}</div><div class="rn-h">${h}</div></div>`;
@@ -1829,7 +1868,6 @@ function ficheDuRang(m, p, i, rang) {
   return `${titreDuClub(esc(p.nom), etat)}<p>${esc(p.texte)}</p>${bilan}${reste}
     <p>Dépenser tes médailles ne ralentit pas ta progression.</p><h3>${i ? 'En vente à ce rang' : 'Dès le départ'}</h3>${achats.map(objet).join('')}<p>Tu peux les essayer dans Ton club.</p>`;
 }
-const primeDuCran = e => `×${virgule(e.medailles, 2)}`;
 function ficheDuCran(e, etat) {
   const n = e.n, exemple = ecussonsDesSeries(1, false), coupe = k => k ? `la Coupe au cran ${k}` : 'ta première Coupe';
   const suite = etat === 'Fermé' ? `Gagne ${coupe(n - 1)} pour ouvrir le cran ${n}.` : n < EXIGENCES.length
@@ -1841,21 +1879,13 @@ function ficheDuCran(e, etat) {
     <p>Les jetons qui restent en caisse sont convertis après la prime.</p><p>Tu choisis ton cran au départ de la run.</p>`;
 }
 function palmaresDuClub(C, V, pages) {
-  const m = C.meta, rangs = rangsDePrestige(m), ouverts = cranOuvert(m), crans = Array.from({ length: EXIGENCES.length + 1 }, (_, i) => exigencesDe(i));
-  const vue = C.palmares || `rang:${Math.min(C.rang + 1, rangs.length - 1)}`, [type, i] = vue.split(':');
-  const etat = n => !n ? 'Sans exigence' : n > ouverts ? 'Fermé' : n <= m.exigence ? 'Gagné' : 'Ouvert';
+  const m = C.meta, rangs = rangsDePrestige(m), ouverts = cranOuvert(m);
+  const vue = C.palmares || `rang:${Math.min(C.rang + 1, rangs.length - 1)}`, [type, cle] = vue.split(':'), i = Number(cle);
   const statut = (p, n) => n === C.rang ? 'Ton rang' : p.acquis ? 'Acquis' : p.manque ? `Il manque ${entier(p.manque)}` : 'Exploit à faire';
-  const tableau = (cle, titre, entete, valeurs) => {
-    const cellules = l => l.map(x => `<span${x === 'Ouvert' || x === 'Ton rang' ? ' class="rn-vert"' : ''}>${x}</span>`).join('');
-    const ligne = (l, n) => {
-      const v = `${cle}:${n}`, ici = v === vue;
-      return `<button type="button" class="ct-ligne" data-a="voir-palmares" data-v="${v}" aria-pressed="${ici}"${ici ? ' data-ici' : ''} aria-label="${l.map((x, k) => `${entete[k]} : ${x}`).join(', ')}">${cellules(l)}</button>`;
-    };
-    return `<section class="pa-${cle}">${titreDuClub(titre)}<div class="ct-ligne">${cellules(entete)}</div>${valeurs.map(ligne).join('')}</section>`;
-  };
-  const prestige = tableau('rang', 'Prestige', ['Rang', 'Médailles à vie', 'Exploit', 'État'], rangs.map((p, n) => [p.nom, entier(p.min), p.exploit ? maj(p.exploit) : '—', statut(p, n)]));
-  const exigences = tableau('cran', 'Exigences', ['Cran', 'Pts par quart', 'Éditions', 'Médailles', 'État'], crans.map(e => [e.n, e.cible ? `+${e.cible}` : '—', e.etapes ? `+${pluriel(e.etapes, 'étape')}` : '—', primeDuCran(e), etat(e.n)]));
-  const fiche = type === 'rang' ? ficheDuRang(m, rangs[i], Number(i), C.rang) : ficheDuCran(crans[i], !Number(i) && m.coupes ? 'Gagné' : etat(Number(i)));
+  const lignes = rangs.map((p, n) => [`rang:${n}`, [p.nom, entier(p.min), p.exploit ? maj(p.exploit) : '—', statut(p, n)]]);
+  const prestige = titreDuClub('Prestige') + tableauDuClub('pa-rang', 'voir-palmares', vue, ['Rang', 'Médailles à vie', 'Exploit', 'État'], lignes);
+  const exigences = tableauDesCrans(vue, ouverts, m.exigence);
+  const fiche = type === 'rang' ? ficheDuRang(m, rangs[i], i, C.rang) : ficheDuCran(crans[i], !i && m.coupes ? 'Gagné' : etatDuCran(i, ouverts, m.exigence));
   return comparerAuClub(V, pages, boite('palmares', carriereDuClub(m) + prestige + exigences), boite(vue, `<div aria-live="polite">${fiche}</div>`), bas(bt('Retour', 'fermer-club')), ' ct-palmares');
 }
 /*
