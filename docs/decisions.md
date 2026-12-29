@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### 82-0 et Sur table : le vestiaire au téléphone, les joueurs d'abord (29 déc. 2026)
+
+JP a choisi sur maquettes « Oui, debout et couché ». Six bandes s'empilaient avant le premier joueur : trois rangées entières à 390 × 844, aucune à 844 × 390. Rien n'est retiré : le plafond monte à côté du menu, le salaire entre dans le bouton « Signer », la recherche et le tri passent derrière une loupe, au prix d'un toucher. Écarté : la recherche toujours visible (une demi-rangée de joueurs de moins). Couché, la bascule « Par poste » cède aux filtres de poste, comme debout.
+
 ### Rogue : cartes et fiche dans l’Album (28 déc. 2026)
 
 JP a choisi la grille avec la carte agrandie à droite. Sur PC, la recherche par nom ignore les accents et la casse. Elle porte sur la collection entière, avec les filtres de club, de position et d’édition. La fiche affiche toutes les gravures et conserve le verrou quand il est débloqué.

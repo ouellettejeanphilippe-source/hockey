@@ -441,6 +441,7 @@ body:not(.au-repechage) #capGauge { display: none; }
 .capgauge-amt .amt { font: 800 var(--t-5)/1 var(--display); color: var(--bon); font-variant-numeric: tabular-nums; }
 .capgauge-amt .amt.tight { color: var(--or); }
 .capgauge-amt .amt.over { color: var(--mauvais); }
+.cap-reste { display: none; }
 .capgauge-max { font: 600 var(--t-1)/1 var(--display); color: var(--encre-3); font-variant-numeric: tabular-nums; }
 .track { position: relative; height: 4px; margin-top: var(--esp-1); background: var(--noir); border-radius: var(--r-1); overflow: hidden; }
 .fill { height: 100%; background: var(--bon); transition: width var(--t-compte) var(--e-sortie), background var(--t-vite); }
@@ -460,8 +461,13 @@ body:not(.au-repechage) #capGauge { display: none; }
   .tete-nom { font-size: var(--t-3); }
   .tete-ch { padding: 0 var(--esp-3); }
   .capgauge-max, #perSlotLbl { display: none; }
-  .capgauge.tete-ch { max-width: none; padding: 0; border-left: 0; }
-  .capgauge .track { height: 3px; }
+  /* Au repêchage, le plafond monte à côté du menu (lot 38) : le montant, « restants » et les signés dessous, la barre au pied de l'en-tête. */
+  .au-repechage .topbar-inner { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "retour club chiffres menu"; }
+  .capgauge.tete-ch { max-width: none; padding: 0; border-left: 0; text-align: right; }
+  .capgauge-row { justify-content: flex-end; }
+  .capgauge-label { display: none; }
+  .cap-reste { display: inline; }
+  .capgauge .track { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; margin: 0; border-radius: var(--r-0); }
   body:not(.au-repechage) .capgauge-row.small { display: none; }
   #menuBtn { width: 40px; height: 40px; }
   /* Avec « ‹ Retour » (derrière le banc), le nom du club cède la place : l'écusson suffit à dire chez qui on est. */
@@ -469,6 +475,7 @@ body:not(.au-repechage) #capGauge { display: none; }
   .sousnav { margin-top: var(--esp-1); }
   .soustab { min-height: 36px; padding: 0 var(--esp-3); }
 }
+@media (max-width: 379.98px) { .cap-signes { display: none; } }
 @media (min-width: 680px) {
   .topbar { padding: var(--esp-2) var(--esp-4) 0; }
   .topbar-inner { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "retour club chiffres menu"; gap: var(--esp-3) var(--esp-4); }
@@ -602,7 +609,7 @@ body.nav-clavier .btn:focus, body.nav-clavier .chip:focus, body.nav-clavier .nav
 .pane-meta { font: 700 var(--t-2)/1 var(--display); color: var(--encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pane-pool { container-type: inline-size; container-name: pool; }
 .pane-roster { container-type: inline-size; container-name: roster; }
-.pane-pool.loto .pool-tools, .pane-pool.loto .filters { display: none; }
+.pane-pool.loto .pool-tools { display: none; }
 .pane-pool.loto .pane-title { display: flex; }
 @media (min-width: 680px) {
   .game { padding: var(--esp-4); padding-bottom: calc(var(--actionbar-h) + var(--bas-coquille) + var(--esp-4)); }
@@ -629,7 +636,7 @@ body[data-page="repechage"] .workspace, body[data-page="alignement"] .workspace 
 body[data-page="repechage"] #draft { flex: 0 0 auto; }
 body[data-page="repechage"] .panes, body[data-page="alignement"] .panes { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
 body[data-page="repechage"] .pane, body[data-page="alignement"] .pane { height: 100%; display: flex; flex-direction: column; }
-body[data-page="repechage"] .pane-head, body[data-page="alignement"] .pane-head, body[data-page="repechage"] .filters { flex: 0 0 auto; }
+body[data-page="repechage"] .pane-head, body[data-page="alignement"] .pane-head { flex: 0 0 auto; }
 body[data-page="repechage"] .pool, body[data-page="alignement"] .roster { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 body[data-page="repechage"] .pool { grid-auto-rows: max-content; align-content: start; }
 body[data-page="repechage"] .pool > *, body[data-page="repechage"] .pool-col-cards > * { flex-shrink: 0; }
@@ -1452,6 +1459,7 @@ a.spin-club:hover { background: var(--fond-2); }
 /* ---- Au téléphone (1.0, R4) : le bandeau, les relances et le tableau de bord tiennent en trois rangées basses,
         pour que la carte entière — le prix, le chiffre clé, Signer — tienne dans l'écran sous les filtres ---- */
 @media (max-width: 679.98px) {
+  .workspace { gap: var(--esp-2); }
   .spin-top { padding: var(--esp-2) var(--esp-3) var(--esp-2) calc(var(--esp-3) + 10px); gap: var(--esp-2); }
   .spin-top::before { width: 10px; }
   .spin-logo { width: 32px; height: 32px; }
@@ -1460,13 +1468,13 @@ a.spin-club:hover { background: var(--fond-2); }
   .spin-ext { width: 40px; height: 40px; }
   .reroll { flex-direction: row; gap: var(--esp-2); min-height: 44px; font-size: var(--t-1); }
   /* Deux chiffres : la case qu'on comble et le budget du choix ; les signables sont le badge de l'onglet Marché. */
-  /* L'étiquette AU-DESSUS de son chiffre : côte à côte, trois cartes (le Renfort de l'Express) coupaient tout
-     en « À COMB… », « CE CH… », « RENFO… » (la revue de Sur table, 21 déc.). */
+  /* Deux cartes : l'étiquette à côté de son chiffre, sur une ligne. Trois (le Renfort de l'Express) : l'étiquette
+     AU-DESSUS, sinon tout se coupait en « À COMB… », « CE CH… », « RENFO… » (la revue de Sur table, 21 déc.). */
   .dash { padding: var(--esp-1) var(--esp-3); justify-content: space-between; gap: var(--esp-3); }
   .dash-card { flex: 0 1 auto; display: grid; gap: 2px; padding: 0; border-left: 0; }
-  .dash-card:nth-child(3) { display: none; }
+  .dash:not(:has(> :nth-child(4))) .dash-card { display: flex; align-items: baseline; gap: var(--esp-2); }
+  .dash .dash-card:nth-child(3) { display: none; }
   .dash-big, .dash-big.sm { font-size: var(--t-3); }
-  .pool-tools .seg-view { display: none; }
 }
 
 /* ---- Le Loto au téléphone : le bandeau se resserre, ce qui s'y répète disparaît ---- */
@@ -1487,7 +1495,7 @@ a.spin-club:hover { background: var(--fond-2); }
 }
 
 /* ---- Au bureau : le bandeau à gauche, les relances en colonne de cellules à droite ---- */
-@media (min-width: 1000px) {
+@media (min-width: 1000px), (orientation: landscape) and (min-width: 680px) and (max-height: 500px) {
   .spin-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; }
   .spin-top { grid-column: 1; grid-row: 1; }
   .spin-clubs, .spin-instruction { grid-column: 1 / -1; }
@@ -1506,10 +1514,38 @@ a.spin-club:hover { background: var(--fond-2); }
   .pool-tools .seg-view .lbl { display: inline; }
   .pool-tools .select { max-width: none; padding-left: var(--esp-3); padding-right: var(--esp-3); }
 }
+/* La loupe : au téléphone, la recherche et le tri attendent derrière elle, à droite des postes. */
+.pool-rang { flex: 0 0 auto; display: flex; gap: var(--esp-1); margin-bottom: var(--esp-2); }
+.pool-rang > .filters { flex: 1; min-width: 0; margin-bottom: 0; }
+.pool-loupe { display: none; width: 44px; padding: 0; justify-content: center; }
+.pool-loupe .ico { width: 18px; height: 18px; }
+.pane-pool.loto .pool-rang { display: none; }
 /* Sept onglets de poste dans 390 px : une grille de sept, le compteur sous le sigle, rien ne défile. */
 @container pool (max-width: 559.98px) {
   .pane-pool .filters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; }
   .pane-pool .chip { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 44px; padding: var(--esp-1) 2px; overflow: hidden; font-size: var(--t-2); }
+}
+
+@container pool (min-width: 366px) and (max-width: 559.98px) { .pane-pool .pool-rang, .pane-pool .filters { gap: 2px; } }
+@media (min-width: 386px) and (max-width: 679.98px), (orientation: landscape) and (min-width: 680px) and (max-height: 500px) {
+  .pool-loupe { display: inline-flex; }
+  .pane-pool:not(.cherche) .pane-head { display: none; }
+}
+
+/* ---- Au téléphone couché (lot 38) : le bandeau et les relances sur une rangée, les chiffres du choix sur une ligne, la
+        liste en deux colonnes ; avant, aucun joueur n'était à l'écran en arrivant ---- */
+@media (orientation: landscape) and (min-width: 680px) and (max-height: 500px) {
+  .au-repechage .topbar { padding-top: var(--esp-1); }
+  .au-repechage .topbar:has(.sousnav[hidden]) { padding-bottom: var(--esp-1); }
+  .workspace { gap: var(--esp-2); }
+  .spin-top, .spin-loto .spin-top { padding-top: var(--esp-1); padding-bottom: var(--esp-1); }
+  .spin-logo, .spin-loto .spin-logo { width: 40px; height: 40px; }
+  .spin-name, .spin-loto .spin-name { font-size: var(--t-4); }
+  .spin-full { display: none; }
+  .reroll { flex-direction: row; gap: var(--esp-2); }
+  .dash { justify-content: space-between; padding-block: var(--esp-1); }
+  .dash-card, #draft:has(.spin-loto) .dash-card:first-child { flex: none; display: flex; align-items: baseline; gap: var(--esp-2); padding: 0; border-left: 0; }
+  .dash-big, .dash-big.sm { font-size: var(--t-3); }
 }
 
 /* ---- La bande de secours (#poolNotice) : hors du bassin, un filet rouge, le bouton qui libère ---- */
@@ -1613,29 +1649,41 @@ a.spin-club:hover { background: var(--fond-2); }
   .btn-sign { padding: 0 var(--esp-1); font-size: var(--t-2); letter-spacing: 0.04em; }
 }
 
-/* ---- Au téléphone (1.0, R4), le vestiaire est une LISTE : une rangée par joueur — visage, nom, poste et club, prix
-        et chiffre clé, puis rôle et zone, où il ira, Signer. Le carton est dans la fiche, à un toucher. ---- */
+/* ---- Au téléphone, debout ou couché, le vestiaire est une LISTE : une rangée par joueur — visage, nom, poste et club,
+        rôle et zone, le chiffre clé, puis le salaire DANS le bouton « Signer » (lot 38 : trois joueurs à l'écran, puis
+        cinq et demi ; couché, zéro, puis quatre). Le carton est dans la fiche, à un toucher. ---- */
 .pcard-rangee { display: none; }
-@media (max-width: 679.98px) {
-  .pane-pool .pool, .pane-pool.loto .pool { grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--filet-2); border-top: 1px solid var(--filet-2); }
-  .pcard { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "mug qui ligne" "mid mid sign" "dest dest sign"; align-items: center; gap: var(--esp-2) var(--esp-3); padding: var(--esp-3) var(--esp-4); background: var(--fond-1); container: none; }
+@media (max-width: 679.98px), (orientation: landscape) and (max-height: 500px) {
+  .pool-tools .seg-view { display: none; }
+  .pane-pool .pool, .pane-pool.loto .pool { grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 0; border-top: 1px solid var(--filet-2); }
+  .pcard { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 84px; grid-template-areas: "mug qui cle sign" "mug mid cle sign" "mug dest dest sign"; align-items: center; gap: 3px var(--esp-2); padding: var(--esp-2) var(--esp-3); background: var(--fond-1); border-bottom: 1px solid var(--filet-2); container: none; }
+  /* Sur table, les nombres du plateau prennent leur rangée, et ses étiquettes montent à côté du nom. */
+  .pcard:has(.pcard-axes) { grid-template-areas: "mug qui mid sign" "mug cle cle sign" "mug dest dest sign"; }
   .pcard > .carton { display: none; }
-  .pcard-rangee, .pcard-fiche { display: contents; }
+  .pcard-rangee, .pcard-fiche, .pcard-ligne { display: contents; }
   .pcard-mug { grid-area: mug; position: relative; width: 44px; height: 44px; border-radius: var(--r-1); overflow: hidden; background: var(--fond-3); }
   .pcard-mug > * { position: absolute; inset: 0; display: grid; place-items: center; }
   .pcard-mug img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
   .pcard-qui { grid-area: qui; display: grid; min-width: 0; }
   .pcard-nom { font: 800 var(--t-3)/1.1 var(--display); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pcard-qui small { font: 700 var(--t-1)/1.3 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pcard-ligne { grid-area: ligne; justify-content: flex-end; gap: var(--esp-3); }
+  .pcard-big, .pcard-axes { grid-area: cle; }
   .pcard-big b { font-size: var(--t-4); }
   .pcard-mid { grid-area: mid; }
   .pcard-dest { grid-area: dest; }
   .pcard-dest:empty { display: none; }
-  .pcard .btn-sign { grid-area: sign; width: auto; min-width: 96px; min-height: 44px; font-size: var(--t-2); }
+  /* Le salaire se pose sur le bouton, sans prendre le doigt ; le mot du bouton passe dessous. */
+  .pcard-price { grid-area: sign; z-index: 1; place-self: start center; margin-top: 11px; font-size: var(--t-3); color: var(--encre-sur-or); pointer-events: none; }
+  .pcard:has(.btn-sign:disabled) .pcard-price { color: var(--encre); }
+  .pcard:has(.btn-sign.risque) .pcard-price { color: var(--sur-choisi); }
+  .pcard .btn-sign { grid-area: sign; align-self: stretch; max-height: 64px; min-height: 48px; padding: 26px 2px var(--esp-2); font-size: var(--t-1); letter-spacing: 0.04em; line-height: 1.1; white-space: normal; }
+  /* « Confirmer ? 3,2 M$ pour 4 cases » prend tout le bouton : le salaire s'efface le temps de répondre. */
+  .pcard .btn-sign[data-confirme="1"] { padding-top: var(--esp-1); padding-bottom: var(--esp-1); }
+  .pcard:has(.btn-sign[data-confirme="1"]) .pcard-price { visibility: hidden; }
   .pcard.locked .pcard-mug { opacity: 0.45; }
   .pcard.signed .pcard-mug { outline: 2px solid var(--bon); }
 }
+@media (orientation: landscape) and (min-width: 680px) and (max-height: 500px) { .pane-pool .pool, .pane-pool.loto .pool { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--esp-3); } }
 
 /* =====================================================================
    4b. LE CARTON DE COLLECTION (gardé tel quel) ET LA FICHE DU JOUEUR
@@ -5608,8 +5656,7 @@ body.sur-glace { overflow: hidden; }
    clean* ; js/glace-encadres.js) : une bande au bas à gauche, des aplats, aucun voile. Au but, à la reprise, à un arrêt, à l'entracte. */
 .sg.sg-habille .sg-canvas { will-change: transform; image-rendering: auto; }
 .sg:is(.sg-habille, :has(.sg-entracte:not([hidden]))) :is(.sg-haut > .sg-btn, .sg-punis, .sg-flash, .sg-bas, .sg-bas *, .sg-doigt, .sg-puissance) { visibility: hidden; }
-.sg-tele { position: absolute; left: calc(var(--esp-3) + var(--safe-g)); right: calc(var(--esp-3) + var(--safe-d)); bottom: calc(var(--esp-5) + var(--safe-bas)); }
-.sg-tele { pointer-events: none; }
+.sg-tele { position: absolute; left: calc(var(--esp-3) + var(--safe-g)); right: calc(var(--esp-3) + var(--safe-d)); bottom: calc(var(--esp-5) + var(--safe-bas)); pointer-events: none; }
 .sg-tele > * { animation: sg-deroule 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .sg.sg-sort .sg-tele { opacity: 0; transition: opacity 0.25s; }
 /* Une stat, un visage : au milieu, la glace au-dessus et en dessous (JP, 25 déc. 2026 : *mettre les stats dans milieu de l'écran car sous les doigts sinon*). */
@@ -7945,11 +7992,6 @@ button.t-tuile { cursor: pointer; }
 .pcard-axes .t-axe { min-width: 22px; padding: 0 2px; }
 .pcard-axes .t-axe i { font-size: var(--t-1); }
 .pcard-axes .t-axe b { font-size: var(--t-2); line-height: 1.1; }
-/* Au téléphone, les six nombres prennent la place du nom (« MARIO LE… ») : le prix et les nombres passent sous lui. */
-@media (max-width: 679.98px) {
-  .pcard:has(.pcard-axes) { grid-template-areas: "mug qui qui" "ligne ligne ligne" "mid mid sign" "dest dest sign"; }
-  .pcard:has(.pcard-axes) .pcard-ligne { justify-content: space-between; }
-}
 .slot-tags .tag-table { font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .profil-cell.majore .v { color: var(--or); }
 .profil-sur { font-size: var(--t-1); font-weight: 600; color: var(--encre-3); margin-left: 1px; }
