@@ -5656,8 +5656,7 @@ body.sur-glace { overflow: hidden; }
    clean* ; js/glace-encadres.js) : une bande au bas à gauche, des aplats, aucun voile. Au but, à la reprise, à un arrêt, à l'entracte. */
 .sg.sg-habille .sg-canvas { will-change: transform; image-rendering: auto; }
 .sg:is(.sg-habille, :has(.sg-entracte:not([hidden]))) :is(.sg-haut > .sg-btn, .sg-punis, .sg-flash, .sg-bas, .sg-bas *, .sg-doigt, .sg-puissance) { visibility: hidden; }
-.sg-tele { position: absolute; left: calc(var(--esp-3) + var(--safe-g)); right: calc(var(--esp-3) + var(--safe-d)); bottom: calc(var(--esp-5) + var(--safe-bas)); }
-.sg-tele { pointer-events: none; }
+.sg-tele { position: absolute; left: calc(var(--esp-3) + var(--safe-g)); right: calc(var(--esp-3) + var(--safe-d)); bottom: calc(var(--esp-5) + var(--safe-bas)); pointer-events: none; }
 .sg-tele > * { animation: sg-deroule 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
 .sg.sg-sort .sg-tele { opacity: 0; transition: opacity 0.25s; }
 /* Une stat, un visage : au milieu, la glace au-dessus et en dessous (JP, 25 déc. 2026 : *mettre les stats dans milieu de l'écran car sous les doigts sinon*). */
