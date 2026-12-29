@@ -6501,3 +6501,7 @@ JP, sur carte : *Oui, ce réglage*. `RUN.ETAPES` passe de 1, 3, 6, 12, 10 à **1
 - **Mesuré** (robot malin, graines 4000 et plus) : 11 et 10, 13 % et 1,5 Coupe ; 11 et 9, 13 % et 6,5 ; 10 et 9, 25 % et 7 sur 64, sur 256 saisons, seul dans les deux cibles.
 - **Les séries restent un cran sous le dernier quart** : l'adversaire y a déjà son banc de pièces.
 - **Le jeu blanc à 30 arrêts, dans la même PR** : ce réglage le faisait graver dans 85 à 86 % des saisons (borne 85 %). JP avait déjà choisi 30 arrêts le 22 déc. (PR 670) ; mesuré, 52 %. Le chapeau à quatre buts attend encore la bêta avec la 670.
+
+## Sur glace : Nouveau au départ, 60 images par seconde (29 déc. 2026)
+
+JP : *plus naturel, plus fluide […] moins de ressources de puissance*. Devant une vidéo côte à côte, sur cartes : « Pousser, Nouveau au départ » et « 60, avec 120 au choix ». Nouveau remplace Lisse au départ parce que le bâton et le poids du corps s'y lisent mieux et que les gestes adoucis y vivent ; il demande un peu plus de processeur que Lisse. Un choix de Pixels est gardé. La limite à 60 vaut pour un écran d'environ 105 Hz et plus ; à 90 Hz, une image sur deux en ferait 45 : il garde sa cadence.

@@ -10,7 +10,7 @@
  *   5. le gardien et l'arbitre (JP, 23 déc. : « tout au complet ») ont chaque image que leur pose demande ; le maniement va du coup droit
  *      au revers et revient au bâton du moteur ;
  *      le numéro du dos (JP, 25 déc. 2026 : « Oui, tous, avec leur numéro ») : à l'endroit, droitier comme gaucher, lisible, absent si on ne le connaît pas ;
- *   6. Lisse est d'office ; en Pixels, rien du dessin lisse n'est demandé.
+ *   6. Nouveau est d'office, Lisse et Pixels au choix ; en Pixels, rien du dessin lisse n'est demandé.
  *
  *   node scripts/check_glace_lisse.mjs      (quelques secondes)
  */
@@ -238,7 +238,12 @@ exiger('chaque matière a ses huit tons à elle dans un octet, la traînée et l
 }
 
 /* ---------- 7. en Pixels, rien ne bouge ---------- */
-exiger('Lisse d\'office, une fois aussi pour une affiche d\'avant ; Pixels choisi ensuite reste choisi', choixDeLAffiche(null, []).lisse === true && choixDeLAffiche({ lisse: false }, []).lisse === true && choixDeLAffiche({ ...choixDeLAffiche({ lisse: false }, []), lisse: false }, []).lisse === false);
+// Nouveau est le dessin de départ (JP, 29 déc. 2026, sur carte : « Nouveau au départ ») ; Lisse et Pixels restent au choix.
+const dessinDe = m => { const c = choixDeLAffiche(m, []); return c.nouveau ? 'Nouveau' : c.lisse ? 'Lisse' : 'Pixels'; };
+const rechoisi = d => dessinDe({ ...choixDeLAffiche(null, []), nouveau: d === 'Nouveau', lisse: d === 'Lisse' });
+exiger('Nouveau d\'office, aussi pour qui avait Lisse ; Pixels déjà choisi reste, et un choix fait ensuite reste choisi',
+  dessinDe(null) === 'Nouveau' && dessinDe({ lisse: false }) === 'Nouveau' && dessinDe({ lisseDOffice: true, lisse: true }) === 'Nouveau'
+  && dessinDe({ lisseDOffice: true, lisse: false }) === 'Pixels' && ['Pixels', 'Lisse', 'Nouveau'].every(d => rechoisi(d) === d));
 exiger('le module ne se charge que par le réglage', !/^import .*glace-lisse/m.test(ecran) && ecran.split('./glace-lisse.js').length === 2
   && ecran.includes('const dessinChoisi = () => choix.nouveau ? 2 : choix.lisse ? 1 : 0;')
   && ecran.includes('voulu = dessinChoisi();') && ecran.includes('else if (voulu === 1) rendu = await (await moduleLisse())')
