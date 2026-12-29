@@ -55,8 +55,9 @@ import { exiger, informer, verdict } from './verdict.mjs';
 import { ciblesTropPetites } from './lib/cibles.mjs';
 import { jouerLaRun, DONNEES, rouvrir } from './lib/run_robot.mjs';
 import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN,
-  continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser, siTenu, refusDe, accordsDe, offresVues, reclamer } from '../js/run.js';
-import { SLOTS } from '../js/sim.js';
+  continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser, siTenu, refusDe, accordsDe, offresVues, reclamer, dernierMatch, matchPasse, joueurDeLaRun } from '../js/run.js';
+import { SLOTS, getPlayerKey } from '../js/sim.js';
+import { estD } from '../js/util.js';
 import { PRIX_PIECE } from '../js/actes.js';
 
 const require = createRequire(import.meta.url);
@@ -99,7 +100,7 @@ const NOMS = { pieces: 'le repêchage d\'un club imposé', repechage: 'le repêc
 const FACULTATIVES = ['histoire', 'ballottage', 'elite', 'trou'];
 
 /* ---------- les sauvegardes : une par sorte de scène, tirées de vraies saisons ---------- */
-const saves = {}, copie = x => JSON.parse(JSON.stringify(x));
+const saves = {}, soirs = {}, copie = x => JSON.parse(JSON.stringify(x));
 const garde = (nom, S) => { if (nom in SUITES && !saves[nom]) saves[nom] = copie(figer(S)); };
 // Le résultat d'un soir ordinaire attend le lendemain matin : il se garde si ce matin-là n'a aucune nouvelle (Ce soir se mesure d'abord sans elles).
 let candidat = null, duelCible = null;
@@ -123,6 +124,10 @@ for (let g = 1; g <= GRAINES_MAX && Object.keys(SUITES).some(k => k !== 'pieces'
     else if (m === 'portes' && !R.portes.pochette) garde('portes', S);
     else if (m === 'bilan' && R.coeurs > 0 && R.quart.n < 3) garde('bilan', S);
     else if (m === 'match' && R.phase === 'resultat') {
+      const cas = R.series ? R.fin ? 'finale' : R.series.moi.w + R.series.moi.l === 0 ? 'ronde' : null
+        : S.journal.at(-1).feuille.fusillade ? R.apres.gagne ? 'gagne' : 'perdu' : null;
+      if (cas && !soirs[cas]) soirs[cas] = copie(figer(S));
+      if (!soirs.bilan && R.suite[0] === 'bilan') soirs.bilan = copie(figer(S));
       if (R.series) { if (!R.fin && R.series.moi.w + R.series.moi.l > 0) garde('serie', S); }
       else if (R.suite[0] === 'piece' && R.apres.sorte === 'rival') garde('piece', S);
       // Un soir ordinaire du milieu de la saison, une affiche encore à poser, rien à l'infirmerie qui bloque le prochain match.
@@ -950,7 +955,175 @@ async function verifierPret(source) {
     await geste(page, 'case', 3) && await page.locator('[data-a=echanger]').isEnabled(), joueur.n);
   await page.close();
 }
+/* Le pointage est celui de la glace ; les patineurs du gérant passent devant sur la feuille seulement. */
+async function verifierResultat(source) {
+  const S = rouvrir(source), R = S.R, M = dernierMatch(S), p = await ouvrir(source);
+  const lire = () => p.evaluate(() => localStorage.cap82_run), avant = await lire();
+  const toucher = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`).first().tap({ timeout: 5000 });
+  const boite = nom => p.locator(`.rn-boite[data-defile="${nom}"]`);
+  const place = b => b.evaluate(x => [x.scrollTop, x.scrollLeft]);
+  const tourner = async (width, height) => {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  };
+  const accord = async m => {
+    const score = await p.locator('.rn-pointage .som-ligne > span:nth-child(2)').allTextContents();
+    return score.join() === (m.visiteur ? [m.ga, m.gf] : [m.gf, m.ga]).join();
+  };
+  const vus = sel => p.locator(sel).evaluateAll(l => l.filter(x => {
+    const b = x.closest('.rn-boite').getBoundingClientRect(), r = x.getBoundingClientRect();
+    return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+  }).length);
+  const noms = async ({ f, A }) => {
+    const cles = c => f.alignes[c].slice().sort((a, b) => estD(a) - estD(b) || (f.minutes[c][getPlayerKey(b)] || 0) - (f.minutes[c][getPlayerKey(a)] || 0)).map(getPlayerKey);
+    const attendus = (A === S.toi ? ['A', 'B'] : ['B', 'A']).map(cles);
+    const lus = await p.locator('.som-feuille-table').evaluateAll(l => l.map(t => [...t.querySelectorAll('tbody [data-a=fiche]')].map(x => x.dataset.v)));
+    return lus.length === 2 && lus.every((l, i) => l.length === 18 && l.join() === attendus[i].join());
+  };
+  const f = boite('feuille'), match = R.matchs.at(-1);
+  exiger('Match : les trois étoiles et le premier but entiers avant de défiler', await accord(match) && await vus('.ent-etoile') === 3 && await vus('.som-but.but-eq') >= 1 &&
+    (await p.locator('.rn-enjeu').innerText()).includes(R.ligue.fiches[0].slice(0, 3).join('-')) && !await p.locator('.rn-cible-match').count(), `${R.matchs.length} · ${match.t}`);
+  // Même point au bord droit de Feuille avant et après le premier toucher, tout près de Continuer.
+  const cible = await p.locator('[data-a=seg-r][data-v=feuille]').boundingBox();
+  for (let i = 0; i < 2; i++) await p.touchscreen.tap(cible.x + cible.width - 4, cible.y + cible.height / 2);
+  exiger('Deux touchers au bord de Feuille laissent le résultat ouvert', await f.count() === 1 && avant === await lire());
+  for (const [w, h] of [...ECRANS_DES_LIGNES, [820, 1180]]) {
+    await tourner(w, h);
+    await toucher('seg-r', 'sommaire');
+    const hauteur = await boite('buts').evaluate(b => b.clientHeight);
+    const debout = await accord(match) && (w !== 568 || hauteur >= 150) && (w >= 700 || await commandesDuMatch(p));
+    await mesurer(p, 'Match', { garde: false });
+    await toucher('seg-r', 'chiffres');
+    const chiffres = await accord(match) && await p.locator('.som-gard').count() === 2 && !await p.locator('.som-but.but-eq').count() &&
+      await p.locator('.som-glace').count() === 1 && await p.locator('.som-pun:not(.som-coup,.som-melee,.som-bagarre,.som-bless)').count() === M.f.punitions.length;
+    await mesurer(p, 'Résultat, les chiffres', { garde: false });
+    await toucher('seg-r', 'feuille');
+    await mesurer(p, 'Résultat, les deux clubs', { garde: false });
+    const lignes = await vus('.som-feuille-table tbody tr');
+    const fige = await f.evaluate(b => {
+      const cadre = b.getBoundingClientRect(), rect = x => x.getBoundingClientRect();
+      b.scrollLeft = b.scrollWidth;
+      return [...b.querySelectorAll('table')].every(t => {
+        const dernier = t.tBodies[0].rows[17];
+        if (!dernier) return false;
+        b.scrollTop += rect(dernier).bottom - cadre.bottom;
+        const tete = rect(t.querySelector('th')), nom = rect(dernier.cells[0]), fin = rect(dernier.lastElementChild);
+        return tete.top >= cadre.top - 1 && tete.bottom <= nom.top + 1 && nom.bottom <= cadre.bottom + 1 &&
+          nom.left >= cadre.left - 1 && nom.right < fin.left && fin.right <= cadre.right + 1 && dernier.lastElementChild.textContent.length;
+      });
+    });
+    exiger(`Résultat à ${w} × ${h} : même pointage, 36 noms dans l’ordre, titres et PUN au dernier joueur`, debout && chiffres &&
+      await accord(match) && await noms(M) && fige && (w !== 568 || lignes >= 3), `${hauteur} px de lecture · ${lignes} lignes`);
+    await f.evaluate(b => b.scrollTo(0, 0));
+  }
+  await tourner(390, 844);
+  await f.evaluate(b => b.scrollTo(b.scrollWidth, 480));
+  const glisse = await place(f), joueur = f.locator('tbody tr').nth(13).locator('button');
+  await toucher('seg-r', 'chiffres');
+  await toucher('seg-r', 'feuille');
+  const conserve = (await place(f)).every((x, i) => Math.abs(x - glisse[i]) <= 1);
+  await joueur.tap();
+  await p.waitForSelector('#hockeyCardModal .fiche-carte', { timeout: 5000 });
+  await p.keyboard.press('Escape');
+  const retour = (await place(f)).join() === glisse.join();
+  await tourner(700, 390);
+  const visible = () => joueur.evaluate(x => { const c = x.closest('.rn-boite').getBoundingClientRect(), r = x.getBoundingClientRect(); return r.top >= c.top && r.bottom <= c.bottom; });
+  const couche = await visible();
+  await tourner(390, 844);
+  exiger('Feuille : Chiffres, la carte et une rotation ramènent au joueur sans modifier la run', glisse.every(x => x > 0) && conserve && retour && couche && await visible() && avant === await lire(), `${glisse} · ${[conserve, retour, couche]}`);
+  await geste(p, 'continuer');
+  await toucher('onglet', 'club');
+  await toucher('seg-c', 'matchs');
+  const premiere = p.locator('[data-a=match-vu][data-v="0"]');
+  await premiere.scrollIntoViewIfNeeded();
+  const liste = await place(boite('matchs')), archive = matchPasse(S, 0), intact = await lire();
+  await premiere.tap();
+  const premier = await commandesDuMatch(p) && await accord(R.matchs[0]) && !(await place(boite('buts')))[0] && !await p.locator('.rn-enjeu,.rn-soir,.som-saillants,.rn-cible-match').count();
+  await toucher('seg-m', 'feuille');
+  const parti = [...archive.f.alignes.A, ...archive.f.alignes.B].find(x => !joueurDeLaRun(S, getPlayerKey(x)));
+  const ordre = await noms(archive) && (await place(f)).join() === '0,0';
+  if (parti) {
+    await toucher('fiche', getPlayerKey(parti));
+    await p.waitForSelector('#hockeyCardModal .fiche-carte', { timeout: 5000 });
+    await p.keyboard.press('Escape');
+  }
+  await tourner(700, 390);
+  const gauche = boite('bilan');
+  await gauche.evaluate(b => { b.scrollTop = b.scrollHeight; });
+  const bas = await place(gauche);
+  await toucher('seg-m', 'chiffres');
+  const cote = await gauche.locator('.ent-etoile').count() === 3 && await gauche.locator('.som-gard').count() === 2 &&
+    await p.locator('.som-gard').count() === 2 && (await place(gauche)).join() === bas.join() && bas[0] > 0 && !await boite('chiffres').locator('.som-glace').count();
+  await tourner(390, 844);
+  await p.keyboard.press('Escape');
+  exiger('Mon club : la première feuille, un joueur parti, les étoiles et les gardiens à gauche, retour à la ligne', premier && ordre && !!parti && cote &&
+    (await place(boite('matchs'))).join() === liste.join() && intact === await lire(), `${parti?.n} · ${[premier, ordre, cote]}`);
+  for (const gagne of [false, true]) {
+    const i = R.matchs.findIndex((x, j) => x.gagne === gagne && x.ot && matchPasse(S, j)?.f.fusillade);
+    const m = R.matchs[i];
+    if (m) await toucher('match-vu', i);
+    exiger(`Tirs de barrage : ${gagne ? 'gagné' : 'perdu'}, le but de plus sans faux marqueur`, !!m && await accord(m) &&
+      (await p.locator('.rn-issue').innerText()).includes(`${gagne ? 'Gagné' : 'Perdu'} en tirs de barrage`) && await p.locator('.som-but.but-eq').count() === m.gf + m.ga - 1);
+    if (m) await toucher('fermer-match-vu');
+  }
+  await p.close();
+}
+const commandesDuMatch = page => page.locator('.rn-resultat + .rn-bas button').evaluateAll(l => {
+  if (l.length !== 4 || l.slice(0, 3).map(b => b.textContent).join() !== 'Match,Chiffres,Feuille') return false;
+  const rect = b => b.getBoundingClientRect(), suite = rect(l[3]);
+  return suite.width <= 116 && suite.left >= rect(l[2]).right + 8 && l.every(b =>
+    Math.abs(rect(b).top - suite.top) < 1 && rect(b).height === 44 && rect(b).width >= 44 &&
+    b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1);
+});
+async function verifierSoirs() {
+  for (const nom of ['ronde', 'finale', 'gagne', 'perdu', 'bilan']) {
+    const R = soirs[nom];
+    if (!R) { exiger(`un résultat témoin : ${nom}`, false); continue; }
+    const page = await ouvrir(R, null, null, [320, 568]), m = R.matchs.at(-1);
+    await mesurer(page, `Après le match · ${nom}`, { garde: false });
+    const suite = await page.locator('[data-a=continuer]').innerText();
+    exiger(`Les trois vues et « ${suite} » sur une rangée à 320 px`, await commandesDuMatch(page) && (nom !== 'bilan' || suite === 'Le bilan du proprio'));
+    if (R.series) {
+      const X = R.series, gagne = nom === 'ronde', x = gagne ? X.faites.at(-1) : X.moi;
+      const ronde = ['Première ronde', 'Deuxième ronde', 'Demi-finale', 'La finale'][X.ronde - Number(gagne)];
+      const haut = await page.locator('.rn-acte').textContent(), bilan = await page.locator('.rn-enjeu').textContent();
+      const mot = gagne ? 'Série gagnée' : R.fin.coupe ? 'Coupe gagnée' : 'Série perdue';
+      exiger(`Séries : ${mot}, la ronde et le compte du match joué`, haut.includes(ronde) && haut.includes(`Match ${x.w + x.l}`) &&
+        bilan.includes(`${mot} 4-${Math.min(x.w, x.l)}`) && !await page.locator('.rn-cible').count(), `${haut} · ${bilan}`);
+      if (gagne) {
+        await geste(page, 'continuer');
+        await geste(page, 'onglet', 'ligue');
+        await geste(page, 'seg-l', 'cedule');
+        const index = R.matchs.length - 1, avant = await page.evaluate(() => localStorage.cap82_run);
+        const fin = await geste(page, 'match-vu', index) && (await page.locator('.rn-enjeu').textContent()).includes(`${mot} 4-${x.l}`);
+        await geste(page, 'fermer-match-vu');
+        const debut = await geste(page, 'match-vu', index - x.w - x.l + 1) && (await page.locator('.rn-enjeu').textContent()).includes('1-0');
+        exiger('Cédule : le dernier et le premier match gardent chacun le compte de leur série', fin && debut && avant === await page.evaluate(() => localStorage.cap82_run));
+      }
+    } else if (nom !== 'bilan') {
+      const verdict = await page.locator('.rn-issue').innerText();
+      exiger(`Match ${m.gagne ? 'gagné' : 'perdu'} aux tirs de barrage : le but de plus est expliqué`, verdict.includes(`${m.gagne ? 'Gagné' : 'Perdu'} en tirs de barrage`) &&
+        await page.locator('.som-but.but-eq').count() === m.gf + m.ga - 1 && (await page.locator('[data-defile=buts]').textContent()).includes('seulement au pointage'), verdict);
+    }
+    await page.close();
+  }
+  const ancien = copie(saves.resultat);
+  ancien.archives[0] = null;
+  ancien.archives[1].b.vieux = true;
+  ancien.journal = [];
+  const p = await ouvrir(ancien, null, null, [320, 568]);
+  const resume = await p.locator('[data-defile=resume]').count() === 1 && !await p.locator('[data-a=seg-r]').count();
+  await geste(p, 'continuer');
+  await geste(p, 'onglet', 'club');
+  await geste(p, 'seg-c', 'matchs');
+  const indices = await p.locator('[data-a=match-vu]').evaluateAll(l => l.map(x => Number(x.dataset.v)));
+  exiger('Ancienne sauvegarde : sans feuille complète, le résumé suffit et seuls les matchs conservés s’ouvrent', resume &&
+    indices.length === ancien.matchs.length - 2 && indices.every(k => k >= 2));
+  await p.close();
+}
 if (saves.resultat) {
+  await verifierResultat(saves.resultat);
+  await verifierSoirs();
   await verifierComparaisons(saves.resultat);
   await verifierLignes(saves.resultat);
 }
@@ -1104,6 +1277,15 @@ if (duelCible) {
   const vu = await cible.count() === 1 && (await cible.innerText()).includes(duelCible.nom);
   const ouvert = await geste(page, 'viser-lignes', String(duelCible.i));
   exiger('le joueur visé ouvre sa case sans modifier la run', vu && ouvert && await page.locator('.al-case.rn-on .al-joueur').getAttribute('data-v') === String(duelCible.i) && avant === await lire(), duelCible.nom);
+  const cle = duelCible.run.joueurs.find(j => j.i === duelCible.i).k;
+  await geste(page, 'onglet', 'bureau');
+  const joue = await geste(page, 'jouer') && await geste(page, 'seg-r', 'feuille');
+  for (const [width, height] of [[1440, 900], [700, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForSelector(`.rn-resultat > ${width >= 700 ? '.rn-cote' : '.rn-boite'} .som-feuille-table`, { timeout: 5000 });
+    const marques = await page.locator('.som-feuille-table .rn-cible-match').evaluateAll(l => l.filter(b => b.offsetHeight).map(b => b.closest('button').dataset.v));
+    exiger(`Le résultat du duel à ${width} px : seul le joueur annoncé est visé`, joue && marques.length === 1 && marques[0] === cle, duelCible.nom);
+  }
   await page.close();
 } else exiger('un rival a visé un joueur dans les saisons de l’essai', false);
 if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
@@ -1150,8 +1332,8 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     }
     if (ecran[0] >= 1200 && ['un match passé', 'le résultat du soir'].includes(nom)) {
       const gesteVue = nom === 'un match passé' ? 'seg-m' : 'seg-r';
-      const score = () => page.locator('.rn-resultat-pc .som-lignes').allTextContents();
-      const avant = await score(), buts = page.locator('.rn-resultat-pc [data-defile="buts"]');
+      const score = () => page.locator('.rn-resultat .som-lignes').allTextContents();
+      const avant = await score(), buts = page.locator('.rn-resultat [data-defile="buts"]');
       const resume = avant.length === 1 && await buts.count() === 1;
       const feuille = await geste(page, gesteVue, 'feuille') && await page.locator('.som-feuille-table').count() === 2 && !(await buts.count());
       const stable = (await score())[0] === avant[0];

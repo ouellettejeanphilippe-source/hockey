@@ -67,6 +67,14 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : les étoiles et les buts dès le résultat (29 déc. 2026)
+
+JP a choisi *A · Match* au téléphone. Au match 28 à Boston, il fallait descendre pour lire les trois étoiles. À 390 × 844, les trois étoiles et les quatre buts se lisent maintenant dès l’ouverture.
+
+« Continuer » prenait toute la largeur : 362 × 54 px. JP a choisi *A · Avec les onglets*. À droite de Feuille, le bouton fait 105 × 44 px. On gagne 64 px de lecture, assez pour lire aussi la manchette de Boston. À 320 × 568, le premier but et les deux passeurs entrent à l’écran. À 568 × 320, il reste 174 px de lecture, assez pour trois rangées de patineurs et les titres.
+
+Pour un match passé sur tablette, JP a choisi *A · Étoiles à gauche*. Les gardiens y suivent les étoiles pendant que tu lis les buts, les chiffres ou la feuille à droite. La feuille commence par tes patineurs, le pointage par le club à domicile. Le résultat d’une série se calcule jusqu’au match ouvert : même si le tableau vient de passer à la deuxième ronde, le gain de la première se lit encore 4-2. [Devis et essais](refonte-rogue-pc.md).
+
 ### Rogue : garder les lignes pendant l’échange (29 déc. 2026)
 
 JP a choisi *A · Garder les lignes*. Quand tu tiens Hossa, tu peux essayer Marchment puis Sutter en regardant encore tes trios. Le résumé de Hossa avec Marchment indique trois accords gagnés et cinq duos modifiés. « Comparer » donne leurs noms par trio et les partenaires qui changent. Tu peux vérifier les deux points de Hossa aux Deux sens et revenir à l’échange. Dès 700 px, cette fiche se lit à droite des lignes ou du tableau triable.

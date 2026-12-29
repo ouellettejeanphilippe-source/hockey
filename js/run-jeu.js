@@ -136,7 +136,7 @@ const surLaLargeur = () => {
  * classement, qui s'ouvre sur ton club. Au clavier ou à la manette, le focus revient au bouton qu'on tenait (le même
  * geste, la même valeur), sinon à celui qui avance : le rendu ne le laisse pas tomber. Sous la pause, la scène ne se touche pas.
  */
-const comparaison = page => /^(masse:|ligue:|alignement::(lignes)?:)/.test(page);
+const comparaison = page => /^(masse:|ligue:|alignement::(lignes)?:|club::)/.test(page) || (S?.R.series && /^bureau:/.test(page));
 const caseChoisie = () => {
   const i = V.vise ?? V.tenu ?? V.bouge?.[1];
   return i == null ? '.al-observe [data-a=case], .al-observe[data-a=case], .al-observe .rn-vers-fiche, .al-observe + .rn-vers-fiche' : `[data-a=case][data-v="${i}"]`;
@@ -144,11 +144,14 @@ const caseChoisie = () => {
 function montrer(html, { rouge = false, page = null } = {}) {
   const meme = !!page && page === pageVue, bureau = comparaison(page), avant = comparaison(pageVue);
   // Le détail remplace la liste au téléphone. Une feuille ou les joueurs du club peuvent ensuite remplacer le détail.
-  const places = avant || bureau ? (V.placesBureau ??= new Map()) : new Map();
+  const match = /^(resultat|match-vu):/.test(page);
+  const memoire = avant || bureau ? (V.placesBureau ??= new Map()) : new Map();
+  // Les colonnes du même match gardent chacune leurs deux défilements. Sa liste d'origine a sa propre mémoire.
+  const places = match ? (V.placesMatch ??= new Map()) : memoire;
   if (avant || meme) for (const b of plan.querySelectorAll('[data-defile]')) {
     // En tournant l'écran dans Détail, la liste de la tablette peut être plus courte : garder la place du téléphone.
-    if (V.detailBureau && b.closest('.rn-cote') && ['masse', 'classement', 'lignes', 'chiffres'].includes(b.dataset.defile)) continue;
-    if (!avant || b.dataset.defile !== 'milieu') places.set(b.dataset.defile, [b.scrollTop, b.scrollLeft]);
+    if (avant && V.detailBureau && b.closest('.rn-cote') && ['masse', 'classement', 'lignes', 'chiffres'].includes(b.dataset.defile)) continue;
+    if (!avant || b.dataset.defile !== 'milieu') (avant ? memoire : places).set(b.dataset.defile, [b.scrollTop, b.scrollLeft]);
   }
   const { recaler, retourBureau } = V;
   V.recaler = V.retourBureau = null;
@@ -161,8 +164,17 @@ function montrer(html, { rouge = false, page = null } = {}) {
     const nom = b.dataset.defile;
     const p = (bureau || meme) && places.get(nom);
     const moi = !p && b.querySelector('.rn-coupe') ? b.querySelector('.rn-moi') : null;
-    if (p) { b.scrollTop = p[0]; b.scrollLeft = p[1]; }
-    else if (moi) b.scrollTop = Math.max(0, moi.offsetTop - b.clientHeight / 2);
+    if (p) {
+      b.scrollTop = p[0]; b.scrollLeft = p[1];
+      // Un téléphone tourné peut perdre huit lignes de hauteur. Suivre la dernière carte consultée jusqu'au prochain défilement.
+      if (match && nom === 'feuille' && V.joueurFeuille) {
+        if (V.joueurFeuille.haut !== p[0]) V.joueurFeuille = null;
+        else {
+          b.querySelector(`[data-v="${CSS.escape(V.joueurFeuille.cle)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          V.joueurFeuille.haut = b.scrollTop;
+        }
+      }
+    } else if (moi) b.scrollTop = Math.max(0, moi.offsetTop - b.clientHeight / 2);
     else if (b.dataset.defile === 'philosophies') b.querySelector('[data-ici]')?.scrollIntoView({ block: 'nearest' });
     else if (b.matches('.tc-tenue .rn-boite')) b.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
     if (aligne && (recaler || !meme || retourBureau === 'liste' || V.detailBureau) && ['lignes', 'chiffres', 'avants', 'arriere'].includes(nom)) {
@@ -173,6 +185,7 @@ function montrer(html, { rouge = false, page = null } = {}) {
     // Les cartons du sommaire (les trois étoiles, les chiffres du match) se feuillettent : js/entracte.js les branche.
     if (b.querySelector('.som-racine')) brancherEntractes(b);
   }
+  if (bureau && retourBureau?.startsWith('[data-a="match-vu"]')) plan.querySelector(retourBureau)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const pause = plan.querySelector('.rn-pauseur'), feuille = plan.querySelector('.pm-feuille');
   if (pause || feuille) {
     for (const el of plan.children) el.inert = pause ? el !== pause : el !== feuille && !el.matches('.pm-voile');
@@ -302,9 +315,11 @@ export async function ouvrirRun(c = {}) {
     // Au téléphone, le bouton de la feuille recouvre celui du match. Un double toucher ne doit pas faire les deux.
     if (b.dataset.a === 'jouer-plan' && t - feuilleFermee < 400) return;
     if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = t;
-    // La marche suivante et le bouton après l'échange peuvent arriver sous le même doigt.
+    // Une marche, un échange ou la sortie du résultat peut placer une autre commande sous le même doigt.
     if (decision && e.detail && t - decision.t < PLANCHER && Math.hypot(e.clientX - decision.x, e.clientY - decision.y) < GLISSE_PX) return;
-    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach', 'echanger'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
+    if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach', 'echanger', 'continuer'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
+    const feuille = b.closest('.rn-resultat [data-defile=feuille]');
+    if (feuille && b.dataset.a === 'fiche') V.joueurFeuille = { cle: b.dataset.v, haut: feuille.scrollTop };
     geste(b.dataset.a, b.dataset.v);
   });
   // Un doigt posé : la scène ne se refait pas sous lui (`refaireQuandLibre`) ; levé, son toucher d'abord, puis la scène.
@@ -510,7 +525,7 @@ function rendre() {
     if (V.ecran === 'plan') return [scenePlan(S, V, matchDuSoir()), enDuel(R.soir), 'plan'];
     if (V.ecran === 'finir') return [sceneFinir(S), false, 'finir'];
     if (V.ecran === 'club-vu') return [sceneClubVu(S, V), false, `club-vu:${V.clubVu}`];
-    if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), false, `match-vu:${V.matchVu}:${V.segM || ''}`];
+    if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), false, `match-vu:${V.matchVu}`];
     switch (R.phase) {
       case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.duo ? 'duo' : V.effectif ? 'effectif' : V.page || 0}`];
       // Le bureau : son onglet, et à « Ce soir » sa vue (le quart tant qu'il n'est pas lu) ; un soir de duel, Ce soir est en rouge. Un soir neuf repart du haut.
@@ -518,7 +533,7 @@ function rendre() {
         return [sceneBureau(S, V), ceSoir && !quart && !!R.soir && enDuel(R.soir), `${V.onglet || 'bureau'}:${ceSoir ? `${R.matchs.length}:${quart ? 'quart' : V.vue || ''}` : ''}:${V.segA || ''}:${V.chiffres ? 'chiffres' : ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}`]; }
       case 'ballottage': return [sceneBallottage(S, V), false, 'ballottage'];
       case 'feuille': return [sceneDuSoir(S, V), true, `serie:${V.vue || ''}`];
-      case 'resultat': return [sceneResultat(S, V), false, `resultat:${V.segR || ''}`];
+      case 'resultat': return [sceneResultat(S, V), false, `resultat:${R.matchs.length}`];
       case 'piece': return [scenePieceGagnee(S, V), false, 'piece'];
       case 'portes': return R.portes.pochette ? [scenePorte(S, V), false, `pochette:${V.page || 0}`] : [scenePortes(S, V), false, `portes:${R.portes.tour}`];
       case 'bilan': return [sceneBilan(S)];
@@ -910,9 +925,13 @@ const GESTES = {
   'club-vu': v => { if (Number(v) > 0) { V.ecran = 'club-vu'; V.clubVu = Number(v); } else GESTES.onglet('club'); },
   'fermer-club-vu': () => { V.ecran = null; V.retourBureau = `[data-a="club-vu"][data-v="${V.clubVu}"]`; },
   // Un match passé rouvert (JP, 25 nov. 2026 : la feuille de match, partout) : de Mon club et de la cédule ; sa vue ; « Retour ».
-  'match-vu': v => { V.ecran = 'match-vu'; V.matchVu = Number(v); V.segM = 'sommaire'; },
+  'match-vu': v => { Object.assign(V, { ecran: 'match-vu', matchVu: Number(v), segM: 'sommaire', placesMatch: null, joueurFeuille: null }); },
   'seg-m': v => { V.segM = v; },
-  'fermer-match-vu': () => { V.ecran = null; V.retourBureau = `[data-a="match-vu"][data-v="${V.matchVu}"]`; },
+  'fermer-match-vu': () => {
+    V.ecran = null;
+    if (V.onglet === 'club' && largeurDe() !== 'large') V.segC = 'matchs';
+    V.retourBureau = `[data-a="match-vu"][data-v="${V.matchVu}"]`;
+  },
   fiche: v => { ouvrirLaFiche(v); return false; },
   'vers-banc': () => { Object.assign(V, { onglet: 'alignement', segA: 'banc', vue: null }); },
   'viser-lignes': v => {

@@ -962,7 +962,11 @@ export const nomQuiOuvre = (p, html) => `<button type="button" class="lien-joueu
  */
 export function ficheDuJoueur(S, cle) {
   const x = joueurDeLaRun(S, cle);
-  if (!x) return null;
+  if (!x) {
+    // Un prêt rendu ou un joueur parti peut encore figurer sur une feuille de match.
+    const p = S.trouver(cle);
+    return p ? { p, opts: { apercu: true } } : null;
+  }
   const { p, club } = x, R = S.R, s = (statsDe(S, R.series ? 'saison' : null) || {})[cle] || [], n = i => s[i] || 0, td = v => `<td>${v}</td>`;
   const G = p.p === 'G';
   if (club) {
@@ -1278,61 +1282,74 @@ export function duelsDuSoirHtml(M) {
 /* ---------- le résultat : le sommaire du match, la ligue qui bouge ---------- */
 /* Le galon du soir (js/run.js `galonsDuSoir`) : « 🎩 Le Chapeau, Lafleur », et « +1 » s'il y en a d'autres. */
 const galonsDuSoirHtml = a => { const l = a.galons || [], g = l[0]; return g ? `<span class="rn-or">${LEGENDES[g.type].ico} ${esc(LEGENDES[g.type].nom)}, ${esc(court(g))}${l.length > 1 ? ` +${l.length - 1}` : ''}</span>` : ''; };
-const gainsDuMatch = a => [a.pts ? `<span class="rn-vert">+${a.pts} point${a.pts > 1 ? 's' : ''}</span>` : '', a.jetons + a.prime > 0 ? `<span class="rn-or">+${pluriel(a.jetons + a.prime, 'jeton')}</span>` : a.jetons < 0 ? `<span class="rn-rg">${a.jetons} jeton${a.jetons < -1 ? 's' : ''}</span>` : '', galonsDuSoirHtml(a) || (a.etoile ? `${esc(court(a.etoile))} ${pluriel(a.etoile.buts, 'but')}` : '')].filter(Boolean).join(' · ');
-/* Le même sommaire pour le soir et les archives. Les trois onglets restent sur les petits écrans. */
-function partiesDuMatch(S, V, M, serie, fiche = null, cible = null) {
-  const vise = large(V) && cible && getPlayerKey(cible);
+/* La ronde a pu changer depuis le dernier but. Recompter jusqu'à ce match, y compris dans la cédule. */
+function serieAuMatch(R, k) {
+  const m = R.matchs[k];
+  if (m.sorte !== 'serie') return null;
+  const joues = R.matchs.slice(0, k + 1).filter(x => x.sorte === 'serie');
+  const duel = joues.filter(x => x.i === m.i), w = duel.filter(x => x.gagne).length, l = duel.length - w;
+  const ronde = new Set(joues.map(x => x.i)).size - 1;
+  const etat = w === RUN.SERIE ? (ronde === RONDES.length - 1 ? 'Coupe gagnée' : 'Série gagnée') : l === RUN.SERIE ? 'Série perdue' : '';
+  return { titre: `Match ${duel.length}`, petit: RONDES[ronde], bilan: etat ? `${etat} ${Math.max(w, l)}-${Math.min(w, l)}` : etatDeLaSerie({ w, l }) };
+}
+function enjeuDuMatch(a, fiche, serie) {
+  const jetons = a.jetons + a.prime, ton = { vert: 'rn-vert', rouge: 'rn-rg' }[tonDuRang(a.rang, a.gagne)] || '';
+  const rang = a.rang ? `<span>${a.rang[0] == null ? '—' : rangTxt(a.rang[0])} → <b class="${ton}">${rangTxt(a.rang[1])}</b></span>` : '';
+  const gain = jetons ? `<b class="${jetons > 0 ? 'rn-or' : 'rn-rg'}">${signe(jetons)} jeton${Math.abs(jetons) > 1 ? 's' : ''}</b>` : '';
+  return `<div class="rn-enjeu">${serie ? serie.bilan : `${rang}<span>Fiche ${ficheMot(fiche)}</span>`}${gain}</div>`;
+}
+/* Une seule boîte par vue, défilant dans les deux sens pour la feuille. Sur PC les buts restent ouverts avec les chiffres. */
+function lectureDuMatch(S, V, k, M, bouton, soir = null) {
+  const R = S.R, m = R.matchs[k], serie = serieAuMatch(R, k), passe = soir === null, F = R.ligue.fiches[0];
+  const entete = serie || (passe ? { titre: `Match ${k + 1}`, petit: 'Saison régulière' } : {});
+  const haut = hud(S, { ...entete, rang: !passe }) + (passe ? onglets(S, V, true) : '');
+  const fin = M?.f.fusillade ? ' en tirs de barrage' : m.ot ? ' en prolongation' : '';
+  const verdict = `<div class="rn-issue">${m.gagne ? 'Gagné' : 'Perdu'}${fin} ${esc(m.visiteur ? aLaVille(m.t) : `contre ${leClub(m.t)}`)}</div>`;
+  const enjeu = !passe ? enjeuDuMatch(R.apres, F, serie) : serie ? `<div class="rn-enjeu">${serie.bilan}</div>` : '';
+  if (!M) {
+    const toi = `Toi ${m.gf}`, eux = `${esc(clubCourt(m))} ${m.ga}`;
+    return haut + milieu(boite('resume', `${verdict}<div class="rn-t">${m.visiteur ? `${eux} · ${toi}` : `${toi} · ${eux}`}</div>${enjeu}${soir || ''}`), 'rn-resultat') + bas(bouton);
+  }
+  const vise = !passe && V.cibleDuSoir && getPlayerKey(V.cibleDuSoir);
   const lien = (p, t, html) => nomQuiOuvre(p, vise && getPlayerKey(p) === vise ? `${html}<small class="rn-cible-match">Visé</small>` : html);
-  return sommaireHtml({ f: M.f, A: M.A, B: M.B, premierClub: large(V) ? S.toi : M.A, avant: M.avant, pied: serie ? 'séries' : 'saison régulière', fiche, lien, court: true }).parts;
+  const fiche = passe || serie ? null : { v: F[0], d: F[1], pr: F[2] };
+  const { parts: P } = sommaireHtml({ ...M, premierClub: S.toi, pied: serie ? 'séries' : 'saison régulière', fiche, lien, court: true });
+  const tel = etroit(V), pc = large(V), separe = passe && !tel;
+  const vue = (passe ? V.segM : V.segR) || 'sommaire', feuille = vue === 'feuille', stats = pc || vue === 'chiffres';
+  const choix = pc ? [['chiffres', 'Buts et chiffres']] : [['sommaire', tel ? 'Match' : 'Buts'], ['chiffres', 'Chiffres']];
+  const tabs = segment(passe ? 'seg-m' : 'seg-r', pc && !feuille ? 'chiffres' : vue, [...choix, ['feuille', 'Feuille']]);
+  const score = `<div class="rn-pointage">${P.lignes}<div>${verdict}${enjeu}</div></div>`;
+  const bloc = (nom, html, cls = '') => boite(nom, `<div class="som-racine${cls}">${html}</div>`);
+  const bilan = separe ? P.etoiles + P.gardiens : laUne(M) + P.saillants + (soir || '');
+  const buts = (separe ? '' : P.etoiles) + P.periodes + (M.f.fusillade ? '<p>Le but décisif aux tirs de barrage compte seulement au pointage du club.</p>' : '');
+  const chiffres = P.tableau + P.glace + (separe ? '' : P.gardiens) + P.incidents;
+  const detail = feuille ? bloc('feuille', P.feuille, ' som-plus rn-large') : stats ? bloc('chiffres', chiffres, ' som-plus') : bloc('buts', buts + (tel ? bilan : ''));
+  const contenu = tel ? detail : cote(bloc('bilan', bilan), pc && !feuille ? bloc('buts', buts) : '', pile(tabs, detail));
+  return haut + milieu(score + contenu, 'rn-resultat') + bas(tel ? tabs : '', bouton);
 }
-const VUES_DU_RESULTAT = [['sommaire', 'Sommaire'], ['chiffres', 'Chiffres'], ['feuille', 'Feuille']];
-/* Une vue du sommaire d'un match (`sommaireHtml`, js/bilan.js). Sous « Sommaire », les périodes ne montrent que leurs buts (sans `som-plus`) ; sous « Chiffres », que leurs punitions et leurs coups (`som-seuls`). */
-const som = (html, cls = ' som-plus') => `<div class="som-racine${cls}">${html}</div>`;
-/* Le bilan reste à gauche quand la feuille prend la place des buts et des chiffres. */
-function vuesDuMatch(P, V, geste, choix, tete, soir = '', fin = '') {
-  const vue = VUES_DU_RESULTAT.some(([k]) => k === choix) ? choix : 'sommaire', feuille = vue === 'feuille';
-  const bloc = (nom, html) => boite(nom, `<div class="rn-somm">${html}</div>`);
-  const bilan = P.saillants + P.lignes + soir, buts = P.etoiles + P.periodes;
-  const detail = () => som(feuille ? P.feuille : `${P.tableau}${P.glace}${P.gardiens}<div class="som-seuls">${P.periodes}</div>`);
-  if (!large(V)) return segment(geste, vue, VUES_DU_RESULTAT) + bloc('vue', vue === 'sommaire' ? tete + som(bilan + buts, '') + fin : detail());
-  const gauche = bloc('sommaire', tete + som(bilan, '') + fin);
-  const centre = feuille ? '' : bloc('buts', som(buts, ''));
-  const onglets = segment(geste, feuille ? 'feuille' : 'chiffres', [['chiffres', 'Buts et chiffres'], ['feuille', 'Feuille']]);
-  return `<div class="rn-cote rn-resultat-pc">${gauche}${centre}${pile(onglets, bloc(vue === 'sommaire' ? 'chiffres' : vue, detail()))}</div>`;
-}
-/* Ce qui fait d'une ligne de match une ligne qui rouvre sa feuille de match : rien, pour un match d'avant les archives. */
-const quiRouvre = (S, k) => { const a = (S.R.archives || [])[k]; return a && !a.b.vieux ? { a: 'match-vu', v: k } : {}; };
-/* Les archives de Mon club et de la cédule ne gardent ni chaque tir ni chaque coup. */
+const quiRouvre = (S, k) => { const a = S.R.archives?.[k]; return a?.adv && a.b?.s?.length && !a.b.vieux ? { a: 'match-vu', v: k } : {}; };
 export function sceneMatchVu(S, V) {
-  const k = V.matchVu, m = S.R.matchs[k], M = matchPasse(S, k), serie = m.sorte === 'serie';
-  const P = partiesDuMatch(S, V, M, serie);
-  const tete = `<div class="rn-k ${m.gagne ? 'rn-vert' : 'rn-rg'}">Match ${k + 1} · ${m.gagne ? 'gagné' : m.ot ? 'perdu en prolongation' : 'perdu'} ${m.visiteur ? esc(aLaVille(m.t)) : `contre ${esc(leClub(m.t))}`}</div>`;
-  return `${hud(S)}${onglets(S, V, true)}${milieu(vuesDuMatch(P, V, 'seg-m', V.segM, tete), 'rn-tables')}${bas(bt('Retour', 'fermer-match-vu'))}`;
+  return lectureDuMatch(S, V, V.matchVu, matchPasse(S, V.matchVu), bt('Retour', 'fermer-match-vu'));
 }
-/* LA UNE DU MATCH (28 déc. 2026) : la première étoile qui a sa photo, sous le verdict, comme la une d'un journal. Sans photo, le verdict seul. */
-function laUne(M, verdict) {
+/* La première étoile qui a sa photo, dans le bilan du soir. */
+function laUne(M) {
   const e = M && troisEtoiles(M.f, M.A, M.B).find(x => photoAction(x.p));
-  if (!e) return verdict;
+  if (!e) return '';
   const large = photoCouchee(e.p), c = large ? cadrePhotoCouchee(e.p) : cadrePhoto(e.p);
-  return `<div class="rn-une"><img src="${large || photoAction(e.p)}" alt="" decoding="sync"${c ? ` style="object-position:${Math.round(100 * c[0])}% ${Math.round(100 * c[1])}%"` : ''}>${verdict}</div>`;
+  return `<div class="rn-une"><img src="${large || photoAction(e.p)}" alt="" decoding="sync"${c ? ` style="object-position:${Math.round(100 * c[0])}% ${Math.round(100 * c[1])}%"` : ''}></div>`;
 }
 export function sceneResultat(S, V) {
-  const R = S.R, a = R.apres, serie = a.sorte === 'serie', X = R.series, M = dernierMatch(S), F = R.ligue.fiches[0];
+  const R = S.R, a = R.apres, serie = a.sorte === 'serie';
   const autres = (a.autres || []).slice(0, 10).map(m => `<div><span>${logoNo(S, m.a, 16)} ${nomDuClubNo(S, m.a)}</span><b>${m.gfA}-${m.gfB}${m.ot ? ' P' : ''}</b><span>${nomDuClubNo(S, m.b)} ${logoNo(S, m.b, 16)}</span></div>`).join('');
-  const ton = { vert: 'rn-vert', rouge: 'rn-rg' }[tonDuRang(a.rang, a.gagne)] || '';
-  const rang = a.rang ? `<div class="rn-cellules"><div><b>${a.rang[0] == null ? '—' : rangTxt(a.rang[0])}</b><small>Hier</small></div><div><b class="${ton}">${rangTxt(a.rang[1])}</b><small>Ce soir</small></div><div><b>${ficheMot(F)}</b><small>Ta fiche</small></div></div>` : '';
-  const laSerie = serie ? `<div class="rn-t"><b>La série : ${X.moi.w}-${X.moi.l}</b> <span class="rn-gris">· ${R.fin ? (R.fin.coupe ? 'la Coupe est à toi.' : 'la saison s\'arrête ici.') : 'quatre victoires pour passer.'}</span></div>` : '';
+  const distinction = galonsDuSoirHtml(a) || (a.etoile ? `${esc(court(a.etoile))} ${pluriel(a.etoile.buts, 'but')}` : '');
+  const gains = [serie ? '' : a.pts ? `+${pluriel(a.pts, 'point')}` : 'Aucun point', distinction].filter(Boolean).join(' · ');
   const pieces = a.pieces.length ? `<div class="rn-k">Ton banc ce soir</div>${banc(S, { joue: a.pieces })}<div class="rn-t">${a.pieces.map(k => `<span class="rn-vert">${esc(PIECES[k].nom)}</span> <span class="rn-gris">· ${ligneCourte(S, k, ' · ')}</span>`).join('<br>')}</div>` : '';
   // Tes cartes de ce soir (la bêta) : chacune dit ce qu'elle a donné, un but en vert, rien en gris ; celles qui ont marqué d'abord.
   const cartes = a.cartes && a.cartes.length ? `<div class="rn-k">Tes cartes ce soir</div><div class="rn-t">${a.cartes.map(d => ({ d, b: bilanDeLaCarte(d) })).sort((x, y) => y.b.marque - x.b.marque || x.b.rien - y.b.rien).map(({ d, b }) => `<b>${esc((CARTES_JEU[d.cle] || { nom: d.cle }).nom)}</b>${d.n > 1 ? ` ×${d.n}` : ''} <span class="${b.marque ? 'rn-vert' : 'rn-gris'}">· ${esc(b.texte)}</span>`).join('<br>')}</div>` : '';
-  const soir = `<div class="rn-soir"><div class="rn-t">${gainsDuMatch(a) || 'Aucun point'}</div>${rang}${laSerie}${pieces}${cartes}</div>`;
-  const P = M && partiesDuMatch(S, V, M, serie, serie ? null : { v: F[0], d: F[1], pr: F[2] }, V.cibleDuSoir);
-  const verdict = laUne(M, `<div class="rn-k ${a.gagne ? 'rn-vert' : 'rn-rg'}">${a.gagne ? 'Gagné' : a.ot ? 'Perdu en prolongation' : 'Perdu'} ${a.visiteur ? esc(aLaVille(a.t)) : `contre ${esc(leClub(a.t))}`}</div>`);
   const ailleurs = autres ? `<div class="rn-k">Ailleurs dans la ligue</div><div class="rn-ailleurs">${autres}</div>` : '';
-  // Une run gardée avant le 25 nov. 2026 n'a pas la feuille de son dernier match : le pointage et le soir, sans le sommaire.
-  const corps = P ? vuesDuMatch(P, V, 'seg-r', V.segR, verdict, soir, ailleurs) : boite('vue', `<div class="rn-somm">${verdict}<div class="rn-titre">${a.gf} · ${a.ga}</div>${soir}${ailleurs}</div>`);
+  const soir = `<div class="rn-soir">${gains ? `<div class="rn-t">${gains}</div>` : ''}${pieces}${cartes}${ailleurs}</div>`;
   const suite = R.fin ? 'Voir la fin' : R.suite[0] === 'piece' ? 'Ta pièce' : R.suite[0] === 'portes' ? 'Tes trois portes' : R.suite[0] === 'bilan' ? 'Le bilan du proprio' : serie ? 'Le tableau' : 'Continuer';
-  return `${hud(S, { petit: serie ? RONDES[Math.min(RONDES.length - 1, X.ronde)] : null })}${milieu(corps, 'rn-tables')}${bas(bt(suite, 'continuer', { cls: 'go' }))}`;
+  return lectureDuMatch(S, V, R.matchs.length - 1, dernierMatch(S), bt(suite, 'continuer', { cls: 'go' }), soir);
 }
 
 /* ---------- les portes, la porte ouverte, l'échange ---------- */

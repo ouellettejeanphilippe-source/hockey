@@ -16,7 +16,7 @@ Masse et Ligue : JP a choisi la fiche à droite dès 700 px, l’aperçu au bas 
 
 Alignement : JP a choisi *A · Garder les lignes*. Essayer Hossa avec Marchment : trois accords gagnés, cinq duos modifiés. Vérifier « Comparer », les deux points de Hossa aux Deux sens, trier l’Effectif, puis « Échanger » et « Défaire ». Les chiffres et le duo suivent les deux vues et la rotation. Au téléphone couché à 690 × 320, les cinq onglets du rail tiennent maintenant à l’écran.
 
-À revoir avec JP : le résultat et les matchs passés au téléphone et sur tablette. Au match 28, perdu 3 à 1 à Boston, les trois étoiles commencent sous le pli au téléphone. À la feuille, la version PC montre déjà les patineurs du gérant en premier, la version tactile ouvre sur Boston.
+Résultat : JP a choisi *A · Match*, *A · Avec les onglets* pour « Continuer » et *A · Étoiles à gauche* pour les archives sur tablette. Au match 28 perdu 3 à 1 à Boston, vérifier les trois étoiles, les quatre buts et la manchette à 390 × 844, les 36 patineurs dans Feuille et les 36 arrêts de Marco Baron dans Chiffres. Rouvrir le premier match depuis Mon club, puis la carte de Darcy Tucker, déjà parti. Sur tablette, les gardiens de ce match restent avec les étoiles.
 
 ## Sur glace au 26 déc. 2026
 
