@@ -3864,6 +3864,53 @@ body[data-effectif="E"] .team-summary { display: grid; grid-template-columns: re
 /* Le résumé de l'onglet Équipe sur une ligne dès qu'il y a la place. */
 @container roster (min-width: 600px) { body[data-effectif="E"] .team-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
+/* ---- Les Lignes d'un coup d'œil (lot 39) : au téléphone, une tuile par joueur, tout le club à l'écran ; « Tous les chiffres »
+        garde les rangées et leurs quatre onglets. ---- */
+#lignesTete { flex: 1; display: flex; align-items: stretch; gap: var(--esp-3); min-width: 0; }
+#lignesTete[hidden] { display: none; }
+.lt-geste { min-width: 44px; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--encre-2); font: 700 var(--t-3)/1 var(--display); white-space: nowrap; }
+.lt-geste.on { color: var(--encre); border-color: var(--club-vif); }
+.lt-geste.danger { color: color-mix(in srgb, var(--mauvais) 75%, var(--encre)); }
+.lt-geste.ln-auto { width: auto; margin: 0 0 0 auto; color: var(--or); }
+.lt-tenu { flex: 1; min-width: 0; align-self: center; font: 800 var(--t-3)/1.2 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-unite { min-width: 0; }
+.lt-titre { display: flex; justify-content: space-between; gap: var(--esp-2); margin-bottom: 2px; font: 700 var(--t-1)/1.25 var(--display); letter-spacing: 0.04em; color: var(--encre-2); white-space: nowrap; }
+.lt-titre > span:first-child { text-transform: uppercase; }
+.lt-titre em { margin-left: 2px; font-style: normal; text-transform: none; color: var(--or); }
+.lt-rang { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--esp-1); }
+.slot.lt-case:not(.empty) { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-content: center; align-items: center; gap: 1px 4px; min-height: 56px; padding: 3px; border: 1px solid transparent; border-radius: var(--r-1); background: linear-gradient(90deg, color-mix(in srgb, var(--slot-fond) 55%, var(--fond-1)), var(--fond-1) 70%); }
+.slot.lt-case.mal { border-color: var(--mauvais); }
+.slot.lt-case.empty { min-height: 56px; justify-content: center; }
+.lt-case .slot-mug { grid-area: auto; width: 28px; height: 28px; border: 0; border-radius: 50%; }
+.lt-qui { display: grid; min-width: 0; }
+.lt-nom { font: 800 var(--t-2)/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-nom .fname { display: none; }
+.lt-qui small { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
+.lt-qui small i { font-style: normal; font-weight: 600; color: var(--encre-2); }
+.lt-bas { grid-column: 1 / -1; display: flex; align-items: center; gap: 2px; min-width: 0; height: 17px; overflow: hidden; }
+.lt-table .lt-bas { flex-wrap: wrap; height: auto; min-height: 17px; }
+.lt-bas > :is(.niv, .lt-zone) { margin-left: auto; }
+.lt-bas .niv { max-width: none; padding-inline: 3px; letter-spacing: -0.01em; text-transform: none; }
+.lt-zone, .lt-zone .tag { padding: 0; background: none; color: color-mix(in srgb, var(--mauvais) 75%, var(--encre)); font: 700 var(--t-1)/1.2 var(--display); white-space: nowrap; }
+body[data-lignes="tuiles"] .seg-effectif { display: none; }
+body[data-lignes="tuiles"] .pane-roster .pane-head { margin-bottom: 0; }
+body[data-page="alignement"][data-lignes="tuiles"] .roster { display: flex; gap: 5px; }
+body[data-lignes="tuiles"] .team-summary { display: flex; flex: none; justify-content: space-between; gap: var(--esp-2); margin: 6px 0; }
+body[data-lignes="tuiles"] .sum-item { display: flex; align-items: baseline; gap: var(--esp-1); padding: 0; border: 0; }
+body[data-lignes="tuiles"] .sum-item.muet { display: none; }
+body[data-lignes="tuiles"] .sum-item .k { min-height: 0; font-size: 0; letter-spacing: 0; text-transform: none; }
+body[data-lignes="tuiles"] .sum-item .k::after { content: attr(data-court); font-size: var(--t-2); color: var(--encre-2); }
+body[data-lignes="tuiles"] .sum-item .v { margin: 0; font-size: var(--t-2); }
+@media (max-width: 385.98px) {
+  .slot.lt-case:not(.empty) { grid-template-columns: 24px minmax(0, 1fr); }
+  .lt-case .slot-mug { width: 24px; height: 24px; }
+}
+/* Couché : les trios à gauche, les paires, le filet et la réserve à droite. */
+@container roster (min-width: 560px) {
+  body[data-page="alignement"][data-lignes="tuiles"] .roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, max-content); grid-auto-flow: column; gap: 5px var(--esp-3); }
+  .lt-unite:last-child { grid-column: 1; grid-row: 5; }
+}
+
 /* == 6a. LE CLUB — l'écran des séries et du tournoi : l'affiche, les actions, le volet, les tableaux == */
 /* L'affiche du match en bandeau bicolore, UN bouton (« Match suivant »), les tableaux en bandes. Tout vit dans
    #hubModal .hub-sheet (js/saison.js pour les séries, js/tournoi.js pour Sur table) ; la feuille est ancrée par
