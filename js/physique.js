@@ -300,7 +300,7 @@ export const GARDIEN = {
   // de l'amplitude suivie, 0,5 Hz : 86 %) ; `angle` : la zone morte au centre, la part de la ligne prise de loin et de près, la borne
   // (essayé à 0,6 et 0,9 le 20 déc. 2026 avec le gardien de 0,88 m ; large comme avant, il arrêtait tout de l'enclave : remis).
   suivi: 5.4, angle: { mort: 0.3, loin: 0.4, pres: 0.8, borne: 0.6 },
-  poussee: { vite: 1.5, pres: 5, presMin: 1.5, duree: 0.3, repos: 0.5, cote: 3, mord: 0.8, apprend: 0.7, lit: 0.35, oublie: 60 },   // LA POUSSÉE (`gardien`) : la rondelle portée qui file de côté près de lui, il pousse de ce côté sans pouvoir revenir ; `cote` : la puissance de son engagement (sa cote Arrêts) qui règle sa morsure (1 : un grand gardien s'y laissait PLUS prendre, mesuré ; 3 : Arrêts 8-11 contre 13-16, 39 % contre 28 % au maniement)
+  poussee: { vite: 1.5, pres: 5, presMin: 1.5, duree: 0.3, repos: 0.5, cote: 3, mord: 0.83, apprend: 0.7, lit: 0.35, oublie: 60 },   // LA POUSSÉE (`gardien`) : la rondelle portée qui file de côté près de lui, il pousse de ce côté sans pouvoir revenir ; `cote` : la puissance de son engagement (sa cote Arrêts) qui règle sa morsure (1 : un grand gardien s'y laissait PLUS prendre, mesuré ; 3 : Arrêts 8-11 contre 13-16, 39 % contre 28 % au maniement)
   // LE BÂTON LE TROMPE (JP, 18 déc. 2026 : *que le bâton, de gauche à droite, trompe le gardien*) : il se tient sur la ligne
   // de la rondelle (pas du joueur) au filet, qu'il voit avec son retard (`reaction`) et qu'il suit avec son inertie (`accel`,
   // `vMax`). La rondelle portée d'un côté l'emporte ; tirée de l'autre pendant qu'il glisse encore, ce côté est ouvert.
@@ -978,12 +978,26 @@ function contreCercle(o, r, cx, cy, cr, rest) {
   return 0;
 }
 
-/* LE FILET, vu par la rondelle : deux poteaux ronds sur la ligne de but, deux côtés et un fond qui ne rendent presque rien. Ouvert devant. */
+/*
+ * LE FILET, vu par la rondelle : deux poteaux ronds sur la ligne de but, deux côtés et un fond qui ne rendent presque rien. Ouvert devant.
+ * Jugé sur tout le chemin du pas (la détection continue, le balayage d'un cercle ; 29 déc. 2026) : à 26 m/s, elle avance de 0,22 m par pas et le
+ * poteau n'en fait que 0,07 ; vu à l'arrivée seulement, un tir en plein dessus passait au travers sept fois sur dix.
+ */
 function contreFilet(o, r, etat, ev) {
+  const x0 = o.x - o.vx * PAS, y0 = o.y - o.vy * PAS;   // d'où elle vient
   for (const s of [1, -1]) {
     const xb = s * LIGNE_BUT, xf = s * (LIGNE_BUT + FILET.profond), demi = FILET.large / 2;
     for (const yp of [-demi, demi]) {
+      const ex = x0 - xb, ey = y0 - yp, dx = o.x - x0, dy = o.y - y0, A = dx * dx + dy * dy, B = ex * dx + ey * dy, C = ex * ex + ey * ey - (FILET.poteau + r) ** 2, D = B * B - A * C;
+      if (A > 0 && C > 0 && B < 0 && D > 0) { const t = (-B - Math.sqrt(D)) / A; if (t < 1) { o.x = x0 + dx * (t + 1e-6); o.y = y0 + dy * (t + 1e-6); } }
       if (contreCercle(o, r, xb, yp, FILET.poteau, RONDELLE.poteau) > 3) { etat.compte.poteaux++; ev.push({ type: 'poteau' }); }
+    }
+    // le fond et les côtés, traversés de dehors en un pas : on la ramène où elle est entrée
+    const k = (xf - x0) / (o.x - x0), yk = y0 + (o.y - y0) * k;
+    if ((x0 - xf) * s >= 0 && (o.x - xf) * s < 0 && Math.abs(yk) < demi) { o.x = xf; o.y = yk; }
+    else if (Math.abs(y0) >= demi && (Math.abs(o.y) < demi || o.y * y0 < 0)) {
+      const c = Math.sign(y0) * demi, q = (c - y0) / (o.y - y0), xq = x0 + (o.x - x0) * q;
+      if ((xq - xb) * s > 0 && (xf - xq) * s > 0) { o.x = xq; o.y = c * (1 + 1e-6); }
     }
     const dedansX = s > 0 ? (o.x > xb && o.x < xf) : (o.x < xb && o.x > xf);
     const devantFond = s > 0 ? o.x < xf : o.x > xf;
@@ -2217,7 +2231,7 @@ function viseeAssistee(etat, s, vise, baton) {
 // `etale` 0,1, `plancher` 0,55 et `charge` 0,6 (0,2, aucun et 0,5 jusqu'au 23 déc. 2026, JP : *ça tire hors but souvent* : un tireur de 10 sortait 10 à
 // 17 % de ses tirs du cadre, un 4 jusqu'à 26 % ; le coin à 0,2 m ne laissait que 0,16 m avant le poteau, la rondelle comptée ;
 // docs/decisions.md). Le classement par cote tient : l'écart suit le cube de la précision (`plancher` au moins).
-export const VISEE = { zone: 0.85, zoneToi: 0.5, apresFeinte: 1, coin: 0.2, ouvert: 0.5, etale: 0.1, plancher: 0.55, charge: 0.6 };   // `plancher` : essayé à 0,45 le 23 déc. 2026 (le sniper), les buts montaient à 3,55 par club et le grand tireur ratait autant qu'un 10   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
+export const VISEE = { zone: 0.85, zoneToi: 0.5, apresFeinte: 1, coin: 0.2, ouvert: 0.5, etale: 0.11, plancher: 0.5, charge: 0.6 };   // `plancher` : essayé à 0,45 le 23 déc. 2026 (le sniper), les buts montaient à 3,55 par club et le grand tireur ratait autant qu'un 10   // `etale` : 4 % de la largeur du filet pour un Tir de 20, 17 % pour un 4 (NHL 94, mesuré : 5 à 18 %)
 /*
  * LA HAUTEUR SE CHOISIT (JP, 23 déc. 2026 : *faut plus de façon de tirer vers le but* ; choix de l'assistant, délégué par JP).
  * Dans leur zone, le tir vise une hauteur à la ligne des buts, sans nouveau bouton : l'instantané (`SNAP`) au ras de la glace : il part à `BATON.hauteurMin` m/s, retombe vite et glisse (visé à 3 cm du sol à la ligne

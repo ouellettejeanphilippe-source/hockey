@@ -9,7 +9,7 @@
  * Deux matchs joués par l'IA, relus à chaque pas de 1/120 s : rien ne bouge plus vite que sa propre vitesse. Une rondelle qui
  * saute sur la lame au départ d'une passe, un corps poussé d'un demi-mètre d'un coup, une vitesse perdue sans rien toucher : ici.
  */
-import { nouveauMatch, avancer, lame, parametresDuPatineur, parametresDuGardien, RONDELLE } from '../js/physique.js';
+import { nouveauMatch, avancer, lame, parametresDuPatineur, parametresDuGardien, RONDELLE, LIGNE_BUT, FILET } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 
@@ -70,6 +70,21 @@ const coupee = (graine, garde) => {
 const N = 200, taux = g => Array.from({ length: N }, (_, i) => coupee(`garde-${i}`, g)).filter(Boolean).length / N;
 const repos = taux(false), tenue = taux(true);
 
+/* Une rondelle lancée en plein sur le poteau, puis dans le fond du filet vu de derrière : rien ne passe au travers. */
+const lancee = (v, i, dos) => {
+  const e = nouveauMatch({ graine: `poteau-${i}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  while (e.mej || e.arret || !e.enJeu) avancer(e, {}, DT);
+  for (const s of e.patineurs) Object.assign(s, { x: -20, y: s.surGlace ? -10 + 2 * (s.rang || 0) : 40, vx: 0, vy: 0 });
+  for (const g of e.gardiens) g.retire = true;
+  const dx = 3 + i * 0.013, y = dos ? 0.3 : FILET.large / 2;
+  Object.assign(e.rondelle, { x: dos ? LIGNE_BUT + FILET.profond + Math.min(dx, 1.5) : LIGNE_BUT - dx, y, z: 0, vx: dos ? -v : v, vy: 0, vz: 0, porteur: null, passeDe: null, passeVers: null, dernier: { equipe: 'A', id: 'x', t: e.t } });
+  const im = Object.fromEntries(e.patineurs.map(s => [s.id, { x: 0, y: 0 }]));
+  for (let k = 0; k < 40; k++) { const ev = avancer(e, im, DT); if (ev.some(x => x.type === 'poteau')) return true; if (dos && e.rondelle.x < LIGNE_BUT + FILET.profond - 0.05) return false; }
+  return dos;
+};
+const tenus = (v, dos) => Array.from({ length: 40 }, (_, i) => lancee(v, i, dos)).filter(Boolean).length;
+const poteaux = [15, 26, 40].map(v => tenus(v, false)), fonds = [15, 26, 40].map(v => tenus(v, true));
+
 const plus = l => l.reduce((m, v) => Math.max(m, v), 0), rang = (l, q) => [...l].sort((x, y) => x - y)[Math.floor(l.length * q)];
 
 console.log('\nLe mouvement se croit (Sur glace)');
@@ -84,4 +99,6 @@ exiger('l\'ordinateur ne tremble pas : il laisse glisser au lieu de freiner par 
 exiger('une passe reçue n\'est pas aspirée : la rondelle garde son erre jusqu\'à la lame qui va la chercher (`TEND`, 29 déc. 2026 ; prise à 2,4 m, elle y filait d\'elle-même)', aspire.length > 60 && rang(aspire, 0.9) < 2, `${aspire.length} passes reçues, ${rang(aspire, 0.9).toFixed(1)} m/s gagnés neuf fois sur dix au plus`);
 exiger('… et elle est sur sa lame en moins de deux dixièmes neuf fois sur dix', rang(rendue, 0.9) < 0.2, `${rang(rendue, 0.9).toFixed(2)} s`);
 exiger('le poke check tenu garde l\'espace : son bâton sorti coupe une passe à 1,9 m de lui bien plus souvent que son bâton au repos (`GARDE`, 29 déc. 2026)', tenue > repos + 0.2, `${Math.round(100 * tenue)} % contre ${Math.round(100 * repos)} %`);
+exiger('un tir en plein sur le poteau le frappe, même à 40 m/s (31 % à 26 m/s avant le 29 déc. 2026)', poteaux.every(n => n === 40), `${poteaux.join(', ')} sur 40 à 15, 26 et 40 m/s`);
+exiger('… et de derrière, elle ne traverse pas le fond du filet', fonds.every(n => n === 40), `${fonds.join(', ')} sur 40`);
 verdict(`Le mouvement de Sur glace · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
