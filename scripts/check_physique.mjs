@@ -1703,6 +1703,30 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
   exiger('… seul le joueur que tient un humain en a un : l\'autre, même dans tes entrées, jamais', ia === 0, `${ia} sur 40`);
 }
 {
+  // LE PORTEUR CHOISIT CE QUI VAUT LE PLUS, SELON SES COTES (`VALEUR`, js/glace-ia.js ; JP, 29 déc. 2026 : *l'ordinateur devrait toujours prendre
+  // décision logique selon la situation, bonne ou mauvaise selon ses cotes off et def*) : de l'angle, un coéquipier seul devant le filet, il la donne ;
+  // seul dans l'enclave, il lance. Le fort se trompe moins que le faible, dans les deux clubs.
+  const choix = (eq, cote, seul) => {
+    let bons = 0;
+    for (let k = 0; k < 60; k++) {
+      const e = enScene(`choix-${eq}-${k}`, null, 0), a = e.equipes[eq].attaque, les = surGlace(e, eq), autres = surGlace(e, eq === 'A' ? 'B' : 'A');
+      const s = les.find(q => q.poste === 'AD'), m = les.find(q => q.poste === 'C');
+      for (const q of les) Object.assign(q, { x: a * (BLEUE + 1), y: -9 + les.indexOf(q) * 0.5 });
+      for (const q of autres) Object.assign(q, { x: a * (BLEUE - 3), y: 9 });
+      Object.assign(autres[0], { x: a * (LIGNE_BUT - 6.5), y: 9 });
+      s.p = { ...s.p, cotes: { ...s.p.cotes, tir: cote, jeu: cote } };
+      Object.assign(s, seul ? { x: a * (LIGNE_BUT - 4.5), y: 1 } : { x: a * (LIGNE_BUT - 6), y: 6.5 }, { cap: a > 0 ? 0 : Math.PI, vx: 0, vy: 0, priseT: e.t - 1 });
+      if (!seul) Object.assign(m, { x: a * (LIGNE_BUT - 4), y: -1 });
+      const lm = lame(s); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: s.id });
+      const c = decisionIA(e, s);
+      if (seul ? c.tir : c.passe) bons++;
+    }
+    return bons;
+  };
+  const L = ['A', 'B'].map(eq => ({ passe: choix(eq, 19, false), faible: choix(eq, 4, false), tir: choix(eq, 19, true) }));
+  exiger('l\'IA choisit ce qui vaut le plus, et le fort mieux que le faible, dans les deux clubs', L.every(l => l.passe >= 54 && l.tir >= 54 && l.faible < l.passe), L.map(l => `la passe au joueur seul : ${l.passe} sur 60 (cote 19), ${l.faible} (cote 4) ; seul, le tir : ${l.tir}`).join(' · '));
+}
+{
   // L'IA PROTÈGE DANS LE COIN : pressé, sans passe, elle tourne le dos au poursuivant et file lentement le long de la bande.
   const e = enScene('coin', null, -18);
   const A = surGlace(e, 'A'), B = surGlace(e, 'B'), porteur = A.find(s => s.poste === 'AD');

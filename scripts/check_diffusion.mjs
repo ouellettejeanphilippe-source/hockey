@@ -59,6 +59,7 @@ AFFICHES.forEach((affiche, g) => {
     if (q.type === 'tirs') { faux(q.tirs.length !== M.tirs.A + M.tirs.B); const k = /dont (\d+)|seulement (\d+)/.exec(q.dit), n = /: (\d+) tirs?/.exec(q.dit); if (k) { const eq = q.dit.startsWith(sujet(NOMS[choix.A[1]]).dit) ? 'A' : 'B'; faux(+n[1] !== M.tirs[eq] || +(k[1] ?? k[2]) !== q.tirs.filter(t => t.eq === eq && dansLEnclave(t)).length); } }
     if (q.mot === 'En avantage numérique') faux(q.a !== `${suivi.an.A.buts} en ${suivi.an.A.occ}`);
     if (q.mot === 'Mises en échec') faux(CLUBS.some(eq => e.patineurs.filter(p => p.equipe === eq).reduce((n, p) => n + p.stats.echecs, 0) !== q[eq.toLowerCase()]));
+    if (q.mot === 'Mises au jeu gagnées') faux(q.a !== M.mej.A || q.b !== M.mej.B);
     if (q.mot === 'Tirs') faux(q.a !== M.tirs.A || q.b !== M.tirs.B);
     if (q.genre === 'gardien') { const G = e.gardiens.find(x => x.nom === q.nom); faux(!q.dit.startsWith(`${G.arrets} arrêt`) || !q.dit.includes(`sur ${G.arrets + (G.contre || 0)} tir`)); }
     if (q.type === 'but') faux(q.trace.length < 3 || Math.abs(q.trace.at(-1)[0] - LIGNE_BUT) > 1 || Math.abs(q.trace.at(-1)[1]) > 1.5 || q.trace.some(p => Math.abs(p[1]) > W / 2));
@@ -93,6 +94,11 @@ AFFICHES.forEach((affiche, g) => {
 });
 exiger('le match est le même, diffusé ou non', pareils === TEMOINS, `${pareils} sur ${TEMOINS}`);
 exiger('le tableau des tirs : une croix par tir au but du moteur, un rond par but', !fautes.tirs.length, fautes.tirs.slice(0, 2).join(' ; '));
+{ // le tout premier tir du match arrêté sans qu'un lancer se soit annoncé (une rondelle déviée, un dégagement au filet) : il compte aussi
+  const S = {}, E = { t: 1, match: { tirs: { A: 0, B: 0 }, periode: 1, journal: [] }, rondelle: { x: 20, y: 1 }, equipes: { A: { attaque: 1 }, B: { attaque: -1 } }, patineurs: [] };
+  noterLeTir(S, E, { type: 'mej' }, []); E.match.tirs.A = 1; noterLeTir(S, E, { type: 'arret' }, []);
+  exiger('le premier tir du match, arrêté sans lancer annoncé, a sa croix', S.lances?.length === 1, `${S.lances?.length} croix`);
+}
 exiger('chaque chiffre d\'un plan est celui du moteur ou de la vraie saison', !fautes.verite.length, fautes.verite.slice(0, 3).join(' ; '));
 exiger('avant le match, trois plans ; à l\'entracte, deux ou trois ; après, de deux à quatre', !fautes.plans.length, fautes.plans.slice(0, 3).join(' ; '));
 exiger('rien d\'indéfini ne sort', !fautes.texte.length, fautes.texte.slice(0, 3).join(' ; '));
