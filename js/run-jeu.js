@@ -42,7 +42,7 @@ import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDUneSaison, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
   ouvrirLeBallottage, ouvrirLeRenfort, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
-  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
+  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, SEQUENCES, sequencesPour, poserLaSequence, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   preparerAuxCartes, matchACartes, resDuMatchACartes, garderLaCarte, heriterDeLaCollection, convertirLaRun,
   seriesPerdues, pasDuSaut, CHANCE_DU_SOIR,
@@ -581,6 +581,7 @@ function matchDuSoir() {
   return prets.M;
 }
 const gestesPlan = gestesDuPlan(() => V, () => matchDuSoir(), (k, cle, qui) => {
+  if (k === 'sequence') { jouerSon(poserLaSequence(S, cle, qui) ? 'valide' : 'refus'); garder(); return; }
   poserAuPlan(S, k, cle, qui, matchDuSoir()[matchDuSoir().humain].paquet.filter(x => x.cle === cle).length || Infinity);
   jouerSon('valide'); garder();
 });
@@ -748,16 +749,17 @@ const GESTES = {
   // le bureau : ses onglets, et à Ce soir ses vues (le quart, « Les deux clubs ») ; quitter la vue du quart, c'est l'avoir lu
   onglet: v => { Object.assign(V, { onglet: v, vue: null, carte: null, ficheBanc: false, tenu: null, vise: null, refus: null, bouge: null, ecran: null, histoire: null, ranger: false }); },
   vue: v => { if (S.R.quart && !S.R.quart.lu) { lireLeQuart(S); garder(); } V.vue = v || null; },
-  'seg-a': v => { Object.assign(V, { segA: v, carte: null, ficheBanc: false, ranger: false, sequence: false }); },
+  'seg-a': v => { Object.assign(V, { segA: v, carte: null, ficheBanc: false, ranger: false }); },
   'piece-du-plan': v => { V.piecePlan = v; V.ficheBanc = V.largeur === 'etroit'; },
   'fermer-plan': () => { V.ficheBanc = false; },
   chiffres: v => { V.chiffres = v === 'tout'; },
+  'sequence-ouvrir': () => { const cle = Object.keys(SEQUENCES).find(k => sequencesPour(S, k).length); V.vu = cle ? { k: 'sequence', cle } : null; },
   'tri-effectif': v => {
     const i = Number(v);
     V.sensEffectif = V.triEffectif === i ? -V.sensEffectif : i < 2 ? 1 : -1;
     V.triEffectif = i;
   },
-  examiner: v => { Object.assign(V, { observe: getPlayerKey(S.roster[v]), tenu: Number(v), vise: null, refus: null, bouge: null, sequence: false, ranger: false }); },
+  examiner: v => { Object.assign(V, { observe: getPlayerKey(S.roster[v]), tenu: Number(v), vise: null, refus: null, bouge: null, ranger: false }); },
   apport: v => { Object.assign(V, { segA: 'banc', piecePlan: v, ficheBanc: false }); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
   'seg-l': v => { V.segL = v; },
@@ -792,15 +794,13 @@ const GESTES = {
   case: v => {
     const i = Number(v);
     if (V.tenu == null) return GESTES.examiner(v);
-    Object.assign(V, { refus: null, bouge: null, carte: null, sequence: false, ranger: false });
+    Object.assign(V, { refus: null, bouge: null, carte: null, ranger: false });
     if (V.tenu === i) GESTES.lacher();
     else if (V.vise === i) V.vise = null;
     else if (siTenu(S, V.tenu, i)) V.vise = i;
     else { V.vise = null; V.refus = i; jouerSon('refus'); }
   },
-  lacher: () => { V.tenu = null; V.vise = null; V.refus = null; V.sequence = false; },
-  // La séquence de sa vie : le premier toucher l'arme, le second la pose sur celui que tu tiens (une fois dans la run).
-  sequence: () => { if (!V.sequence) { V.sequence = true; return; } V.sequence = false; if (V.tenu != null && poserLaSequence(S, V.tenu)) { jouerSon('valide'); garder(); V.tenu = null; } else jouerSon('refus'); },
+  lacher: () => { V.tenu = null; V.vise = null; V.refus = null; },
   // « Ranger au mieux » refait toutes tes lignes : le premier toucher l'arme, le second le fait.
   ranger: () => {
     if (V.ranger) { jouerSon(rangerAuMieux(S) ? 'valide' : 'refus'); garder(); lireLeurJeu(); }

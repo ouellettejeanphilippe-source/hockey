@@ -30,9 +30,14 @@ Ce choix renverse, exprès, ce qu'il avait tranché les 14 et 15 déc. : *tout s
 
 JP, 28 déc. 2026 : *Pour le joueur choisi, je dirais que ça peut être un moyen de privilégier un joueur, mais est-ce qu'il devrait pas avoir cartes pour un match et ceux de séquences et cie aussi ?* Chaque carte arrive avec son meilleur porteur ; toucher son nom en nomme un autre parmi ceux qui peuvent la jouer. Son trio ou sa paire saute avec lui, et c'est lui qui a la chance. Le chiffre se refait sur lui : privilégier un gars moins fort se voit, et se paie. Blessé ou parti, la carte revient au meilleur.
 
-### Tranché par JP : une séquence à la fois (la PR d'après)
+### Les séquences (JP, 28 déc., sur carte : « Oui, une séquence à la fois »)
 
-- **Les cartes de séquence** : une place à part, sur un joueur ou un trio, pour quelques matchs, avec son retour (la dette de `DETTE`, js/sim.js, déjà là pour La séquence de sa vie, Le trio de l'heure et Le substitut, une fois par saison). Recommandé : une à la fois.
+Une place à part sous les dix moments : un gars, un trio ou un gardien part en feu quelques matchs, puis refroidit. Finie, tu en poses une autre.
+
+- **Trois cartes, à tous** (`SEQUENCES`, js/run.js) : La séquence de sa vie (un patineur, dix matchs), Le trio de l'heure (au moins deux attaquants, cinq matchs), Le substitut (un gardien, cinq départs). Elles étaient des cartes de run, une seule fois par saison, cachées à l'Alignement : elles quittent le choix du départ (choix de Claude, à montrer à JP).
+- **Elle avance des buts, elle n'en ajoute pas** : la même dette qu'avant (`DETTE`, `DETTE_G`, js/sim.js). Celui qui doit encore ne peut pas repartir.
+- **Un blessé ne bloque pas la place** : en poser une autre arrête la sienne, sa dette reste.
+- **Mesuré** (`BETA=1 ROBOTS=malin GRAINES=64 mesure_run`, `SANS_SEQUENCE=1` pour le témoin) : le malin, qui en enchaîne tout le temps, fait 121,2 points contre 115,2 et gagne 11 Coupes contre 9 (borne 4 à 12). « Les galons » étaient déjà rouges sans elles.
 
 ### Les maudites (choix du coordinateur, pas de JP ; à lui montrer avec le vrai écran)
 

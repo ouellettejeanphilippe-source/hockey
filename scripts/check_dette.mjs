@@ -8,16 +8,17 @@
  *     1. pendant l'avance, un petit marqueur marque au rythme d'un premier trio, au moins deux fois son rythme sans elle ;
  *     2. en dette, il marque nettement moins que sans elle ;
  *     3. plus forte plus il est poche : l'avance donne bien plus au petit marqueur qu'au gros.
- *   LA RUN, le robot bâtisseur en bêta (scripts/lib/run_robot.mjs), la carte de run « La séquence de sa vie » posée au dixième
+ *   LA RUN, le robot bâtisseur en bêta (scripts/lib/run_robot.mjs), « La séquence de sa vie » (`poserLaSequence`, js/run.js) posée au dixième
  *   soir sur son attaquant habillé au plus petit vrai rythme :
  *     4. le compte tient : chaque soir habillé, sa dette bouge de ses buts moins son vrai rythme ;
  *     5. l'avance dure ses dix matchs habillés, puis la dette prend le relais ou s'éteint, jamais les deux ;
  *     6. la sauvegarde porte la dette tant qu'elle dure, et aucune sans carte ;
- *     7. la carte se pose une fois, sur un patineur à qui elle sert, jamais sur un gardien.
+ *     7. la carte se pose sur un patineur à qui elle sert, jamais sur un gardien, une seule à la fois ; finie, la place se libère,
+ *        jamais pour celui qui doit encore (JP, 28 déc. 2026 : *une séquence à la fois*).
  *   LE GARDIEN (`DETTE_G`), dans la même ligue, tous les gardiens de chaque club dans le même état :
  *     8. en avance il accorde moins de buts par départ que sans elle, en dette il en accorde plus.
  *   LES DEUX SŒURS, chacune dans une run en bêta :
- *     9. Le trio de l'heure pose l'avance sur au moins deux attaquants du même trio, une fois, et chacun porte sa dette ;
+ *     9. Le trio de l'heure pose l'avance sur au moins deux attaquants du même trio, et chacun porte sa dette ;
  *    10. Le substitut qui vole le filet se pose sur un gardien seulement, son compte suit ses buts accordés, départ par départ.
  *
  *   node scripts/check_dette.mjs          # deux minutes
@@ -28,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 import { jouerLaRun } from './lib/run_robot.mjs';
 import { equipeReelle } from './lib/vestiaires.mjs';
-import { figer, sequencePour, poserLaSequence } from '../js/run.js';
+import { figer, sequencesPour, sequenceEnCours, poserLaSequence } from '../js/run.js';
 import { SLOTS, getPlayerKey, activeLineup, autoRoster, registerHiddenRatings, createTeam, creerLigue, jouerJusqua, lanceeDe, DETTE, DETTE_G, avanceDuGardien } from '../js/sim.js';
 import '../js/greffes.js';
 
@@ -88,23 +89,23 @@ borne('en avance, un gardien accorde moins (au plus ce que `max` permet)', fAvan
 borne('en dette, il en accorde plus', fDette / fSans, 1.04, DETTE_G.rend + 0.03);
 
 /* ---------- les deux sœurs ---------- */
+process.env.SANS_SEQUENCE = '1';   // le robot n'en lance pas d'autre : le compte suit celle du juge
 const sœurs = { trio: { ok: false, n: 0, memeTrio: false, encore: true, dettes: 0 }, substitut: { ok: false, patineur: true, comptes: 0, ecart: 0, cle: null, dette: null, fini: false } };
 for (const cle of ['trio', 'substitut']) {
   let fait = false; const w = sœurs[cle];
-  await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, posee: cle, espion: (m, S, x) => {
+  await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, espion: (m, S, x) => {
     if (m === 'soir' && !fait && S.R.matchs.length >= 10) {
       fait = true;
       if (cle === 'trio') {
-        const c = SLOTS.filter(s => s.group === 'F' && !s.scratch).map(s => ({ s, q: sequencePour(S, s.i) })).filter(y => y.q && y.q.sert).sort((a, b) => b.q.eux.length - a.q.eux.length)[0];
-        if (!c) return;
-        const eux = c.q.eux;
-        w.memeTrio = eux.every(p => SLOTS.some(s => s.group === 'F' && s.unit === c.s.unit && S.roster[s.i] === p)) && !sequencePour(S, SLOTS.find(s => s.group === 'G').i);
-        w.ok = poserLaSequence(S, c.s.i); w.n = eux.filter(p => p._dette && p._dette.n === c.q.matchs).length; w.encore = SLOTS.some(s => sequencePour(S, s.i)); w.eux = eux;
+        const q = sequencesPour(S, 'trio')[0];
+        if (!q) return;
+        w.memeTrio = [1, 2, 3, 4, 0].some(u => q.eux.every(p => SLOTS.some(s => s.group === 'F' && !s.scratch && s.unit === u && S.roster[s.i] === p)));
+        w.ok = poserLaSequence(S, 'trio', getPlayerKey(q.p)); w.n = q.eux.filter(p => p._dette && p._dette.n === q.matchs).length; w.encore = poserLaSequence(S, 'sequence') || poserLaSequence(S, 'substitut'); w.eux = q.eux;
       } else {
-        const g = SLOTS.filter(s => s.group === 'G' && S.roster[s.i]).map(s => ({ s, q: sequencePour(S, s.i) })).filter(y => y.q && y.q.sert)[0];
-        w.patineur = SLOTS.some(s => s.group === 'F' && sequencePour(S, s.i));
-        if (!g) return;
-        w.ok = poserLaSequence(S, g.s.i); w.cle = getPlayerKey(g.q.p); w.dette = { ...g.q.p._dette }; w.f = avanceDuGardien(g.q.p);
+        const L = sequencesPour(S, 'substitut'), q = L[0];
+        w.patineur = L.some(x => x.p.p !== 'G');
+        if (!q) return;
+        w.ok = poserLaSequence(S, 'substitut', getPlayerKey(q.p)); w.cle = getPlayerKey(q.p); w.dette = { ...q.p._dette }; w.f = avanceDuGardien(q.p);
       }
     }
     if (m !== 'match' || !fait) return;
@@ -118,20 +119,20 @@ for (const cle of ['trio', 'substitut']) {
     w.dette = apres;
   } });
 }
-exiger('Le trio de l\'heure : au moins deux attaquants du même trio, une fois, chacun sa dette', sœurs.trio.ok && sœurs.trio.n >= 2 && sœurs.trio.memeTrio && !sœurs.trio.encore && sœurs.trio.dettes >= 2, `posée ${sœurs.trio.ok ? 'oui' : 'non'} · ${sœurs.trio.n} en avance · une deuxième ${sœurs.trio.encore ? 'oui' : 'non'}`);
+exiger('Le trio de l\'heure : au moins deux attaquants du même trio, chacun sa dette', sœurs.trio.ok && sœurs.trio.n >= 2 && sœurs.trio.memeTrio && !sœurs.trio.encore && sœurs.trio.dettes >= 2, `posée ${sœurs.trio.ok ? 'oui' : 'non'} · ${sœurs.trio.n} en avance · une deuxième ${sœurs.trio.encore ? 'oui' : 'non'}`);
 exiger('Le substitut qui vole le filet : un gardien seulement, son compte suit ses buts accordés', sœurs.substitut.ok && !sœurs.substitut.patineur && sœurs.substitut.comptes >= 5 && sœurs.substitut.ecart < 1e-9, `posée ${sœurs.substitut.ok ? 'oui' : 'non'} · ${sœurs.substitut.comptes} départs lus, écart ${sœurs.substitut.ecart.toExponential(1)}${sœurs.substitut.fini ? ' · dette rendue' : ''}`);
 
 /* ---------- la run ---------- */
 const SOIR = 10, N = 10, vu = { cle: null, v: 0, dette: null, soirs: 0, comptes: 0, ecart: 0, avant: true, garde: false, melange: false, etats: new Set(), offerte: false, posee: false, encore: true, gardien: true };
 let pose = false;
-await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, posee: 'sequence', espion: (m, S, x) => {
+await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, espion: (m, S, x) => {
   if (m === 'soir' && !pose && S.R.matchs.length >= SOIR) {
     pose = true;
     figer(S); vu.avant = !S.R.joueurs.some(j => j.dt);
     const F = SLOTS.filter(s => s.group === 'F' && !s.scratch && S.roster[s.i] && S.roster[s.i].gp >= 30 && !S.toi.injured.has(S.roster[s.i])).sort((a, b) => vrai(S.roster[a.i]) - vrai(S.roster[b.i])), i = F[0].i, p = S.roster[i];
-    const q = sequencePour(S, i), filet = SLOTS.find(s => s.group === 'G' && S.roster[s.i]);
-    vu.offerte = !!q && q.sert && q.matchs === N; vu.gardien = !!sequencePour(S, filet.i);
-    vu.posee = poserLaSequence(S, i); vu.encore = poserLaSequence(S, F[1].i) || !!sequencePour(S, F[1].i);
+    const L = sequencesPour(S, 'sequence'), q = L.find(x => x.p === p);
+    vu.offerte = !!q && q.matchs === N; vu.gardien = L.some(x => x.p.p === 'G');
+    vu.posee = poserLaSequence(S, 'sequence', getPlayerKey(p)); vu.encore = poserLaSequence(S, 'trio') || poserLaSequence(S, 'sequence');
     vu.cle = getPlayerKey(p); vu.v = vrai(p); vu.dette = p._dette ? { ...p._dette } : null;
     figer(S); vu.garde = S.R.joueurs.some(j => j.k === vu.cle && j.dt && j.dt.n === N);
   }
@@ -146,11 +147,14 @@ await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, posee: 
     else if (vu.dette.n > 1 || vu.dette.du + b - vu.v > 1e-9) vu.melange = true;
   }
   if (apres) vu.etats.add(lanceeDe(p, p._recents));
+  // Finie, la place se libère : une autre se pose, jamais sur lui tant qu'il doit.
+  if (apres && apres.n <= 0 && vu.libre == null) vu.libre = !sequenceEnCours(S) && sequencesPour(S, 'sequence').length > 0 && !sequencesPour(S, 'sequence').some(x => x.p === p);
   vu.dette = apres;
 } });
 exiger('le compte tient : chaque soir habillé, la dette bouge de ses buts moins son vrai rythme', vu.comptes >= N - 1 && vu.ecart < 1e-9, `${vu.comptes} soirs lus, écart ${vu.ecart.toExponential(1)}`);
 // La dette prend le relais, ou l'avance s'éteint (il a tout rendu) : la règle dit les deux (l'audit des modes, 19 déc. 2026 : le code exigeait la dette).
 exiger('l\'avance dure ses dix matchs habillés, puis la dette prend le relais ou s\'éteint', !vu.melange && vu.etats.has('avance') && (vu.etats.has('dette') || !vu.dette), `${[...vu.etats].join(' puis ')}${vu.dette ? ` · doit encore ${d(vu.dette.du)}` : ' · éteinte'}`);
 exiger('la sauvegarde porte la dette tant qu\'elle dure, et aucune sans carte', vu.avant && vu.garde, `avant ${vu.avant ? 'aucune' : 'une clé dt'} · posée ${vu.garde ? 'gardée' : 'perdue'}`);
-exiger('la carte de run se pose une fois, sur un patineur à qui elle sert, jamais sur un gardien', vu.offerte && vu.posee && !vu.encore && !vu.gardien, `offerte ${vu.offerte ? 'oui' : 'non'} · posée ${vu.posee ? 'oui' : 'non'} · une deuxième ${vu.encore ? 'oui' : 'non'} · au gardien ${vu.gardien ? 'oui' : 'non'}`);
+exiger('La séquence de sa vie se pose sur un patineur à qui elle sert, jamais sur un gardien, et une seule court à la fois', vu.offerte && vu.posee && !vu.encore && !vu.gardien, `offerte ${vu.offerte ? 'oui' : 'non'} · posée ${vu.posee ? 'oui' : 'non'} · une deuxième ${vu.encore ? 'oui' : 'non'} · au gardien ${vu.gardien ? 'oui' : 'non'}`);
+exiger('finie, la place se libère pour un autre, jamais pour celui qui doit encore', vu.libre !== false, vu.libre == null ? 'il a tout rendu avant la fin' : 'libre');
 verdict('La dette : une carte avance des buts, elle n\'en ajoute pas');
