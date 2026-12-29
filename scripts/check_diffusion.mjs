@@ -94,6 +94,11 @@ AFFICHES.forEach((affiche, g) => {
 });
 exiger('le match est le même, diffusé ou non', pareils === TEMOINS, `${pareils} sur ${TEMOINS}`);
 exiger('le tableau des tirs : une croix par tir au but du moteur, un rond par but', !fautes.tirs.length, fautes.tirs.slice(0, 2).join(' ; '));
+{ // le tout premier tir du match arrêté sans qu'un lancer se soit annoncé (une rondelle déviée, un dégagement au filet) : il compte aussi
+  const S = {}, E = { t: 1, match: { tirs: { A: 0, B: 0 }, periode: 1, journal: [] }, rondelle: { x: 20, y: 1 }, equipes: { A: { attaque: 1 }, B: { attaque: -1 } }, patineurs: [] };
+  noterLeTir(S, E, { type: 'mej' }, []); E.match.tirs.A = 1; noterLeTir(S, E, { type: 'arret' }, []);
+  exiger('le premier tir du match, arrêté sans lancer annoncé, a sa croix', S.lances?.length === 1, `${S.lances?.length} croix`);
+}
 exiger('chaque chiffre d\'un plan est celui du moteur ou de la vraie saison', !fautes.verite.length, fautes.verite.slice(0, 3).join(' ; '));
 exiger('avant le match, trois plans ; à l\'entracte, deux ou trois ; après, de deux à quatre', !fautes.plans.length, fautes.plans.slice(0, 3).join(' ; '));
 exiger('rien d\'indéfini ne sort', !fautes.texte.length, fautes.texte.slice(0, 3).join(' ; '));

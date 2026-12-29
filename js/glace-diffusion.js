@@ -39,8 +39,9 @@ export const dansLEnclave = t => LIGNE_BUT - t.x < ENCLAVE.loin && Math.abs(t.y)
  */
 const PAS_DU_CHEMIN = 0.18;
 export function noterLeTir(suivi, etat, v, images) {
+  const M = etat.match, vus = suivi.vus ||= { ...M.tirs };   // dès le premier événement du match : posé au premier arrêt, il comptait ce tir-là comme déjà vu
   if (!/^(tir|arret|gel|but)$/.test(v.type)) return;
-  const M = etat.match, R = etat.rondelle, vers = eq => p => [p.x, p.y].map(n => Math.round(10 * n * etat.equipes[eq].attaque) / 10), partis = suivi.partis ||= {}, vus = suivi.vus ||= { ...M.tirs };
+  const R = etat.rondelle, vers = eq => p => [p.x, p.y].map(n => Math.round(10 * n * etat.equipes[eq].attaque) / 10), partis = suivi.partis ||= {};
   suivi.lances ||= []; suivi.traces ||= {};
   if (v.type === 'tir') { const eq = etat.patineurs.find(p => p.id === v.qui).equipe, [x, y] = vers(eq)(R); partis[eq] = { x, y, t: etat.t }; return; }
   for (const eq of CLUBS) {

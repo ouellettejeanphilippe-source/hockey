@@ -11,3 +11,4 @@ Trouvé en chemin : l'homme devant le filet contournait les défenseurs au lieu 
 Reste : l'essai de JP.
 
 À l'entracte d'un match sans but, la télé n'avait que les tirs, le gardien et la zone à raconter : les mises au jeu gagnées (« Dans le cercle ») s'ajoutent, js/glace-diffusion.js.
+Le tableau des tirs perdait le premier tir du match quand il était arrêté sans lancer annoncé : réparé (`noterLeTir`), `check_diffusion` le juge.
