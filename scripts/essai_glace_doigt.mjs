@@ -239,7 +239,8 @@ async function essai(nom, cond, geste, attendu, volable = false) {
     // (une feinte lue comme une passe, elle, vibre et reste un raté). Le geste voulait la rondelle : il se refait (24 déc. 2026, au CI)
     if (cond === maLame && !attendu(f, avant) && (volable ? !vibs.some(v => v === TIR || v === VIB.passe) && (apres.porteur !== avant.ctl || apres.priseT > avant.t) : !vibs.length && !apres.porteur) && !f.tir && reprises++ < 8) { i--; perdues.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     // … et l'inverse : LA RONDELLE PRISE PENDANT LE GESTE, lu sans elle (garder posé harponne ; avec elle, ça ne fait rien, au CI le 24 déc.)
-    if (cond === sansRondelle && f.prise && !attendu(f, avant) && reprises++ < 8) { i--; prises.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
+    // prise puis passée pendant le geste, le vibreur le dit (la prise 25, la passe 28), même si `priseT` est celui du coéquipier d'un instant (au CI, 29 déc. 2026)
+    if (cond === sansRondelle && (f.prise || f.partie) && !attendu(f, avant) && reprises++ < 8) { i--; prises.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     // TOMBÉ PENDANT LE GESTE : debout à la lecture, sur la glace à la fin, une mise en échec l'a coupé (25 déc. 2026, au CI de la PR 749) : il se refait
     if (!attendu(f, avant) && !(avant.auSol > 0) && apres.auSol > 0 && reprises++ < 8) { i--; tombes.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     faits++;
