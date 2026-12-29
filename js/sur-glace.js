@@ -2633,14 +2633,17 @@ function peintreDeGlace(n, C) {
   };
 }
 /* La glace vue de haut, sans rien autour : ce que le plan d'ensemble et les caméras en relief filment. */
+let vueDeHaut = null;   // une fois par match : la repeindre à chaque sifflet figeait l'image
 function glaceDeHaut() {
-  const n = Math.round(1 / PIXEL), nx = 2 * Math.ceil((L / 2 + GRADINS) * n), ny = 2 * Math.ceil((W / 2 + GRADINS) * n), data = new Uint8ClampedArray(nx * ny * 4), surface = peintreDeGlace(n, TONS_GLACE());
+  const C = TONS_GLACE(), cle = Object.values(C).join();
+  if (vueDeHaut?.cle === cle) return vueDeHaut;
+  const n = Math.round(1 / PIXEL), nx = 2 * Math.ceil((L / 2 + GRADINS) * n), ny = 2 * Math.ceil((W / 2 + GRADINS) * n), data = new Uint8ClampedArray(nx * ny * 4), surface = peintreDeGlace(n, C);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = (i + 0.5 - nx / 2) / n, y = (j + 0.5 - ny / 2) / n, h = horsGlace(x, y), o = (j * nx + i) * 4;
     if (h < 0) data.set(surface(x, y, i, j, h), o);
     data[o + 3] = 255;
   }
-  return { data, nx, ny, n };
+  return vueDeHaut = { cle, data, nx, ny, n };
 }
 /* La hauteur de ce qui est debout autour de la glace : la bande et ses vitres, les gradins qui montent. Au bout de près,
    tout est aplati (`debout`), comme dans les jeux de hockey : rien ne cache la glace, on y voit la bande de haut. */
@@ -2712,29 +2715,36 @@ function fondDeGlace() {
   return arena;
 }
 /* Le dessin d'un partisan dans une pose, sur la planche de ce match : une case par dessin, faite à la première demande. Les cases neuves se
-   peignent en mémoire et vont au canevas d'un seul coup : une à la fois, un but figeait l'image trois secondes sur un téléphone. */
-const CASES = { cols: 50, rangs: 48 };
+   peignent en mémoire et vont au canevas d'un seul coup, juste avant qu'on copie la première : une à la fois, la foule figeait l'image. */
+const CASES = { cols: 50, rangs: 56 };
 function caseDe(f, q, pose) {
   const d = f.habit(q, pose);
   if (!f.planche || (!f.planche.ou.has(d.cle) && f.planche.ou.size >= CASES.cols * CASES.rangs)) {   // pleine : on repart à neuf
     const c = document.createElement('canvas'); c.width = CASES.cols * PARTISAN.l; c.height = CASES.rangs * PARTISAN.h;
-    f.planche = { c, im: new ImageData(c.width, c.height), ou: new Map(), neuves: null };
+    f.planche = { c, im: new ImageData(c.width, c.height), ou: new Map(), posees: 0 };
   }
   const { im, c, ou } = f.planche;
   if (!ou.has(d.cle)) {
-    const k = ou.size, x = k % CASES.cols * PARTISAN.l, y = Math.floor(k / CASES.cols) * PARTISAN.h;
-    d.peindre(im.data, im.width, im.height, x, y); ou.set(d.cle, [x, y]); f.planche.neuves ??= y;
+    const k = ou.size;
+    d.peindre(im.data, im.width, im.height, k % CASES.cols * PARTISAN.l, Math.floor(k / CASES.cols) * PARTISAN.h); ou.set(d.cle, k);
   }
-  const [sx, sy] = ou.get(d.cle);
-  return { im: c, sx, sy, haut: d.haut };
+  const k = ou.get(d.cle);
+  return { im: c, k, sx: k % CASES.cols * PARTISAN.l, sy: Math.floor(k / CASES.cols) * PARTISAN.h, haut: d.haut };
 }
 function poserLesCases({ planche: p }) {
-  if (p?.neuves == null) return;
-  p.c.getContext('2d').putImageData(p.im, 0, 0, 0, p.neuves, p.c.width, p.c.height - p.neuves); p.neuves = null;
+  const de = Math.floor(p.posees / CASES.cols) * PARTISAN.h, a = Math.ceil(p.ou.size / CASES.cols) * PARTISAN.h;
+  p.c.getContext('2d').putImageData(p.im, 0, 0, 0, de, p.c.width, a - de); p.posees = p.ou.size;
+}
+/* LA FOULE D'UN BUT, d'avance : quelques dessins par image pendant que le jeu roule, en mémoire seulement ; le but n'a plus qu'à les poser. */
+const DAVANCE = { poses: ['fete0', 'fete1'], parImage: 6 };
+function dessinerDavance(f) {
+  f.davance ??= 0;
+  for (let n = 0; n < DAVANCE.parImage && f.davance < f.places.length * DAVANCE.poses.length; n++, f.davance++) caseDe(f, f.places[f.davance % f.places.length], DAVANCE.poses[Math.floor(f.davance / f.places.length)]);
 }
 /* Un partisan sur `g`, `r` pixels d'écran par pixel de dessin ; `coupe` : combien de ses rangées, du haut. */
 function asseoir(g, f, q, pose, r, x0, y0, coupe = PARTISAN.h) {
-  const { im, sx, sy, haut } = caseDe(f, q, pose); poserLesCases(f);
+  const { im, k, sx, sy, haut } = caseDe(f, q, pose);
+  if (k >= f.planche.posees) poserLesCases(f);
   const x = Math.round(x0 + q.px * r), y = Math.round(y0 + (q.py - haut) * r);
   g.drawImage(im, sx, sy, PARTISAN.l, coupe, x, y, Math.round(x0 + (q.px + PARTISAN.l) * r) - x, Math.round(y0 + (q.py - haut + coupe) * r) - y);
 }
@@ -2765,7 +2775,8 @@ function glaceALEchelle(pose) {
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     g.drawImage(f.c, 0, 0, w, h);
     if (usure && usure.cle === G.cle) g.drawImage(usure.c, 0, 0, w, h);
-    for (const q of f.places) caseDe(f, q, pose);   // les dessins d'abord, la planche ensuite, d'un coup
+    const autre = autreTemps(pose);
+    for (const q of f.places) { caseDe(f, q, pose); if (autre && q.vif) caseDe(f, q, autre); }   // les dessins d'abord, ceux qui bougeront aussi ; la planche ensuite, d'un coup
     for (const q of f.places) asseoir(g, f, q, pose, r, 0, 0);
     prets.set(pose, c);
   }
@@ -2779,6 +2790,7 @@ function glaceALEchelle(pose) {
 function animerLaFoule(f, x0, y0, now) {
   const autre = autreTemps(f.pose), arret = !!(etat.arret || etat.mej);
   if (!autre || calme) return;
+  dessinerDavance(f.decor);
   cx.imageSmoothingEnabled = false;
   for (const q of f.places) {
     if (!q.vif) continue;
@@ -3764,16 +3776,26 @@ function preparerLArene() {
   const V = CAMERAS[nomDeCamera()].relief ? geometrie(h > w ? 'debout' : 'couchee', G.sens) : G;   // « De côté » couche la glace même au téléphone debout ; le plan large, lui, suit l'écran
   peindreUnPlan(planVu = plan(w, h, V.axe === 'debout', (a, l) => auSol(V, a, l)), im => { if (areneVue === cle && cv.isConnected) { planPeint = im; planPret = true; if (!vueDeCarte) poserLeDecor(im); } });
 }
-/* Le décor d'une caméra, peint dans un fil à part ; `recu` a son image. */
+/* Le décor d'une caméra, peint dans un fil à part ; `recu` a son image. UN SEUL fil, qui les peint à la suite et garde la glace et les
+   annonces : un fil par angle, ils en ouvraient trois au même sifflet et le jeu n'avait plus de processeur. */
+let filDesPlans = null;   // { f, attente : [{ fini, ici }], glace, pubs : ce qu'il a déjà reçu }
 function peindreUnPlan(C, recu) {
-  const vueDeHaut = glaceDeHaut(), clair = eq => couleurs[eq].tribune, fini = d => recu(new ImageData(d, C.w, C.h)), affiche = affiches();
-  const travail = { C, glace: vueDeHaut, clubs: { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A') }, pubs: Array.from({ length: 8 }, (_, k) => affiche(k, 20)) }, ici = () => fini(peindreLePlan(travail.C, travail.glace, travail.clubs, travail.pubs));
+  const glace = glaceDeHaut(), clair = eq => couleurs[eq].tribune, clubs = { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A') };
+  const cle = `${locaux}|${noms[locaux]}|${clubs.locaux}|${ecusson?.im.complete && ecusson.code}`;
+  if (pubsDuPlan?.cle !== cle) { const affiche = affiches(); pubsDuPlan = { cle, pubs: Array.from({ length: 8 }, (_, k) => affiche(k, 20)) }; }
+  const { pubs } = pubsDuPlan, fini = d => recu(new ImageData(d, C.w, C.h)), ici = () => fini(peindreLePlan(C, glace, clubs, pubs));
   try {
-    const f = new Worker(new URL('./glace-arene-fil.js', import.meta.url), { type: 'module' });
-    f.onmessage = ev => { fini(ev.data); f.terminate(); };
-    f.onerror = () => { f.terminate(); ici(); };
-    f.postMessage(travail);
+    const F = filDesPlans ||= ouvrirLeFil();
+    F.f.postMessage({ C, clubs, glace: F.glace === glace ? null : glace, pubs: F.pubs === pubs ? null : pubs });
+    Object.assign(F, { glace, pubs }); F.attente.push({ fini, ici });
   } catch { ici(); }   // un navigateur sans fil de module : tout de suite
+}
+let pubsDuPlan = null;   // { cle, pubs }
+function ouvrirLeFil() {
+  const F = { f: new Worker(new URL('./glace-arene-fil.js', import.meta.url), { type: 'module' }), attente: [] };
+  F.f.onmessage = ev => F.attente.shift().fini(ev.data);
+  F.f.onerror = () => { F.f.terminate(); filDesPlans = null; for (const { ici } of F.attente.splice(0)) ici(); };
+  return F;
 }
 /* Les joueurs, les gardiens et la rondelle dans l'image d'une caméra, du plus loin au plus proche, à leur taille ; `vif` : leurs gestes (une
    reprise), sinon debout, en garde. */
