@@ -47,10 +47,10 @@ function relief() {
   return new Float32Array(d);
 }
 /* Le carreau de foule : les mêmes partisans que le plan large (js/glace-partisans.js). */
-function carreauDeFoule({ locaux, eux }) {
-  const { places, rangs, l, h } = TUILE, w = places * l, im = new ImageData(w, rangs * h), vide = mele(rvb(locaux[0]), NOIR, 0.8), dessin = partisansDeLoin(habitsDe(locaux, eux), mele(rvb(locaux[0]), NOIR, 0.7));
+function carreauDeFoule({ locaux, eux, lieu = {} }) {
+  const { places, rangs, l, h } = TUILE, manteaux = lieu.foule?.neutres || 0, w = places * l, im = new ImageData(w, rangs * h), vide = mele(rvb(locaux[0]), NOIR, 0.8), dessin = partisansDeLoin(habitsDe(locaux, eux), mele(rvb(locaux[0]), NOIR, 0.7));
   for (let r = 0; r < rangs; r++) for (let i = 0; i < places; i++) {
-    const g = hache(i, r), P = g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3), assis = g >= 0.05 && i % 24 !== 0;
+    const g = hache(i, r), P = hache(i, r, 'manteau') < manteaux ? 4 + ((i + r) & 3) : g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3), assis = g >= 0.05 && i % 24 !== 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) {
       const c = (assis && dessin(P, hache(r, i), (i + r) & 1 ? 'mains' : 'assis', 'face', x / l, (h - 1 - y) / h)) || vide, k = ((r * h + y) * w + i * l + x) * 4;
       im.data[k] = c[0]; im.data[k + 1] = c[1]; im.data[k + 2] = c[2]; im.data[k + 3] = 255;
@@ -60,15 +60,16 @@ function carreauDeFoule({ locaux, eux }) {
 }
 const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
 /* Les murs, de haut en bas : la bande et ses annonces, le dessus doré, l'allée, la façade du balcon. */
-function carreauDesMurs({ locaux }) {
-  const cv = new OffscreenCanvas(704 * 4, 64 * 4), g = cv.getContext('2d'), loc = rvb(locaux[0]), css = c => `rgb(${c.map(Math.round)})`, pubs = annonces(locaux);
+function carreauDesMurs({ locaux, lieu = {} }) {
+  const cv = new OffscreenCanvas(704 * 4, 64 * 4), g = cv.getContext('2d'), loc = lieu.siege ? mele(rvb(locaux[0]), ...lieu.siege) : rvb(locaux[0]), css = c => `rgb(${c.map(Math.round)})`, pubs = annonces(locaux);
   g.scale(4, 4); g.textAlign = 'center'; g.font = '800 9px "Barlow Condensed", sans-serif';
   g.fillStyle = '#f0f3f6'; g.fillRect(0, 0, 704, 16);
-  for (let i = 0; i < 11; i++) { g.fillStyle = css(pubs[i % pubs.length]); g.fillRect(i * 64 + 7, 4, 50, 8);
+  if (lieu.bande === 'ecran') { g.fillStyle = '#0c0f1a'; g.fillRect(0, 2, 704, 12); }
+  if (lieu.bande !== 'nue') for (let i = 0; i < 11; i++) { g.fillStyle = css(pubs[i % pubs.length]); g.fillRect(i * 64 + 7, 4, 50, 8);
     g.fillStyle = lum(pubs[i % pubs.length]) > 140 ? '#14161f' : '#f0f3f6'; g.fillText(['CAP 82-0', 'SUR GLACE', '82 MATCHS'][i % 3], i * 64 + 32, 11.2, 46);
   }
   g.fillStyle = '#e2b13c'; g.fillRect(0, 0, 704, 2); g.fillRect(0, 14, 704, 6);
-  g.fillStyle = css(mele(loc, NOIR, 0.7)); g.fillRect(0, 20, 704, 12);
+  g.fillStyle = lieu.neige ? '#a8bad6' : css(mele(loc, NOIR, 0.7)); g.fillRect(0, 20, 704, 12);
   g.fillStyle = css(mele(loc, NOIR, 0.3)); g.fillRect(0, 32, 704, 32);
   g.fillStyle = css(mele(rvb(locaux[1]), [255, 255, 255], 0.25)); for (let i = 0; i < 11; i++) g.fillRect(i * 64 + 6, 40, 40, 14);
   return cv;

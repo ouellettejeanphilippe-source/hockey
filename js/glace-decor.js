@@ -10,11 +10,14 @@
 import { L, W, COIN } from './physique.js';
 import { GRADINS, HAUT, auSol, enLong, leve } from './glace-camera.js';
 import { VITRE, RANGS, TOUR, auBanc, dansLAllee, mele, ouSurLeTour, rvb } from './glace-foule.js';
+import { hache } from './util.js';
 
 const MUR = 0.6, TRANCHE = 0.12, MONTANT = 1.8;   // la baie : à combien de la bande, son épaisseur vue de haut, un montant tous les…, m
 const NOMBRE = 32, NUIT = [9, 9, 16], CLAIR = [226, 240, 250], ACIER = [78, 98, 116], OR = [233, 187, 28], BLANC = [243, 242, 236];
 export const PANNEAU = TOUR / NOMBRE;   // une annonce, m
 
+/* Dehors, la neige poussée le long de la bande : sa largeur à `s` m du tour. */
+const congere = s => 0.3 + 0.16 * Math.sin(s * 0.9) + 0.11 * Math.sin(s * 2.3 + 1) + 0.06 * Math.sin(s * 5.1);
 /* La direction qui sort de la glace, au point (x, y) de la bande. */
 function normale(x, y) {
   const a = Math.max(0, Math.abs(x) - L / 2 + COIN) * Math.sign(x), b = Math.max(0, Math.abs(y) - W / 2 + COIN) * Math.sign(y), m = Math.hypot(a, b) || 1;
@@ -24,9 +27,9 @@ function normale(x, y) {
  * `surface(x, y, j, r, dehors)` : le ton de la glace ; `affiche(k, haut)` : la k-ième annonce, { data, w, h } à `haut` pixels de haut. Rend
  * { data, w, h, nue } : les pixels RVBA, et où la glace n'est ni peinte ni derrière la baie (les lames y marquent).
  */
-export function peindreLeDecor({ G, n, surface, affiche, locaux, clubs, estNue }) {
+export function peindreLeDecor({ G, n, surface, affiche, locaux, clubs, estNue, lieu = {} }) {
   const w = 2 * Math.ceil(G.demiTravers * n), h = 2 * Math.ceil((G.pMax - G.pMin) * n / 2), data = new Uint8ClampedArray(w * h * 4), nue = new Uint8Array(w * h);
-  const loc = rvb(locaux[0]), lisse = mele(loc, NUIT, 0.62), lisseClaire = mele(loc, CLAIR, 0.28), marche = mele(loc, NUIT, 0.84), nez = mele(loc, NUIT, 0.66), siege = mele(loc, NUIT, 0.6), siegeClair = mele(loc, NUIT, 0.36);
+  const loc = lieu.siege ? mele(rvb(locaux[0]), ...lieu.siege) : rvb(locaux[0]), plinthe = lieu.plinthe || OR, lisse = mele(loc, NUIT, 0.62), lisseClaire = mele(loc, CLAIR, 0.28), marche = mele(loc, NUIT, 0.84), nez = mele(loc, NUIT, 0.66), siege = mele(loc, NUIT, 0.6), siegeClair = mele(loc, NUIT, 0.36);
   const { cos, sin } = G, face = Math.max(6, Math.round((HAUT.bande - 0.36) * sin * n)), dessus = Math.round((VITRE.bande - VITRE.plinthe) * n) - 1;
   /* L'annonce sous un point de la bande ; `v` : 0 en haut, 1 en bas. Au bout de près, elle se lit d'en haut, tête en bas : retournée. */
   const annonce = (x, y, v, haut) => {
@@ -54,6 +57,8 @@ export function peindreLeDecor({ G, n, surface, affiche, locaux, clubs, estNue }
     let c = q < 0.07 ? nez : marche;
     if (dansLAllee(s)) c = q % 0.4 < 0.06 ? mele(OR, NUIT, 0.45) : mele(marche, CLAIR, q % 0.4 < 0.22 ? 0.16 : 0.1);
     else if (rang >= 0 && q > 0.3 && q < 0.68) { const g = s / RANGS.siege % 1; if (g > 0.14 && g < 0.86) c = q < 0.38 ? siegeClair : siege; }
+    // DEHORS : la neige tombée sur les marches, plus épaisse contre la contremarche, jamais dans les allées qu'on a pelletées
+    if (lieu.neige && !(dansLAllee(s) && rang >= 0) && hache(Math.floor(s * 5), Math.floor(d * 9)) < (rang < 0 ? 0.92 : q < 0.22 ? 0.78 : 0.24)) c = mele([214, 226, 242], NUIT, 0.12 + 0.2 * hache(Math.floor(s * 11), Math.floor(d * 13)));
     return c.map(v => v * ombre);
   };
   // la distance à la bande dans le repère de l'écran (`horsGlace`), et de combien le rayon avance : jusqu'à la bande sur la glace, au plus
@@ -83,10 +88,11 @@ export function peindreLeDecor({ G, n, surface, affiche, locaux, clubs, estNue }
       const devant = d >= 0 && d < VITRE.bande ? enLong(G, ...normale(x, y)) * leve(G, l) : 0;   // la bande montre sa face quand elle regarde vers nous
       const deFace = devant > 0.3 && d >= 0 && d < 0.06 && z < HAUT.bande * leve(G, l) - 0.03;
       let c;
-      if (d < 0) { c = surface(x, y, j, r, d); if (!vitre && !tranche && estNue(c)) nue[r * w + j] = 1; }
+      if (d < 0) { c = surface(x, y, j, r, d); if (lieu.neige && d > -congere(ouSurLeTour(x, y))) c = d > -0.5 * congere(ouSurLeTour(x, y)) ? [244, 249, 255] : [222, 234, 248]; if (!vitre && !tranche && estNue(c)) nue[r * w + j] = 1;
+        if (lieu.lueur && d > -lieu.lueur) c = mele(c, rvb(locaux[0]), 0.3 * (1 + d / lieu.lueur) ** 2); }   // les écrans de la bande, reflétés dans la glace
       else if (deFace) {   // LA FACE DE LA BANDE : la plinthe, l'annonce, l'ombre de la lisse
-        c = z < 0.05 ? mele(OR, NUIT, 0.4) : z < 0.18 ? OR : z < 0.24 ? mele(BLANC, NUIT, 0.16) : z > HAUT.bande - 0.12 ? mele(BLANC, NUIT, 0.24) : annonce(x, y, (HAUT.bande - 0.12 - z) / (HAUT.bande - 0.36), face);
-      } else if (d < VITRE.plinthe) c = d < 0.04 ? mele(OR, NUIT, 0.42) : OR;
+        c = z < 0.05 ? mele(plinthe, NUIT, 0.4) : z < 0.18 ? plinthe : z < 0.24 ? mele(BLANC, NUIT, 0.16) : z > HAUT.bande - 0.12 ? mele(BLANC, NUIT, 0.24) : annonce(x, y, (HAUT.bande - 0.12 - z) / (HAUT.bande - 0.36), face);
+      } else if (d < VITRE.plinthe) c = d < 0.04 ? mele(plinthe, NUIT, 0.42) : plinthe;
       else if (d < VITRE.bande) { const v = (d - VITRE.plinthe) / (VITRE.bande - VITRE.plinthe); c = v < 0.1 ? mele(BLANC, NUIT, 0.18) : devant > 0.3 ? mele(BLANC, NUIT, v * 0.1) : annonce(x, y, 1 - (v - 0.1) / 0.9, dessus); }
       else if (d < VITRE.lisse) c = d < VITRE.bande + 0.045 ? lisseClaire : lisse;
       else if (d < VITRE.vitre) c = mele(lisse, NUIT, 0.5);

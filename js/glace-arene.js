@@ -58,8 +58,8 @@ export const annonces = locaux => [rvb(locaux[0]), [20, 48, 107], rvb(locaux[1])
  * `glace` : { data, nx, ny, n : pixels par mètre }, la glace du match vue de haut ; `locaux`, `eux` : [couleur, seconde]. Rend
  * ses pixels (RVBA) ; `affiches` : [{ data, w, h }], les annonces de la bande, celles du match ; js/glace-arene-fil.js l'appelle dans un fil à part.
  */
-export function peindreLePlan(C, glace, { locaux, eux }, affiches) {
-  const { w, h, o } = C, d = new Uint8ClampedArray(4 * w * h), loc = rvb(locaux[0]), dessin = partisansDeLoin(habitsDe(locaux, eux), mele(loc, NOIR, 0.7));
+export function peindreLePlan(C, glace, { locaux, eux, lieu = {} }, affiches) {
+  const { w, h, o } = C, d = new Uint8ClampedArray(4 * w * h), loc = lieu.siege ? mele(rvb(locaux[0]), ...lieu.siege) : rvb(locaux[0]), manteaux = lieu.foule?.neutres || 0, dessin = partisansDeLoin(habitsDe(locaux, eux), mele(loc, NOIR, 0.7));
   /* L'annonce sous un point de la bande, celle du match au même endroit ; `m` : ce que le pixel couvre, en mètres. Elle se lit à l'endroit d'où qu'on la voie. */
   const annonce = (x, y, z, m) => {
     const s = ouSurLeTour(x, y) * 32 / TOUR + 0.5, plusLoin = ouSurLeTour(x + 0.1 * C.u[0], y + 0.1 * C.u[1]) * 32 / TOUR + 0.5 - s, envers = (Math.abs(plusLoin) > 16 ? -plusLoin : plusLoin) < 0, c = [0, 0, 0];
@@ -75,7 +75,7 @@ export function peindreLePlan(C, glace, { locaux, eux }, affiches) {
     const place = long / RANG.large, i = Math.floor(place), g = hache(i, r);
     if ((i + 400) % 22 === 0) return haut % 0.5 < 0.09 ? mele([233, 187, 28], NOIR, 0.55 + 0.4 * ombre) : mele(loc, NOIR, haut % 0.5 < 0.3 ? 0.68 : 0.76);   // l'allée et ses marches
     if (g < 0.05) return mele(loc, NOIR, 0.8);
-    const P = g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3);
+    const P = hache(i, r, 'manteau') < manteaux ? 4 + ((i + r) & 3) : g < 0.5 ? 0 : g < 0.8 ? 1 : g < 0.88 ? 2 + (i & 1) : 4 + ((i + r) & 3);
     const c = dessin(P, hache(r, i), (i + r) & 1 ? 'mains' : 'assis', vue, Math.min(0.999, place - i), Math.min(0.999, Math.max(0, 1 - haut)));
     return c ? mele(c, NOIR, ombre) : NOIR;
   };
@@ -94,7 +94,8 @@ export function peindreLePlan(C, glace, { locaux, eux }, affiches) {
     for (let p = 0; p < 220 && !la(t); p++) { avant = t; t += dist < 0 ? Math.max(0.2, -dist) : z > sous && rz < 0 ? Math.max(0.2, (z - sous) / -rz) : z < 2 ? 0.1 : 0.35; }
     for (let p = 0, bas = avant, haut = t; p < 9; p++) { const q = (bas + haut) / 2; if (la(q)) haut = q; else bas = q; t = haut; }   // le point exact, entre deux pas
     la(t);
-    if (z > PLAFOND) {   // le plafond : les passerelles et leurs projecteurs
+    if (z > PLAFOND && lieu.neige) c = mele([22, 34, 74], NOIR, Math.min(1, dist / 60));   // dehors : le ciel de nuit
+    else if (z > PLAFOND) {   // le plafond : les passerelles et leurs projecteurs
       const lx = ((x % 9) + 9) % 9, ly = ((y % 7) + 7) % 7, feu = Math.hypot(lx - 4.5, ly - 3.5);
       c = feu < 0.7 && dist < 14 ? [255, 250, 236] : mele([70, 74, 88], NOIR, Math.min(1, 0.55 + feu / 7) - (lx < 0.25 || ly < 0.25 ? 0.1 : 0));
     } else if (dist < 0) {   // LA GLACE du match, au point exact où le rayon la touche
@@ -110,7 +111,7 @@ export function peindreLePlan(C, glace, { locaux, eux }, affiches) {
     } else {
       const long = Math.abs(y) > W / 2 - 4 && Math.abs(x) < L / 2 - 6 ? x : Math.abs(x) > L / 2 - 4 && Math.abs(y) < W / 2 - 6 ? y : Math.atan2(y, x) * 28;
       if (dist < 0.45) c = z > 1 || z < 0.18 ? [226, 177, 60] : annonce(x, y, z, t / (C.k * w));
-      else if (dist < BAS.de) c = mele(loc, NOIR, 0.7);
+      else if (dist < BAS.de) c = lieu.neige ? [168, 186, 214] : mele(loc, NOIR, 0.7);
       else if (dist < HAUT.de && dist >= BAS.a - 0.2) c = ((long + 200) % 3) < 1.9 && z > BAS.z1 && z < HAUT.z0 ? mele(rvb(locaux[1]), [255, 255, 255], 0.25) : mele(loc, NOIR, 0.3);
       else if (dist < HAUT.a) {
         const B = dist < BAS.a ? BAS : HAUT, rang = Math.floor((dist - B.de) / RANG.creux), pas = RANG.creux / (B.a - B.de) * (B.z1 - B.z0);

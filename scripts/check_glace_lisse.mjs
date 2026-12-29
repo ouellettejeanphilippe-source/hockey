@@ -76,7 +76,8 @@ const club = (tag, k0) => ({ nom: tag, tag, annee: 1987, patineurs: [
   ...[0, 1].flatMap(l => [0, 1].map(i => ({ id: k0 + 20 + l * 2 + i, nom: `${tag} D${l}${i}`, poste: 'D', ligne: l, p: parametresDuPatineur({ cote: 9, robustesse: 15, poidsLb: 215, main: i ? 'G' : 'D' }) }))),
 ], gardien: { nom: `${tag} G`, p: parametresDuGardien({ arrets: 12 }) } });
 const e = nouveauMatch({ graine: 'dessin-lisse', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
-const poseDe = new Function('etat', 'BATON', 'ECHEC', 'gesteDePlus', 'gesteAuRepos', ...Object.keys(table), `${texte}; return poseDe;`)(e, BATON, ECHEC, gesteDePlus, gesteAuRepos, ...Object.values(table));
+// `auFond` (la rondelle entre d'abord, le marqueur fête ensuite) : null, le marqueur fête tout de suite
+const poseDe = new Function('etat', 'BATON', 'ECHEC', 'gesteDePlus', 'gesteAuRepos', 'auFond', 'COUP', ...Object.keys(table), `${texte}; return poseDe;`)(e, BATON, ECHEC, gesteDePlus, gesteAuRepos, null, objet('COUP'), ...Object.values(table));
 const coups = [], fautesDeCoup = [], hesite = [];
 let lus = 0;
 const vus = {}, manque = new Set(), contacts = [], sauts = [];

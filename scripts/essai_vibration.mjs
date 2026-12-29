@@ -29,7 +29,7 @@ const { chromium } = pw;
 
 const BASE = process.argv[2] || 'http://localhost:8000';
 const COUP_MIN = 20;
-const MOTIFS = { refus: [30, 50, 30], tir: [40], elan: [30] };   // js/sur-glace.js `HAPTIQUE`, après `VIBRE` (js/util.js)
+const MOTIFS = { refus: [30, 50, 30], tir: [40], elan: [31] };   // js/sur-glace.js `HAPTIQUE`, après `VIBRE` (js/util.js)
 
 const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
