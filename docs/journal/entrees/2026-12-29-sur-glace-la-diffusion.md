@@ -7,3 +7,4 @@ JP : *Je veux un full broadcast package avec avant match, entre période, post m
 - **Écarté** : l'habillage au ruban, refusé par JP. Rien n'en reste dans le jeu.
 - **Juges** : `check_diffusion`, neuf ; `check_encadres`, `check_tele` et `essai_glace_encadres` suivent les plans neufs.
 - **Tranché** : la vue de jeu couchée reste comme elle est. JP : *Je veux pas qu'on change la disposition, c'est plus pour les menus en dehors du match*.
+- **Corrigé en passant** : à deux doigts, quand l'écran gèle un instant, le doigt tenu partait en mise en échec, et la glissade ou le toucher court en harpon. L'heure du doigt tranche maintenant. Trouvé parce que `essai_glace_doigt` rougissait au CI, ici comme dans une autre PR ; trois gestes de plus l'y jugent.

@@ -1692,6 +1692,13 @@ function poserLeDroit(id, p) {
 }
 /* Le bouton Tir tenu, tant que le pouce est posé : le frappé s'arme, ou le harpon sans la rondelle. */
 function armerLeDroit() { droit.tenu = true; vibrer(etat.humains[0], 'bouton'); }
+/*
+ * TENU OU GLISSÉ, C'EST L'HEURE DU DOIGT QUI LE DIT, pas celle de l'image : le téléphone qui gèle un instant livre le doigt posé et sa
+ * glissade d'un coup, et tenir partait en mise en échec ; à l'inverse, une glissade ou un toucher court livrés en retard ne faisaient qu'un harpon (au CI, 29 déc. 2026).
+ */
+const sansPasse = () => { const moi = etat && etat.patineurs.find(q => q.id === etat.controles[etat.humains[0]]); return !!moi && !recoitUnePasse(etat, moi); };
+const tenuAvantDeGlisser = ev => droit.tient || (!droit.baton && !droit.tenu && ev.timeStamp - droit.t0 >= DROIT.tenir && !!glissade(droit.trace) && sansPasse());
+const avantDeTenir = ev => ev.timeStamp - droit.t0 < DROIT.tenir;
 /* Le deuxième doigt `d` est tenu sans la rondelle : il harponne. Vrai tant que c'est lui qui tient le bâton. */
 function tenirLeHarpon(d) {
   const eq = etat.humains[0], moi = etat.patineurs.find(q => q.id === etat.controles[eq]);
@@ -1700,7 +1707,7 @@ function tenirLeHarpon(d) {
   if (recoitUnePasse(etat, moi)) { if (d === droit) d.poke = false; return !!d.poke; }   // une passe s'en vient : le pouce droit tenu arme le tir sur réception
   const debut = !d.poke;
   if (debut) {
-    if (performance.now() - (d.t0 ?? d.trace[0].t) < DROIT.tenir || glissade(d.trace)) return false;
+    if (performance.now() - (d.t0 ?? d.trace[0].t) < DROIT.tenir || (glissade(d.trace) && !d.tient)) return false;
     d.poke = true; vibrer(eq, 'bouton');
   }
   const p = etat.rondelle.porteur && etat.patineurs.find(q => q.id === etat.rondelle.porteur);
@@ -1748,9 +1755,9 @@ function gesteDroit(d) {
   return lui && lui.x * v.x + lui.y * v.y > 0.5 ? { echec: true, g: lui } : { echec: true, g: v };
 }
 /* Le pouce droit se lève : un toucher court passe, ou change de joueur ; armé, le frappé part. */
-function leverLeDroit() {
-  const d = droit; droit = null;
-  if (!etat || pause || d.fait || d.poke) return;
+function leverLeDroit(ev) {
+  const d = droit, court = avantDeTenir(ev); droit = null;
+  if (!etat || pause || d.fait || (d.poke && !court)) return;
   if (d.tenu) { if (d.baton) lacherLeFrappe(null); return; }
   // un bâton qui a mené la rondelle, ou un pouce resté là longtemps, se lève sans la donner
   if (d.baton && (d.baton.mene || performance.now() - d.t0 > MANCHE.tape)) return;
@@ -1775,15 +1782,16 @@ function brancherDoigt() {
     if (!d) return;
     if (d === doigt) { doigt.x = ev.clientX; doigt.y = ev.clientY; suivreLePouce(doigt); }
     d.trace.push(point(ev)); if (d.trace.length > 12) d.trace.splice(d === doigt ? 0 : 1, 1);   // le deuxième et le droit gardent d'où il est parti
-    if (d === droit && !droit.fait && !droit.poke && !(etat && etat.match && etat.arret)) {
-      if (toiLePorteur()) menerLeBaton();
+    if (d === droit && !droit.fait && !(droit.poke && !avantDeTenir(ev)) && !(etat && etat.match && etat.arret)) {
+      if (toiLePorteur()) { if (!droit.poke) menerLeBaton(); }
+      else if (tenuAvantDeGlisser(ev)) droit.tient = true;
       else if (etat) { batonDuDroit(); const v = glissade(droit.trace), f = v && gesteDroit(v); if (f) { relachement = f; droit.fait = true; vibrer(etat.humains[0], 'bouton'); } }
     }
     if (d === second && !second.fait && !second.poke) { const f = feinteAuDoigt(second.trace); if (f) { relachement = f; second.fait = true; } }
   });
   canvas.addEventListener('pointerup', ev => {
     if (relacherLeBouton(ev.pointerId)) return;
-    if (droit && ev.pointerId === droit.id) { leverLeDroit(); return; }
+    if (droit && ev.pointerId === droit.id) { leverLeDroit(ev); return; }
     if (second && ev.pointerId === second.id) {
       // le deuxième doigt : son toucher agit vers où le bâton du premier pointe ; le premier patine encore
       if (uneMain() && doigt && !second.fait && !second.poke) relachement = gesteAuLever({ x0: doigt.x0, y0: doigt.y0, x: doigt.x, y: doigt.y, trace: second.trace }, point(ev));

@@ -313,6 +313,29 @@ await essai('À deux doigts, reculer, trembler, puis lever le pouce frappe', maL
 await essai('À deux doigts, pousser vers le filet tire du poignet, ou passe avant le centre', maLame, () => glisse(0, -60), f => (f.tir || f.partie) && !f.frappe, true);   // volée, le même glissé met en échec ou harponne (au CI le 25 déc. 2026)
 await essai('À deux doigts, glisser sans la rondelle met en échec', sansRondelle, () => glisse(0, -60), f => f.elan || f.partie || f.refus);
 await essai('À deux doigts, garder posé sans la rondelle harponne', sansRondelle, async () => { await gauche(); await tenir(DROITE.x, DROITE.y)(); }, harponne);
+// l'image gelée un tiers de seconde entre le doigt posé et sa glissade : l'heure du doigt le dit tenu, il harponne (au CI, 29 déc. 2026)
+await essai('À deux doigts, garder posé pendant que l\'image gèle harponne', sansRondelle, async () => {
+  await gauche();
+  await p.evaluate(({ x, y }) => {
+    const c = document.querySelector('.sg-canvas'), ev = (t, py) => c.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'touch', clientX: x, clientY: py, bubbles: true }));
+    ev('pointerdown', y); const t0 = performance.now(); while (performance.now() - t0 < 330);
+    for (const n of [6, 14, 30]) ev('pointermove', y - n);
+    setTimeout(() => ev('pointerup', y - 30), 250);
+  }, DROITE);
+  await attendre(300);
+}, harponne);
+// … et l'inverse : un geste court que l'image reçoit en retard reste un geste court
+const enRetard = glisse => async () => {
+  await gauche();
+  await p.evaluate(async ({ x, y, glisse }) => {
+    const c = document.querySelector('.sg-canvas'), t0 = performance.now(), ev = (t, py, dt) => { const e = new PointerEvent(t, { pointerId: 78, pointerType: 'touch', clientX: x, clientY: py, bubbles: true }); Object.defineProperty(e, 'timeStamp', { value: t0 + dt }); c.dispatchEvent(e); };
+    ev('pointerdown', y, 0); await new Promise(f => setTimeout(f, 300));
+    if (glisse) ev('pointermove', y - 60, 40);
+    ev('pointerup', glisse ? y - 60 : y, 60);
+  }, { ...DROITE, glisse });
+};
+await essai('À deux doigts, un toucher reçu en retard change', s => !s.monPorteur, enRetard(false), f => f.change || f.prise || f.pied || f.partie || f.refus);
+await essai('À deux doigts, une glissade reçue en retard met en échec', sansRondelle, enRetard(true), f => f.elan || f.partie || f.refus);
 // la rondelle gagnée pendant qu'on tient encore : elle reste sur ta lame, au lever aussi (ni frappé, ni passe)
 let gagnees = 0, parties = 0;
 await essai('À deux doigts, la rondelle gagnée en tenant ne part pas au lever', sansRondelle, async () => {
