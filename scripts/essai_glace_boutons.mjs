@@ -40,6 +40,7 @@ await ctx.addInitScript(() => {
     const e = ev.target && ev.target.closest ? ev.target.closest('[data-pion],[data-sgb]') : null;
     window.__evs.push(`${Math.round(ev.timeStamp)} ${t} ${e ? (e.dataset.pion || e.dataset.sgb + (e.dataset.v ? ':' + e.dataset.v : '')) : (ev.target && ev.target.className) || '?'}`);
     if (window.__evs.length > 40) window.__evs.shift();
+    if (t === 'click' && e && e.dataset.sgb) window.__clics = (window.__clics || 0) + 1;
   }, true);
 });
 const p = await ctx.newPage();
@@ -54,6 +55,14 @@ const photo = async nom => { if (DOSSIER) await p.screenshot({ path: `${DOSSIER}
 /* Les doigts, au protocole (comme essai_glace_doigt). */
 const pt = (x, y) => [{ id: 1, x, y, radiusX: 6, radiusY: 6, force: 1 }];
 async function toucher(x, y, ms = 60) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x, y) }); await attendre(ms); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await attendre(120); }
+// LE CLIC D'UN BOUTON ARRIVE APRÈS LE DOIGT LEVÉ (29 déc. 2026) : sur une machine lente, plus de 120 ms après, et l'essai lisait l'écran d'avant
+// (« Terminé » pas encore gardé au CI, l'échange pas encore fait ici, freiné 3 fois). On attend ce clic, 3 s au plus ; jamais venu, l'essai rougit
+// encore : c'est lui qui a montré que le navigateur avale parfois le toucher qui suit un glissé (js/glace-boutons.js, `touchend`)
+async function appuyer(q, ms) {
+  const n = await p.evaluate(() => window.__clics || 0);
+  await toucher(q.x, q.y, ms);
+  await p.waitForFunction(k => (window.__clics || 0) > k, n, { timeout: 3000 }).catch(() => {});
+}
 async function glisser(x0, y0, x1, y1) {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x0, y0) });
   for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0 + (x1 - x0) * i / 12, y0 + (y1 - y0) * i / 12) }); await attendre(16); }
@@ -127,15 +136,15 @@ exiger('glisser : le rond Tir va où le doigt le lâche', Math.hypot(t1.x - 0.72
 // la taille
 await toucher(t1.x, t1.y);
 const choisi = await p.evaluate(() => !!document.querySelector('[data-pion="tir"].sgb-choisi'));
-for (let i = 0; i < 3; i++) { const plus = await rect('[data-sgb="plus"]'); await toucher(plus.x, plus.y); }
+for (let i = 0; i < 3; i++) { const plus = await rect('[data-sgb="plus"]'); await appuyer(plus); }
 const t2 = await pion('tir');
 exiger('toucher choisit le rond ; « + » le grandit (trois fois 4 px)', choisi && Math.round(t2.w) === Math.round(t1.w) + 12, `${Math.round(t1.w)} → ${Math.round(t2.w)} px`);
 await photo('debout-placer');
 // les limites : jamais sous 44 px
-for (let i = 0; i < 30; i++) { const m = await rect('[data-sgb="moins"]'); if (await p.evaluate(() => document.querySelector('[data-sgb="moins"]').disabled)) break; await toucher(m.x, m.y, 30); }
+for (let i = 0; i < 30; i++) { const m = await rect('[data-sgb="moins"]'); if (await p.evaluate(() => document.querySelector('[data-sgb="moins"]').disabled)) break; await appuyer(m, 30); }
 const t3 = await pion('tir');
 exiger('« − » s\'arrête à 44 px', Math.round(t3.w) === 44, `${Math.round(t3.w)} px`);
-for (let i = 0; i < 4; i++) { const plus = await rect('[data-sgb="plus"]'); await toucher(plus.x, plus.y, 30); }
+for (let i = 0; i < 4; i++) { const plus = await rect('[data-sgb="plus"]'); await appuyer(plus, 30); }
 // lâché sur un autre rond : il s'écarte ou revient
 const e0 = await pion('echec'), t4 = await pion('tir');
 await glisser(e0.x, e0.y, t4.x, t4.y);
@@ -163,7 +172,7 @@ exiger('lâché sur la barre du nom, il n\'y reste pas', !(ba1.x0 < 208 && ba1.y
 const avantEch = { tir: await pion('tir'), passe: await pion('passe') };
 const ch = await p.evaluate(() => !!document.querySelector('[data-pion="tir"].sgb-choisi'));
 if (!ch) { const t = await pion('tir'); await toucher(t.x, t.y); }
-const bp = await rect('[data-sgb="action"][data-v="passe"]'); await toucher(bp.x, bp.y);
+const bp = await rect('[data-sgb="action"][data-v="passe"]'); await appuyer(bp);
 const apresEch = { tir: await pion('tir'), passe: await pion('passe') };
 const apresTap = await p.evaluate(() => { const c = document.querySelector('.sgb-choisi'); const b = document.querySelector('[data-sgb="action"][aria-pressed="true"]'); return `choisi ${c && c.dataset.pion}, action ${b && b.dataset.v} ; ${window.__evs.slice(-10).join(' · ')}`; });
 informer('le toucher sur « Passe »', `${FREIN > 1 ? `processeur freiné ${FREIN}× ; ` : ''}le journal des touchers, lu après : il dit ce qui était choisi et où le doigt est tombé`);
@@ -171,7 +180,7 @@ informer('après le toucher', apresTap);
 exiger('l\'échange : le rond choisi prend Passe, l\'autre prend Tir (leurs places et leurs tailles)', Math.hypot(apresEch.passe.x - avantEch.tir.x, apresEch.passe.y - avantEch.tir.y) < 2 && Math.hypot(apresEch.tir.x - avantEch.passe.x, apresEch.tir.y - avantEch.passe.y) < 2 && Math.round(apresEch.passe.w) === Math.round(avantEch.tir.w));
 // rien du jeu n'a bougé
 exiger('le match reste figé et aucun toucher n\'y fait un geste', (await horloge()) === h0 && (await p.evaluate(() => window.__vib.length)) === v0, `horloge « ${h0} » → « ${await horloge()} »`);
-const fini = await rect('[data-sgb="fini"]'); await toucher(fini.x, fini.y);
+const fini = await rect('[data-sgb="fini"]'); await appuyer(fini);
 const D = await garde();
 exiger('« Terminé » garde la disposition debout, la pause revient', !!(D && D.debout && D.debout.passe) && !!(await p.$('.sg-pause:not([hidden])')));
 // en jeu
@@ -215,7 +224,7 @@ await ouvrirLePlaceur();
 const k0 = await pion('changer');
 await glisser(k0.x, k0.y, 0.62 * 844, 0.55 * 390);
 await photo('couche-placer');
-const fk = await rect('[data-sgb="fini"]'); await toucher(fk.x, fk.y);
+const fk = await rect('[data-sgb="fini"]'); await appuyer(fk);
 await clic('.sg-pause [data-pause="reprendre"]'); await attendre(500);
 const D2 = await garde();
 exiger('placée couché, elle est gardée à part ; celle debout ne bouge pas', !!(D2 && D2.couche) && JSON.stringify(D2.debout) === JSON.stringify(D.debout) && (await libre()));

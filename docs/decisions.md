@@ -57,6 +57,8 @@ Trouvé par un essai rouge sur une autre PR : un porteur dont le geste vibrait, 
 
 Le même jour, « la rondelle gagnée en tenant ne part pas au lever » a rougi aussi, pour deux causes. La rondelle prise au milieu de l'image du coup de bâton partait en tir à l'image d'après (20 fois sur 20 en scène) : le coup du doigt tenu se dit maintenant au moteur (`harpon`), et le lâcher ne tire pas. Et un pouce armé pour une passe qui ne venait plus restait armé : il redevient le bâton. `check_physique` et `essai_glace_doigt` le jugent.
 
+« Placer les boutons » : juste après un glissé, le navigateur avalait parfois le toucher suivant (« Terminé », « Passe »). Le doigt levé sur un bouton le presse maintenant lui-même (`touchend`, js/glace-boutons.js) — `essai_glace_boutons`, processeur freiné compris.
+
 ### Rogue : les buts puis la feuille (28 déc. 2026)
 
 JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
