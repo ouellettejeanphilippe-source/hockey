@@ -41,7 +41,7 @@ await p.reload();
 const ouvrir = async () => {
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
   await p.evaluate(() => document.querySelector('[data-menu="glace"]').click());
-  await p.waitForSelector('.sg-accueil[data-pas="clubs"] .sg-duel', { timeout: 30000 });
+  await p.waitForSelector('.sg-accueil[data-pas="menu"]', { timeout: 30000 });
 };
 const clic = async sel => { await p.locator(sel).first().tap(); await attendre(400); };
 const tableau = () => p.evaluate(() => (document.querySelector('.sg-tableau') || {}).textContent || '');
@@ -49,7 +49,7 @@ const defile = () => p.evaluate(() => { const m = document.querySelector('.sg-mi
 await ouvrir();
 
 // le premier match
-await clic('[data-sg="avance"]'); await clic('[data-sg="avance"]');
+await clic('[data-sg="clubs"]');
 await clic('[data-sg="match"]');
 exiger('une affiche neuve : « Mise au jeu » offre d\'abord les leçons', await p.evaluate(() => document.querySelector('.sg-accueil').dataset.pas === 'premier' && !!document.querySelector('[data-sg="jouer-premier"]')));
 exiger('l\'offre tient sans défiler', (await defile()) <= 0, `${await defile()} px`);

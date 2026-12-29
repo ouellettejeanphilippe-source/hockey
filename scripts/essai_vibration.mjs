@@ -64,9 +64,9 @@ async function essayer(sel, nom) {
   exiger(`« Essayer » (${nom}) : l'appel direct, et une phrase par réponse, à la vue`, Object.entries(reponses).every(([c, m]) => dits[c].mot.includes(m) && !dits[c].deborde && dits[c].vu && (c === 'absent' ? !dits[c].appel : pareil(dits[c].appel, [400, 100, 400]))), JSON.stringify(dits));
 }
 await attendre('[data-sg="entrainement"]');
-for (const _ of [1, 2]) { await attendre('[data-sg="avance"]'); await clic('[data-sg="avance"]'); await dormir(800); }
+await clic('[data-sg="commandes"]'); await dormir(800);
 await attendre('[data-sg="essayer"]'); await essayer('[data-sg="essayer"]', 'accueil');
-for (const _ of [1, 2]) { await attendre('[data-sg="recule"]'); await clic('[data-sg="recule"]'); await dormir(800); }
+await clic('[data-sg="recule"]'); await dormir(800);
 await attendre('[data-sg="entrainement"]'); await clic('[data-sg="entrainement"]');
 // l'Entraînement ouvre les cinq leçons (21 déc. 2026) ; la glace libre est l'ancien terrain d'un seul patineur
 await attendre('[data-sg="glace-libre"]'); await clic('[data-sg="glace-libre"]');

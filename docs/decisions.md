@@ -6607,3 +6607,7 @@ Mesuré sur quatre matchs de l'IA, écran de 412 × 800, les pouces retirés ; �
 | 1,85, joueurs à 1,4 | 53 px | 3,02 | 52 % | 51 % |
 
 Écarté par JP : les joueurs grossis avec le recul (les mêlées se bouchent). Écarté avant la carte : les joueurs plus petits sans reculer (49 px, et pas un coéquipier de plus à l'écran).
+
+## Sur glace : les menus dans l'aréna, une saison courte (JP, 29 déc. 2026)
+
+Sur maquettes : « A : dans l'aréna » (écarté : les photos des vedettes). Une vingtaine de matchs tous joués sur la glace (écartés : l'année entière, les gros matchs seulement). « Non, le vrai club jusqu'au bout » : ni renfort ni blessé. *Series Comme irl, mais je peux choisir avant* : le format de l'époque d'office, plus court au choix. Le devis : `docs/refonte-v45-sur-glace-menus.md`.

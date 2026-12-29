@@ -68,7 +68,7 @@ async function ouvrirLeMatch(mains) {
   await clic('[data-menu="glace"]');
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await attendre(300);
-  for (const pas of ['trios', 'match']) { await clic('[data-sg="avance"]'); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
+  for (const pas of ['clubs']) { await clic('[data-sg="clubs"]'); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
   await clic('[data-sg="match"]');
   await p.waitForSelector('[data-sg="jouer-premier"], .sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
   if (await p.$('[data-sg="jouer-premier"]')) await clic('[data-sg="jouer-premier"]');

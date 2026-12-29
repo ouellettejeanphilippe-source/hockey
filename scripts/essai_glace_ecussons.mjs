@@ -87,7 +87,7 @@ async function match({ ecran, dpr, camera, club, ecusson = noirci }) {
   await p.waitForSelector('.sg-accueil', { timeout: 60000 });
   await p.waitForTimeout(400);
   const images = [await etirees(p, 'les clubs')];
-  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); images.push(await etirees(p, pas)); }
+  for (const pas of ['clubs']) { await p.evaluate(() => document.querySelector('[data-sg="clubs"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); images.push(await etirees(p, pas)); }
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 60000 });
   images.push(await etirees(p, 'le rideau'));

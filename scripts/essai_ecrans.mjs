@@ -102,7 +102,7 @@ const ouvrirLaGlace = async p => {
   await versAffiche(p, 'match');
   await p.click('#menuDepart [data-facon="glace"]');
   await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="glace"]');
-  await p.waitForSelector('#glaceModal .sg-bas-menu [data-sg="avance"]', { timeout: 60000 });
+  await p.waitForSelector('#glaceModal .sg-accueil[data-pas="menu"]', { timeout: 60000 });
   await p.waitForTimeout(600);
 };
 const debord = p => p.evaluate(() => {
@@ -115,10 +115,11 @@ for (const w of [320, 354]) {
   const [ctx, p] = await page(tel(w, 640));
   await ouvrirLaGlace(p);
   const pas = {};
-  for (const nom of ['clubs', 'trios', 'match']) {
-    pas[nom] = await debord(p);
-    await photo(p, `glace-${nom}-${w}`);
-    if (nom !== 'match') { await p.click('#glaceModal .sg-bas-menu [data-sg="avance"]'); await p.waitForTimeout(700); }
+  // l'accueil, puis chaque écran où on s'en va d'un toucher ; `recule` ramène
+  for (const [nom, vers] of [['menu', 'clubs'], ['clubs', 'trios'], ['trios', 'recule'], ['clubs', 'regles'], ['regles', 'recule'], ['clubs', 'choisir'], ['choix', 'recule'], ['clubs', 'recule'], ['menu', 'saison'], ['choix', '']]) {
+    pas[`${nom}, vers ${vers || 'la saison'}`] = await debord(p);
+    await photo(p, `glace-${nom}-${vers}-${w}`);
+    if (vers) { await p.click(`#glaceModal [data-sg="${vers}"] >> nth=0`); await p.waitForTimeout(700); }
   }
   const fautes = Object.entries(pas).filter(([, x]) => x.cote || x.hors.length);
   exiger(`Sur glace à ${w} px : aucun pas de l'avant-match ne déborde de côté, chaque bouton à l'écran`, !fautes.length, fautes.map(([n, x]) => `${n} : ${x.hors.join(', ') || 'défile'} (${x.large})`).join(' · '));
@@ -145,7 +146,7 @@ for (const w of [320, 354]) {
   await photo(p, 'glace-reprendre-390');
   exiger('Sur glace, un match gardé : « ▶ Reprendre » tient sur une ligne, son pointage sur une autre', rep && rep.mot === 1 && rep.resume === 1, JSON.stringify(rep));
   // la mise au jeu : d'abord le mot, le match gardé toujours là
-  for (let k = 0; k < 2; k++) { await p.click('#glaceModal .sg-bas-menu [data-sg="avance"]'); await p.waitForTimeout(600); }
+  await p.click('#glaceModal [data-sg="clubs"]'); await p.waitForTimeout(600);
   await p.click('#glaceModal .sg-bas-menu [data-sg="match"]');
   await p.waitForTimeout(1500);
   const apres = await p.evaluate(() => ({ garde: !!localStorage.getItem('cap82_glace_match'), mot: (document.querySelector('#glaceModal .sg-avertir') || {}).textContent || '', glace: !!document.querySelector('#glaceModal .sg-bas-menu') }));
@@ -155,8 +156,8 @@ for (const w of [320, 354]) {
     await p.click('#glaceModal [data-sg="garder"]');
     await p.waitForTimeout(700);
     const garde = await p.evaluate(() => !!localStorage.getItem('cap82_glace_match') && !!document.querySelector('#glaceModal [data-sg="reprendre"]'));
-    exiger('Sur glace, un match gardé : « Le garder » ramène aux clubs, « Reprendre » toujours là', garde);
-    for (let k = 0; k < 2; k++) { await p.click('#glaceModal .sg-bas-menu [data-sg="avance"]'); await p.waitForTimeout(600); }
+    exiger('Sur glace, un match gardé : « Le garder » ramène à l\'accueil, « Reprendre » toujours là', garde);
+    await p.click('#glaceModal [data-sg="clubs"]'); await p.waitForTimeout(600);
     await p.click('#glaceModal .sg-bas-menu [data-sg="match"]'); await p.waitForTimeout(600);
     await p.click('#glaceModal .sg-bas-menu [data-sg="match"][data-v="efface"]'); await p.waitForTimeout(2500);
     const efface = await p.evaluate(() => { const g = JSON.parse(localStorage.getItem('cap82_glace_match') || 'null'); return !g || !g.etat || !g.etat.garde; });

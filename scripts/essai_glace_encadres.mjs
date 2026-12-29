@@ -36,7 +36,7 @@ async function ouvrir(p, reglages) {
   await p.waitForTimeout(300);
 }
 async function lancer(p) {
-  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
+  for (const pas of ['clubs']) { await p.evaluate(() => document.querySelector('[data-sg="clubs"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   await p.waitForTimeout(200);
   await p.evaluate(() => { const n = document.querySelector('[data-sg="match"][data-v="efface"]'); if (n) n.click(); });   // un match gardé d'avant
