@@ -9,7 +9,6 @@
 import { L, W, LIGNE_BUT } from './physique.js';
 import { horsGlace } from './glace-foule.js';
 import { esc, hache, poser } from './util.js';
-import { bande, parNom } from './glace-encadres.js';
 
 /* ---------- le tableau ---------- */
 /* Bâti une fois : les écussons ne se redemandent pas chaque seconde, seuls les chiffres changent. `clubs` : { A, B }, chacun
@@ -21,6 +20,7 @@ export function tableauDeTele(T, clubs) {
   return m => { poser(a, String(m.A)); poser(b, String(m.B)); poser(heure, m.heure); poser(per, m.periode); poser(tA, String(m.tirs.A)); poser(tB, String(m.tirs.B)); };
 }
 
+const CHAPEAU = 3;
 /* ---------- l'après-but, en trois plans ---------- */
 /*
  * COMME UNE VRAIE DIFFUSION (JP, 24 déc. 2026 : *faire l'animation post but plus comme la vraie télé* ; le 25 : *des visuels plus simples,
@@ -43,13 +43,14 @@ export function serrerSur(p, z, { w, h }, bas = 0) {
 /* Combien de buts le marqueur du but `i` du journal a dans ce match, celui-là compris (les tirs de barrage n'en sont pas). */
 export const totalDuMarqueur = (journal, i) => (journal[i] && journal[i].qui ? journal.slice(0, i + 1).filter(j => j.qui === journal[i].qui && !j.fusillade).length : 0);
 /*
- * Les deux bandes d'un but. `b` : { bg, ink, visage : la photo en HTML, ou l'écusson, club : son nom, quand, total, marqueur : au complet,
- * passes: [noms] }. Au but, son combientième ; après la reprise, les passeurs. Sans marqueur connu, le club et l'heure.
+ * Les deux plans d'un but, au ruban (js/glace-ruban.js). `b` : { eq, id, club : « Bruins », quand, total, marqueur, passes: [noms], pointage :
+ * après lui, saison }. Au but, son combientième et ce qu'il change ; après la reprise, les passeurs. Sans marqueur connu, le club et l'heure.
  */
-const enMots = n => esc(n).split(' ').map(m => `<span>${m}</span>`).join(' ');   // un nom composé change de ligne en entier, jamais à son trait d'union
-const duBut = (b, dit) => bande({ ...b, ...(b.marqueur ? parNom(b.marqueur) : { gros: b.club }), dit });
-export const bandeDuBut = b => duBut(b, b.total ? `Son ${b.total}${b.total > 1 ? 'e' : 'er'} but du match` : esc(b.quand));
-export const bandeDesPasses = b => duBut({ ...b, visage: '' }, b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.map(enMots).join(', ')}` : b.marqueur ? 'Sans aide' : esc(b.quand));
+const duBut = (b, dit, sous) => ({ type: 'colle', eq: b.eq, id: b.id, nom: b.marqueur || b.club, dit, sous });
+/* Ce que le but change au pointage : `n`, les siens après lui ; `m`, ceux d'en face. */
+const ceQuilChange = (n, m) => (n + m === 1 ? 'Le premier du match.' : n === m ? 'C\'est égal !' : n === m + 1 ? 'Les devants !' : n < m ? (m - n === 1 ? 'Il en manque un.' : `Il en manque ${m - n}.`) : `${n - m} buts d'avance.`);
+export const planDuBut = b => duBut(b, b.total > 1 ? `Son ${b.total}e but.${b.total === 2 ? ' Encore lui.' : b.total === CHAPEAU ? ' Tour du chapeau !' : ''}` : ceQuilChange(...b.pointage), b.total > 1 ? ceQuilChange(...b.pointage) : b.total ? 'Son 1er but du match' : b.quand);
+export const planDesPasses = b => duBut(b, b.passes.length ? `Passe${b.passes.length > 1 ? 's' : ''} : ${b.passes.join(', ')}` : b.marqueur ? 'Sans aide' : b.quand, b.saison && b.saison.dit ? `En ${b.saison.an} : ${b.saison.dit}` : '');
 /* ---------- la reprise habillée ---------- */
 /* LE BALAYAGE À L'ÉCUSSON, avant et après la reprise : un panneau à la couleur du club traverse l'écran et le couvre en entier
    `couvre` s après son départ ; l'image change dessous. La reprise commence d'autant plus tard : l'arrêt ne s'allonge pas. */
@@ -60,7 +61,6 @@ export const balai = b => `<div style="--eq:${b.bg};--eq-stripe:${b.stripe};--du
    début de la reprise) à 1 (sa fin). */
 const APPROCHE = { depart: 1.5, plus: 0.8, des: 0.25 };
 export const approche = (k, sansMouvement = false) => (sansMouvement ? 1 : APPROCHE.depart + APPROCHE.plus * doux((k - APPROCHE.des) / (1 - APPROCHE.des)));
-export const bandeDeReprise = b => bande({ bg: b.bg, ink: b.ink, petit: 'Reprise', gros: b.titre, dit: esc(b.dit) });
 
 /* ---------- les reprises aux arrêts de jeu ---------- */
 /*
@@ -84,25 +84,12 @@ export function gesteDeLArret(gestes, genre, t) {
   return gestes.filter(g => t - g.t <= RALENTI.frais).reduce((m, g) => (!m || g.poids >= m.poids ? g : m), null);
 }
 
-/* ---------- la présentation d'avant-match ---------- */
-/* L'aréna dans le noir, deux projecteurs, les deux écussons et les gardiens partants, en secondes ; ensuite, la courte. Un
-   toucher la passe ; sinon elle se ferme seule et le match commence. */
-export const PRESENTATION = { pleine: 4.5, courte: 1.6 };
-/* `clubs` : { A, B }, chacun { nom, saison, fiche : la vraie de cette année-là, bg, ink, ecusson, tag, gardien, visage (html), arr : sa cote, trio }. */
-export function presentation(clubs) {
-  const un = c => `<section style="--eq:${c.bg};--eq-ink:${c.ink}"><span class="sg-pres-ecu">${c.ecusson ? `<img src="${esc(c.ecusson)}" alt="">` : `<b>${esc(c.tag)}</b>`}</span>
-      <div><h2>${esc(c.nom)}</h2><small>${esc(c.saison)}${c.fiche ? ` · ${esc(c.fiche)}` : ''}</small>
-      <p class="sg-pres-g">${c.visage}<span><b>${esc(c.gardien)}</b><small>Gardien${c.arr ? ` · Arrêts ${c.arr}` : ''}</small></span></p><p class="sg-pres-trio">${esc(c.trio)}</p></div></section>`;
-  return `<i class="sg-projo"></i><i class="sg-projo"></i><div class="sg-pres">${un(clubs.A)}${un(clubs.B)}</div><button type="button" class="btn go" data-rideau>▶ Au jeu</button>`;
-}
-
 /* ---------- les casquettes ---------- */
 /*
  * LE TOUR DU CHAPEAU D'UN LOCAL : à son troisième but, la foule lance ses casquettes autour du filet où il a compté. Elles
  * tombent pendant la célébration, restent à l'arrêt et s'effacent avant la mise en jeu. Des dessins : la rondelle ni personne
  * ne les touche.
  */
-const CHAPEAU = 3;
 export const CASQUETTES = { nombre: 34, lancers: 1.6, vol: 0.75, haut: 4, fondu: 0.4, avant: 0.35 };
 /* Une casquette, en pixels de sprite : k contour, c le tissu, l son reflet, o son ombre, v la visière, de l'autre couleur :
    assez grande et assez claire pour ne jamais passer pour une rondelle. */

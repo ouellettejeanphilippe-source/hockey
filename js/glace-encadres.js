@@ -4,8 +4,8 @@
  * télé, avec animation* ; docs/decisions.md).
  *
  *   La LIGNE, en jeu : un nom, un gros chiffre, au tableau, à la place des tirs. Elle ne reçoit aucun toucher et ne prend pas de glace.
- *   LE PLATEAU, à un arrêt : une bande au bas, par-dessus la glace (JP, 25 déc. 2026 : *des visuels plus simples, qu'on voit la glace en
- *   dessous*). Une seule chose à la fois : la vedette, une stat des deux clubs, un trio, un gardien ; le match attend.
+ *   LE PLATEAU, à un arrêt : un plan au ruban ou au crayon (js/glace-ruban.js), par-dessus la glace (JP, 25 déc. 2026 : *des visuels plus
+ *   simples, qu'on voit la glace en dessous*). Une seule chose à la fois : la vedette, une stat des deux clubs, un trio, un gardien ; le match attend.
  *
  * Tout ce qui se dit, le moteur le compte déjà ; ici, aucun dé. Les fonctions pures (le rythme, ce qui se dit, la place) se
  * rejouent en Node (`check_encadres`) ; js/sur-glace.js donne les faits et tient l'horloge du plateau.
@@ -170,32 +170,14 @@ const ecu = (d, eq) => `<span class="sg-enc-ecu">${d.ecusson(eq) ? `<img src="${
 export const ligne = (q, d) => `${ecu(d, q.eq)}<span class="sg-enc-dit"><b>${esc(q.titre)}</b><i>${esc(q.dit)}</i></span>${q.n ? `<strong>${q.n}</strong>` : ''}`;
 
 /* ---------- le plateau ---------- */
-/*
- * LA BANDE DE LA TÉLÉ, la même au but, à la reprise et à un arrêt (JP, 25 déc. 2026 : *face du joueur, nom, plus clean* ; docs/decisions.md) :
- * la photo, un mot en petit, le nom en gros sur la couleur du club, une ligne dessous, sa saison. `visage` et `dit` sont déjà en HTML. Rien
- * d'autre. Devant l'aréna (js/glace-arene.js), le visage est en grand au-dessus : la bande n'en a pas.
- */
-const face = html => (html ? `<span class="sg-photo">${html}</span>` : '');
-export const bande = ({ bg, ink, visage = '', petit = '', gros, dit, saison = null }) => `<div class="sg-bande" style="--eq:${bg};--eq-ink:${ink}">${face(visage)}<div><h3>${petit ? `<small>${esc(petit)}</small>` : ''}${esc(gros)}</h3>${dit ? `<p>${dit}</p>` : ''}${saison && saison.dit ? `<p class="sg-son-an"><i>${esc(saison.an)}</i> ${esc(saison.dit)}</p>` : ''}</div></div>`;
-/* « Wayne Gretzky » : le prénom en petit, le reste en gros. */
-export const parNom = nom => { const [petit, ...gros] = nom.split(' '); return gros.length ? { petit, gros: gros.join(' ') } : { gros: petit }; };
 const mots = (m, n) => `${n} ${n > 1 ? m.replace(/^(\S+)/, '$1s') : m}`.toLowerCase();
-/* `d` : { bg(eq), ink(eq), ecusson(eq), nom(id) : au complet, an(eq) : « 1984-85 », saison(id) : { an, dit } }. */
-export function plateau(q, d) {
-  if (q.mot) { const n = eq => `<b style="--eq:${d.bg(eq)};--eq-ink:${d.ink(eq)}">${q[eq.toLowerCase()]}${q.u || ''}</b>`; return `<div class="sg-stat-tele">${ecu(d, 'A')}${n('A')}<span>${esc(q.mot)}</span>${n('B')}${ecu(d, 'B')}</div>`; }
-  if (q.rangs) return `<div class="sg-annee">${q.titre ? `<p>${esc(q.titre)}</p>` : ''}<header>${CLUBS.map((eq, i) => `<h3 style="--eq:${d.bg(eq)};--eq-ink:${d.ink(eq)}">${ecu(d, eq)}<span>${q.ids ? esc(parNom(d.nom(q.ids[i])).gros) : ''}<small>${esc(d.an(eq))}</small></span></h3>`).join('')}</header>
-    <table>${q.rangs.map(([a, mot, b]) => `<tr><td>${esc(String(a))}</td><th>${esc(mot)}</th><td>${esc(String(b))}</td></tr>`).join('')}</table></div>`;
-  const club = { bg: d.bg(q.eq), ink: d.ink(q.eq) };
-  if (q.genre === 'equipe') {
-    const rang = (l, i) => `<p${i ? '' : ' class="sg-tete"'}>${l.map(n => `<span>${esc(n)}</span>`).join('')}</p>`;
-    return `<div class="sg-annee sg-equipe"><h3 style="--eq:${club.bg};--eq-ink:${club.ink}">${ecu(d, q.eq)}<span>Alignement<small>${esc(d.an(q.eq))}</small></span></h3>${q.trios.map(rang).join('')}${q.duos.map(rang).join('')}<p class="sg-tete"><small>Gardien</small> <span>${esc(q.gardien)}</span></p></div>`;
-  }
-  if (q.genre === 'trio') return `<div class="sg-trio-tele" style="--eq:${club.bg};--eq-ink:${club.ink}">${q.ids.map(id => `<span><b>${esc(parNom(d.nom(id)).gros)}</b></span>`).join('')}</div>`;
-  return bande({ ...club, saison: d.saison(q.ids[0]), ...parNom(d.nom(q.ids[0])), dit: q.chiffres.filter(([, n]) => n).slice(0, 3).map(([m, n]) => mots(m, n)).join(' · ') });
+const TITRES = { fiche: 'Cette année-là', meneurs: 'Les meneurs', masques: 'Les gardiens' };
+/* Le plateau en plan de la télé (js/glace-ruban.js). `d` : { nom(id), saison(id) : { an, dit } ou null }. */
+export function enPlan(q, d) {
+  if (q.mot) return { ...q, type: 'stat', a: `${q.a}${q.u || ''}`, b: `${q.b}${q.u || ''}` };
+  if (q.rangs) return { titre: TITRES[q.genre], ...q, type: 'table' };
+  if (q.genre === 'equipe') return { ...q, type: 'equipe' };
+  if (q.genre === 'trio') return { type: 'photos', gens: q.ids.map(id => ({ id, eq: q.eq, nom: d.nom(id) })) };
+  const s = d.saison(q.ids[0]);
+  return { type: 'colle', eq: q.eq, id: q.ids[0], nom: d.nom(q.ids[0]), dit: q.chiffres.filter(([, n]) => n).slice(0, 3).map(([m, n]) => mots(m, n)).join(' · '), sous: s && s.dit ? `En ${s.an} : ${s.dit}` : '' };
 }
-/* L'ENTRACTE (JP, 24 déc. 2026 : *animation entre les périodes avec courte analyse du match*) : ses phrases (js/glace-analyse.js), toutes les
-   stats si on les demande, le bouton de la suite. */
-export const entracte = ({ titre, lignes, stats, suite }) => `<div class="sg-mitemps"><h3>${esc(titre)}</h3>
-  ${lignes.map((l, i) => `<p style="--i:${i}"><b>${esc(l.gros)}</b><span>${esc(l.dit).replace(/ ([:;!?])/g, '\u00a0$1')}</span></p>`).join('')}
-  <table>${stats}</table><button type="button" class="sg-vers-stats" aria-pressed="false">Toutes les stats</button>
-  <button type="button" class="btn go" data-rideau>▶ ${esc(suite)}</button></div>`;

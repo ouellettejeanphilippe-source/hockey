@@ -27,3 +27,6 @@ Les séries de cartes (style.css « LES SÉRIES »)
   Russo One              Copyright 2011 Jovanny Lemonad
   Teko                   Copyright 2014 Indian Type Foundry
   Ultra                  Copyright 2010 Astigmatic
+
+Licence Apache 2.0 (http://www.apache.org/licenses/LICENSE-2.0), la télé de Sur glace :
+  Permanent Marker       Copyright 2010 Font Diner, Inc.

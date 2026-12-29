@@ -7,21 +7,21 @@
  *                 10 s de jeu entre deux, quatre par tranche de 2 min, jamais le même genre de suite ; à l'arrêt, un plateau
  *                 chaque fois, de plusieurs genres, jamais redit ni le même genre deux fois de suite s'il y a autre chose ;
  *   la vérité     le trio annoncé à l'arrêt est celui qui saute sur la glace ; chaque chiffre est celui du moteur ;
- *   l'entracte    (JP, 24 déc. 2026) l'analyse dit vrai, en deux ou trois phrases, accordée au nom du club ;
  *   la place      la ligne, dans le tableau debout, à côté couché.
  *
- * Ce qui se voit (la bande par-dessus la glace, le texte lisible) est à `essai_glace_encadres.mjs`.
+ * Ce qui se raconte avant le match, à l'entracte et après est à `check_diffusion.mjs` ; ce qui se voit, à `essai_glace_encadres.mjs`.
  *
  *   node scripts/check_encadres.mjs      (dix secondes ; dans tout.mjs)
  */
 import { exiger, informer, verdict } from './verdict.mjs';
-import { analyser, sujet, pctArrets } from '../js/glace-analyse.js';
+import { pctArrets } from '../js/glace-diffusion.js';
+import { plan } from '../js/glace-ruban.js';
 import { shard } from './lib/shards.mjs';
 import { clubDeGlace } from './lib/clubs_glace.mjs';
 import { nouveauMatch, avancer, figer, surGlace, enEchappee, penalisesDe, trioALaRemise } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { readFileSync, readdirSync } from 'node:fs';
-import { RYTHME, nouvelleFile, compterLaZone, choisir, montrer, placeDe, plateauDeLArret, premierArret, plateau, ligne, entracte, parNom, enFiche, enSaison, DUREE_PLATEAU } from '../js/glace-encadres.js';
+import { RYTHME, nouvelleFile, compterLaZone, choisir, montrer, placeDe, plateauDeLArret, premierArret, enPlan, ligne, enFiche, enSaison, DUREE_PLATEAU } from '../js/glace-encadres.js';
 
 const DT = 1 / 60;
 const club = (saison, tag) => { const e = shard(saison); return clubDeGlace(tag, e.byTeam[tag], e.players); };
@@ -119,28 +119,6 @@ exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.
   exiger('une seule valeur au-dessus de zéro, il sort', dire({ ...zero, B: { occ: 1, buts: 0 } }, () => null) === 'an');
 }
 
-/* ---------- l'entracte ---------- */
-{
-  const NOMS = { A: 'Oilers d\'Edmonton', B: 'Avalanche du Colorado' }, zero = { A: { occ: 0, buts: 0 }, B: { occ: 0, buts: 0 } };
-  const dire = plus => analyser({ periode: 2, pointage: { A: 0, B: 0 }, journal: [], tirs: () => 6, an: zero, zone: null, echecs: { A: 0, B: 0 }, club: eq => NOMS[eq], gardien: eq => ({ nom: `G${eq}`, arrets: 9 }), vedette: null, ...plus });
-  const buts = (...l) => l.map(([equipe, periode]) => ({ equipe, periode, qui: 'x' })), premier = plus => dire(plus)[0].dit;
-  exiger('un club se nomme et s\'accorde', sujet(NOMS.A).dit === 'Les Oilers' && sujet(NOMS.B).dit === 'L\'Avalanche' && sujet('Wild du Minnesota').dit === 'Le Wild' && sujet(NOMS.B).accorde('mène', 'mènent') === 'mène');
-  const cas = [
-    [{}, /Toujours aucun but/], [{ pointage: { A: 1, B: 1 }, journal: buts(['A', 1], ['B', 1]) }, /Aucun but dans la période/],
-    [{ pointage: { A: 1, B: 1 }, journal: buts(['A', 2], ['B', 2]) }, /1 but de chaque côté/],
-    [{ pointage: { A: 2, B: 1 }, journal: buts(['B', 1], ['A', 2], ['A', 2]) }, /Les Oilers renversent le match : 2 buts sans réplique/],
-    [{ pointage: { A: 0, B: 1 }, journal: buts(['B', 2]) }, /L'Avalanche prend les devants : 1 but sans réplique/],
-    [{ pointage: { A: 3, B: 1 }, journal: buts(['A', 1], ['A', 2], ['A', 2], ['B', 2]) }, /creusent l'écart : 2 buts contre 1/],
-    [{ pointage: { A: 1, B: 3 }, journal: buts(['B', 1], ['B', 1], ['B', 1], ['A', 2]) }, /reviennent dans le match/],
-    [{ pointage: { A: 1, B: 1 }, journal: buts(['B', 1], ['A', 2]) }, /créent l'égalité/],
-  ].filter(([f, r]) => !r.test(premier(f)));
-  exiger('l\'analyse dit ce que la période a changé au pointage, dans les huit cas', !cas.length, cas.map(([f]) => premier(f)).join(' | '));
-  const T = dire({ tirs: eq => (eq === 'A' ? 14 : 5) })[1], T2 = dire({ tirs: eq => (eq === 'A' ? 14 : 5), pointage: { A: 1, B: 0 }, journal: buts(['A', 1]) })[1];
-  exiger('… qui domine les tirs, et si ça paie', /Les Oilers dominent les tirs, mais GB tient bon : 9 arrêts/.test(T.dit) && T.gros === '14 – 5' && /le pointage suit/.test(T2.dit));
-  const plus = f => dire(f)[2]?.genre;
-  exiger('… et ce qui pèse le plus', plus({ an: { ...zero, A: { occ: 2, buts: 1 } } }) === 'an' && plus({ zone: { A: 80, B: 20 } }) === 'zone' && plus({ echecs: { A: 14, B: 3 } }) === 'echecs' && plus({ vedette: { nom: 'V', eq: 'A', buts: 2, aides: 1, tirs: 5 } }) === 'vedette' && plus({}) === undefined);
-}
-
 {
   // vu dans la vidéo du 25 déc. 2026 : neuf tirs, trois buts, « 25 % d'arrêts » : les arrêts du partant sorti manquaient
   const m = { gardiens: [{ equipe: 'A', arrets: 1 }, { equipe: 'B', arrets: 9 }], equipes: { A: { auxiliaire: { arrets: 5 } }, B: {} }, match: { journal: [{ equipe: 'B' }, { equipe: 'B' }, { equipe: 'B' }, { equipe: 'A' }, { equipe: 'A', fusillade: true }] } };
@@ -172,11 +150,11 @@ exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.
 const tableau = { x0: 60, y0: 8, x1: 220, y1: 108 };
 for (const [w, h] of [[390, 844], [320, 568]]) { const P = placeDe({ w, h, tableau }); exiger(`${w} × ${h} : la ligne, dans le tableau`, P.dedans && P.x === tableau.x0 && P.max === 160 && P.y + P.h === tableau.y1 && P.y > tableau.y0, JSON.stringify(P)); }
 { const P = placeDe({ w: 844, h: 390, tableau }); exiger('couché, à droite du tableau', !P.dedans && P.x > tableau.x1 && P.y === tableau.y0 && P.x + P.max <= 844); }
-const piege = '<img src=x>', d = { bg: () => 'red', ink: () => 'white', ecusson: () => '', nom: () => `A ${piege}`, an: () => piege, saison: () => ({ an: piege, dit: piege }) };
-exiger('un nom ne s\'écrit jamais en HTML', ![ligne({ eq: 'A', titre: piege, dit: piege }, d), plateau({ genre: 'trio', eq: 'A', ids: ['a', 'b', 'c'] }, d), plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 1]] }, d), plateau({ genre: 'clubs', mot: piege, a: 1, b: 0 }, d),
-  entracte({ titre: piege, lignes: [{ gros: piege, dit: piege }], stats: '', suite: piege })].some(x => x.includes(piege)));
-exiger('le prénom en petit, le nom en gros, composé ou non', (P => P[0].petit === 'Wayne' && P[0].gros === 'Gretzky' && P[1].gros === 'van Riemsdyk' && P[2].gros === 'Moog' && !P[2].petit)(['Wayne Gretzky', 'James van Riemsdyk', 'Moog'].map(parNom)));
-exiger('la bande d\'un joueur : ses chiffres non nuls, trois au plus, accordés', /<p>2 buts · 1 passe · 5 tirs<\/p>/.test(plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 2], ['Passe', 1], ['Tir', 5], ['Mise en échec', 3]] }, d)) && /<p>1 mise en échec<\/p>/.test(plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 0], ['Mise en échec', 1]] }, d)));
+const piege = '<img src=x>', d = { visage: () => ({ src: 'x.webp', bg: 'red', eq: 'A' }), bg: () => 'red', ecusson: () => '', club: () => piege, nom: id => `${id} ${piege}`, an: () => piege, saison: () => ({ an: piege, dit: piege }) };
+const auMur = q => plan(enPlan(q, d), d), sansBalise = h => h.replace(/<[^>]+>/g, ' ').replace(/\u00a0/g, ' ').replace(/ +/g, ' ');
+exiger('un nom ne s\'écrit jamais en HTML', ![ligne({ eq: 'A', titre: piege, dit: piege }, d), auMur({ genre: 'trio', eq: 'A', ids: ['a', 'b', 'c'] }), auMur({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 1]] }), auMur({ genre: 'clubs', mot: piege, a: 1, b: 0 }),
+  auMur({ genre: 'fiche', rangs: [[piege, piege, piege]] }), auMur({ genre: 'equipe', eq: 'A', trios: [[piege]], duos: [[piege]], gardien: piege })].some(x => x.includes(piege)));
+exiger('un joueur au mur : sa photo, son nom, ses chiffres non nuls, trois au plus, accordés', (h => /<img src="x.webp"/.test(h) && / 2 buts · 1 passe · 5 tirs /.test(sansBalise(h)) && !/échec/.test(h))(auMur({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 2], ['Passe', 1], ['Tir', 5], ['Mise en échec', 3]] })) && / 1 mise en échec /.test(sansBalise(auMur({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 0], ['Mise en échec', 1]] }))));
 /* ---------- le premier arrêt (JP, 25 déc. 2026 : *alignement de toute l'équipe*) ---------- */
 {
   const e = match('equipe'), F = nouvelleFile(), l = premierArret(F, { etat: e, nom: id => id }), nom = id => id;
