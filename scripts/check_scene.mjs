@@ -102,9 +102,13 @@ const FACULTATIVES = ['histoire', 'ballottage', 'elite', 'trou'];
 /* ---------- les sauvegardes : une par sorte de scène, tirées de vraies saisons ---------- */
 const saves = {}, soirs = {}, copie = x => JSON.parse(JSON.stringify(x));
 const garde = (nom, S) => { if (nom in SUITES && !saves[nom]) saves[nom] = copie(figer(S)); };
+// Une équipe éliminée en première ronde suffit pour les scènes, mais ne fournit ni ronde gagnée ni renfort.
+const SOIRS_TEMOINS = ['ronde', 'finale', 'gagne', 'perdu', 'bilan'];
+const aTrouver = () => Object.keys(SUITES).some(k => k !== 'pieces' && !saves[k]) || SOIRS_TEMOINS.some(k => !soirs[k]);
 // Le résultat d'un soir ordinaire attend le lendemain matin : il se garde si ce matin-là n'a aucune nouvelle (Ce soir se mesure d'abord sans elles).
 let candidat = null, duelCible = null;
-for (let g = 1; g <= GRAINES_MAX && Object.keys(SUITES).some(k => k !== 'pieces' && !saves[k]); g++) {
+for (let g = 1; g <= GRAINES_MAX && aTrouver(); g++) {
+  candidat = null;
   await jouerLaRun('malin', g, { espion: (m, S) => {
     const R = S.R;
     if (m === 'repeche' && R.rep && R.rep.tour === 6) garde('repechage', S);
@@ -1076,7 +1080,7 @@ const commandesDuMatch = page => page.locator('.rn-resultat + .rn-bas button').e
     b.scrollWidth <= b.clientWidth + 1 && b.scrollHeight <= b.clientHeight + 1);
 });
 async function verifierSoirs() {
-  for (const nom of ['ronde', 'finale', 'gagne', 'perdu', 'bilan']) {
+  for (const nom of SOIRS_TEMOINS) {
     const R = soirs[nom];
     if (!R) { exiger(`un résultat témoin : ${nom}`, false); continue; }
     const page = await ouvrir(R, null, null, [320, 568]), m = R.matchs.at(-1);
