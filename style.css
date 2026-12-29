@@ -5136,6 +5136,18 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .rs-cell b { font-siz
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions { margin-top: var(--esp-3); }
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions .btn { display: none; }
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #playoffsBtn { display: inline-flex; flex: 0 1 auto; min-height: 44px; padding: 0 var(--esp-4); font-size: var(--t-2); }
+/* La Ligue au téléphone debout (lot 41) : les cinq onglets entrent, « Jouer les séries » est à côté de la fiche, et le classement
+   coule dans la page au lieu de défiler dans sa petite fenêtre ; ses colonnes de droite se glissent toujours de côté. */
+@media (max-width: 639.98px) {
+  body[data-section="ligue"] .sousnav { gap: 0; margin-top: 0; }
+  body[data-section="ligue"] .soustab { flex: 1 0 auto; padding-inline: var(--esp-1); font-size: var(--t-3); letter-spacing: 0; text-transform: none; }
+  body[data-zone="jeu"][data-section="ligue"] #game.bilan .result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  body[data-zone="jeu"][data-section="ligue"] #game.bilan .result > .result-pane { grid-column: 1 / -1; min-width: 0; }
+  body[data-zone="jeu"][data-section="ligue"] #game.bilan .result-hero { padding: 0; border: 0; }
+  body[data-zone="jeu"][data-section="ligue"] #game.bilan .result-actions { margin: 0; }
+  body[data-section="ligue"] .classement-general { max-height: none; overflow-y: hidden; }
+  body[data-section="ligue"] .classement-general table.data td { padding-block: 6px; }
+}
 
 /* ---- L'écran des équipes (#pageEquipes) : la barre d'outils et le bandeau du club sont ancrés, seul .eq-scroll défile ---- */
 .eq-retour { display: inline-flex; align-items: center; gap: var(--esp-1); min-height: 44px; padding: 0 var(--esp-3) 0 var(--esp-2); border: 1px solid color-mix(in srgb, var(--encre) 14%, var(--fond-3)); border-radius: var(--r-1); background: var(--fond-3); color: var(--encre); font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.01em; }

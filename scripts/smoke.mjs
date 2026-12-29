@@ -1200,6 +1200,16 @@ if (enabled) {
         rognes: onglets.map(o => o.querySelector('.navtab-lbl')).filter(l => l.clientHeight < parseFloat(getComputedStyle(l).fontSize) * 1.15).map(l => l.textContent) };
     });
     if (tel.pts > tel.cadre + 1) errors.push(`au téléphone, les points du classement sont hors de l'écran (${tel.pts} px pour ${tel.cadre})`);
+    /* LE CLASSEMENT SUR TOUT L'ÉCRAN (lot 41) : huit clubs dans une petite fenêtre avant ; les seize des séries maintenant, sans fenêtre qui défile dans la page. Les cinq onglets entrent. */
+    const clt = await page.evaluate(() => {
+      const w = document.querySelector('#resultHost .classement-general'), sous = document.querySelector('#sousNav');
+      for (let e = w; e; e = e.parentElement) e.scrollTop = 0;
+      const bas = document.querySelector('#navbar').getBoundingClientRect().top, haut = document.querySelector('#topbar').getBoundingClientRect().bottom;
+      return { vus: [...w.querySelectorAll('tbody tr')].map(r => r.getBoundingClientRect()).filter(r => r.top >= haut && r.bottom <= bas + 1).length, fenetre: w.querySelector('table').offsetHeight - w.clientHeight, onglets: sous.scrollWidth - sous.clientWidth, glisse: getComputedStyle(w).overflowX };
+    });
+    if (clt.vus < 16 || clt.fenetre > 1 || clt.onglets > 1 || clt.glisse !== 'auto') errors.push(`le classement au téléphone : ${clt.vus} clubs à l'écran (16 attendus), ${clt.fenetre} px cachés dans sa fenêtre, onglets qui débordent de ${clt.onglets} px, de côté : ${clt.glisse}`);
+    await cibles44('la Ligue');
+    console.log(`   le classement : ${clt.vus} clubs à l'écran, les cinq onglets entrent`);
     // Et au plus étroit des téléphones courants (26 déc. 2026) : à 360 px, ils sortaient de l'écran.
     await page.setViewportSize({ width: 360, height: 640 });
     const etroit = await page.evaluate(() => { const pts = document.querySelector('#resultHost .classement-general tbody .pts'); return Math.round(pts.getBoundingClientRect().right - pts.closest('.table-wrap').getBoundingClientRect().right); });
