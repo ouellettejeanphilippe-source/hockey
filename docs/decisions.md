@@ -71,6 +71,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : ce qui manque pour monter au Palmarès (28 déc. 2026)
+
+JP a choisi *B · Tableau et fiche* pour le [Palmarès](refonte-rogue-pc.md). Après l’achat des haches, les Bûcherons ont 122 médailles à dépenser. Leurs 1 127 médailles à vie comptent toujours pour Dynastie. Avec la finale déjà jouée, il leur en manque 73. La fiche s’ouvre sur le prochain rang et donne les prix du même catalogue que Ton club. Elle reconnaît les anciens achats et vérifie aussi les exploits des rangs précédents.
+
+On peut lire les exigences même si le cran est fermé. Au cran 2, la prime fait passer 20 médailles à 26 avant la conversion de la caisse. Le jeu garde le cran choisi au départ. Au téléphone, la fiche se lit au-dessus des deux tableaux, comme dans les autres comparatifs du Club.
+
 ### Rogue : essayer l’écusson avec ses couleurs (28 déc. 2026)
 
 JP a choisi *B · Les deux ensemble* pour [Ton club](refonte-rogue-pc.md). Avant, passer aux couleurs effaçait l’écusson à l’essai. Maintenant, Forêt et crème recolore les vingt écussons. Les Harfangs gardent leurs vraies couleurs dans le comparatif jusqu’à l’achat. À 147 médailles, les Bûcherons et Forêt et crème en laissent 97. À 49, il en manque une pour les deux. Les acheter séparément reste possible tant qu’on a de quoi payer le choix confirmé. L’autre reste à l’essai.
@@ -6490,3 +6496,7 @@ JP, 5 h 36 UTC : *Cette nuit, améliorer les animations encore et sprites, joueu
 - **Parti du match à cartes, avant le match** : les trois petits visages et les trois noms de chaque club, remplacés par une photo de chaque côté.
 - **Essayé et écarté** : les deux couleurs vives au coup d'envoi (un club bleu foncé sortait en gris) ; elles sont maintenant celles du bandeau du direct. Un écusson au centre de la patinoire : le direct ne sait pas toujours qui est chez lui, il aurait menti une fois sur deux.
 - **La bobine de la roulette ne touche pas au hasard du jeu** : les clubs qui passent se tirent du vestiaire déjà sorti.
+
+## Sur glace : Nouveau au départ, 60 images par seconde (29 déc. 2026)
+
+JP : *plus naturel, plus fluide […] moins de ressources de puissance*. Devant une vidéo côte à côte, sur cartes : « Pousser, Nouveau au départ » et « 60, avec 120 au choix ». Nouveau remplace Lisse au départ parce que le bâton et le poids du corps s'y lisent mieux et que les gestes adoucis y vivent ; il demande un peu plus de processeur que Lisse. Un choix de Pixels est gardé. La limite à 60 vaut pour un écran d'environ 105 Hz et plus ; à 90 Hz, une image sur deux en ferait 45 : il garde sa cadence.

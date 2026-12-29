@@ -24,7 +24,7 @@ globalThis.localStorage = {
   setItem: (k, v) => { ecritures++; memoire.set(k, String(v)); },
   removeItem: k => { memoire.delete(k); },
 };
-const { lireMeta, ecrireMeta, PRESTIGES, EXIGENCES, PRIME_EXIGENCE, ecussonsAVie, rangDePrestige, voiesOuvertes, prixDeLaVoie, projeterVoie, ouvrirUneVoie, payerEcussons,
+const { lireMeta, ecrireMeta, PRESTIGES, EXIGENCES, PRIME_EXIGENCE, ecussonsAVie, rangDePrestige, rangsDePrestige, voiesOuvertes, prixDeLaVoie, projeterVoie, ouvrirUneVoie, payerEcussons,
   exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, projeterAmelioration, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta, prochaineMarche } = await import('../js/rogue.js');
 const { rayonsDuClub, projeterTenue, prendreAuClub, nomDuClub } = await import('../js/club.js');
 const { LEGENDES, graverAuCartable, legendesDe, ajouterAuCartable, albumDuCartable, coachAuCartable } = await import('../js/cartable.js');
@@ -237,6 +237,12 @@ const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), .
   exiger('le palmarès garde la meilleure run : la plus loin en séries, puis les points', m.meilleur.ronde === 2 && m.meilleur.pts === 26 && m.coupes === 0, JSON.stringify(m.meilleur));
   ecrireMeta({ ...m, ecussons: 0 });
   exiger('dépenser ne fait pas baisser le rang', rangDePrestige(lireMeta()) === 4);
+  const club = neuf({ ecussons: 122, ecussonsAVie: 1127, jalons: { series: true, ronde: true, finale: true }, club: { pris: ['ecusson:couronne'] } });
+  const rangs = rangsDePrestige(club), dynastie = rangs.at(-1), objets = rayonsDuClub(club).flatMap(r => r.objets).filter(o => o.rang === 4);
+  exiger('Palmarès : à 1 127 à vie, il manque 73 pour Dynastie même après les achats', rangDePrestige(club) === 3 && rangs[3].acquis && dynastie.manque === 73 && !dynastie.exploits.length && !dynastie.acquis);
+  exiger('la couronne d’avant reste au rang Dynastie, déjà acquise, Noir et or en coûte 60', objets.length === 2 && objets[0].cle === 'royaux' && objets[0].acquis && !objets[0].prix && objets[1].cle === 'dynastie' && objets[1].prix === 60);
+  const saute = { ...club, ecussonsAVie: 1300, jalons: { finale: true, series: true } }, dernier = rangsDePrestige(saute).at(-1);
+  exiger('même avec assez de médailles, il faut chaque exploit dans l’ordre', !dernier.manque && !dernier.acquis && dernier.exploits.join() === 'gagner une ronde' && rangDePrestige(saute) === 2);
 }
 
 /* ---------- 5. les exigences ---------- */

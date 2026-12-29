@@ -8,7 +8,9 @@ Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on
 
 Le [devis du Rogue PC](refonte-rogue-pc.md) rassemble les choix de JP. Il veut d’abord toutes les fonctions et les renseignements sur PC et tablette, puis revoir avec lui la navigation mobile. Garder l’ardoise de Ce soir et comparer les valeurs qui changent. Sont passés par ce travail : le repêchage, Ce soir, l’alignement et le banc, la Masse, le marché, les portes et les pochettes, les résultats et les archives, la Ligue, les séries et l’Album.
 
-Dans la bêta, les dix moments et la séquence se préparent avant le match, depuis Ce soir ou Alignement › Cartes (#823). Au Club, JP a choisi *A puis B* pour Contrôle : les neuf améliorations puis le remplacement, à essayer avec quatre cases pleines. Pour Variété, *C · Tableau et tirage* : comparer les huit règles et les cartes qui changent avant d’ouvrir Le Doc. Depuis la fin, on voit un exemple. Pour Ton club, *B · Les deux ensemble* : essayer les Bûcherons en vert et crème, prendre seulement l’écusson puis revenir aux Harfangs sans repayer. Restent à voir avec JP le Palmarès et le départ, puis les menus mobiles. Les essais tactiles ici sont ceux de Chromium.
+Dans la bêta, les dix moments et la séquence se préparent avant le match, depuis Ce soir ou Alignement › Cartes (#823). Au Club, JP a choisi *A puis B* pour Contrôle : les neuf améliorations puis le remplacement, à essayer avec quatre cases pleines. Pour Variété, *C · Tableau et tirage* : comparer les huit règles et les cartes qui changent avant d’ouvrir Le Doc. Depuis la fin, on voit un exemple. Pour Ton club, *B · Les deux ensemble* : essayer les Bûcherons en vert et crème, prendre seulement l’écusson puis revenir aux Harfangs sans repayer.
+
+Au Palmarès, *B · Tableau et fiche* : à 1 127 médailles à vie et la finale jouée, il manque 73 médailles pour Dynastie. Ouvrir le cran 2 puis revenir au départ : le cran choisi doit avoir tenu. Restent à voir avec JP le départ, puis les menus mobiles. Les essais tactiles ici sont ceux de Chromium.
 
 ## Sur glace au 26 déc. 2026
 

@@ -221,18 +221,18 @@ function choixDuClub(m = lireMeta()) {
  */
 const ANCIENS = { 'ecusson:harfang': 'harfangs', 'ecusson:huard': 'huards', 'ecusson:loup': 'loupsgarous', 'ecusson:comete': 'cometes', 'ecusson:hache': 'bucherons', 'ecusson:flocon': 'blizzard', 'ecusson:eclair': 'tonnerre', 'ecusson:patte': 'ours', 'ecusson:couronne': 'royaux' };
 const clubDAvant = cle => (cle.startsWith('nom:') ? cle.slice(4) : ANCIENS[cle]);
-function objetDuClub(m, rayon, cle) {
+function objetDuClub(m, rayon, cle, prestige) {
   const o = CATALOGUE[rayon][cle], pris = m.club?.pris || [];
   const ancien = rayon === 'club' && (m.club?.nom === cle || pris.some(k => clubDAvant(k) === cle));
   const acquis = !o.prix || ancien || pris.includes(`${rayon}:${cle}`);
-  const verrou = !acquis && o.rang > rangDePrestige(m) ? PRESTIGES[o.rang].nom : '';
-  return { cle, nom: o.nom, prix: acquis ? 0 : o.prix, acquis, verrou, ...(o.primary ? { nuance: [o.primary, o.secondary] } : {}) };
+  const rang = o.rang || 0, verrou = !acquis && rang > prestige ? PRESTIGES[rang].nom : '';
+  return { cle, nom: o.nom, prix: acquis ? 0 : o.prix, rang, acquis, verrou, ...(o.primary ? { nuance: [o.primary, o.secondary] } : {}) };
 }
 /* Les écussons de la grille prennent la teinte essayée. Le témoin porte toujours les vraies couleurs. */
 export function rayonsDuClub(m, essai = {}) {
-  const actuel = choixDuClub(m), palette = Object.hasOwn(PALETTES, essai.palette) ? essai.palette : actuel.palette;
+  const actuel = choixDuClub(m), prestige = rangDePrestige(m), palette = Object.hasOwn(PALETTES, essai.palette) ? essai.palette : actuel.palette;
   return Object.entries(CATALOGUE).map(([rayon, liste]) => ({ cle: rayon, objets: Object.keys(liste).map(cle => ({
-    ...objetDuClub(m, rayon, cle), porte: actuel[rayon] === cle, choisi: (essai[rayon] || actuel[rayon]) === cle,
+    ...objetDuClub(m, rayon, cle, prestige), porte: actuel[rayon] === cle, choisi: (essai[rayon] || actuel[rayon]) === cle,
     ...(rayon === 'club' ? { apercu: ecussonDe({ club: cle, palette }), original: actuel.club === cle ? ecussonDe(actuel) : '' } : {}),
   })) }));
 }
@@ -240,10 +240,10 @@ export function rayonsDuClub(m, essai = {}) {
 export function projeterTenue(m, choix) {
   const actuel = choixDuClub(m), cles = Object.keys(choix);
   if (!cles.length || cles.some(r => !Object.hasOwn(CATALOGUE, r) || !Object.hasOwn(CATALOGUE[r], choix[r]))) return { ok: false };
-  const achats = [], club = { ...m.club, ...actuel, ...choix };
+  const achats = [], club = { ...m.club, ...actuel, ...choix }, prestige = rangDePrestige(m);
   let prix = 0, verrou = '';
   for (const r of cles) {
-    const o = objetDuClub(m, r, choix[r]);
+    const o = objetDuClub(m, r, choix[r], prestige);
     if (o.acquis || choix[r] === actuel[r]) continue;
     prix += o.prix;
     verrou ||= o.verrou;
