@@ -1483,6 +1483,18 @@ if (enabled) {
    * chercher la valeur — le DOM ne la porte pas, et c'est voulu — c'est de ne
    * pas signer une carte que le jeu peint en rouge.
    */
+  /* LE BILAN D'UN COUP D'ŒIL (lot 40) : l'histoire de la saison commence dans la moitié haute de l'écran ; la fiche et le rang ne sont plus dits aussi dans l'en-tête. */
+  {
+    const b = await page.evaluate(() => {
+      const vu = e => !!e && e.getClientRects().length > 0, h = s => document.querySelector(s)?.getBoundingClientRect().top;
+      scrollTo(0, 0);
+      return { pane: Math.round(h('.result-pane .result-section') ?? 9999), tete: vu(document.querySelector('.tete-chiffres')), rangs: new Set([...document.querySelectorAll('.result-strip .rs-cell, .result-actions .btn:not(#playoffsBtn)')].map(e => Math.round(e.getBoundingClientRect().top))).size,
+        coupes: [...document.querySelectorAll('.rs-cell .k, .rs-cell b, .result-actions .btn')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()) };
+    });
+    if (b.pane > 480 || b.tete || b.rangs !== 2 || b.coupes.length) errors.push(`le bilan au téléphone : l'histoire à ${b.pane} px (480 au plus), en-tête chiffré ${b.tete}, ${b.rangs} rangées (2 attendues), coupés : ${b.coupes.join(' | ') || 'aucun'}`);
+    await cibles44('le bilan');
+    console.log(`   le bilan : l'histoire commence à ${b.pane} px, six chiffres et trois boutons sur une rangée chacun`);
+  }
   const ESSAIS = 8;
   let po = await page.$('#playoffsBtn'), essais = 0;
   while (!po && essais < ESSAIS) {

@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### 82-0 : le bilan de fin de saison resserré au téléphone (29 déc. 2026)
+
+**Décidé.** JP, sur maquette : « Oui, resserrer ». La fiche et le rang étaient écrits deux ou trois fois et poussaient l'histoire de la saison au bas de l'écran. Ils se disent une fois ; aucun chiffre ne part, aucun bouton non plus : « Copier » et « Rejouer » y ont leur mot court, le nom complet reste au lecteur d'écran.
+
+**Pas touché.** Le téléphone couché et le grand écran : tout y tenait déjà.
+
 ### 82-0 et Sur table : les Lignes en tuiles au téléphone (29 déc. 2026)
 
 **Décidé.** JP, sur maquette : « Oui, en tuiles ». L'écran montrait trois joueurs à la fois, un onglet par groupe : on ne voyait jamais son club. Une tuile par joueur le montre d'un coup d'œil, et les rangées d'avant restent au complet à « Tous les chiffres » (JP : *je veux coup d'oeil plus facile, pas perte d'info*).
