@@ -5651,7 +5651,7 @@ Un critique a joué Sur table à 390 × 844 (4.243.0 et 4.244.0 en ligne) ; ses 
 
 Après les bogues, ce que le critique ne pouvait pas savoir en jouant. Aucune règle du jeu ne change : ce qui se disait mal, ou pas du tout, se dit, et vrai. Ça vaut pour La saison comme pour la bêta (le cran et la vue du quart dans les deux ; la fiche aux cartes, le bouton et le carton dans la bêta, qui a les cartes).
 
-- **Le cran de la ligue.** Les adversaires montent d'un quart à l'autre (`RUN.ETAPES` : 1, 3, 6, 12, puis 10 en séries, plus l'exigence), et rien ne le disait. `cranDeLaLigue` le dit avec les éditions que `habillerLaLigue` leur met vraiment : « leur tiers du haut en Cadre, le reste en Base » au quart I, « tous en Holo » au quart IV. Sous « Ta chance » (« ligue au cran 3 »), et à la vue du quart. À la bêta, son panneau « Ce quart » prend la place de celui du budget et dit les deux : « La ligue monte au cran 3 : tous leurs joueurs en Cadre. Ton budget passe à 3 points », puis le cran du quart suivant. La saison n'a pas la place d'un panneau (la vue tient à 18 px près à 390 × 844, \`check_scene\`) : son en-tête dit « cran 3 ↑ », et la phrase entière est dans son nom au survol.
+- **Le cran de la ligue.** Les adversaires montent d'un quart à l'autre (`RUN.ETAPES` : 1, 3, 6, 12, puis 10 en séries à ce moment-là, plus l'exigence), et rien ne le disait. `cranDeLaLigue` le dit avec les éditions que `habillerLaLigue` leur met vraiment : « leur tiers du haut en Cadre, le reste en Base » au quart I, « tous en Holo » au quart IV. Sous « Ta chance » (« ligue au cran 3 »), et à la vue du quart. À la bêta, son panneau « Ce quart » prend la place de celui du budget et dit les deux : « La ligue monte au cran 3 : tous leurs joueurs en Cadre. Ton budget passe à 3 points », puis le cran du quart suivant. La saison n'a pas la place d'un panneau (la vue tient à 18 px près à 390 × 844, \`check_scene\`) : son en-tête dit « cran 3 ↑ », et la phrase entière est dans son nom au survol.
 - **La chance d'une carte.** « 91 % · très dangereuse » ne disait pas combien elle marque. Le dos dit maintenant « part 91 % · but 1 sur 6 » : qu'elle parte (sa chance sur la carte), puis que son lancer entre, lu par le moteur avec les mêmes pièces que le vrai lancer (`lireChance`, js/sim.js : le mode de lecture `espP`, sous un hasard à part, sans journal ni dé du match). `check_chance_dite` le prouve : les mêmes matchs, lus ou non, finissent pareil (120 sur 120), et 517 chances jouées ont marqué 88 buts pour 92,3 annoncés. Ce que le chiffre ne compte pas : un tir bloqué, un gardien volé.
 - **« Simulée ».** « Ta chance » se calcule au moteur, sans les cartes : à la bêta, elle le dit dessous, avec ta fiche aux cartes (les matchs de la run joués au match à cartes, `ficheAuxCartes` ; une run entamée ne compte qu'à partir de maintenant). La cédule dit le rang de chaque adversaire à venir.
 - **Les trois premiers matchs.** S'il te reste un point et qu'une carte de ta main se paie, le bouton dit « Il te reste 1 point · jouer quand même ». Après le troisième match, il se tait.
@@ -6492,6 +6492,15 @@ JP, 5 h 36 UTC : *Cette nuit, améliorer les animations encore et sprites, joueu
 - **Parti du match à cartes, avant le match** : les trois petits visages et les trois noms de chaque club, remplacés par une photo de chaque côté.
 - **Essayé et écarté** : les deux couleurs vives au coup d'envoi (un club bleu foncé sortait en gris) ; elles sont maintenant celles du bandeau du direct. Un écusson au centre de la patinoire : le direct ne sait pas toujours qui est chez lui, il aurait menti une fois sur deux.
 - **La bobine de la roulette ne touche pas au hasard du jeu** : les clubs qui passent se tirent du vestiaire déjà sorti.
+
+## La fin de saison du Rogue paie mieux (28 déc. 2026)
+
+JP, sur carte : *Oui, ce réglage*. `RUN.ETAPES` passe de 1, 3, 6, 12, 10 à **1, 3, 6, 10, 9**.
+
+- **Pourquoi** : les clubs adverses jouent maintenant à leur poste, donc un peu mieux. À 12 et 10, le bâtisseur finissait en feu 3 % du temps et gagnait 3,5 Coupes sur 64.
+- **Mesuré** (robot malin, graines 4000 et plus) : 11 et 10, 13 % et 1,5 Coupe ; 11 et 9, 13 % et 6,5 ; 10 et 9, 25 % et 7 sur 64, sur 256 saisons, seul dans les deux cibles.
+- **Les séries restent un cran sous le dernier quart** : l'adversaire y a déjà son banc de pièces.
+- **Le jeu blanc à 30 arrêts, dans la même PR** : ce réglage le faisait graver dans 85 à 86 % des saisons (borne 85 %). JP avait déjà choisi 30 arrêts le 22 déc. (PR 670) ; mesuré, 52 %. Le chapeau à quatre buts attend encore la bêta avec la 670.
 
 ## Sur glace : Nouveau au départ, 60 images par seconde (29 déc. 2026)
 
