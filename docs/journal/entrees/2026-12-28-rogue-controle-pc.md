@@ -1,0 +1,2 @@
+**Voir ce que chaque marche change au départ et remplacer une amélioration sans repayer** (JP : *A puis B*). Les neuf améliorations, le solde, les cœurs et les objectifs se comparent avant l’achat. Le retour au départ garde le tirage et les choix permis.
+`js/rogue.js`, `js/run-jeu.js`, `js/run-scenes.js`, `style.css` : deux colonnes dès 700 px, trois à l’échange dès 1 200 px. `check_meta`, `check_neuf`, `check_scene`, `essai_run`.

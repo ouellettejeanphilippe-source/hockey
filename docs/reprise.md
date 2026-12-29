@@ -1,8 +1,14 @@
 # Le point de reprise
 
-Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on le réécrit à la fin d'une grosse session, on ne l'allonge pas. État au **25 déc. 2026** pour Sur glace, au 23 pour le reste. Le détail est dans `docs/decisions.md`, `LIVRAISON.md` et `docs/journal/entrees/`.
+Ce que la prochaine session doit savoir avant de continuer. Tenu à la main : on le réécrit à la fin d'une grosse session, on ne l'allonge pas. État au **28 déc. 2026** pour le Rogue sur PC. Le détail est dans `docs/decisions.md`, `LIVRAISON.md` et `docs/journal/entrees/`.
 
 **Presque rien de ce qui suit n'a été joué à la main.** Ce sont des robots, des essais d'écran et des captures. JP essaie sur son Android ; ses impressions passent avant tout chiffre de robot.
+
+## Rogue sur PC et tablette au 28 déc. 2026
+
+Le [devis du Rogue PC](refonte-rogue-pc.md) rassemble les choix de JP. Il veut d’abord toutes les fonctions et les renseignements sur PC et tablette, puis revoir avec lui la navigation mobile. Garder l’ardoise de Ce soir et comparer les valeurs qui changent. Sont passés par ce travail : le repêchage, Ce soir, l’alignement et le banc, la Masse, le marché, les portes et les pochettes, les résultats et les archives, la Ligue, les séries et l’Album.
+
+Dans la bêta, la page de gestion du paquet est partie. Les dix moments et la séquence se préparent avant le match, depuis Ce soir ou Alignement › Cartes (#823). Au Club, JP a choisi *A puis B* pour Contrôle : les neuf améliorations puis le remplacement, à essayer avec quatre cases pleines et le budget à la quatrième marche. Restent à voir avec JP les autres pages du Club et le départ. Les essais tactiles ici sont ceux de Chromium.
 
 ## Sur glace au 26 déc. 2026
 

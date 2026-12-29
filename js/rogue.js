@@ -118,40 +118,28 @@ export function ouvrirUneVoie(cle) {
  */
 const RETENUE = 50_000_000;
 export const AMELIORATIONS = {
-  budget: { nom: 'Le budget du repêchage', dit: 'Ton repêchage retrouve 10 M$ de budget.', prix: [30, 50, 70, 90, 110] },
-  relances: { nom: 'Les relances', dit: 'Une relance de plus au repêchage : un autre vestiaire, le même tour. La sixième marche : une relance gratuite des joueurs tendus à chaque quart.', prix: [15, 20, 25, 30, 40, 60] },
+  budget: { nom: 'Le budget du repêchage', dit: 'Chaque marche ajoute 10 M$ au repêchage. À la dernière, le proprio exige deux objectifs par quart et te donne un cœur de moins.', prix: [30, 50, 70, 90, 110] },
+  relances: { nom: 'Les relances', dit: 'Les cinq premières marches donnent chacune une relance au repêchage. La sixième permet de relancer les joueurs tendus gratuitement une fois par quart.', prix: [15, 20, 25, 30, 40, 60] },
   affiche: { nom: 'La troisième affiche', dit: 'Une affiche de plus à poser à chaque quart.', prix: [60] },
   offert: { nom: 'Un quatrième joueur', dit: 'Après un gros match gagné, quatre joueurs tendus au lieu de trois.', prix: [80] },
-  verrou: { nom: 'Verrouiller des cartes', dit: 'Une carte de ton cartable de plus, choisie à l\'Album, imposée à coup sûr.', prix: [30, 45, 60] },
+  verrou: { nom: 'Verrouiller des cartes', dit: 'Choisis tes cartes à l’Album. Au repos, tes choix restent en mémoire et les cartes ne sont plus imposées.', prix: [30, 45, 60] },
   coach: { nom: 'Choisir ton entraîneur', dit: 'Un entraîneur de plus au tirage du départ : tu choisis lequel.', prix: [40, 60] },
   piece: { nom: 'Une pièce de départ au choix', dit: 'Au départ, une des deux pièces de banc se choisit parmi trois.', prix: [50] },
   retirage: { nom: 'Refaire le tirage', dit: 'Une fois par run, avant ton premier tour : ton club imposé se tire de nouveau.', prix: [50] },
-  voir: { nom: 'Voir d\'avance', dit: 'À la feuille du soir, le meilleur joueur que ce club te tendrait s\'il tombe.', prix: [40] },
+  voir: { nom: 'Voir d\'avance', dit: 'Ce soir montre le meilleur niveau que ce club pourrait te proposer si tu le bats en saison.', prix: [40] },
 };
 export const marcheDeLAmelioration = (m, k) => Math.min(AMELIORATIONS[k].prix.length, Math.max(0, (m.ameliorations || {})[k] || 0));
-/*
- * CE QUE TES MÉDAILLES APPROCHENT AU CONTRÔLE (l'audit des modes, 19 déc. 2026 : la fin d'une run disait ce qu'elle
- * rapporte, jamais à quoi ça sert) : la marche la moins chère qui reste — { cle, nom, marche (de 1), prix, manque } —, ou
- * null quand tout est au bout. Entre deux marches au même prix, l'ordre d'`AMELIORATIONS`.
- */
+/* La fin de run propose la marche la moins chère qui reste. À prix égal, garder l'ordre du tableau. */
 export function prochaineMarche(m) {
-  const reste = Object.keys(AMELIORATIONS).filter(k => prixDeLAmelioration(m, k) != null);
-  if (!reste.length) return null;
-  const k = reste.reduce((a, b) => (prixDeLAmelioration(m, b) < prixDeLAmelioration(m, a) ? b : a));
-  const prix = prixDeLAmelioration(m, k);
-  return { cle: k, nom: AMELIORATIONS[k].nom, marche: marcheDeLAmelioration(m, k) + 1, prix, manque: Math.max(0, prix - (m.ecussons || 0)) };
+  let choix = null;
+  for (const [cle, { nom }] of Object.entries(AMELIORATIONS)) {
+    const { prix, manque } = projeterAmelioration(m, cle, 'acheter');
+    if (prix != null && (!choix || prix < choix.prix)) choix = { cle, nom, marche: marcheDeLAmelioration(m, cle) + 1, prix, manque };
+  }
+  return choix;
 }
 /* Le prix de sa prochaine marche, ou null quand elle est au bout. */
 export const prixDeLAmelioration = (m, k) => AMELIORATIONS[k].prix[marcheDeLAmelioration(m, k)] ?? null;
-export function acheterUneAmelioration(k) {
-  const m = lireMeta(), prix = AMELIORATIONS[k] ? prixDeLAmelioration(m, k) : null;
-  if (prix == null) return { ok: false };
-  if ((m.ecussons || 0) < prix) return { ok: false, manque: prix - (m.ecussons || 0) };
-  // Achetée, elle s'active d'elle-même s'il reste une case.
-  const actives = activesDe(m);
-  ecrireMeta({ ...m, ecussons: m.ecussons - prix, ameliorations: { ...(m.ameliorations || {}), [k]: marcheDeLAmelioration(m, k) + 1 }, actives: actives.includes(k) || actives.length >= casesDe(m) ? actives : [...actives, k] });
-  return { ok: true, prix };
-}
 /*
  * LES CASES (JP, 26 nov. 2026 : *comme des skill trees, comme le Witcher 3, avec un max d'upgrades en même temps*) : ce que
  * tu achètes reste à toi, mais une run n'en porte que quelques-unes, celles que tu actives au Club. Les cases s'ouvrent avec
@@ -161,8 +149,34 @@ const CASES = [0, 0, 2, 4, 7, 11];              // la run jouée qui ouvre chaqu
 export const casesDe = m => CASES.filter(n => (m.runs || 0) >= n).length;
 /* La prochaine case : dans combien de runs, ou null quand elles sont toutes ouvertes. */
 export const prochaineCase = m => { const n = CASES.find(x => x > (m.runs || 0)); return n == null ? null : n - (m.runs || 0); };
-export const activesDe = m => [...new Set(m.actives || [])].filter(k => AMELIORATIONS[k] && marcheDeLAmelioration(m, k) > 0).slice(0, casesDe(m));
-/* Activer ou retirer : rend { ok }, ou { plein } quand il n'y a plus de case. */
+export const activesDe = m => [...new Set(m.actives || [])].filter(k => Object.hasOwn(AMELIORATIONS, k) && marcheDeLAmelioration(m, k) > 0).slice(0, casesDe(m));
+/* Le Club compare des copies. Au moment de confirmer, on refait le même geste sur la carrière à jour.
+ * Même sans assez de médailles on peut regarder la marche, mais seul un résultat « ok » s'enregistre. */
+export function projeterAmelioration(m, k, geste, sort) {
+  if (!Object.hasOwn(AMELIORATIONS, k)) return { ok: false };
+  const a = activesDe(m), active = a.includes(k), plein = a.length === casesDe(m), n = marcheDeLAmelioration(m, k);
+  if (geste === 'acheter') {
+    const prix = prixDeLAmelioration(m, k);
+    if (prix == null) return { ok: false };
+    const solde = (m.ecussons || 0) - prix;
+    return { ok: solde >= 0, prix, manque: Math.max(0, -solde), apres: { ...m, ecussons: solde,
+      ameliorations: { ...m.ameliorations, [k]: n + 1 }, actives: active || plein ? a : [...a, k] } };
+  }
+  if (!n) return { ok: false };
+  if (geste === 'remplacer') {
+    if (!plein || active || !a.includes(sort)) return { ok: false };
+    return { ok: true, apres: { ...m, actives: a.map(c => c === sort ? k : c) } };
+  }
+  if (geste !== 'activer' || (!active && plein)) return { ok: false, plein };
+  return { ok: true, apres: { ...m, actives: active ? a.filter(c => c !== k) : [...a, k] } };
+}
+function appliquerAmelioration(k, geste, sort) {
+  const { apres, ...resultat } = projeterAmelioration(lireMeta(), k, geste, sort);
+  if (resultat.ok) ecrireMeta(apres);
+  return resultat;
+}
+export const acheterUneAmelioration = k => appliquerAmelioration(k, 'acheter');
+export const activerUneAmelioration = (k, sort) => appliquerAmelioration(k, sort == null ? 'activer' : 'remplacer', sort);
 /* Les cartes verrouillées à l'Album (des clés du cartable), autant que la marche achetée ; la run les impose d'abord. */
 export const verrousDe = m => (m.verrous || []).slice(0, marcheDeLAmelioration(m, 'verrou'));
 export function verrouillerUneCarte(k) {
@@ -172,21 +186,15 @@ export function verrouillerUneCarte(k) {
   ecrireMeta({ ...m, verrous: v.includes(k) ? v.filter(x => x !== k) : [...v, k] });
   return { ok: true };
 }
-export function activerUneAmelioration(k) {
-  const m = lireMeta(), actives = activesDe(m);
-  if (!AMELIORATIONS[k] || !marcheDeLAmelioration(m, k)) return { ok: false };
-  if (!actives.includes(k) && actives.length >= casesDe(m)) return { ok: false, plein: true };
-  ecrireMeta({ ...m, actives: actives.includes(k) ? actives.filter(x => x !== k) : [...actives, k] });
-  return { ok: true };
-}
 /* Les familles pointues que ta carrière a ouvertes (V36, la tranche 6) : le vestiaire toujours ; les autres, par leur exploit (les séries jouées, une ronde gagnée, la finale, la Coupe). */
 export const famillesOuvertes = m => Object.keys(FAMILLES_POINTUES).filter(f => { const x = FAMILLES_POINTUES[f].exploit; return !x || (x === 'coupe' ? (m.coupes || 0) > 0 : !!(m.jalons || {})[x]); });
 /* Ce que la prochaine run reçoit (`controleDe`, js/run.js). */
 export const controleDuMeta = m => {
-  const n = k => (activesDe(m).includes(k) ? marcheDeLAmelioration(m, k) : 0), poche = n('budget') < AMELIORATIONS.budget.prix.length;
+  const actives = activesDe(m), n = k => actives.includes(k) ? marcheDeLAmelioration(m, k) : 0;
+  const budget = n('budget'), poche = budget < AMELIORATIONS.budget.prix.length;
   return {
     relances: Math.min(5, n('relances')), relanceOfferte: n('relances') > 5, affiches: 2 + n('affiche'), offerts: 3 + n('offert'),
-    retenue: RETENUE * (1 - n('budget') / AMELIORATIONS.budget.prix.length), coeurs: poche ? 3 : 2,
+    retenue: RETENUE * (1 - budget / AMELIORATIONS.budget.prix.length), coeurs: poche ? 3 : 2,
     // Un club poche a un proprio lousse : tant que le budget n'est pas racheté, un objectif sur trois lui suffit (JP, 27 nov. 2026),
     // et il garde trois cœurs (JP, 30 nov. 2026 : mesuré, la deuxième run congédiait 4 fois sur 12, la première 1 fois).
     tenir: poche ? 1 : 2,
