@@ -6,6 +6,7 @@
  *
  *   node scripts/check_tele.mjs      (instantané ; dans tout.mjs)
  */
+import { emission } from '../js/glace-segments.js';
 import { DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTES, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from '../js/glace-tele.js';
 import { horsGlace } from '../js/glace-foule.js';
 import { MATCH, CELEBRATION, LIGNE_BUT, FILET } from '../js/physique.js';
@@ -70,7 +71,7 @@ exiger('le mouvement réduit : elle ne bouge pas', [0, 0.5, 1].every(k => approc
 exiger('le balayage couvre au milieu de sa course', BALAI.couvre * 2 === BALAI.duree && BALAI.couvre < DUREE_CARTE / 4);
 exiger('la reprise se nomme : le mot, ce qu\'elle montre, jamais en HTML', (h => /Reprise/.test(h) && /Lafleur/.test(h) && !h.includes('<img>'))(bandeDeReprise({ bg: 'red', ink: 'white', titre: 'Lafleur', dit: '<img>' })));
 const duClub = plus => ({ nom: 'Montréal', saison: '1976-77', bg: 'red', ink: 'white', ecusson: '', tag: 'MTL', gardien: 'Ken Dryden', visage: '', arr: 91, trio: 'Shutt – Lemaire – Lafleur', ...plus });
-const pres = presentation({ A: duClub(), B: duClub({ nom: 'San Jose', gardien: '<b>', arr: '' }) });
+const pres = presentation({ A: duClub(), B: duClub({ nom: 'San Jose', gardien: '<b>', arr: '' }) }) + emission({ nombre: 3, suite: 'Au jeu' });
 exiger('la présentation : courte, puis très courte ; les gardiens, un bouton pour passer', PRESENTATION.pleine <= 5 && PRESENTATION.courte <= 2 && pres.includes('Ken Dryden') && pres.includes('Arrêts 91') && pres.split('Arrêts').length === 2 && pres.includes('data-rideau') && pres.includes('&lt;b&gt;'));
 exiger('le balayage porte l\'écusson, ou la couleur seule', balai({ bg: 'red', stripe: 'blue', ecusson: 'x.svg' }).includes('x.svg') && !balai({ bg: 'red', stripe: 'blue', ecusson: '' }).includes('<img'));
 

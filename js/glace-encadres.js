@@ -193,9 +193,3 @@ export function plateau(q, d) {
   if (q.genre === 'trio') return `<div class="sg-trio-tele" style="--eq:${club.bg};--eq-ink:${club.ink}">${q.ids.map(id => `<span><b>${esc(parNom(d.nom(id)).gros)}</b></span>`).join('')}</div>`;
   return bande({ ...club, saison: d.saison(q.ids[0]), ...parNom(d.nom(q.ids[0])), dit: q.chiffres.filter(([, n]) => n).slice(0, 3).map(([m, n]) => mots(m, n)).join(' · ') });
 }
-/* L'ENTRACTE (JP, 24 déc. 2026 : *animation entre les périodes avec courte analyse du match*) : ses phrases (js/glace-analyse.js), toutes les
-   stats si on les demande, le bouton de la suite. */
-export const entracte = ({ titre, lignes, stats, suite }) => `<div class="sg-mitemps"><h3>${esc(titre)}</h3>
-  ${lignes.map((l, i) => `<p style="--i:${i}"><b>${esc(l.gros)}</b><span>${esc(l.dit).replace(/ ([:;!?])/g, '\u00a0$1')}</span></p>`).join('')}
-  <table>${stats}</table><button type="button" class="sg-vers-stats" aria-pressed="false">Toutes les stats</button>
-  <button type="button" class="btn go" data-rideau>▶ ${esc(suite)}</button></div>`;

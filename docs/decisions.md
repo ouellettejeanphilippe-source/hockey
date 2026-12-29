@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### 82-0 et Sur table : le vestiaire au téléphone, les joueurs d'abord (29 déc. 2026)
+
+JP a choisi sur maquettes « Oui, debout et couché ». Six bandes s'empilaient avant le premier joueur : trois rangées entières à 390 × 844, aucune à 844 × 390. Rien n'est retiré : le plafond monte à côté du menu, le salaire entre dans le bouton « Signer », la recherche et le tri passent derrière une loupe, au prix d'un toucher. Écarté : la recherche toujours visible (une demi-rangée de joueurs de moins). Couché, la bascule « Par poste » cède aux filtres de poste, comme debout.
+
 ### Rogue : cartes et fiche dans l’Album (28 déc. 2026)
 
 JP a choisi la grille avec la carte agrandie à droite. Sur PC, la recherche par nom ignore les accents et la casse. Elle porte sur la collection entière, avec les filtres de club, de position et d’édition. La fiche affiche toutes les gravures et conserve le verrou quand il est débloqué.
@@ -74,6 +78,18 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 ### Rogue : comparer avant de repêcher (28 déc. 2026)
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
+
+### Rogue : comparer les contrats et les clubs au doigt (29 déc. 2026)
+
+JP a choisi *A · Côte à côte* sur tablette et *B · Aperçu au bas* au téléphone. Au match 18 contre Vegas, les petits écrans montraient vingt matchs, les huit derniers et les douze suivants. On retrouve les 82 et les tris des 32 clubs à toutes les largeurs. On peut ouvrir les joueurs de Vegas ou la feuille du match 8, puis revenir à la comparaison. En séries, le numéro du match repart à un à chaque ronde et le lien garde le numéro de la bonne archive.
+
+À la Masse, Bourque coûte 10 050 000 $. Son départ libère 5 025 000 $, qui s’ajoutent aux 287 500 $ libres. Les 5 312 500 $ disponibles se lisent avant l’arrivée du remplaçant : une carte de run peut changer le salaire qui compte au plafond quand il arrive. Le détail distingue le salaire, la charge au plafond et la retenue. Le calcul d’une signature reste à l’échange. [Devis et essais](refonte-rogue-pc.md).
+
+### Rogue : le banc, la saison et les exigences au départ (28 déc. 2026)
+
+JP a choisi *A · Ensemble* pour [le départ](refonte-rogue-pc.md). À 1 440 × 900, il fallait descendre de 639 px pour passer des entraîneurs au bas des réglages de la bêta. Les trois colonnes montrent maintenant le banc, les choix de saison et ce qu’on aura au repêchage. À la tablette, les choix de saison suivent le banc, les chiffres restent à droite. Le Rogue ordinaire garde le banc et les chiffres.
+
+Le budget affiché précède les joueurs imposés. Dans l’essai des Bûcherons, l’avance donne 40 jetons de plus et réserve 3 M$ toute la saison. Refaire le tirage change les joueurs fournis et garde cette avance une seule fois. Les crans se lisent comme au Palmarès, règles cumulées. « Commencer » fixe tous les choix avant de charger les saisons : tourner l’écran pendant le chargement ne rouvre plus le départ.
 
 ### Rogue : ce qui manque pour monter au Palmarès (28 déc. 2026)
 
@@ -1867,7 +1883,6 @@ Sert la page — `python3 -m http.server 8000` — et ouvre `localhost:8000`. Le
 
 **Le soir de match en quatre étapes, sur l'affiche (1.0, R3, 30 sept.).** JP : *l'interface actuelle met beaucoup d'informations un peu tout croche, surtout sur mobile, mais en même temps peu, c'est comme pas agréable à naviguer*. Ce qui rendait le soir illisible au téléphone : après « Journée suivante », l'affiche montrait le PROCHAIN match, et le résultat de celui qu'on venait de jouer était une ligne sous le pli, dans le volet ; le dépistage, la préparation, le direct et le sommaire étaient quatre fenêtres qu'on enchaînait sans savoir où on en était. La décision : l'affiche porte les quatre étapes du soir (`.soir`, js/saison.js) — Aperçu (le dépistage), Préparation (le poste de gérant, la main d'un gros match), Match (le direct), Résultat — l'étape courante en or, les faites cochées, et chacune est un raccourci vers ce qui existait déjà. Après la journée, le RÉSULTAT vient en premier dans l'affiche (`scoreboard`, déjà écrit pour le plein écran ; le drame du soir en une ligne : bagarres gagnées, coups marquants donnés et reçus, blessés — c'est là que le jeu physique se lit), puis « Prochain match › » passe à l'aperçu du suivant. Ce qu'on n'a pas fait : réécrire les quatre fenêtres en un seul écran à volets (le poste de gérant, le direct et le sommaire ont chacun leur plein écran pour de bonnes raisons — S68, S79 — et le smoke les touche par leurs sélecteurs) ; remplacer « Journée suivante » par « Prochain match » (l'action de l'écran reste la même partout, R1). Mesuré au navigateur : les quatre états se succèdent sans erreur console, à 390 et 1280 px.
 
-
 ## Les cartes de la v2 : les coachs (30 sept. 2026)
 
 **Le gel est levé pour les cartes, à la demande de JP.** LIVRAISON.md gelait les cartes jusqu'à la 1.0 ; JP : *je veux une refonte complète de tout ce qui est cartes, événements et autres modifications, pour avoir une plus grande variété et base de données, ainsi que différents builds, comme dans un vrai roguelike* ; puis *imagine que tu fais un update v2 au jeu, c'est les cartes de la v2 que je veux*.
@@ -2208,7 +2223,6 @@ JP : *or pis bronze sont trop similaires, surtout page alignement*. Le palier Or
 
 JP : *encore des doublons de packs achetés*. Au Marché, la boutique vit dans une page, et sa fiche de pack restait ouverte après « Acheter » ; le numéro d'achat (la graine du tirage, la décision `k:n`) se prenait à l'ouverture de la boutique, et un pack de joueurs charge ses saisons avant d'écrire son achat. Un second toucher rouvrait donc le même pack : le même tirage, montré deux fois, et une décision qui remplaçait l'autre. Décidé : la fiche part avec l'achat ; le numéro se prend au clic et compte les achats encore en vol ; un seul tirage à la fois ; les jetons se recomptent au clic. Preuve : `scripts/essai_achat.mjs`, les saisons ralenties à quatre secondes comme sur un téléphone (l'ancien code y échoue deux fois).
 
-
 ## La reprise rejoue le même passé, clubs de l'IA compris (8 oct. 2026)
 
 Un choix d'entracte porte sur un soir déjà joué pour être montré, donc la ligue se reconstruit du jour 0. Les clubs de l'IA s'y réalignaient (`trioAuMieux`) en partant de l'alignement déjà placé et des jambes de la saison jouée : 34 clubs sur 220 en sortaient avec un autre alignement. Le passé changeait donc, et le gros match aussi (1–1 à l'entracte, 0–2 au final). Ils s'alignent maintenant après la remise à zéro, depuis leurs joueurs triés par clé. On a écarté l'idée de sauver l'alignement de l'IA dans la partie : la sauvegarde ne garde que des clés, et le même effectif doit donner le même alignement, d'où qu'il vienne. `check_graine` (5 bis).
@@ -2242,7 +2256,6 @@ JP : *ya moyen de savoir quand le proc d'un bonus sur carte a fait la différenc
 **À l'écran.** Le sommaire a sa section « Ce qui a fait la différence » ; chaque but du sommaire et du direct dit sa cause la plus lourde (« Décisif : le badge monté de Penner l'a fait entrer ») ; le bilan a un chapitre « Ton impact » : l'écart de buts de chaque groupe et les résultats qu'il a fait tourner.
 
 **Séparé en chemin.** Un accident de saison (« Confiance ébranlée ») n'est pas une carte à toi : il a sa cause. Le plafond de finition du jeu, qui retient les clubs trop forts, n'est pas une carte non plus. La prolongation (`butProlongation`, sa propre formule) ne porte pas de causes.
-
 
 ## Le gros match tient sur un seul écran de combat (9 oct. 2026)
 
@@ -2466,7 +2479,6 @@ JP : *faire les choix — uniformiser tous les choix au même endroit du UI, ave
 - Rien d'autre ne change : les mêmes décisions, les mêmes paliers, le même moteur ; le combat s'ouvre encore de lui-même quand rien ne reste à cocher.
 - Vérifié : `essai_rogue` (une run au navigateur, 390 px : 76 choix réglés dans À faire, de tous les genres ; chaque lot tranché envoie autant de décisions que de choix ; la route dit l'état du club ; aucun « Compris » ; zéro erreur), `tout.mjs`, `check_mort`, `check_css`, `check_clarte`, `check_coquille`.
 
-
 ## Les juges d'abord : trois robots sur les mêmes dés (V9, tranche 2 — 16 oct. 2026)
 
 JP : *ça ne devrait pas être facile, mais possible, de rouler sur la ligue avec les bons joueurs, stratégies et cie, ou se planter royalement avec un bon roster, comme la vraie vie* ; puis *go pour la tranche 2*. Avant de toucher au moteur, on mesure ce que mener vaut aujourd'hui, avec les juges que les tranches suivantes devront faire passer. **Décidé** :
@@ -2574,7 +2586,6 @@ JP : *fusionne, et go pour la tranche 8* ; puis *les exigences* (au choix propos
 - **Pourquoi le prestige et pas le numéro de run** : une ligue qui monterait à chaque run punirait celui qui échoue ; le prestige monte avec ce qu'on a accompli (médailles à vie et exploits).
 - **Le résultat** (`check_profondeur`, deux campagnes de douze runs) : la première Coupe de l'attentif à la run 3 dans les deux ; après elle, 8 Coupes en 18 runs (44 %) — il monte au cran 4 ou 5 et bute, en runs de deux à cinq saisons. L'attentif bat toujours le robot d'avant (+7,1 V), les deux bouts arrivent, le distrait ne gagne jamais. Le juge est nouveau : `APRES`, 25 à 67 % des runs après la première Coupe.
 - **Les sauvegardes** : les adversaires se rebâtissent par leurs clés, puis la ligue se rhabille au niveau de la run (`G.rogue.prestige`, `G.rogue.exigence`, fixés au départ) ; une ligue d'un autre mode se déshabille, pour qu'aucune carte n'y traîne. `VERSION_MOTEUR` S115.
-
 
 ## Clair au pouce : les boutons et les polices (Jalon M, tranche 2 — 17 oct. 2026)
 
@@ -2697,7 +2708,6 @@ JP : *reset toute* (§ 7 du devis) ; *fais tout, t'es autonome*.
   - le distrait clique au hasard ;
   - le robot d'avant ne joue toujours pas de cartes : la pente de `check_rogue` et `check_robot` reste celle d'un gérant grossier.
 - **Les juges** : six juges éprouvaient le moteur avec des cartes de saison ; des patrons témoins à chiffres connus (scripts/lib/temoins.mjs) les remplacent, sans être des cartes du jeu. Les tests des mécaniques parties (les améliorations qui grandissent, les cartes qui suivent le nombre de cartes du coach, les cartes d'origine, le dépistage par cartes) sortent avec elles. Le plancher de `check_coachs` passe à 9 cartes par coach : quatre au cahier, trois places, deux postes ; l'équipement en ajoute trois aux cinq coachs qui ont un canal de joueur.
-
 
 ## La zone du vrai temps de glace (RATINGS_VERSION 29 — 19 oct. 2026)
 
@@ -2870,7 +2880,6 @@ Le volume de tirs s'est révélé un mauvais défaut. Le gardien du fort, à 0,8
 Le metteur en scène reste visible : +0,21 et +0,19 but des deux côtés en séries. `check_places` garde maintenant cette borne (`STYLE_V`).
 
 **La force s'achète.** Un échelon devient possible en matchs à ton service, puis se paie : 30, 50, 80 et 120 jetons (`PRIX_ECHELON`). Il se paie dans la fiche de sa carte, chez l'entraîneur, et nulle part ailleurs : mis dans À faire, des achats en attente s'y empilaient (l'entraîneur à 2,1 écrans), contre le *plus clean et simple* de JP. Le robot attentif ne le paie que si ce qu'il rend d'ici la fin vaut son prix (une victoire vaut une centaine de jetons).
-
 
 ## Les styles naissent des badges (V15 — 22 oct. 2026)
 
@@ -3111,7 +3120,6 @@ JP, après la mesure de `docs/sans-systemes.md` : *enlever partout* ; *enlever [
 « Aligner au mieux » ne garde que le meilleur alignement : l'offensif et le défensif penchaient par leurs systèmes, et sans eux ils rendaient le même alignement ou l'inverse de leur nom (Pittsburgh 2007-08 : le défensif marquait plus que l'offensif et accordait moins). Une commande visible qui dit le contraire de ce qu'elle fait ne reste pas.
 - **Les coachs recalés** (`check_voies`, chaque III sur son équipe, bande de 6 à 8 V) : sans l'étouffé, fermer la porte et cogner pesaient plus — la Tortue 8,2 V, sa défense de III ×0,897 → ×0,906 (7,6 V) ; le Rhino 8,5 V, le plafond de sa robustesse +3,2 → +2,8 écarts (7,2 V ; l'équipe bâtie pour lui touche le plafond, sa robustesse de III n'y changeait rien) ; l'Abbé, qui perdait 💨 la sortie rapide, 6,0 V, sa discipline de III ×0,68 → ×0,64 (7,0 V ; JP : *ajuste-le*). Les cinq autres restent dans la bande sans rien toucher.
 Écarté : garder la chimie des passeurs et des manieurs seule (`chimieDesBadges`, la piste de `docs/sans-systemes.md`) — JP veut que la chimie vienne des styles qui marchent ensemble, pas d'un badge seul.
-
 
 ## La carte des écrans du Rogue (V18-5 — 25 oct. 2026)
 
@@ -3623,7 +3631,6 @@ JP (5 nov.) : *check_suppression étendu d'abord* ; le devis (docs/refonte-v25.m
 
 **La décision.** Le canal ne tient pas : la possession par joueur n'est pas écrite, le moteur ne bouge pas (`VERSION_MOTEUR` inchangé), A3 est close. `check_suppression` reste rouge sur ses deux épreuves — c'est la mesure, pas une panne ; il n'est ni dans `tout.mjs` ni au CI. Un signal neuf (un autre geste, une autre pondération) se jugerait sur les mêmes paires avant toute ligne de moteur.
 
-
 ## Le banc de cinq (V27, tranche 5a — 8 nov. 2026)
 
 **Ce que JP a tranché.** La décision 7 du devis de la V27 (docs/refonte-v27.md § 1, § 4.6) : *les pouvoirs du coach, les adjoints et la main du deck fondus en 5 cases permanentes pour la run, sans séjour, repos ni salaire ; le relais est le moteur des combos* ; le coach garde sa philosophie, sa règle, une pièce de départ, et prend une pièce à chaque rival battu. Décision 2 d'après la revue : la boutique vend des pièces. Décision 8 : les bornes « ±1 V au plus par carte » partent pour les pièces.
@@ -4000,7 +4007,6 @@ Le devis repris : docs/refonte-v29.md (16 noms dans « Ce qui part » ; une tran
 
 **Le second juge** (14 nov., 256 autres graines neuves, 3000 à 3255) : la relance plus fréquente (sous 40 points de cote, trois par soir) et leur coach quatre fois plus fort en séries. Les cinq critères de la mesure sont verts : 78 % de cibles tenues contre 57 % (+21,9 points, bruit ±4,8), 32 % de runs qui explosent, 10 Coupes sur 64, une run qui explose gagne la Coupe 29 fois sur 81, dix pièces mènent un banc gagnant. La porte 0 bis est passée. Deux choses restent ouvertes et dites : les jetons (la relance en dépense 115 par run, il en reste 97 ; relancer plus ne rend pas plus fort, une relance jette une offre correcte) et les pièces d'origine (2 bancs gagnants sur 129). Et une limite : le « banc » de l'adversaire en séries est une seule pièce quatre fois plus forte, un tenant-lieu à écrire en vraies pièces et à rejuger.
 
-
 ## La V29, tranche 1 : le banc qui compte (14 nov. 2026)
 
 **Ce qui est livré** (docs/refonte-v29-1.md). `js/pieces.js` réécrit de zéro : neuf pièces qui comptent les badges de tes signés et multiplient un canal du moteur, tout le match, par marches (+12 %, +37 %, +75 % ; le produit d'un canal borné à ×3). Trois pièces dès le camp, la relance des portes payée (8 jetons, puis le double, trois par soir), les adversaires montés tard (1 · 3 · 12 · 12 étapes d'édition), leur banc en séries (2, 3 puis 4 pièces). Les seize noms du devis sont partis, avec les trente-six pièces à condition, le relais, la pièce rare, les pièces « pour le battre » et l'ombre de leur coach.
@@ -4343,7 +4349,6 @@ Le devis repris : docs/refonte-v29.md (16 noms dans « Ce qui part » ; une tran
 **Pas fait.** Les scènes des tranches 2 et 3 : entrer dans une histoire, les pochettes, le ballottage ou les portes fait encore sauter l'écran. Les séries en large gardent leur composition ; le tableau des seize en arbre est une question pour JP. Les deux panneaux du large n'existent pas au téléphone : leur maison reste la Ligue.
 
 **Les preuves.** `check_scene` (26 : 60 scènes à 390 × 844, puis le soir à cinq autres écrans, en moins de quatre minutes), `essai_run` (23 : un soir au clavier en trois « Entrée », l'en-tête au même pixel du bureau au bureau, Échap qui ferme puis ouvre la pause puis reprend), `check_refonte`, `check_mort`, `check_css`, `check_neuf`.
-
 
 ## V31, tranche 2 : ce qui s'ouvre du soir (25 nov. 2026)
 
@@ -5161,7 +5166,6 @@ JP, 19 déc. 2026, sur carte : *un renfort entre les rondes*. L'audit du 19 déc
 
 **Choisi à la place de JP** : les jetons qui restent à la fin des séries deviennent des médailles, comme avant (le plus sobre : rien ne change) ; le renfort est le marché du quart tel quel, avec ses prix ; dans la bêta, « une carte à monter » reste celle du marché du quart (un joueur monté d'une édition, ce que fait déjà le marché de la bêta) : le code des cartes n'a pas de fonction pour monter une carte du paquet, et ce n'est pas mon terrain ; il vient à « Au combat » plutôt qu'en sortant du résultat, pour venir après l'histoire de ronde.
 
-
 ## Sur glace au complet, la V39 : les douze réponses de JP (19 et 20 déc. 2026, sur carte)
 
 Le devis : docs/refonte-v39-sur-glace-complet.md (§ 0). JP (19 déc.) : *Caméras différentes, etc, fully featured le jeu sur glace* ; *sans tomber dans la simulation, je veux quelque chose de moins arcade un peu*. Le devis avait mesuré les six reproches (IA contre IA, 12 matchs : 3,0 échappées par club et par match, 93 % des passes, 22 % de retours, 11 joueurs renversés par club) et la caméra (au téléphone debout, 90 % de la patinoire à l'écran et un défilement au tiers de NHL 94 ; au téléphone couché, 7 m devant le porteur).
@@ -5397,11 +5401,9 @@ Avec plus de points, le robot joue plus de cartes (10,1 par match au quart IV, 8
 
 **Ce qui manquait, tranché par JP (21 déc. 2026, sur carte)** : les mises au jeu se jouent par **« La force (FO) » de Sur table**, que la glace lit aussi — la fiche ne leur donne pas de ligne à part : la ligne de la force dit qu'elle joue aussi les mises au jeu (une cote qui joue plusieurs gestes reste une seule ligne, la règle de la fiche, #632) ; l'endurance par **« le souffle de Sur table »** (SO) ; les takeaways **« pas sur la fiche »**. L'ordre des lots : 1 la précision et la passe, 2 le départ, 3 la mise en échec, 4 AN/DN et PP/PK, puis les mises au jeu et l'endurance, 5 le jeu offensif et défensif lu par l'IA ; une PR prête par lot, mesurée, partie de main à jour, l'empreinte de Sur glace selon sur-glace.md à chaque lot.
 
-
 ## Sur glace, la fiche complète, lot 2 : le départ par le profil (21 déc. 2026, JP : *Par le profil*)
 
 **Ce qu'on fait** : le départ (l'accélération, `accel`, js/physique.js `parametresDuPatineur`) vient du **gabarit** (`gb`, js/ratings.js : la taille et le poids, en tiers de sa saison), le même que Sur table lit pour son patin : le petit part 12 % plus vite que le moyen, le matador 12 % plus lentement (`PATIN.ecartGabarit`). La cote Vitesse ne fait plus que la pointe ; la fiche gagne le fait « Gabarit » (Petit, Moyen, Matador). Un joueur sans gabarit (une scène, un robot) part encore de sa cote. **Choix fait à la place de JP** : l'écart de ±12 % (le départ d'un 4 à un 20 de Vitesse s'écartait de −12 % à +20 % avant).
-
 
 ## Sur glace, la fiche complète, lot 3 : la mise en échec par les coups par match (21 déc. 2026, JP : les cotes qui existent)
 
@@ -5837,7 +5839,6 @@ JP, sur carte, après la première version : « Fusionne, puis corrige ».
 - **Les virages.** Il se couche moins quand il penche vers la caméra. Le dessin attend 70 ms avant de se coucher et 130 ms avant de se redresser ; un arrêt montré se tient au moins 100 ms. Le geste du moteur, lui, ne change pas.
 - **Encore laid.** Le relevé vu de face est une boule. Dans une mêlée, le corps au sol se perd sous les autres. De dos, le corps cache le bâton.
 
-
 ## La main qui se bloque : la règle de JP du 21 déc. contredite, la règle A acceptée sous condition (22 déc. 2026, JP, sur carte)
 
 **Le constat** (la revue jouée du Rogue bêta, 21 déc.) : à un arrêt sur trois, ta main n'a aucune carte jouable. La main à 7 se remplit de cartes hors moment et ne pige plus (js/combat.js `pigerLArret`). JP avait choisi, le 21 déc., qu'à la fin d'un arrêt les cartes hors moment retournent sous le paquet, sauf deux que le joueur garde. C'était un retour sur la « main gardée » du 14 déc.
@@ -6151,7 +6152,6 @@ C est la seule sous 0,09 : elle est gardée (la règle de l'assistant, par dél�
 - **Le comptoir V42** (`claude/comptoir`, pas en ligne) : un seul achat, une carte parmi deux à 14 jetons, ou une maudite chassée à 20. Ces prix ne sont pas mesurés.
 - **Le bâton qui va chercher la rondelle** (#700) : arrêté. Le geste se voit une prise de loin sur cinq, et le bâton rétrécit à 0,26 fois sa longueur. Il faudrait de nouvelles images du bras tendu.
 
-
 ## Sur glace : moins de tirs hors cadre, la hauteur se choisit, plus d'une méthode qui paie (23 déc. 2026)
 
 **La demande.** JP, après un vrai match au téléphone : *faut plus de façon de tirer vers le but, ça tire hors but souvent, c'est les mêmes méthodes qui marchent trop*. Les choix ci-dessous sont ceux de l'assistant, par délégation de JP ; chacun dit comment le changer.
@@ -6165,7 +6165,6 @@ C est la seule sous 0,09 : elle est gardée (la règle de l'assistant, par dél�
 **Les buts.** Les tirs plus justes entrent plus : 3,2 → 4 buts par club avant compensation. Pour compenser : `GARDIEN.demi` 1,0 → 1,04, `trous` haut 0,08 → 0,03, cinq 0,05 → 0,03, bas 0,02 (neuf). `mesure_arcade` (80 matchs, le fonceur) : 3,3 buts par club (toi 4,2, l'IA 2,4), contre 3,18 sur main (40 matchs) ; la borne (1,5 à 3,5) est verte, mais au-dessus de 3, comme main. `check_physique` : 335 vérifications vertes, aucune borne desserrée.
 
 **Non vérifié.** Personne n'a joué ces tirs au doigt : un robot n'est pas JP. Le tableau des méthodes a été pris avant le dernier réglage du coin (0,25 → 0,2) ; le hors cadre et les buts par match, après.
-
 
 ## Sur glace : moins de glisse, plus de patin (23 déc. 2026)
 
@@ -6191,7 +6190,6 @@ La pointe, le départ (0,68 s jusqu'à 95 %) et la traversée (4,75 s) ne bougen
 
 **Vérifié.** `check_physique` 335 vertes ; `check_passe` : hors-jeu à l'entrée 0,059 (borne 0,09) ; `check_formation` vert ; `mesure_arcade` (80 matchs) : 3,29 buts par club, contre 3,3 avant ; le soutien de l'IA dans l'enclave, 2,5 sur 40 matchs, est le bruit connu autour de sa borne (22 déc.). **Pour changer** : `PATIN.glisse` (plus haut, moins d'erre), `frein`, `adherence`, `grip` ; `RELANCE` au doigt.
 
-
 ## Sur glace : la taille et le poids se voient (23 déc. 2026)
 
 **La demande.** JP : *varier taille des sprites selon taille et poids*. Les chiffres sont les choix de l'assistant, par délégation de JP.
@@ -6201,7 +6199,6 @@ La pointe, le départ (0,68 s jusqu'à 95 %) et la traversée (4,75 s) ne bougen
 Le dessin s'étire autour des patins, qui restent au sol ; le bâton va toujours à la lame du moteur, la rondelle reste dessus ; la flèche et le nom montent avec la tête. En Pixels, l'image étirée est lissée comme la penche (au plus proche, des rangées de pixels sautaient). En Lisse, l'étirement se fait au dessin : aucune image de plus, rien de recuit, la mémoire ne bouge pas. **Les gardiens restent pareils** : leur dessin est ce qu'ils couvrent (#611), un grand gardien dessiné plus large ferait croire qu'il bouche plus de filet.
 
 **Vérifié.** `essai_glace_grosseur` (18 vertes, dont quatre neuves : le rapport du grand au petit, ses patins, sa palette, en Pixels et en Lisse) ; captures dans docs/maquettes/glace-gabarits/. **Pour changer** : `GABARIT.exagere` (l'écart de taille), `carrure`, les bornes `bas`, `haut`, `mince`, `large` ; `exagere: 0, carrure: 0` remet tout le monde pareil.
-
 
 ## Sur glace : des joueurs différents, première moitié — le tir, la passe, le sniper, et l'OV qui le dit (23 déc. 2026)
 
@@ -6222,7 +6219,6 @@ Le dessin s'étire autour des patins, qui restent au sol ; le bâton va toujours
 **La formation se juge sur 96 matchs** (JP, 23 déc. 2026, *Juger sur 96 matchs*). À 24 matchs, les trois couloirs de la zone neutre donnaient 0,507 (main 0,513) ; à 96, 0,517 (main 0,521). `FORMATION_MATCHS` passe de 24 à 96 par défaut ; la borne reste à 0,51.
 
 **Les poids de l'OV sont moins sûrs que ±0,55** (mesuré après coup, le même jour). Sur des graines neuves, une même cote a varié jusqu'à deux buts : pour un défenseur, Vitesse −1,2 puis +0,9, Robustesse −1,1 puis +0,4. Ces deux pertes ne sont donc pas établies. Le remesurage est dans #719.
-
 
 ## Sur glace : la mise en jeu, le cercle qui se referme (24 déc. 2026)
 
@@ -6482,6 +6478,17 @@ JP : *gants, plus de chance d'arrêt de jeu, bloquer vers le coin, pad vers l'en
 - **Le vrai côté de chacun** : la LNH dit de quelle main chaque gardien attrape (scripts/mitaines.mjs → data/mitaines.js) ; 50 des 510 gardiens du jeu, Grant Fuhr, Tom Barrasso et Tony Esposito compris, attrapent de la droite. Leur image est celle de l'autre dans le miroir, leurs gestes de côté demandés à l'envers. En Pixels, de profil, la planche ne dit pas la main : elle reste.
 - **Mesuré**, 48 matchs avant et après, les mêmes graines. IA contre IA : tirs gelés 5,2 → 7,7 par match, buts 4,2 → 4,1. Une main simulée contre l'IA : 7,4 → 9,7, buts 6,4 → 6,1.
 - **Le juge du rebond** (`check_physique`) tirait au ras de la glace et voulait le coin : c'est maintenant l'enclave, comme JP le demande. La même exigence se juge sur le tronc ; les nouvelles jugent chaque surface, des deux mains et dans les deux filets.
+
+## Sur glace : la diffusion au complet, les menus couchés (29 déc. 2026)
+
+JP : *Je veux un full broadcast package avec avant match, entre période, post match, avec personnalité et variété*. Le devis : `docs/refonte-v44-sur-glace-diffusion.md`.
+
+- **Pourquoi** : la télé disait la même chose dans le même ordre à chaque match, et l'après-match n'existait pas : le sommaire arrivait d'un coup.
+- **Essayé et refusé** : un habillage neuf, des photos collées et des noms sur du ruban à bâton, les tirs au crayon. JP l'avait pris sur maquette ; devant le vrai jeu filmé : *il faut garder la version qu'on avait, mais ajouter features, pas changer le thème pour quelque chose de random*. L'habillage aux couleurs des clubs (25 déc.) reste donc tel quel, et les plans neufs s'y dessinent.
+- **La variété se compte** : une histoire vue passe en dernier. Le premier essai racontait la revanche trois matchs de suite ; la mémoire est passée à 24 histoires, et seules les histoires s'usent (l'ouverture, l'analyse et les étoiles reviennent chaque fois).
+- **D'où partent les tirs** : le moteur compte un tir au but à l'arrêt ou au but, pas au lancer. L'écran garde d'où le lancer est parti et n'écrit sa marque que si le moteur l'a compté ; un arrêt et le retour au fond dans le même pas font deux tirs. Autant de marques que de tirs (`check_diffusion`).
+- **Plus long** : la présentation garde ses durées (4,5 s, puis 1,6 s), mais deux plans de 4 s la suivent, un seul dans la même visite. « Au jeu » passe tout dès la première image.
+- **Couché** : deux façons de jouer posées à JP, « Ni l'un ni l'autre », puis : *Je veux pas qu'on change la disposition, c'est plus pour les menus en dehors du match*. La vue de jeu n'est pas touchée ; seulement les menus, qui défilaient sur deux à trois écrans.
 
 ## Moins d'infos à la fois : l'arrêt, l'Alignement, Ce soir (28 déc. 2026)
 

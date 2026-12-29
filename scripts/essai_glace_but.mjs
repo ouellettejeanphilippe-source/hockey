@@ -12,7 +12,7 @@
  *      un nom long et deux passeurs : rien ne déborde, rien ne se coupe ;
  *   4. sans photo (le réseau coupé), l'écusson dans son cadre ; sans un nom de marqueur, le club et son écusson ;
  *   5. au troisième but d'un local, des casquettes, parties à la mise en jeu ; jamais pour un visiteur ;
- *   6. en prolongation, le but qui gagne a sa carte et sa reprise, puis le sommaire.
+ *   6. en prolongation, le but qui gagne a sa carte et sa reprise, puis l'après-match et le sommaire.
  *
  *   node scripts/essai_glace_but.mjs http://localhost:8000 [dossier]     (deux minutes ; Playwright ; `CHROMIUM` : un autre)
  */
@@ -173,6 +173,12 @@ for (const passer of [false, true]) {
     const E = await lireLEcran(p);
     exiger('le but en prolongation : puis la bande du marqueur', vue && E.visages === 1 && majuscules(E.texte).includes(majuscules(nom.split(' ').pop())) && !E.fautes.length, `${E.texte} ; ${E.fautes.join(' ; ')}`);
   }
+  // l'après-match d'abord (JP, 29 déc. 2026) : ses plans, puis son bouton mène au sommaire
+  const apres = await p.waitForSelector('.sg-rideau.sg-apres:not([hidden]) .btn[data-rideau]', { timeout: 15000 }).then(() => true, () => false);
+  const plans = await p.evaluate(() => document.querySelectorAll('.sg-rideau .sg-points i').length);
+  await p.waitForTimeout(700); await photo(p, `prolongation-apres-${passer}`);
+  exiger(`le but en prolongation, ${quand} : l'après-match, deux à quatre plans`, apres && plans >= 2 && plans <= 4, `${plans} plans`);
+  if (apres) await p.tap('.sg-rideau .btn[data-rideau]');
   const fini = await p.waitForSelector('.sg-fin:not([hidden]) .sg-final', { timeout: 15000 }).then(() => true, () => false);
   const S = await p.evaluate(() => ({ texte: document.querySelector('.sg-final')?.innerText.replace(/\s+/g, ' ') || '', garde: !!localStorage.getItem('cap82_glace_match') }));
   await photo(p, `prolongation-fin-${passer}`);

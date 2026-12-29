@@ -100,6 +100,8 @@ js/glace-allures.js  Sur glace, à l'écran seulement (25 déc. 2026) : le numé
 js/glace-lumiere.js  Sur glace, l'image (24 déc. 2026), pur : l'éclairage, l'usure de la glace sous les lames, le coup à la caméra ; check_glace_lumiere
 js/glace-doigt.js    Sur glace, au doigt (24 déc. 2026), pur : le bâton qui suit le pouce, la visée du doigt qui file, la feinte au deuxième doigt ; check_doigt
 js/glace-analyse.js   Sur glace, l'analyse de l'entracte (25 déc. 2026), pure : deux ou trois phrases tirées des comptes du match ; check_encadres
+js/glace-diffusion.js Sur glace, ce que la télé raconte avant, entre les périodes et après (29 déc. 2026), pur et sans dé ; check_diffusion
+js/glace-segments.js Sur glace, le dessin de ces plans, dans l'habillage de la télé (29 déc. 2026), pur ; check_diffusion, check_tele
 js/glace-angles.js    Sur glace, les angles d'une reprise et d'une stat, le filet en perspective (25 déc. 2026), pur ; check_tele
 js/glace-scene.js Sur glace, l'aréna en relief peinte par la carte graphique (WebGL 2), pour « Derrière ton joueur » et « De côté » (25 déc. 2026)
 js/glace-officiels.js Sur glace, l'arbitre et les juges de lignes, du dessin seulement (25 déc. 2026), pur ; check_officiels

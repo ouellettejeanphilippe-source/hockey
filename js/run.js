@@ -172,23 +172,28 @@ export const effectifDe = S => CASES.map(s => S.roster[s.i]).filter(Boolean);
  * TA MASSE : chaque joueur de tes vingt-trois à son salaire, sauf ceux que la carte de ta run descend au club-école (après le
  * repêchage) ; plus ce que les joueurs sortis laissent au plafond.
  */
-export function masseDe(S) {
+export function chargeParCase(S) {
   const k = carteDeRun(S.R), ecole = k && S.R.phase !== 'repechage' && (k === 'navette' || k === 'deuxvolets');
-  const cs = CASES.filter(s => S.roster[s.i]);
-  const civils = ecole ? cs.filter(s => s.scratch) : [], cher = civils.reduce((m, s) => (!m || prixDe(S, S.roster[s.i]) > prixDe(S, S.roster[m.i]) ? s : m), null);
+  const civils = ecole ? CASES.filter(s => s.scratch && S.roster[s.i]) : [], cher = civils.reduce((m, s) => (!m || prixDe(S, S.roster[s.i]) > prixDe(S, S.roster[m.i]) ? s : m), null);
   const partEcole = s => (!civils.includes(s) ? 1 : k === 'navette' ? RUN.ECOLE : s === cher ? 0 : 1);
   // Les jetons qui allègent un salaire (V35) : le boni de signature (`R.allege`), le gars des bonis ; le plafond, lui, ne bouge pas.
   const allege = S.R.allege || {}, bonis = k === 'bonis' && S.R.phase !== 'repechage' ? gars(S) : null;
-  const part = s => { const p = S.roster[s.i]; return partEcole(s) * (allege[getPlayerKey(p)] || 1) * (p === bonis ? RUN.BONIS.PART : 1); };
-  return cs.reduce((a, s) => a + prixDe(S, S.roster[s.i]) * part(s), 0) + (S.R.mort || 0) + (S.R.avance || 0);
+  return s => {
+    const p = S.roster[s.i];
+    if (!p) return 0;
+    const part = partEcole(s) * (allege[getPlayerKey(p)] || 1) * (p === bonis ? RUN.BONIS.PART : 1);
+    return prixDe(S, p) * part;
+  };
+}
+export function masseDe(S) {
+  const charge = chargeParCase(S);
+  return CASES.reduce((a, s) => a + charge(s), 0) + (S.R.mort || 0) + (S.R.avance || 0);
 }
 /* Le gars des bonis : ton joueur le mieux payé (le premier en cas d'égalité). */
 const gars = S => effectifDe(S).reduce((m, p) => (!m || prixDe(S, p) > prixDe(S, m) ? p : m), null);
 /* Le geste qu'une carte de ta run ajoute à une signature (V35) : { cle, jetons }, ou rien. */
 export const gesteDeSignature = S => { const k = carteDeRun(S.R); return k === 'boni' ? { cle: k, jetons: RUN.BONI.JETONS } : k === 'adoucissant' ? { cle: k, jetons: RUN.ADOUCIR.JETONS } : null; };
 const gesteOk = (S, geste) => !!geste && !!gesteDeSignature(S) && S.R.jetons >= gesteDeSignature(S).jetons;
-/* Ce que le club-école retranche de ta masse, ce soir. */
-export const ecoleDe = S => effectifDe(S).reduce((a, p) => a + prixDe(S, p), 0) + (S.R.mort || 0) - masseDe(S);
 export const espaceDe = S => S.R.plafond - masseDe(S);
 
 /* ---------- le monde d'une run : toutes les années ensemble (JP, 11 nov. 2026) ---------- */
@@ -246,10 +251,10 @@ export const reglesDe = R => (R && R.regles) || { exigence: 0, cible: 0, etapes:
  * et l'objectif de points du proprio, recompté dans la même règle (`facteur` sur ce qu'un club de ta force fait).
  */
 export const REGLES_DE_SAISON = {
-  aucune: { nom: 'Les règles d\'aujourd\'hui', ico: '📖', texte: 'Deux points la victoire, un point la défaite en prolongation.', points: [2, 2, 1], facteur: 1 },
-  troisPoints: { nom: 'La victoire à trois points', ico: '➕', texte: 'Trois points en temps réglementaire, deux en prolongation, un pour la défaite en prolongation. Comme la LPHF depuis 2024.', points: [3, 2, 1], facteur: 1.4 },
-  sansPointDefaite: { nom: 'Pas de point de défaite', ico: '🚫', texte: 'Une défaite en prolongation ne vaut rien, comme avant 1999-2000.', points: [2, 2, 0], facteur: 0.98 },
-  pourcentage: { nom: 'Le classement au pourcentage', ico: '📊', texte: 'Le classement se lit au pourcentage de points, pas au total, comme la saison interrompue de 2019-20.', points: [2, 2, 1], facteur: 1, tri: 'pourcentage' },
+  aucune: { nom: 'Les règles d\'aujourd\'hui', court: 'Aujourd’hui · total des points', ico: '📖', texte: 'Deux points la victoire, un point la défaite en prolongation.', points: [2, 2, 1], facteur: 1 },
+  troisPoints: { nom: 'La victoire à trois points', court: 'Victoire à trois points', ico: '➕', texte: 'Comme la LPHF depuis 2024 : 3 points en temps réglementaire. En prolongation, 2 pour une victoire (VP), 1 pour une défaite (DP).', points: [3, 2, 1], facteur: 1.4 },
+  sansPointDefaite: { nom: 'Pas de point de défaite', court: 'Défaite sans point', ico: '🚫', texte: 'Une défaite en prolongation ne vaut rien, comme avant 1999-2000.', points: [2, 2, 0], facteur: 0.98 },
+  pourcentage: { nom: 'Le classement au pourcentage', court: 'Au pourcentage de points', ico: '📊', texte: 'Le classement se lit au pourcentage de points, pas au total, comme la saison interrompue de 2019-20.', points: [2, 2, 1], facteur: 1, tri: 'pourcentage' },
 };
 /* Les trois règles offertes au départ de la bêta, tirées de la graine ; « aucune » reste toujours offerte à côté. */
 export const reglesDuDepart = graine => Object.keys(REGLES_DE_SAISON).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'saison', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
@@ -261,16 +266,16 @@ export const regleDeSaison = R => REGLES_DE_SAISON[(R && R.regles && R.regles.sa
  * et il n'est jamais dépassé : remonter un joueur qui le ferait déborder est refusé.
  */
 export const CARTES_DE_RUN = {
-  aucune: { nom: 'Aucune carte', ico: '📖', texte: 'Ta run sans carte posée.' },
-  navette: { nom: 'La navette de Laval', ico: '🚍', texte: 'Tes réservistes sont au club-école : chacun ne compte que la moitié de son salaire au plafond. Remonter l\'un d\'eux demande l\'espace.' },
-  deuxvolets: { nom: 'Le contrat à deux volets', ico: '📑', texte: 'Ton réserviste le plus cher ne compte pas au plafond tant qu\'il est en civil. Le remonter demande l\'espace.' },
-  dechire: { nom: 'Le contrat déchiré', ico: '✂', texte: 'Une fois dans la run, au bureau : ton dernier joueur sorti revient, et celui qui l\'avait remplacé repart.' },
-  siecle: { nom: 'L\'échange du siècle', ico: '📦', texte: 'Une fois dans la run, aux portes : ton meilleur joueur sort et les trois joueurs tendus entrent d\'un coup, avec une caisse de jetons.' },
-  boni: { nom: 'Le boni de signature', ico: '💸', texte: `À chaque signature, tu peux payer ${RUN.BONI.JETONS} jetons : l'arrivant ne compte alors que les trois quarts de son salaire au plafond.` },
-  adoucissant: { nom: 'L\'adoucissant', ico: '🍬', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR.JETONS} jetons : celui qui sort ne laisse que le quart de son salaire au plafond, au lieu de la moitié.` },
-  bonis: { nom: 'Le gars des bonis', ico: '🤑', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
-  avance: { nom: 'L\'avance sur salaire', ico: '🏧', texte: `${RUN.AVANCE.JETONS} jetons tout de suite ; 3 M$ de ton espace restent retenus toute la saison.` },
-  directeur: { nom: 'Le directeur du club-école', ico: '🗂', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
+  aucune: { nom: 'Aucune carte', ico: '📖', court: '—', texte: 'Ta run sans carte posée.' },
+  navette: { nom: 'La navette de Laval', ico: '🚍', court: 'Réservistes', texte: 'Tes réservistes sont au club-école : chacun ne compte que la moitié de son salaire au plafond. Remonter l\'un d\'eux demande l\'espace.' },
+  deuxvolets: { nom: 'Le contrat à deux volets', ico: '📑', court: 'Un réserviste', texte: 'Ton réserviste le plus cher ne compte pas au plafond tant qu\'il est en civil. Le remonter demande l\'espace.' },
+  dechire: { nom: 'Le contrat déchiré', ico: '✂', court: 'Dernier sorti', texte: 'Une fois dans la run, au bureau : ton dernier joueur sorti revient, et celui qui l\'avait remplacé repart.' },
+  siecle: { nom: 'L\'échange du siècle', ico: '📦', court: 'Échange', texte: 'Une fois dans la run, aux portes : ton meilleur joueur sort et les trois joueurs tendus entrent d\'un coup, avec une caisse de jetons.' },
+  boni: { nom: 'Le boni de signature', ico: '💸', court: 'Salaire', texte: `À chaque signature, tu peux payer ${RUN.BONI.JETONS} jetons : l'arrivant ne compte alors que les trois quarts de son salaire au plafond.` },
+  adoucissant: { nom: 'L\'adoucissant', ico: '🍬', court: 'Rachat', texte: `À chaque signature, tu peux payer ${RUN.ADOUCIR.JETONS} jetons : celui qui sort ne laisse que le quart de son salaire au plafond, au lieu de la moitié.` },
+  bonis: { nom: 'Le gars des bonis', ico: '🤑', court: 'Gros contrat', texte: `Ton joueur le mieux payé ne compte que la moitié de son salaire au plafond, mais chacun de ses buts chez toi coûte ${RUN.BONIS.JETONS} jetons.` },
+  avance: { nom: 'L\'avance sur salaire', ico: '🏧', court: `+${RUN.AVANCE.JETONS} jetons`, texte: `${RUN.AVANCE.JETONS} jetons tout de suite ; 3 M$ de ton espace restent retenus toute la saison.` },
+  directeur: { nom: 'Le directeur du club-école', ico: '🗂', court: 'Ballottage', texte: 'Un joueur prêté par le ballottage reste un match de plus après le retour de celui qu\'il remplaçait.' },
 };
 export const cartesDuDepart = graine => Object.keys(CARTES_DE_RUN).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'posee', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
 /* Une run d'avant la V43 a pu prendre une carte de séquence au départ : elles sont à tous maintenant (`SEQUENCES`), sa place est vide. */
