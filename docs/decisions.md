@@ -63,6 +63,17 @@ Le même jour, « la rondelle gagnée en tenant ne part pas au lever » a rougi 
 
 « Placer les boutons » : juste après un glissé, le navigateur avalait parfois le toucher suivant (« Terminé », « Passe »). Le doigt levé sur un bouton le presse maintenant lui-même (`touchend`, js/glace-boutons.js) — `essai_glace_boutons`, processeur freiné compris.
 
+### Sur glace : l'ordinateur choisit ce qui vaut le plus, selon ses cotes (29 déc. 2026)
+
+JP : *continuer d'améliorer les jeux ai, autant allié que pas allié, l'ordinateur devrait toujours prendre décision logique selon la situation, bonne ou mauvaise selon ses cotes off et def*. Le porteur suivait une liste de règles, les mêmes seuils pour tous. En zone offensive, 24 % de ses tirs partaient alors qu'un coéquipier avait nettement mieux, et 5,9 % du temps il gardait une vraie chance pour rien.
+
+- **Le concept** : la valeur attendue d'une possession (des chances de but et de passe réussie), et la réponse quantale (McKelvey et Palfrey) pour l'erreur. Les poids de `VALEUR` (js/glace-ia.js) viennent de 96 matchs mesurés, pas d'une opinion.
+- **La liste propose, `juger` corrige** : il donne au lieu de forcer, il lance ou donne une vraie chance au lieu de la garder. Le jeu dessiné, le cycle et la protection au coin restent, sauf pour une vraie chance.
+- **Les cotes** : chaque valeur se voit fausse, de plus en plus quand le Jeu et le Tir baissent. En défense, le bâton du faible part de trop loin, et le dernier homme qui défend bien ne se jette pas à l'épaule.
+- **Devant le filet** : `auFilet` n'était jamais vrai (la cible était copiée juste avant) et l'écran contournait les défenseurs ; réparé, et `DEVANT.axe` 0,12 → 0,3 le rapproche du filet.
+- **Mesuré** : un tir forcé 24 → 12 %, une chance gardée 5,9 → 0,3 % ; le meilleur club bat le pire 78 % du temps (82 % avant, 88 matchs, bruit ± 4) ; environ 0,3 but de plus par match.
+- **Écarté** : un seuil de passe plus haut (l'homme du filet restait en place, les chances gardées remontaient) ; moins de glisse en zone neutre (les couloirs tenaient, le patin tremblait : 29 à-coups par minute).
+
 ### Rogue : les buts puis la feuille (28 déc. 2026)
 
 JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
