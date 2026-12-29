@@ -66,7 +66,7 @@ const DESSINS = {
   /* Une reprise se nomme. */
   legende: q => `<div class="sg-legende">${ruban('titre', q.titre)}${ruban('nom', q.nom, q.eq)}${ruban('dit', q.dit)}</div>`,
   /* Deux ou trois photos au mur. */
-  photos: (q, d) => `<div class="sg-mur sg-m${q.gens.length}">${ruban('titre', q.titre)}${ruban('coin', q.coin)}<div>${q.gens.map(g => `<figure class="${g.perd ? 'sg-perd' : ''}">${photoDe(d, g)}${ruban('nom', g.nom, g.eq)}${g.gros != null ? ruban('gros', String(g.gros), g.eq) : ''}${ruban('sous', g.sous)}</figure>`).join('')}</div>${ruban('dit', q.dit)}</div>`,
+  photos: (q, d) => `<div class="sg-mur sg-m${q.gens.length}">${ruban('titre', q.titre)}${ruban('coin', q.coin)}<div>${q.gens.map(g => `<figure>${photoDe(d, g)}${ruban('nom', g.nom, g.eq)}${g.gros != null ? ruban('gros', String(g.gros), g.eq) : ''}${ruban('sous', g.sous)}</figure>`).join('')}</div>${ruban('dit', q.dit)}</div>`,
   table: (q, d) => auTableau(q, rangs(q.rangs, q.ids ? eq => d.nom(q.ids[eq === 'A' ? 0 : 1]) : eq => d.club(eq)), 'table'),
   stat: q => auTableau(q, `<p class="sg-chiffres"><b${encre('A')}>${esc(q.a)}</b><span>${esc(q.mot)}</span><b${encre('B')}>${esc(q.b)}</b></p>`, 'stat'),
   liste: q => auTableau(q, `<ul class="${q.cases ? 'sg-cases' : ''}">${q.lignes.map((l, i) => `<li style="--i:${i}"><b${encre(l.eq)}>${esc(l.gros)}</b><span>${esc(l.petit)}</span></li>`).join('')}</ul>`, 'liste'),

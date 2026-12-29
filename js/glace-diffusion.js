@@ -224,7 +224,7 @@ export function finale(f) {
     : !P[p] ? ['blanchissage', `${nb(G.arrets, 'arrêt')}, aucun but. ${G.nom} a _barré la porte_.`] : retard >= 2 ? ['remontee', `${W.dit} ${W.accorde('tirait', 'tiraient')} de l'arrière par ${retard}. _Effacé_.`]
       : d >= 4 ? ['volee', dire(f, [`${P[g]} buts. ${Q.dit} ${Q.accorde('veut', 'veulent')} rentrer à la maison.`, 'C\'était réglé bien avant la sirène.'])] : d === 1 ? ['serree', dire(f, ['Un but. C\'est tout ce qui les sépare.', qui && `Ça tient au but ${deNom(qui)}.`])]
         : ['final', dire(f, [`${W.dit} ${W.accorde('repart', 'repartent')} avec la victoire.`, `${d} buts de mieux pour ${W.bas}.`])];
-  return { genre, type: 'photos', titre: 'Final', gens: CLUBS.map(eq => ({ eq, nom: S[eq].court, gros: P[eq], perd: eq === p })), dit, gagnant: gagnant ? f.journal.indexOf(gagnant) : -1 };
+  return { genre, type: 'photos', titre: 'Final', gens: CLUBS.map(eq => ({ eq, nom: S[eq].court, gros: P[eq] })), dit, gagnant: gagnant ? f.journal.indexOf(gagnant) : -1 };
 }
 export function apresMatch(f) {
   const S = sujets(f), fin = finale(f), g = f.vainqueur, p = autre(g), P = f.pointage, Gp = f.gardien(p), E = f.etoiles, T = f.tirsDuMatch;

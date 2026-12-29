@@ -5658,7 +5658,6 @@ body.sur-glace { overflow: hidden; }
 .sg-r-titre { font-size: var(--t-5); }
 .sg-r-coin { font-size: var(--t-5); }
 .sg-r-gros { min-width: 64px; margin-top: 2px; font-size: var(--t-7); line-height: 1; }
-.sg-perd { filter: saturate(0.3); }
 .sg-m3 > div { gap: var(--esp-2); }
 .sg-m3 .sg-r-sous { font-size: var(--t-3); }
 /* Le tableau du coach : blanc, un cadre gris, le titre et le pointage sur du ruban, à cheval sur le bord. */
