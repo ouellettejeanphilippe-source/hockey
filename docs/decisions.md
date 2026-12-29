@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### 82-0 et Sur table : les Lignes en tuiles au téléphone (29 déc. 2026)
+
+**Décidé.** JP, sur maquette : « Oui, en tuiles ». L'écran montrait trois joueurs à la fois, un onglet par groupe : on ne voyait jamais son club. Une tuile par joueur le montre d'un coup d'œil, et les rangées d'avant restent au complet à « Tous les chiffres » (JP : *je veux coup d'oeil plus facile, pas perte d'info*).
+
+**Écarté.** Une liste serrée à une ligne par joueur : elle demandait encore de défiler et perdait la forme des trios.
+
 ### 82-0 et Sur table : le vestiaire au téléphone, les joueurs d'abord (29 déc. 2026)
 
 JP a choisi sur maquettes « Oui, debout et couché ». Six bandes s'empilaient avant le premier joueur : trois rangées entières à 390 × 844, aucune à 844 × 390. Rien n'est retiré : le plafond monte à côté du menu, le salaire entre dans le bouton « Signer », la recherche et le tri passent derrière une loupe, au prix d'un toucher. Écarté : la recherche toujours visible (une demi-rangée de joueurs de moins). Couché, la bascule « Par poste » cède aux filtres de poste, comme debout.
