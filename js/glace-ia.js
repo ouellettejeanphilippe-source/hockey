@@ -484,6 +484,8 @@ function decider(etat, s) {
   // NOTRE TIR EN ROUTE : celui qui est au filet tient sa place, le bâton sur la glace (la déviation, le retour).
   const tirEnRoute = !porteur && R.dernier && R.dernier.equipe === eq && R.dernier.tir && hyp(R.vx, R.vy) > 12;
   if (tirEnRoute && u(s.x) > LIGNE_BUT - 6 && Math.abs(s.y) < 4) return { ...vers(s, s.x, s.y, 1), tir: true };   // tenir sa place : avec l'erre, le bâton lâché glissait dans le gardien
+  const pointe = R.passeVers === s.id ? null : pincer(etat, s, a, u, miens, adv, porteur);
+  if (pointe) return pointe.va ? mettreEnEchec(etat, s, memo, adv, porteur, pointe.e) : pointe.e;
   if (porteur && porteur.equipe === eq) return soutenir(etat, s, a, but, u, miens, adv, porteur);
   // UNE PASSE DES NÔTRES EN ROUTE : le receveur va la chercher ; les autres prennent déjà leur poste autour de lui, au
   // lieu de foncer tous sur la rondelle (JP : *le positionnement des joueurs*). Ratée (elle file ailleurs ou meurt), on chasse.
@@ -1539,6 +1541,50 @@ function appuisDe(etat, porteur, a, u, miens, adv) {
   }
   appuisVus.set(etat, { t: etat.t, porteur: porteur.id, pris });
   return pris;
+}
+/*
+ * LE DÉFENSEUR PINCE, UN ATTAQUANT LE COUVRE (JP, 29 déc. 2026 : *plus de pinch des défenseurs et attaquants qui les couvrent*). La rondelle à eux, ou
+ * libre, le long de leur bande (`bande` m) et pas derrière leur filet (`fond` m) : le défenseur du côté fort descend la leur fermer s'il y est à temps
+ * (la course au point de rencontre, `rencontre`) : libre, au plus `marge` s après le premier des leurs (plus, si sa stratégie ou son style le pousse) ;
+ * à eux, en `porteur` s. Jamais sans l'autre défenseur en haut, ni sans un avant qui peut le couvrir. Il y reste `tient` s, puis `repos` s avant le prochain.
+ * LA COUVERTURE : dès qu'un défenseur est à `bas` m de la bleue ou plus (le tien aussi), le troisième avant (ni le premier à la rondelle, ni celui du filet) tient
+ * sa pointe jusqu'à son retour (la rondelle à nous, `anous` m : il descend, il remonte), pendant que celui du filet attend devant la rondelle regagnée, et recule comme un défenseur si la rondelle sort.
+ * LA RONDELLE LIBRE CHEZ EUX, perdue par les nôtres : celui du filet y va aussi, au lieu de la chasser à trois (l'enclave gardée 19,5 → 21 % du temps, 60 matchs).
+ */
+const PINCE = { bande: 6.5, fond: 4, marge: 0.4, parPince: 0.12, style: 0.2, porteur: 1.4, course: 2.2, tient: 1.8, repos: 0.8, bas: 4, anous: 8, sort: 3, avance: 5, devant: 3 };
+function pincer(etat, s, a, u, miens, adv, porteur) {
+  const E = etat.equipes[s.equipe], R = etat.rondelle, enZone = u(R.x) > BLEUE + 0.3;
+  let P = E.pointe;
+  if (!P || P.t !== etat.t) {
+    P = E.pointe = { ...P, t: etat.t };
+    const debout = m => m.auSol <= 0 && !(m.memo && m.memo.banc), D = miens.filter(m => m.poste === 'D' && debout(m)), moi = etat.controles[s.equipe];
+    if (enZone) P.zone = etat.t;
+    const pasNous = porteur ? porteur.equipe !== s.equipe : !miens.some(m => m.id === R.passeVers);
+    const fort = D.slice().sort((p, q) => hyp(p.x - R.x, p.y - R.y) - hyp(q.x - R.x, q.y - R.y))[0], autre = D.find(m => m !== fort);
+    if (P.qui && !(enZone && pasNous && etat.t - P.depuis < PINCE.tient && D.some(m => m.id === P.qui && u(m.x) < u(R.x) + 1))) { P.qui = null; P.fini = etat.t; }
+    // les trois avants : le premier à la rondelle, celui du filet, et le troisième, qui couvre
+    const av = miens.filter(m => m.poste !== 'D' && debout(m)).sort((p, q) => hyp(p.x - R.x, p.y - R.y) - hyp(q.x - R.x, q.y - R.y)), filet = av.slice(1).sort((p, q) => hyp(a * LIGNE_BUT - p.x, p.y) - hyp(a * LIGNE_BUT - q.x, q.y))[0];
+    const F = av.slice(1).filter(m => m !== filet && m !== porteur && m.id !== moi && m.id !== R.passeVers);
+    if (!P.qui && enZone && pasNous && autre && fort.id !== moi && miens.length >= adv.length && etat.t - (P.fini ?? -99) > PINCE.repos && Math.abs(R.y) > W / 2 - PINCE.bande && u(R.x) < LIGNE_BUT - PINCE.fond
+      && u(autre.x) < BLEUE + PINCE.bas && u(fort.x) < u(R.x) + 1 && F.length) {
+      const t = rencontre(etat, fort).t, leurs = porteur ? Infinity : Math.min(...adv.map(o => rencontre(etat, o).t));
+      if (t < (porteur ? PINCE.porteur : Math.min(PINCE.course, leurs + PINCE.marge)) + PINCE.parPince * (strategieDe(etat, s.equipe).pince - 1) + PINCE.style * trait(fort, 'offensif')) { P.qui = fort.id; P.depuis = etat.t; }
+    }
+    // qui couvre : tant qu'un défenseur est bas dans leur zone ; la rondelle sortie, `sort` s de plus s'il n'est pas revenu
+    const parti = etat.t - (P.zone ?? -99) < PINCE.sort ? D.filter(m => m.id === P.qui || u(m.x) > Math.min(BLEUE, u(R.x)) + (pasNous ? PINCE.bas : PINCE.anous)).sort((p, q) => u(q.x) - u(p.x))[0] : null;
+    if (!parti) P.couvre = null;
+    else {
+      const reste = D.find(m => m !== parti), y = (reste && Math.abs(reste.y) > 1 ? -Math.sign(reste.y) : Math.sign(parti.y) || 1) * POINTE.large, x = a * (BLEUE + POINTE.dedans);
+      P.y = y;
+      P.couvre = (F.sort((p, q) => hyp(p.x - x, p.y - y) - (p.id === P.couvre ? 3 : 0) - hyp(q.x - x, q.y - y) + (q.id === P.couvre ? 3 : 0))[0] || {}).id || null;
+    }
+    P.filet = (P.qui || (enZone && !porteur && pasNous && R.dernier && R.dernier.equipe === s.equipe)) && filet && filet.id !== moi ? filet.id : null;
+  }
+  if (P.qui === s.id) { const r = porteur ? { x: porteur.x + porteur.vx * 0.3, y: porteur.y + porteur.vy * 0.3 } : rencontre(etat, s), c = dansLaGlace(r.x, r.y); return { va: true, e: vers(s, c.x, c.y, porteur ? CHASSE_IA.arrivee : 0.5, porteur) }; }
+  if (P.filet === s.id) return { e: retenir(s, a, R, espacer(s, miens, vers(s, a * (LIGNE_BUT - PINCE.devant), -Math.sign(R.y) * 1.2, 1), 2.2, adv)) };
+  if (P.couvre !== s.id) return null;
+  const cible = duBonCote({ x: a * (enZone ? BLEUE + POINTE.dedans : Math.min(BLEUE - 1, u(R.x) - PINCE.avance)), y: enZone ? P.y : P.y * 0.6 }, a, u, adv, 0, s);
+  return { e: retenir(s, a, R, espacer(s, miens, vers(s, cible.x, cible.y, 1.5))) };
 }
 function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   const R = etat.rondelle;

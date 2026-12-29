@@ -92,6 +92,20 @@ JP : *continuer d'améliorer les jeux ai, autant allié que pas allié, l'ordina
 - **Mesuré** : un tir forcé 24 → 12 %, une chance gardée 5,9 → 0,3 % ; le meilleur club bat le pire 78 % du temps (82 % avant, 88 matchs, bruit ± 4) ; environ 0,3 but de plus par match.
 - **Écarté** : un seuil de passe plus haut (l'homme du filet restait en place, les chances gardées remontaient) ; moins de glisse en zone neutre (les couloirs tenaient, le patin tremblait : 29 à-coups par minute).
 
+### Sur glace : les défenseurs qui pincent, le poteau qui sonne (29 déc. 2026)
+
+JP : *plus de pinch des défenseurs et attaquants qui les couvrent*.
+
+- **Avant** : un défenseur bas dans leur zone n'était couvert que 32 % du temps, et aucun ne descendait exprès : `prudent` laisse la rondelle libre aux avants.
+- **Le pincement** (`PINCE`) : la rondelle le long de leur bande, libre ou à eux, celui du côté fort y va s'il gagne la course (`rencontre`). Environ dix fois par match, les deux clubs ensemble (48 matchs) ; sa stratégie et son style (le trait offensif) le poussent.
+- **La couverture** : le troisième avant tient sa pointe (ni le premier à la rondelle, ni celui du filet). Couvert environ 70 % du temps. Il couvre aussi ton défenseur quand tu descends avec lui.
+- **Celui du filet y reste** pendant le pincement : sans ça, l'enclave se vidait (0,175 au lieu de 0,195). Avec : 0,194 sur 120 matchs.
+- **Écarté, mesuré** : faire couvrir n'importe quel avant (90 % couvert, mais l'enclave et les couloirs se vidaient).
+- **Échappées données** : 4,5 → 4,0 par match (48 matchs, dans le bruit) ; buts à peu près pareils (3,9 par match).
+- **Le poteau** : la rondelle n'était jugée qu'à la fin de chaque pas ; à 26 m/s, deux tirs sur trois en plein dessus passaient au travers. Jugée sur tout le chemin : 0,1 → 0,9 poteau par match. Les bons tireurs en frappaient trop : leur plancher d'écart descend (`VISEE.plancher` 0,55 → 0,5), l'écart de tous monte un peu (`etale` 0,1 → 0,11) ; la visée garde ses trois tireurs dans l'ordre. Le poteau prenait aussi des buts au maniement : le gardien frais mord à 83 % au lieu de 80 (il apprend toujours, l'échappée finie au maniement compte 22 %).
+- **La rondelle libre chez eux** : un avant va au filet pendant que les autres la chassent (à trois dessus, le devant du filet n'était gardé que 15 % de ces moments-là). L'enclave gardée passe de 19,5 à 21 % du temps en zone, sur 60 matchs ; avancer le poste de l'enclave ou le rapprocher de l'axe, essayés, ne donnaient rien.
+- **À l'entracte**, le temps en zone, les mises au jeu et les mises en échec se racontent dès un écart un peu plus petit : « D'où ça tire » revenait six fois en huit matchs. **La caméra** derrière ton joueur regarde droit devant elle : l'image ne se retourne plus quand elle passe au-dessus de lui.
+
 ### Sur glace : le poke check qui tient l'espace, la rondelle qui ne saute plus (29 déc. 2026)
 
 JP : *Poke check plus similaire aux jeux modernes, genre, c'est aussi outil de spacing, pis l'aimant est trop fort présentement, on dirait que la puck se téléporte*.

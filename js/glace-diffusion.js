@@ -126,7 +126,7 @@ export function avantMatch(f) {
  * vedette(eq) : { id, nom, eq, buts, aides, tirs, echecs } ou null, quand(but), toi : ton club ou null, suite : 'periode', 'prolongation',
  * 'fusillade', vus, n }.
  */
-const ECART = { tirs: 3, part: 1.4, echecs: 6, zone: 62, secondes: 20, enclave: 5, gardien: 8, mises: 8, cercle: 58 };
+const ECART = { tirs: 3, part: 1.4, echecs: 5, zone: 59, secondes: 20, enclave: 5, gardien: 8, mises: 6, cercle: 56 };
 const enChiffres = v => [v.buts && nb(v.buts, 'but'), v.aides && nb(v.aides, 'passe'), !(v.buts + v.aides) && nb(v.tirs, 'tir')].filter(Boolean).join(' · ');
 /* D'abord L'ANALYSE qu'on avait (js/glace-analyse.js, JP, 24 déc. 2026) : le pointage, les tirs, ce qui pèse le plus. */
 const FIN = { 1: 'Fin de la première', 2: 'Fin de la deuxième', 3: 'Fin de la troisième' };
