@@ -41,6 +41,16 @@ JP : *Tenir deuxième doigt égal poke check*. À une main, tenir le deuxième d
 
 Mesuré avec une main simulée, 14 matchs de chaque côté : les rondelles volées au harpon passent de 2,6 à 4,6 par match, les punitions de 0,7 à 1,35, les buts ne bougent pas au-delà du bruit. Les réglages du harpon n'ont pas changé.
 
+### Sur glace : les traits du Rogue se jouent, l'ordinateur se calme (28 déc. 2026)
+
+JP : *plus gros impacts des styles de joueurs et traits (plusieurs traits possibles)*, puis *les stats et traits du Rogue, ça devrait être fitted avec le Sur glace*. Sur cartes : les traits vont « à tous ceux qui se démarquent, 3 max » ; l'équilibre, « garder l'écart actuel ».
+
+Avant, un seul trait du Rogue jouait sur la glace, Vitesse. Maintenant, un joueur y porte les badges et les réputations de sa carte, avec les mêmes noms, icônes et paliers (`traitsDeGlace`, js/cotes-sur-100.js). Le Platine rend plein, l'Or les trois quarts, l'Argent la moitié, le Bronze le quart. js/glace-traits.js dit ce que chacun change au patineur, et `STYLE_IA` (js/glace-ia.js) ce qu'il choisit de faire : le power forward va au filet, le passeur donne plus tôt, le checker s'élance plus souvent. La fiche les nomme avec leur effet, et leurs icônes sont sur sa tuile aux trios et à côté de son nom sur la glace. 63 % des joueurs habillés en ont un à trois.
+
+Mesuré avec deux clubs pareils, un trait Platine chez tous les avants ou les défenseurs d'un seul, neuf matchs : 126 passes contre 84 pour les passeurs, 26 mises en échec tentées contre 20 pour les checkers. Le meilleur club d'une saison bat le pire 80 % du temps, contre 84 % avant, dans le bruit de la mesure (44 matchs de chaque côté, quatre saisons).
+
+*Comportements plus réaliste* : chaque joueur de l'ordinateur freinait 40 fois par minute, presque toujours moins d'un dixième de seconde. Il laisse maintenant glisser avant de freiner (`GLISSE_IA`) : 24 petits coups de frein par minute au lieu de 40. Adoucir aussi son bâton a été essayé et retiré : l'enclave et les trois couloirs de la zone neutre se vidaient.
+
 ### Rogue : les buts puis la feuille (28 déc. 2026)
 
 JP a choisi *A puis B*. Sur PC, le résultat et les matchs passés ouvrent les buts et les chiffres ensemble. « Feuille » garde le bilan à gauche et donne les deux autres colonnes aux patineurs. À Tampa, le gérant retrouve Boschman, visé avant le match, et ses 18 min 06 s de glace.
@@ -6477,13 +6487,13 @@ JP, 5 h 36 UTC : *Cette nuit, améliorer les animations encore et sprites, joueu
 - **Essayé et écarté** : les deux couleurs vives au coup d'envoi (un club bleu foncé sortait en gris) ; elles sont maintenant celles du bandeau du direct. Un écusson au centre de la patinoire : le direct ne sait pas toujours qui est chez lui, il aurait menti une fois sur deux.
 - **La bobine de la roulette ne touche pas au hasard du jeu** : les clubs qui passent se tirent du vestiaire déjà sorti.
 
-## Sur glace : la diffusion au ruban et au crayon, les menus couchés (29 déc. 2026)
+## Sur glace : la diffusion au complet, les menus couchés (29 déc. 2026)
 
-JP : *Je veux un full broadcast package avec avant match, entre période, post match, avec personnalité et variété*. Trois dessins sur maquettes (l'époque du club local, le ruban et le crayon, le chandail) ; il a pris le deuxième. Le devis : `docs/refonte-v44-sur-glace-diffusion.md`.
+JP : *Je veux un full broadcast package avec avant match, entre période, post match, avec personnalité et variété*. Le devis : `docs/refonte-v44-sur-glace-diffusion.md`.
 
-- **Pourquoi** : la télé avait un seul habillage (une barre à la couleur du club) et disait la même chose dans le même ordre à chaque match. L'après-match n'existait pas : le sommaire arrivait d'un coup.
-- **La variété se compte** : une histoire vue passe en dernier. Le premier essai racontait la revanche trois matchs de suite ; la mémoire est passée à 24 histoires, et seules les histoires s'usent (l'ouverture, le pointage et les étoiles reviennent chaque fois).
-- **Les tirs au crayon** : le moteur compte un tir au but à l'arrêt ou au but, pas au lancer. L'écran garde d'où le lancer est parti et n'écrit sa croix que si le moteur l'a compté : autant de croix que de tirs.
-- **Trouvé par le juge** : l'aubergine d'Anaheim et le bleu de Toronto n'avaient aucune encre assez loin d'eux ; le bleu du crayon est plus clair, et le rouge s'ajoute.
-- **Défait** : la présentation de 5 s, puis de 2 s (24 déc.). Trois plans de 4 s, puis un seul dans la même visite. `check_tele` tenait ces deux bornes ; `essai_glace_encadres` tient les neuves (13,5 s et 5,5 s, chargement compris).
+- **Pourquoi** : la télé disait la même chose dans le même ordre à chaque match, et l'après-match n'existait pas : le sommaire arrivait d'un coup.
+- **Essayé et refusé** : un habillage neuf, des photos collées et des noms sur du ruban à bâton, les tirs au crayon. JP l'avait pris sur maquette ; devant le vrai jeu filmé : *il faut garder la version qu'on avait, mais ajouter features, pas changer le thème pour quelque chose de random*. L'habillage aux couleurs des clubs (25 déc.) reste donc tel quel, et les plans neufs s'y dessinent.
+- **La variété se compte** : une histoire vue passe en dernier. Le premier essai racontait la revanche trois matchs de suite ; la mémoire est passée à 24 histoires, et seules les histoires s'usent (l'ouverture, l'analyse et les étoiles reviennent chaque fois).
+- **D'où partent les tirs** : le moteur compte un tir au but à l'arrêt ou au but, pas au lancer. L'écran garde d'où le lancer est parti et n'écrit sa marque que si le moteur l'a compté ; un arrêt et le retour au fond dans le même pas font deux tirs. Autant de marques que de tirs (`check_diffusion`).
+- **Plus long** : la présentation garde ses durées (4,5 s, puis 1,6 s), mais deux plans de 4 s la suivent, un seul dans la même visite. « Au jeu » passe tout dès la première image.
 - **Couché** : deux façons de jouer posées à JP, « Ni l'un ni l'autre ». La vue de jeu n'est pas touchée ; seulement les menus, qui défilaient sur deux à trois écrans.

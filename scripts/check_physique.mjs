@@ -46,6 +46,7 @@ import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
 import { PATINEURS, DROITIERS, ANCRE } from '../js/sprites.js';
+import { TRAITS_GLACE } from '../js/glace-traits.js';
 import { decisionIA, styleDuClub, ECART_D, SORTIE, ECRAN_D, FOND, UNE_TEMPS, PATIENCE, ECHEC_IA } from '../js/glace-ia.js';
 
 const t0 = Date.now();
@@ -419,7 +420,7 @@ const KF = FILET.large / (6 * 0.3048);
 
 /* ---------- la vitesse : des joueurs différenciés (JP, 16 déc. 2026, sur carte : *le patin et les mains* ; le 1er nov. : *pas trop différents côté vitesse*) ---------- */
 {
-  const lent = parametresDuPatineur({ cote: 1, poidsLb: 235 }), vite = parametresDuPatineur({ cote: 20, poidsLb: 165, vitesse: true });
+  const lent = parametresDuPatineur({ cote: 1, poidsLb: 235 }), vite = parametresDuPatineur({ cote: 20, poidsLb: 165, traits: [{ cle: 'VITESSE', g: 'F', force: 1 }] });
   // 1,45 au plus jusqu'au 20 déc. 2026 ; depuis, le profil fait le patin (JP : « Par le profil ») : le poids et le trait Vitesse s'ajoutent
   borne('le plus vite et le plus lent : leur pointe s\'écarte, sans rendre un club injouable', vite.vMax / lent.vMax, 1.2, 1.55, '×');
   const p4 = parametresDuPatineur({ cote: 4, tir: 4 }), p20 = parametresDuPatineur({ cote: 20, tir: 20 });
@@ -2898,10 +2899,10 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
 
 /* ---------- le profil fait le patin (JP, 20 déc. 2026, sur carte : « Par le profil ») ---------- */
 {
-  const leger = parametresDuPatineur({ cote: 10, poidsLb: 170 }), lourd = parametresDuPatineur({ cote: 10, poidsLb: 230 }), trait = parametresDuPatineur({ cote: 10, vitesse: true }), moyen = parametresDuPatineur({ cote: 10 });
+  const leger = parametresDuPatineur({ cote: 10, poidsLb: 170 }), lourd = parametresDuPatineur({ cote: 10, poidsLb: 230 }), trait = parametresDuPatineur({ cote: 10, traits: [{ cle: 'VITESSE', g: 'F', force: 1 }] }), moyen = parametresDuPatineur({ cote: 10 });
   const kmh = p => (p.vMax * 3.6).toFixed(1);
   exiger('à cote égale, le léger file plus vite que le lourd, d\'au moins 6 % (le lourd, plus dur à renverser)', leger.vMax >= 1.06 * lourd.vMax && lourd.masse > leger.masse && leger.tir === lourd.tir, `${kmh(leger)} km/h à 170 lb, ${kmh(lourd)} à 230`);
-  exiger(`… le trait Vitesse ajoute ${Math.round(PATIN.trait * 100)} % à la pointe, et le tir ne change pas`, Math.abs(trait.vMax / moyen.vMax - 1 - PATIN.trait) < 1e-9 && trait.tir === moyen.tir, `${kmh(trait)} km/h contre ${kmh(moyen)}`);
+  exiger(`… le trait Vitesse ajoute ${Math.round(TRAITS_GLACE.reputations.VITESSE.params.vMax[1] * 100)} % à la pointe, et le tir ne change pas`, Math.abs(trait.vMax / moyen.vMax - 1 - TRAITS_GLACE.reputations.VITESSE.params.vMax[1]) < 1e-9 && trait.tir === moyen.tir, `${kmh(trait)} km/h contre ${kmh(moyen)}`);
 }
 
 /* ---------- la durée d'un match (JP, 19 déc. 2026, sur carte : « 2 minutes ») ---------- */

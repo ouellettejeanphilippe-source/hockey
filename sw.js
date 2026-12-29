@@ -25,7 +25,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.464.0';
+const VERSION = 'cap82-4.465.0';
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
@@ -56,13 +56,13 @@ const FICHIERS = [
   'js/run.js', 'js/run-jeu.js', 'js/plan.js', 'js/carte-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
   'js/glace-illustree.js', 'js/glace-planches.js', 'js/glace-nouveau.js', 'js/glace-bras.js', 'js/glace-partisans.js', 'js/glace-decor.js', 'data/glace-foulees.bin',
   'js/glace-chandails.js', 'js/glace-engagement.js', 'js/glace-poses.js', 'js/glace-actions.js', 'data/glace-poses.bin',
-  'js/physique.js', 'js/sur-glace.js', 'js/glace-allures.js', 'js/arena-art.js', 'js/arena-props.js', 'js/glace-officiels.js', 'js/glace-scene.js', 'js/glace-camera.js', 'js/glace-foule.js', 'js/glace-pantin.js', 'js/glace-maniement.js', 'js/glace-gestes.js', 'js/glace-doigt.js', 'js/glace-lumiere.js', 'js/glace-tele.js', 'js/glace-arene.js', 'js/glace-angles.js', 'js/glace-arene-fil.js', 'js/glace-encadres.js',  'js/glace-diffusion.js', 'js/glace-ruban.js', 'js/glace-lisse.js', 'js/glace-rondelle.js', 'js/glace-ia.js', 'js/glace-lecons.js', 'js/glace-boutons.js', 'js/formation.js', 'js/cotes-sur-100.js',
+  'js/physique.js', 'js/glace-traits.js', 'js/sur-glace.js', 'js/glace-allures.js', 'js/arena-art.js', 'js/arena-props.js', 'js/glace-officiels.js', 'js/glace-scene.js', 'js/glace-camera.js', 'js/glace-foule.js', 'js/glace-pantin.js', 'js/glace-maniement.js', 'js/glace-gestes.js', 'js/glace-doigt.js', 'js/glace-lumiere.js', 'js/glace-tele.js', 'js/glace-arene.js', 'js/glace-angles.js', 'js/glace-arene-fil.js', 'js/glace-encadres.js',  'js/glace-analyse.js', 'js/glace-diffusion.js', 'js/glace-segments.js', 'js/glace-lisse.js', 'js/glace-rondelle.js', 'js/glace-ia.js', 'js/glace-lecons.js', 'js/glace-boutons.js', 'js/formation.js', 'js/cotes-sur-100.js',
   // Les sons de Sur glace (js/sons-banque.js) : de vrais enregistrements CC0, 1,1 Mo ; 1,2 Mo pour orgue.mp3 (scripts/sons_orgue.py).
   'sons/coups.mp3', 'sons/foule-murmure.mp3', 'sons/foule-clameur.mp3', 'sons/foule-but.mp3', 'sons/foule-mains.mp3', 'sons/foule-montee.mp3', 'sons/foule-partisans.mp3', 'sons/orgue.mp3',
   // Le match à cartes, un essai du menu, chargé au clic.
   'js/combat.js', 'js/match-cartes.js', 'js/collection.js', 'js/geographie.js', 'js/origines.js',
   'data/trophees.js', 'data/reputations.js', 'data/mitaines.js', 'data/index.json', 'data/seed.json', 'data/glace-lisse.bin', 'data/numeros.json', 'data/allures.json', 'data/fiches.json', 'data/faces.json',  'data/portraits.json', 'data/actions.json', 'data/recrues.json', 'data/origines.json', 'data/cartes-absorbees.json', 'data/coachs.json',
-  'fonts/PermanentMarker-400-latin.woff2', 'fonts/BarlowCondensed-600-latin.woff2', 'fonts/BarlowCondensed-600-latin-ext.woff2',
+  'fonts/BarlowCondensed-600-latin.woff2', 'fonts/BarlowCondensed-600-latin-ext.woff2',
   'fonts/BarlowCondensed-700-latin.woff2', 'fonts/BarlowCondensed-700-latin-ext.woff2',
   'fonts/BarlowCondensed-800-latin.woff2', 'fonts/BarlowCondensed-800-latin-ext.woff2',
   'fonts/Manrope-latin.woff2', 'fonts/Manrope-latin-ext.woff2',

@@ -9,7 +9,7 @@
 import { TOUR, mele, ouSurLeTour, rvb } from './glace-foule.js';
 import { CHEVEUX, PARTISAN, PEAUX, TETES, partisan, teintes } from './glace-partisans.js';
 import { L, W, COIN } from './physique.js';
-import { hache } from './util.js';
+import { esc, hache } from './util.js';
 
 export const NOIR = [7, 9, 15], NEUTRES = ['#3a3f4c', '#6b6f7b', '#7a5a42', '#c9ccd2'], RANG = { large: 0.62, creux: 0.85 };
 /* Les marches, en mètres : { de, a : la distance à la bande, z0, z1 : la hauteur au début et à la fin }. */
@@ -125,3 +125,8 @@ export function peindreLePlan(C, glace, { locaux, eux }, affiches) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) pixel(i, j);
   return d;
 }
+/*
+ * LES VISAGES posés sur leur bande : `l` : [{ src, cadre, bg }], un, deux ou trois, tirés de img/mugs, leur fond de studio retiré par
+ * scripts/faces.py (img/faces). `cadre` : un portrait dont le fond n'a pas pu partir (data/faces.json), ou un écusson : il garde son cadre.
+ */
+export const visages = l => l.map(v => `<span class="${v.cadre ? 'sg-cadre' : ''}" style="--eq:${v.bg}"><img src="${esc(v.src)}" alt=""></span>`).join('');

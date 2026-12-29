@@ -54,7 +54,7 @@ const photo = (p, nom) => (DOSSIER ? p.screenshot({ path: `${DOSSIER}/${nom}.png
 
 /* ---------- l'avant-match ---------- */
 /* Un plan à l'écran : ce qui sort, déborde, s'écrit trop petit ou passe sur le bouton. */
-const TEXTES = '.sg-ruban, .sg-ruban span, .sg-c-dit, .sg-craie b, .sg-craie span, td, th, .btn, .sg-photo';
+const TEXTES = 'h2, h3, h4, p, b, small, figcaption, td, th, .btn, .sg-photo, .sg-pres-ecu, .sg-stat-tele > span';
 const lireLePlan = p => p.evaluate(T => {
   const R = document.querySelector('.sg-rideau'), E = R.querySelector('.sg-ecran'), fautes = [], r = n => n.getBoundingClientRect(), bt = r(R.querySelector('.btn[data-rideau]'));
   for (const n of R.querySelectorAll(T)) {
@@ -65,7 +65,7 @@ const lireLePlan = p => p.evaluate(T => {
     if (n.textContent.trim() && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
     if (E.contains(n) && q.bottom > bt.top + 1 && q.top < bt.bottom - 1 && q.right > bt.left + 1 && q.left < bt.right - 1) fautes.push(`« ${n.textContent || n.className} » sur le bouton`);
   }
-  return { fautes, ecussons: [...E.querySelectorAll('.sg-cadre img')].filter(i => i.naturalWidth).length, partants: E.querySelectorAll('.sg-partants b').length, points: R.querySelectorAll('.sg-points i').length, texte: E.innerText.replace(/\s+/g, ' ') };
+  return { fautes, ecussons: [...E.querySelectorAll('.sg-pres-ecu img')].filter(i => i.naturalWidth).length, partants: E.querySelectorAll('.sg-s-depart div > b').length, points: R.querySelectorAll('.sg-points i').length, texte: E.innerText.replace(/\s+/g, ' ') };
 }, TEXTES);
 for (const [ou, ecran] of [['debout', DEBOUT], ['debout à 320', { width: 320, height: 568 }], ['couché', COUCHE], ['couché à 640', { width: 640, height: 360 }]]) {
   const { ctx, p } = await page(ecran), quel = ou.replace(/ à /, '-'), vus = [];
@@ -95,7 +95,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['debout à 320', { width: 320, h
     await lancer(p);
     const d = Date.now(); await ferme();
     const deux = (Date.now() - d) / 1000;
-    exiger('il se ferme seul, en 13 s au plus ; dans la même visite, 5 s au plus', un > 3 && un < 13.5 && deux < 5.5, `${un.toFixed(1)} s, puis ${deux.toFixed(1)} s`);
+    exiger('il se ferme seul, en 13 s au plus ; dans la même visite, bien plus vite', un > 3 && un < 13.5 && deux < un - 1 && deux < un * 0.6, `${un.toFixed(1)} s, puis ${deux.toFixed(1)} s`);
   } else {
     await p.tap('.sg-rideau [data-rideau].btn'); await p.waitForTimeout(250);
     const T = await p.evaluate(() => ({ cache: document.querySelector('.sg-rideau').hidden, gestes: globalThis.__sgMesure.slice(-20).flatMap(m => m.gestes || []) }));
@@ -185,23 +185,23 @@ for (const [ou, ecran, plus] of [['debout, une main', DEBOUT, {}], ['debout, les
 
 /* ---------- le plateau ---------- */
 /* Ce que la bande montre : ce qui sort de l'écran, se coupe ou s'écrit trop petit ; la part de l'écran au-dessus d'elle ; ce qui reste du jeu. */
-const lirePlateau = (p, ou = '.sg-tele', quoi = ou) => p.evaluate(([ou, quoi, T]) => {
-  const P = document.querySelector(ou), fautes = [], A = document.querySelector('.sg-arene'), c = A.hidden || A.querySelector('.sg-plan').hidden ? document.querySelector('.sg-canvas') : A.querySelector('canvas'), G = document.querySelector('.sg-tableau').getBoundingClientRect(), r = document.querySelector(quoi).firstElementChild.getBoundingClientRect(), photos = [...P.querySelectorAll('.sg-photo')];
-  for (const n of P.querySelectorAll(T)) {
+const lirePlateau = (p, ou = '.sg-tele', quoi = ou) => p.evaluate(([ou, quoi, T0]) => {
+  const P = document.querySelector(ou), fautes = [], A = document.querySelector('.sg-arene'), c = A.hidden || A.querySelector('.sg-plan').hidden ? document.querySelector('.sg-canvas') : A.querySelector('canvas'), T = document.querySelector('.sg-tableau').getBoundingClientRect(), r = document.querySelector(quoi).firstElementChild.getBoundingClientRect();
+  for (const n of P.querySelectorAll(T0)) {
     const q = n.getBoundingClientRect();
     if (!q.width) continue;
     if (q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) fautes.push(`« ${n.textContent} » sort de l'écran`);
     if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') fautes.push(`« ${n.textContent} » déborde`);
     if (n.textContent.trim() && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
   }
-  if (r.top < G.bottom && r.left < G.right) fautes.push('le plan sur le tableau');
-  for (const n of photos) if (n.getBoundingClientRect().height > innerHeight * 0.4) fautes.push('une photo qui cache la glace');
+  if (r.top < T.bottom && r.left < T.right) fautes.push('la bande sur le tableau');
+  for (const i of A.hidden ? [] : A.querySelectorAll('.sg-visages img')) { const q = i.getBoundingClientRect(); if (q.left < -1 || q.right > innerWidth + 1 || (q.top < T.bottom - 1 && q.left < T.right - 1 && q.right > T.left + 1)) fautes.push('un visage hors de l\'écran ou sur le tableau'); if (q.height > innerHeight * 0.4) fautes.push('un visage qui cache l\'aréna'); }
   const pose = c.getContext('2d').getImageData(0, 0, c.width, Math.round(c.height / 2)).data;
   return { fautes, texte: P.innerText.replace(/\s+/g, ' '), glace: 1 - r.width * r.height / (innerWidth * innerHeight), tableau: getComputedStyle(document.querySelector('.sg-tableau')).visibility === 'visible',
-    peinte: pose.some((v, k) => k % 4 < 3 && v > 200), faces: photos.map(n => n.firstElementChild.naturalWidth > 0),
+    peinte: pose.some((v, k) => k % 4 < 3 && v > 200), faces: [...document.querySelectorAll('.sg-arene:not([hidden]) .sg-visages img')].map(i => i.naturalWidth > 0),
     reste: ['.sg-punis', '.sg-flash', '.sg-bas', '.sg-doigt', '[data-sg="pause"]'].filter(s => { const n = document.querySelector(s); return n && getComputedStyle(n).visibility !== 'hidden'; }) };
 }, [ou, quoi, TEXTES]);
-const GENRES = ['vedette', 'clubs', 'trio', 'gardiens', 'fiche'], libre = quoi => (/L'alignement|(^| )(Fiche|Matchs|Victoires) /i.test(quoi) ? 0.55 : 0.75);   // un tableau (l'année, les alignements du premier arrêt) a cinq ou six rangs, une bande n'en a qu'un
+const GENRES = ['vedette', 'clubs', 'trio', 'gardiens', 'fiche'], libre = quoi => (/ (Fiche|Matchs|Victoires|Gardien) /.test(quoi) ? 0.55 : 0.75);   // un tableau (l'année, les alignements du premier arrêt) a cinq ou six rangs, une bande n'en a qu'un
 await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 568 }], ['couché', COUCHE]].map(async ([ou, ecran]) => {
   const { ctx, p } = await repris(ecran, { arret: true });
   exiger(`${ou} : à l'arrêt, un plateau`, await attend(p, () => globalThis.__vus.some(v => v.plateau), 25000));
@@ -209,7 +209,7 @@ await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 5
   const L = await lirePlateau(p);
   informer(`${ou}, le plateau`, L.texte);
   exiger(`${ou} : la bande prend moins du quart de l'écran (un tableau de l'année, moins de la moitié), l'aréna et le tableau restent ; ni boutons, ni annonce`, L.glace >= libre(L.texte) && L.peinte && L.tableau && !L.reste.length, `${L.glace.toFixed(2)} ${JSON.stringify(L.reste)}`);
-  exiger(`${ou} : chaque photo est chargée`, L.faces.every(Boolean), JSON.stringify(L.faces));
+  exiger(`${ou} : chaque visage est chargé`, L.faces.every(Boolean), JSON.stringify(L.faces));
   exiger(`${ou} : tout se lit en entier`, !L.fautes.length, L.fautes.slice(0, 4).join(' ; '));
   await attend(p, () => globalThis.__vus.some(v => v.plateau) && !globalThis.__vus.at(-1).plateau, 20000);
   const V = await p.evaluate(() => globalThis.__vus), i = V.findIndex(v => v.plateau), l = V.slice(i).filter((v, k, t) => v.plateau && t.slice(0, k).every(x => x.plateau));
@@ -218,13 +218,12 @@ await Promise.all([['debout', DEBOUT], ['debout à 320', { width: 320, height: 5
   for (const g of GENRES) {
     const M = await (async () => {
       await p.evaluate(async g => {
-        const { enPlan } = await import('/js/glace-encadres.js'), { plan } = await import('/js/glace-ruban.js'), long = ['Pierre-Luc Letourneau-Leblond', 'Jacob Bernard-Docker', 'Michael Brandsegg-Nygård'];
+        const { plateau } = await import('/js/glace-encadres.js'), long = ['Pierre-Luc Letourneau-Leblond', 'Jacob Bernard-Docker', 'Michael Brandsegg-Nygård'];
         const q = { vedette: { eq: 'A', ids: ['0'], chiffres: [['But', 3], ['Passe', 2], ['Tir', 12], ['Mise en échec', 11]] }, trio: { eq: 'B', ids: ['0', '1', '2'] },
           clubs: { mot: 'Avantages numériques', a: 100, b: 0, u: ' %' }, gardiens: { eq: 'A', ids: ['0'], chiffres: [['Arrêt', 38], ['But contre', 11]] },
-          fiche: { rangs: [['49-20-11-10', 'Fiche', '60-8-12-10'], [109, 'Points', 132], [401, 'Buts pour', 387], [298, 'Buts contre', 171], ['12e', 'Rang', '1er']] } }[g];
+          fiche: { ids: ['0', '1'], rangs: [['49-20-11-10', 'Fiche', '60-8-12-10'], [109, 'Points', 132], [401, 'Buts pour', 387], [298, 'Buts contre', 171], ['12e', 'Rang', '1er']] } }[g];
         document.querySelector('.sg').classList.add('sg-habille');
-        const d = { visage: () => ({ src: 'img/logos/MTL.svg', cadre: true, bg: '#003087', eq: 'A' }), bg: () => '#003087', ecusson: () => 'img/logos/MTL.svg', club: e => (e === 'A' ? 'Blue Jackets' : 'Maple Leafs'), nom: i => long[i], an: () => '1984-85', saison: () => ({ an: '1984-85', dit: '73 buts · 135 passes · 208 points' }) };
-        document.querySelector('.sg-tele').innerHTML = plan(enPlan({ genre: g, ...q }, d), d);
+        document.querySelector('.sg-tele').innerHTML = plateau({ genre: g, ...q }, { bg: e => (e === 'A' ? '#003087' : '#fcb514'), ink: e => (e === 'A' ? '#fff' : '#000'), ecusson: () => 'img/logos/MTL.svg', nom: i => long[i], an: () => '1984-85', saison: () => ({ an: '1984-85', dit: '73 buts · 135 passes · 208 points' }) });
       }, g);
       await p.waitForTimeout(600); await photo(p, `plateau-${g}-${ou.replace(/ à /, '-')}`);
       return lirePlateau(p);
@@ -261,7 +260,7 @@ await Promise.all([['debout', DEBOUT, {}], ['debout à 320', { width: 320, heigh
   }
   informer(`l'entracte, ${ou}`, lus.map(l => l.texte).join(' | '));
   const F = lus.flatMap(l => l.fautes);
-  exiger('… deux ou trois plans, la glace et le tableau au-dessus, tout en entier, le bouton à portée du pouce', lus.length >= 2 && lus.length <= 3 && new Set(lus.map(l => l.texte)).size === lus.length && lus.every(l => l.peinte && l.tableau && !l.reste.length && l.glace >= 0.45) && !F.length && /après deux périodes/i.test(lus[0].texte) && await bouton(), `${lus.map(l => l.glace.toFixed(2))} ${lus[0].reste} ${F.slice(0, 4).join(' ; ')}`);
+  exiger('… deux ou trois plans, la glace et le tableau au-dessus, tout en entier, le bouton à portée du pouce', lus.length >= 2 && lus.length <= 3 && new Set(lus.map(l => l.texte)).size === lus.length && lus.every(l => l.peinte && l.tableau && !l.reste.length && l.glace >= 0.45) && !F.length && /fin de la deuxième/i.test(lus[0].texte) && await bouton(), `${lus.map(l => l.glace.toFixed(2))} ${lus[0].reste} ${F.slice(0, 4).join(' ; ')}`);
   await p.tap('.sg-vers-stats'); await p.waitForTimeout(300); await photo(p, `entracte-stats-${quel}`);
   const D = await lirePlateau(p, '.sg-entracte', '.sg-entracte .sg-ecran');
   exiger('… un toucher ouvre toutes les stats, en entier', /Tirs bloqués/.test(D.texte) && /Minutes de punition/.test(D.texte) && !D.fautes.length && await bouton(), D.fautes.slice(0, 4).join(' ; '));

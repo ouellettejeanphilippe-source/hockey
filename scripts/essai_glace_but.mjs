@@ -6,13 +6,13 @@
  *   1. le tableau : une rangée par club, son écusson chargé, sigle et pointage entiers, sans déborder ;
  *   2. l'après-but (JP, 25 déc. 2026 : *des visuels plus simples, qu'on voit la glace en dessous* ; *face du joueur, nom, plus clean*) : la
  *      célébration de près, « But ! » au tableau, la photo et le nom du marqueur, son combientième ; la reprise au ralenti, de près ;
- *      puis sa photo devant l'aréna au complet (JP, 25 déc. 2026 : *mettre face avec whole arena en background comme à la télé*), son nom sur du ruban (JP, 29 déc. : *le ruban et le crayon*),
+ *      puis son visage en grand devant l'aréna au complet (JP, 25 déc. 2026 : *mettre face avec whole arena en background comme à la télé*),
  *      ses passeurs et sa vraie saison ; le tout en 11,5 s au plus ; le balayage à l'écusson autour de la reprise ;
  *   3. « Passer la reprise » passe la carte et la reprise d'un coup ; un toucher à côté ne passe rien, sans geste de jeu : court ou tenu, sur un rond, sur ॥, à une main ;
  *      un nom long et deux passeurs : rien ne déborde, rien ne se coupe ;
  *   4. sans photo (le réseau coupé), l'écusson dans son cadre ; sans un nom de marqueur, le club et son écusson ;
  *   5. au troisième but d'un local, des casquettes, parties à la mise en jeu ; jamais pour un visiteur ;
- *   6. en prolongation, le but qui gagne a sa carte et sa reprise, puis l'après-match en deux à quatre plans, puis le sommaire.
+ *   6. en prolongation, le but qui gagne a sa carte et sa reprise, puis le sommaire.
  *
  *   node scripts/essai_glace_but.mjs http://localhost:8000 [dossier]     (deux minutes ; Playwright ; `CHROMIUM` : un autre)
  */
@@ -101,17 +101,17 @@ const photo = (p, nom) => (DOSSIER ? p.screenshot({ path: `${DOSSIER}/${nom}.png
 const lireLEcran = p => p.evaluate(() => {
   const r = n => n.getBoundingClientRect(), B = document.querySelector('.sg-tele'), c = r(document.querySelector('.sg-canvas')), fautes = [], n0 = B.firstElementChild;
   if (!n0) return { fautes: ['aucune bande'], canevas: [], texte: '', photos: 0, visages: 0, arene: false, silhouette: false, ecu: false, habillage: [] };
-  for (const n of B.querySelectorAll('.sg-ruban, .sg-ruban span, .sg-photo')) {
+  for (const n of B.querySelectorAll('h3, small, p, .sg-photo')) {
     const q = r(n);
     if (q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1) fautes.push(`« ${n.textContent} » sort de l'écran`);
     if (!n.matches('.sg-photo') && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') fautes.push(`« ${n.textContent} » déborde`);
   }
-  // un nom ne se coupe pas au milieu d'un mot : le plus long mot tient dans sa ligne (le débordement, plus haut)
-  const V = [...B.querySelectorAll('.sg-photo img')];
+  for (const n of B.querySelectorAll('p span')) if (n.getClientRects().length > 1) fautes.push(`« ${n.textContent} » se coupe`);
+  const V = [...document.querySelectorAll('.sg-arene:not([hidden]) .sg-visages img')];
   const h = r(n0), T = document.querySelector('.sg-tableau'), au = getComputedStyle(document.querySelector('.sg-tirs'), '::after');
   if (h.height > innerHeight * 0.45) fautes.push('la bande cache la glace');
   const visible = s => { const n = document.querySelector(s); return !!n && getComputedStyle(n).visibility !== 'hidden' && r(n).width > 0; };
-  return { fautes, canevas: [c.width / innerWidth, c.left, c.top], texte: B.innerText.replace(/\s+/g, ' '), photos: V.length,
+  return { fautes, canevas: [c.width / innerWidth, c.left, c.top], texte: B.innerText.replace(/\s+/g, ' '), photos: [...B.querySelectorAll('.sg-photo img[src*="mugs/"]')].filter(i => i.naturalWidth).length,
     visages: V.filter(i => /img\/(mugs|faces)\//.test(i.src) && i.naturalWidth).length, arene: !!document.querySelector('.sg-arene:not([hidden]) canvas'),
     silhouette: getComputedStyle(B.querySelector('.headshot-fallback') || document.body).display !== 'none' && !!B.querySelector('.headshot-fallback'), ecu: V.some(i => i.src.endsWith('.svg') && i.naturalWidth),
     auBut: au.content.includes('But'), pile: [...T.querySelectorAll('.sg-pointage b')].map(x => x.textContent), tableau: visible('.sg-tableau'), habillage: ['.sg-bas', '.sg-doigt', '[data-sg="pause"]'].filter(visible) };
@@ -129,7 +129,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
   await phase(p, 'fete');
   await p.waitForTimeout(1500); await photo(p, `${ou}-fete`);
   const S = await lireLEcran(p), Z = await p.evaluate(() => globalThis.__phases.at(-1));
-  exiger(`${ou} : la célébration de près, « But ! » au tableau, sa photo, son nom, son combientième ; rien d'autre`, Z.phase === 'fete' && Z.z >= 2 && S.auBut && S.tableau && S.visages === 1 && !S.fautes.length && !S.habillage.length && /Son 3e but/.test(S.texte) && majuscules(S.texte).includes(majuscules(nom.split(' ').pop())), JSON.stringify(S));
+  exiger(`${ou} : la célébration de près, « But ! » au tableau, sa photo, son nom, son combientième ; rien d'autre`, Z.phase === 'fete' && Z.z >= 2 && S.auBut && S.tableau && S.photos === 1 && !S.fautes.length && !S.habillage.length && /Son 3e but/.test(S.texte) && majuscules(S.texte).includes(majuscules(nom.split(' ').pop())), JSON.stringify(S));
   await phase(p, 'reprise'); await p.waitForTimeout(700); await photo(p, `${ou}-reprise`);
   const R = await lireLEcran(p), K = await p.evaluate(() => { const c = document.querySelector('.sg-canvas').getBoundingClientRect(); return c.left <= 0.5 && c.top <= 0.5 && c.right >= innerWidth - 0.5 && c.bottom >= innerHeight - 0.5; });
   exiger(`${ou} : la reprise se nomme, le tableau reste ; l'image couvre tout l'écran`, K && R.tableau && !R.auBut && !R.fautes.length && /Reprise/.test(R.texte) && majuscules(R.texte).includes(majuscules(nom.split(' ').pop())), JSON.stringify(R));
@@ -141,7 +141,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
   const E = await lireLEcran(p); await photo(p, `${ou}-but`);
   informer(`${ou} : l'écran du but`, E.texte);
   exiger(`${ou} : l'aréna au complet derrière la bande ; tout se lit en entier`, E.arene && !E.fautes.length, E.fautes.join(' ; ') || E.canevas.join(' '));
-  exiger(`${ou} : le visage du marqueur, son nom, le passeur, sa saison, le pointage à jour au tableau`, E.visages === 1 && E.photos === 1 && /En 1976-77 : \d+ buts?/.test(E.texte.replace(/\u00a0/g, ' ')) && majuscules(E.texte).includes(majuscules(nom.split(' ').pop())) && majuscules(E.texte).includes(majuscules(aide)) && E.tableau && E.pile.join('-') === '0-3', `${aide} : ${E.texte} ${E.pile}`);
+  exiger(`${ou} : le visage du marqueur, son nom, le passeur, sa saison, le pointage à jour au tableau`, E.visages === 1 && !E.photos && /1976-77 \d+ buts?/.test(E.texte) && majuscules(E.texte).includes(majuscules(nom.split(' ').pop())) && majuscules(E.texte).includes(majuscules(aide)) && E.tableau && E.pile.join('-') === '0-3', `${aide} : ${E.texte} ${E.pile}`);
   exiger(`${ou} : ni nom, ni boutons par-dessus`, !E.habillage.length, E.habillage.join(', '));
   await phase(p, 'fete'); await p.waitForTimeout(100); await photo(p, `${ou}-casquettes`);
   await phase(p, 'mej'); await p.waitForTimeout(200);
@@ -173,11 +173,6 @@ for (const passer of [false, true]) {
     const E = await lireLEcran(p);
     exiger('le but en prolongation : puis la bande du marqueur', vue && E.visages === 1 && majuscules(E.texte).includes(majuscules(nom.split(' ').pop())) && !E.fautes.length, `${E.texte} ; ${E.fautes.join(' ; ')}`);
   }
-  const diffuse = await p.waitForSelector('.sg-rideau.sg-final:not([hidden]) .sg-mur', { timeout: 15000 }).then(() => true, () => false);
-  await p.waitForTimeout(700); await photo(p, `prolongation-apres-${passer}`);
-  const A = await p.evaluate(() => ({ texte: document.querySelector('.sg-ecran')?.innerText.replace(/\s+/g, ' ') || '', n: document.querySelectorAll('.sg-points i').length }));
-  exiger(`le but en prolongation, ${quand} : l'après-match, le pointage d'abord, deux à quatre plans`, diffuse && /final/i.test(A.texte) && A.n >= 2 && A.n <= 4, JSON.stringify(A));
-  await p.tap('.sg-rideau .btn[data-rideau]');
   const fini = await p.waitForSelector('.sg-fin:not([hidden]) .sg-final', { timeout: 15000 }).then(() => true, () => false);
   const S = await p.evaluate(() => ({ texte: document.querySelector('.sg-final')?.innerText.replace(/\s+/g, ' ') || '', garde: !!localStorage.getItem('cap82_glace_match') }));
   await photo(p, `prolongation-fin-${passer}`);
@@ -231,11 +226,7 @@ for (const [ou, ecran] of [['debout à 390', DEBOUT], ['debout à 360', { width:
   await phase(p, 'carte'); await p.waitForTimeout(1000);
   const E = await lireLEcran(p);
   exiger(`${ou} : un nom long et deux passeurs tiennent en entier`, /Brandsegg/.test(nom) && majuscules(E.texte).includes(majuscules(nom)) && aides.length === 2 && aides.every(a => majuscules(E.texte).includes(majuscules(a))) && !E.fautes.length, `${E.fautes.join(' ; ')} ${E.texte}`);
-  await p.evaluate(async () => {   // le même plan, par la même fonction, avec les deux passeurs aux noms les plus longs
-    const { planDesPasses } = await import('/js/glace-tele.js'), { plan } = await import('/js/glace-ruban.js');
-    document.querySelector('.sg-tele').innerHTML = plan(planDesPasses({ eq: 'B', id: 'x', club: '', quand: '', total: 2, marqueur: 'Michael Brandsegg-Nygård', passes: ['Pierre-Luc Letourneau-Leblond', 'Pierre-Edouard Bellemare'], pointage: [2, 0], saison: { an: '2025-26', dit: '10 buts · 12 passes · 22 points' } }), { visage: () => ({ src: 'img/logos/DET.svg', cadre: true, bg: '#ce1126', eq: 'B' }) });
-  });
-  await p.waitForTimeout(450);   // la photo se colle, le ruban se déroule
+  await p.evaluate(() => { document.querySelector('.sg-bande p').innerHTML = 'Passes : ' + ['Pierre-Luc Letourneau-Leblond', 'Pierre-Edouard Bellemare'].map(n => n.split(' ').map(m => `<span>${m}</span>`).join(' ')).join(', '); });
   const F = await lireLEcran(p);
   exiger(`${ou} : les deux noms les plus longs de la base aussi`, !F.fautes.length, F.fautes.join(' ; '));
   await photo(p, `noms-longs-${ecran.width}`);   // après les lectures : la bande ne reste que 3,3 s

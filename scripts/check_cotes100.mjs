@@ -149,7 +149,7 @@ for (const [s, t] of [['1995-96', 'DET'], ['2023-24', 'SJS'], ['1981-82', 'NYI']
 }
 // LE TRAIT VITESSE SE LIT (20 déc. 2026) : js/traits.js rend { cle, niveau } ; cherché sous `key`, il n'avait jamais joué à Sur glace.
 {
-  const vites = clubs.filter(c => c.s === '2023-24').flatMap(c => [...c.lu.trios.flat(), ...c.lu.paires.flat()]).filter(j => j.vitesse).length;
+  const vites = clubs.filter(c => c.s === '2023-24').flatMap(c => [...c.lu.trios.flat(), ...c.lu.paires.flat()]).filter(j => (j.traits || []).some(t => t.cle === 'VITESSE')).length;
   exiger('le trait Vitesse se lit chez les patineurs alignés (2023-24)', vites >= 5, `${vites} patineurs`);
 }
 verdict('Les cotes sur 100');
