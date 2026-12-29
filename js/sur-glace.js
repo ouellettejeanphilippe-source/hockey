@@ -1766,6 +1766,9 @@ function brancherDoigt() {
     if (!d) return;
     if (d === doigt) { doigt.x = ev.clientX; doigt.y = ev.clientY; suivreLePouce(doigt); }
     d.trace.push(point(ev)); if (d.trace.length > 12) d.trace.splice(d === doigt ? 0 : 1, 1);   // le deuxième et le droit gardent d'où il est parti
+    // l'heure du doigt, pas celle de l'image : sur un téléphone en retard, un glissé sec se lisait après `DROIT.tenir` et harponnait au lieu de
+    // mettre en échec (29 déc. 2026, au CI)
+    if (d === droit && droit.poke && ev.timeStamp - droit.t0 < DROIT.tenir) droit.poke = false;
     if (d === droit && !droit.fait && !droit.poke && !(etat && etat.match && etat.arret)) {
       if (toiLePorteur()) menerLeBaton();
       else if (etat) { batonDuDroit(); const v = glissade(droit.trace), f = v && gesteDroit(v); if (f) { relachement = f; droit.fait = true; vibrer(etat.humains[0], 'bouton'); } }
