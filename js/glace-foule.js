@@ -135,18 +135,19 @@ function gesteDe(q, pose, series) {
  * CE QU'IL FAUT PEINDRE d'un partisan, dans la pose du moment : { cle : ce dessin-là, déjà fait ou non ; haut : px au-dessus de son siège ;
  * peindre(data, w, h, x0, y0) : ses pixels, au grain de la glace, le coin du dessin à (x0, y0) }. `locaux`, `visiteurs` : [couleur, seconde].
  */
-export function habitDeFoule({ locaux, visiteurs, series = false }) {
+export function habitDeFoule({ locaux, visiteurs, series = false, lieu = {} }) {
+  const F = lieu.foule || {}, tons = F.tons || NEUTRES, sombre = F.clarte || OMBRE;
   const siege = mele(rvb(locaux[0]), [30, 32, 40], 0.45), eux = chandailsDesVisiteurs(locaux, visiteurs), nous = locaux.map(rvb);
   // la serviette : la plus claire des deux couleurs du club ; un club tout en foncé la prend crème, ourlée de sa couleur
   const clair = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b, [pale, fonce] = [...nous].sort((a, b) => clair(b) - clair(a)), creme = clair(pale) < 120;
   const tissu = (creme ? BLANC : pale).map(v => v * 0.85), ourlet = (creme ? pale : fonce).map(v => v * 0.85);
   return (q, pose) => {
-    const { haut, geste, serviette = 0, tourne = false } = gesteDe(q, pose, series), k = q.seconde ? 1 : 0, neutre = Math.floor(q.ton * NEUTRES.length);
-    const qui = Math.floor(q.sorte * GENS), tete = qui % TETES, peau = qui * 3 % PEAUX.length, cheveux = qui * 2 % CHEVEUX.length, miroir = q.miroir !== tourne;
-    const habit = q.camp === 'neutres' ? `n${neutre}` : q.camp[0] + k, rang = Math.min(q.j, 2);
+    const { haut, geste, serviette = 0, tourne = false } = gesteDe(q, pose, series), k = q.seconde ? 1 : 0, neutre = Math.floor(q.ton * NEUTRES.length), camp = q.camp === 'locaux' && hache(q.i, q.j, 'manteau') < (F.neutres || 0) ? 'neutres' : q.camp;
+    const qui = Math.floor(q.sorte * GENS), tete = F.tuques && qui % 5 < 3 ? 2 : qui % TETES, peau = qui * 3 % PEAUX.length, cheveux = qui * 2 % CHEVEUX.length, miroir = q.miroir !== tourne;
+    const habit = camp === 'neutres' ? `n${neutre}` : camp[0] + k, rang = Math.min(q.j, 2);
     return { haut, cle: `${q.vue}${geste}${tete}${peau}${cheveux}${habit}${rang}${miroir ? 'm' : ''}${serviette}`, peindre(data, w, h, x0, y0) {
       const club = q.camp === 'visiteurs' ? eux : nous, d = partisan(q.vue, geste, tete);
-      const T = teintes({ chandail: q.camp === 'neutres' ? NEUTRES[neutre] : club[k], seconde: q.camp === 'neutres' ? NEUTRES[(neutre + 2) % 4] : club[1 - k], siege, peau, cheveux }, OMBRE * (1.06 - 0.14 * rang));
+      const T = teintes({ chandail: camp === 'neutres' ? tons[neutre] : club[k], seconde: camp === 'neutres' ? tons[(neutre + 2) % 4] : club[1 - k], siege, peau, cheveux }, sombre * (1.06 - 0.14 * rang));
       const pixel = (x, y, c) => {
         const i = x0 + (miroir ? PARTISAN.l - 1 - x : x), j = y0 + y;
         if (i < 0 || j < 0 || i >= w || j >= h) return;

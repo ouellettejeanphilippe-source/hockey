@@ -30,6 +30,7 @@ import { ATTRAPE_DE_LA_DROITE } from '../data/mitaines.js';
 import { seReplacer, cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
+import { LIEUX, flocons, lieuDuMatch } from './glace-lieux.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
 import { jauge } from './glace-engagement.js';
 import { motifs,cleTenue,chandail,clubEnBlanc } from './glace-chandails.js';
@@ -287,7 +288,7 @@ const ecrire = v => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catc
  */
 const CLE_MATCH = 'cap82_glace_match';
 let sifflet = null;      // l'arrêt de jeu déjà gardé
-const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux', 'difficulte', 'strategie', 'strategieB', 'lignes', 'domicile'];
+const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux', 'difficulte', 'strategie', 'strategieB', 'lignes', 'domicile', 'lieu'];
 export function lireLeMatch() {
   try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return g && g.version === VERSION && g.etat ? g : null; } catch { return null; }
 }
@@ -348,7 +349,7 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     ...dessinGarde(m), nouveauDOffice: true,
     vite: !!m.vite,   // 120 images par seconde, si l'écran les donne
     encadres: m.encadres !== false, rythme: RYTHMES[m.rythme] ? m.rythme : 'pose',
-    domicile: m.domicile === 'eux' ? 'eux' : 'toi',
+    domicile: m.domicile === 'eux' ? 'eux' : 'toi', lieu: m.lieu === 'dehors' ? 'dehors' : 'arena',
     // LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js) : debout et couché ; abîmée, la disposition d'origine
     boutons: { debout: lireDisposition(m.boutons && m.boutons.debout), couche: lireDisposition(m.boutons && m.boutons.couche) },
     // LES LEÇONS (JP, 21 déc. 2026) : celles déjà réussies ; `dejaJoue` : le premier match est passé (une affiche gardée d'avant
@@ -825,6 +826,7 @@ const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglag
   return `<div class="sg-reglage-cols"><section><h3 class="sg-titre-u">Le match</h3>
     <div class="sg-reglages">
       <div class="sg-reglage-l"><span>Toi</span>${pas_('domicile', [['toi', 'Domicile'], ['eux', 'Visiteur']], 'Toi')}</div>
+      <div class="sg-reglage-l"><span>Lieu</span>${pas_('lieu', [['arena', 'Aréna'], ['dehors', 'Dehors']], 'Lieu')}</div>
       <div class="sg-reglage-l"><span>Périodes</span>${pas_('periode', [60, 120, 180, 300].map(s => [s, `${s / 60}`]), 'Périodes de minutes')}</div>
       <div class="sg-reglage-l"><span>Difficulté</span>${pas_('difficulte', Object.keys(DIFFICULTES).map(d => [d, DIFFICULTE_MOTS[d]]), 'Difficulté')}</div>
       <div class="sg-reglage-l"><span>Rythme</span>${pas_('rythme', Object.entries(RYTHMES).map(([k, r]) => [k, r.mot]), 'Rythme')}</div>
@@ -2435,11 +2437,11 @@ function glaceDuRelief() {
 }
 function fermerLaScene() { scene?.S?.fermer(); scene = null; }
 function patinoireEnRelief() {
-  const cle = `${etat.graine}|${locaux}|${couleurs.A.tribune}|${couleurs.B.tribune}|${ecusson?.im?.complete && ecusson.im.naturalWidth ? ecusson.code : ''}|${G.cle}`;
+  const cle = `${lieuDIci().cle}|${etat.graine}|${locaux}|${couleurs.A.tribune}|${couleurs.B.tribune}|${ecusson?.im?.complete && ecusson.im.naturalWidth ? ecusson.code : ''}|${G.cle}`;
   if (scene?.cle !== cle) {
     fermerLaScene();
     const cv = document.createElement('canvas'), clair = eq => couleurs[eq].tribune;
-    scene = { cle, cv, S: ouvrirLaScene(cv, glaceDuRelief(), { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A') }) };
+    scene = { cle, cv, S: ouvrirLaScene(cv, glaceDuRelief(), { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A'), lieu: lieuDIci() }) };
   }
   if (!scene.S) return;
   scene.S.peindre(relief, taille.dpr);
@@ -2689,12 +2691,15 @@ function hauteurAutour(l, d) {
  */
 const FIN = 2 / PIXEL;
 const MARQUES_DE_LAMES = { nombre: 420, long: [0.6, 3.2], courbe: 0.55 };   // sur toute la glace ; m ; rad par m, au plus
-const TONS_GLACE = () => Object.fromEntries(['glace', 'rouge', 'rougeSombre', 'bleu', 'bleuSombre', 'enclave', 'enclaveClair'].map(k => [k, Array.isArray(PAL[k]) ? PAL[k].map(hex) : hex(PAL[k])]));
+const TONS_GLACE = () => { const T = { ...PAL, glace: lieuDIci().glace || PAL.glace }; return Object.fromEntries(['glace', 'rouge', 'rougeSombre', 'bleu', 'bleuSombre', 'enclave', 'enclaveClair'].map(k => [k, Array.isArray(T[k]) ? T[k].map(hex) : hex(T[k])])); };
+/* Le lieu du match : ses tons, ses annonces, son air (js/glace-lieux.js). */
+const lieuDIci = () => { const k = lieuDuMatch(choix?.[locaux]?.saison, choix?.lieu); return { cle: k, ...LIEUX[k] }; };
 let arena = null;   // une seule à la fois : { cle, c, w, h, places, habit, planche }
 /* LES ANNONCES DE LA BANDE : le jeu, le club de la place, son écusson, tour à tour. Aucune vraie marque. */
 function affiches() {
   const faites = new Map(), [un, deux] = couleurs[locaux].tribune, nom = (noms[locaux] || '').toUpperCase(), w = Math.round(PANNEAU * FIN);
-  const SUITE = [['#f3f2ec', un, nom], [un, '#f3f2ec', 'CAP 82-0'], ['#f3f2ec', '#1d2230', 'SUR GLACE'], ['#1d2230', '#f0c419', '82-0'], ['#f3f2ec', un, ''], [un, '#f3f2ec', nom], ['#f3f2ec', '#c8102e', 'CAP 82-0'], ['#123479', '#f3f2ec', '82 MATCHS']];
+  const { bande } = lieuDIci(), blanche = ['#f3f2ec', un, null], noire = '#0c0f1a';
+  const SUITE = bande === 'nue' ? [blanche] : bande === 'ecran' ? [[un, '#ffffff', nom], [noire, '#ffffff', 'CAP 82-0'], [un, '#ffffff', ''], [noire, '#f0c419', '82-0'], [un, '#ffffff', nom], [noire, '#ffffff', 'SUR GLACE']] : [['#f3f2ec', un, nom], [un, '#f3f2ec', 'CAP 82-0'], ['#f3f2ec', '#1d2230', 'SUR GLACE'], ['#1d2230', '#f0c419', '82-0'], ['#f3f2ec', un, ''], [un, '#f3f2ec', nom], ['#f3f2ec', '#c8102e', 'CAP 82-0'], ['#123479', '#f3f2ec', '82 MATCHS']];
   return (k, h) => {
     const [fond, encre, mot] = SUITE[k % SUITE.length], cle = `${k % SUITE.length}/${h}`;
     if (faites.has(cle)) return faites.get(cle);
@@ -2703,7 +2708,7 @@ function affiches() {
     g.fillStyle = '#f3f2ec'; g.fillRect(0, 0, w, h); g.fillStyle = fond; g.fillRect(5, 0, w - 10, h);
     g.fillStyle = encre; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.font = `800 ${Math.round(h * (/[À-Ý]/.test(mot) ? 1.06 : 1.3))}px "Barlow Condensed", sans-serif`;   // un accent demande sa place au-dessus de la lettre
     if (mot) g.fillText(mot, w / 2, h * 0.96, w - 20);
-    else if (im?.complete && im.naturalWidth) { const l = Math.round(h * im.naturalWidth / im.naturalHeight); g.imageSmoothingQuality = 'high'; for (const x of [0.25, 0.5, 0.75]) g.drawImage(im, Math.round(w * x - l / 2), 0, l, h); }
+    else if (mot === '' && im?.complete && im.naturalWidth) { const l = Math.round(h * im.naturalWidth / im.naturalHeight); g.imageSmoothingQuality = 'high'; for (const x of [0.25, 0.5, 0.75]) g.drawImage(im, Math.round(w * x - l / 2), 0, l, h); }
     const a = { data: g.getImageData(0, 0, w, h).data, w, h };
     faites.set(cle, a);
     return a;
@@ -2711,9 +2716,9 @@ function affiches() {
 }
 function fondDeGlace() {
   const logo = ecusson && ecusson.im.complete && ecusson.im.naturalWidth ? ecusson.code : '';
-  const series = !!(etat.match && etat.match.series), cle = `${locaux}|${couleurs.A.tribune}|${couleurs.B.tribune}|${logo}|${G.cle}|${series}`;
+  const series = !!(etat.match && etat.match.series), cle = `${locaux}|${couleurs.A.tribune}|${couleurs.B.tribune}|${logo}|${G.cle}|${series}|${lieuDIci().cle}`, lieu = lieuDIci();
   if (arena?.cle === cle) return arena;
-  const C = TONS_GLACE(), { data, w, h, nue } = peindreLeDecor({ G, n: FIN, surface: peintreDeGlace(FIN, C), affiche: affiches(), locaux: couleurs[locaux].tribune, clubs: ['A', 'B'].map(eq => couleurs[eq].tribune[0]), estNue: c => C.glace.includes(c) });
+  const C = TONS_GLACE(), { data, w, h, nue } = peindreLeDecor({ G, n: FIN, surface: peintreDeGlace(FIN, C), affiche: affiches(), locaux: couleurs[locaux].tribune, clubs: ['A', 'B'].map(eq => couleurs[eq].tribune[0]), estNue: c => C.glace.includes(c), lieu });
   // les marques des lames : un creux bleuté et son bord clair, jamais sur un trait peint
   const { nombre, long, courbe } = MARQUES_DE_LAMES, creux = hex('#cfe1ee'), bord = hex('#ffffff');
   for (let i = 0; i < nombre; i++) {
@@ -2729,7 +2734,7 @@ function fondDeGlace() {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d');
   g.putImageData(new ImageData(data, w, h), 0, 0);
-  eclairer(g, w, h, FIN);
+  eclairer(g, w, h, FIN, lieu);
   // L'ÉCUSSON DES LOCAUX au centre (JP : *logo de l'équipe à domicile dans le centre de la glace*), droit pour qui regarde, jamais
   // étiré (JP, 17 déc. 2026 : *pas squash le logo central*) : la plongée est déjà faite, il se pose à ses proportions.
   if (logo) {
@@ -2741,7 +2746,7 @@ function fondDeGlace() {
   for (const sg of [1, -1]) dessinerBut(g, sg, w);
   const places = placesDeFoule(G);
   for (const q of places) { q.px = Math.round(travers(G, q.x, q.y) * FIN + w / 2) - PARTISAN.l / 2; q.py = Math.round((G.pMax - enLong(G, q.x, q.y) * G.cos - q.z * G.sin) * FIN) - PARTISAN.h; }
-  arena = { cle, c, w, h, places, habit: habitDeFoule({ locaux: couleurs[locaux].tribune, visiteurs: couleurs[locaux === 'A' ? 'B' : 'A'].tribune, series }), planche: null };
+  arena = { cle, c, w, h, places, habit: habitDeFoule({ locaux: couleurs[locaux].tribune, visiteurs: couleurs[locaux === 'A' ? 'B' : 'A'].tribune, series, lieu }), planche: null };
   return arena;
 }
 /* Le dessin d'un partisan dans une pose, sur la planche de ce match : une case par dessin, faite à la première demande. Les cases neuves se
@@ -3817,8 +3822,8 @@ function preparerLArene() {
    annonces : un fil par angle, ils en ouvraient trois au même sifflet et le jeu n'avait plus de processeur. */
 let filDesPlans = null;   // { f, attente : [{ fini, ici }], glace, pubs : ce qu'il a déjà reçu }
 function peindreUnPlan(C, recu) {
-  const glace = glaceDeHaut(), clair = eq => couleurs[eq].tribune, clubs = { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A') };
-  const cle = `${locaux}|${noms[locaux]}|${clubs.locaux}|${ecusson?.im.complete && ecusson.code}`;
+  const glace = glaceDeHaut(), clair = eq => couleurs[eq].tribune, clubs = { locaux: clair(locaux), eux: clair(locaux === 'A' ? 'B' : 'A'), lieu: lieuDIci() };
+  const cle = `${clubs.lieu.cle}|${locaux}|${noms[locaux]}|${clubs.locaux}|${ecusson?.im.complete && ecusson.code}`;
   if (pubsDuPlan?.cle !== cle) { const affiche = affiches(); pubsDuPlan = { cle, pubs: Array.from({ length: 8 }, (_, k) => affiche(k, 20)) }; }
   const { pubs } = pubsDuPlan, fini = d => recu(new ImageData(d, C.w, C.h)), ici = () => fini(peindreLePlan(C, glace, clubs, pubs));
   try {
@@ -4117,6 +4122,22 @@ function fermerRideau() {
   if (final) leSommaire();
 }
 
+/* L'AIR DU LIEU, par-dessus la glace et sous l'habillage : la neige qui tombe et le souffle des joueurs. Rien ne bouge en mouvement réduit. */
+function dessinerLAir(now) {
+  const { air } = lieuDIci(), { w, h, dpr } = taille;
+  if (air !== 'neige') return;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const o = relief ? { e: 0, f: 0 } : origine(), t = calme ? 0 : now, S = Math.max(1, Math.round(echelle() / 1.5));
+  cx.fillStyle = COULEURS.blanc;
+  for (const q of etat.patineurs) {   // LE SOUFFLE : il fait froid, chacun le sien, plus vite quand il patine
+    if (!q.surGlace || q.auSol > 0) continue;
+    const v = Math.hypot(q.vx, q.vy), f = (t / (v > 4 ? 900 : 1500) + hache(q.id, 'souffle')) % 1; if (f > 0.55) continue;
+    const u = f / 0.55, p = ecran(q.x, q.y, 1.55), d = Math.round(p.x + Math.cos(angleEcran(q.cap || 0)) * (6 + 10 * u) * S), r = (2 + Math.round(3 * u)) * S;
+    cx.globalAlpha = 0.5 * (1 - u); cx.fillRect(d - r / 2, Math.round(p.y - 4 * S * u), r, Math.max(S, r - S));
+  }
+  for (const f of flocons(t, w, h, o.e, o.f)) { cx.globalAlpha = f.a; cx.fillRect(Math.round(f.x), Math.round(f.y), f.c * S, f.c * S); }
+  cx.globalAlpha = 1;
+}
 let calme = false;   // le téléphone demande moins de mouvement : lu une fois par image, pas à chaque corps
 function dessiner(now) {
   calme = mouvementReduit();
@@ -4201,6 +4222,7 @@ function dessiner(now) {
     const p = ecran(toi.x, toi.y), f = MARQUE.fleche, y = Math.round(surPlace(toi.x, toi.y, () => auDessus(toi, p)) ?? -99), x = Math.round(p.x);   // au-dessus du sprite, et de son nom quand il s'affiche
     flecheAuPixel(x, y, f);
   }
+  dessinerLAir(now);
   // Les impacts, trois images pixelisées et un accent du club; mêmes événements et durées qu'avant.
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   cx.imageSmoothingEnabled = false;

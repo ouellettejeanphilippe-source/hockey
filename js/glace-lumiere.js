@@ -10,18 +10,23 @@
  */
 export const LUMIERE = { bord: 'rgba(38,74,118,0.26)', coeur: 0.62, lampe: 'rgba(255,255,255,0.55)', rayon: 3.1, reflet: 0.13, refletHaut: 0.55, refletBande: 2.2 };
 /* Sur la surface de la glace, un canevas de `w` × `h`, `n` px par mètre : jamais hors de ce qui est déjà peint. */
-export function eclairer(g, w, h, n) {
+export function eclairer(g, w, h, n, lieu = {}) {
   g.save(); g.globalCompositeOperation = 'source-atop';
   // l'ombre vers la bande : une ellipse claire au cœur, étirée aux proportions de la glace
   g.save(); g.translate(w / 2, h / 2); g.scale(w / 2, h / 2);
-  const o = g.createRadialGradient(0, 0, LUMIERE.coeur, 0, 0, 1.3); o.addColorStop(0, 'rgba(38,74,118,0)'); o.addColorStop(1, LUMIERE.bord);
+  const o = g.createRadialGradient(0, 0, LUMIERE.coeur, 0, 0, 1.3); o.addColorStop(0, 'rgba(38,74,118,0)'); o.addColorStop(1, lieu.bord || LUMIERE.bord);
   g.fillStyle = o; g.fillRect(-1, -1, 2, 2); g.restore();
   const r = LUMIERE.rayon * n, colonnes = w > h ? 5 : 2, rangs = w > h ? 2 : 5;
   for (let i = 0; i < colonnes; i++) for (let k = 0; k < rangs; k++) {
     g.save(); g.translate((i + 0.5) * w / colonnes, (k + 0.5) * h / rangs); g.scale(1, 0.62);
-    const l = g.createRadialGradient(0, 0, 0, 0, 0, r); l.addColorStop(0, LUMIERE.lampe); l.addColorStop(0.45, 'rgba(255,255,255,0.22)'); l.addColorStop(1, 'rgba(255,255,255,0)');
+    const l = g.createRadialGradient(0, 0, 0, 0, 0, r); l.addColorStop(0, lieu.lampe || LUMIERE.lampe); l.addColorStop(0.45, lieu.reflet || 'rgba(255,255,255,0.22)'); l.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = l; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore();
   }
+  // LA FUMÉE du vieux forum : des nappes chaudes, peintes une fois avec le reste ; mobile, elle coûtait une image sur vingt
+  if (lieu.air === 'fumee') { g.globalCompositeOperation = 'source-over'; for (let i = 0; i < 16; i++) {
+    const x = (i * 0.6180339887 % 1) * w, y = (i * 0.7548776662 % 1) * h, r = (5 + i % 4) * n, d = g.createRadialGradient(x, y, 0, x, y, r);
+    d.addColorStop(0, 'rgba(255,226,170,0.15)'); d.addColorStop(1, 'rgba(255,226,170,0)'); g.fillStyle = d; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  } }
   g.restore();
 }
 
