@@ -153,7 +153,8 @@ const R94 = s => R[`${s}|94|1`], RL = s => R[`${s}|large|1`];
 borne('au téléphone couché, La 94 : m devant le porteur, médiane (La large : 7,1 le 19 déc.)', centile(R94('téléphone couché').devant, 0.5), 12, 40);
 // JP, 20 déc. 2026, après avoir joué : *caméra moins proche NHL 94* — des joueurs de 44 à 48 px (53 avant, La large 36), et au
 // moins autant de glace devant le porteur qu'avant (15,7 m à 53 px) ; le défilement baisse avec (0,30 à 53 px, La large 0,20).
-borne('au téléphone debout, La 94 : un joueur de 1,8 m, en px', 1.8 * R94('téléphone debout').k, 44, 48);
+// JP, 29 déc. 2026, sur cartes : « 2 : plus de glace » puis « Oui, 37 à 41 px » (39 à l'échelle de la glace, 48 dessinés avec `GROSSEUR`).
+borne('au téléphone debout, La 94 : un joueur de 1,8 m, en px', 1.8 * R94('téléphone debout').k, 37, 41);
 borne('au téléphone debout, La 94 : m devant le porteur, médiane (15,7 à 53 px)', centile(R94('téléphone debout').devant, 0.5), 15.7, 40);
 borne('au téléphone debout, La 94 : le défilement à la pointe, écran/s (La large : 0,20)', 9.5 * R94('téléphone debout').k * geometrie('debout', 1).cos / 844, 0.22, 0.6);
 exiger('au téléphone debout, La 94 a moins d\'à-coups que La large', centile(R94('téléphone debout').acc, 0.99) <= centile(RL('téléphone debout').acc, 0.99), `${f1(centile(R94('téléphone debout').acc, 0.99))} contre ${f1(centile(RL('téléphone debout').acc, 0.99))}`);
