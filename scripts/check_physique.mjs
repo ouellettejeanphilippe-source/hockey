@@ -1468,6 +1468,16 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   exiger('la déviation : un tir qui frappe une lame devant le filet change de route', !!devie.dev && devie.dev.voulue === false && Math.abs(devie.ang - droit.ang) > 0.03, `${droit.ang.toFixed(3)} rad sans bâton, ${devie.ang.toFixed(3)} rad après la lame`);
 }
 {
+  // LE COUP DE BÂTON DU DOIGT TENU (29 déc. 2026) : la rondelle prise au milieu de l'image du coup reste sur la lame, le lâcher ne tire pas ; le bouton Tir, lui, tire toujours
+  const part = harpon => {
+    const e = enScene('coup-tenu', 'A', 20), s = surGlace(e, 'A')[0];
+    Object.assign(s, { x: 0, y: 3, cap: 0, harponRepos: 0.5 }); e.controles.A = s.id;
+    const lm = lame(s); Object.assign(e.rondelle, { x: lm.x, y: lm.y, vx: 0, vy: 0, porteur: null, passeDe: null, passeVers: null });
+    return [...jouer(e, { [s.id]: { x: 0, y: 0, tir: true, harpon } }, 0.05), ...jouer(e, { [s.id]: { x: 0, y: 0 } }, 0.05)].some(v => v.type === 'tir');
+  };
+  exiger('le poke check qui gagne la rondelle la garde : elle ne part pas en tir (le bouton Tir tenu tire encore au lâcher)', !part(true) && part(false), `${part(true) ? 'tir' : 'gardée'} au poke check, ${part(false) ? 'tir' : 'gardée'} au bouton`);
+}
+{
   // L'IA AU FILET : le porteur à la pointe, un avant va se placer devant le gardien, sur la ligne du tir.
   const e = enScene('au-filet', 'A', -18);
   for (const s of surGlace(e, 'A')) Object.assign(s, { x: 2 });

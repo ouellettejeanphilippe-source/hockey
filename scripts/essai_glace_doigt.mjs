@@ -311,6 +311,25 @@ const TREMBLE = Array.from({ length: 6 }, (_, i) => [i % 2 ? 5 : -5, 40 + (i % 3
 await essai('À deux doigts, reculer et pousser d\'un trait frappe', maLame, async () => { await gauche(); await poser(2, DROITE.x, DROITE.y); await promener([[0, 14], [0, 28], [0, 40], [0, 26], [0, 8], [0, -20]], 16); await lever(2); await attendre(400); }, f => f.frappe, true);
 await essai('À deux doigts, reculer, trembler, puis lever le pouce frappe', maLame, async () => { await gauche(); await poser(2, DROITE.x, DROITE.y); await promener([[0, 14], [0, 28], [0, 40], ...TREMBLE], 40); await lever(2); await attendre(200); }, f => f.frappe, true);
 await essai('À deux doigts, pousser vers le filet tire du poignet, ou passe avant le centre', maLame, () => glisse(0, -60), f => (f.tir || f.partie) && !f.frappe, true);   // volée, le même glissé met en échec ou harponne (au CI le 25 déc. 2026)
+// LE FRAPPÉ ARMÉ PENDANT QUE TON JOUEUR CHANGE (29 déc. 2026, au CI de la PR 827 : 0 tir sur 4, le même porteur) : le tir tenu est éteint, et
+// levé, il ne doit pas rester tenu. On arme, un coéquipier prend la rondelle, on lève ; un peu après, le moteur ne voit plus aucun tir tenu
+let changesArmes = 0, prisesDuTir = 0;
+await essai('À deux doigts, ton joueur changé pendant que tu armes : le tir se relâche au lever', maLame, async () => {
+  await gauche(); await poser(2, DROITE.x, DROITE.y); await promener([[0, 14], [0, 28], [0, 40]], 16); await attendre(60);
+  const lui = await p.evaluate(async () => {
+    const { lame } = await import('/js/physique.js'), e = globalThis.__sg(), R = e.rondelle, eq = e.humains[0], moi = e.patineurs.find(q => q.id === e.controles[eq]);
+    const s = e.patineurs.find(q => q.equipe === eq && q.surGlace && q !== moi && q.auSol <= 0);
+    if (!moi || !s || R.porteur !== moi.id) return null;
+    const l = lame(s); moi.lachee = 0.4; s.lachee = 0;
+    Object.assign(R, { porteur: null, passeDe: null, passeVers: null, x: l.x, y: l.y, z: 0, vx: s.vx, vy: s.vy, vz: 0 });
+    return s.id;
+  });
+  const mien = () => p.evaluate(id => { const e = globalThis.__sg(), eq = e.humains[0]; return { a: e.controles[eq] === id && e.rondelle.porteur === id, tir: !!e.mains[eq].tenus.tir }; }, lui);
+  await images(4); const a = await mien(); await lever(2); await images(12); const b = await mien();
+  if (!lui || !a.a || !b.a) return;
+  changesArmes++; if (b.tir) prisesDuTir++;
+}, () => true);
+if (!SEUL || changesArmes) exiger('… et le tir n\'est pas resté pris', changesArmes > 0 && !prisesDuTir, `${prisesDuTir} pris sur ${changesArmes} changements`);
 await essai('À deux doigts, glisser sans la rondelle met en échec', sansRondelle, () => glisse(0, -60), f => f.elan || f.partie || f.refus);
 await essai('À deux doigts, garder posé sans la rondelle harponne', sansRondelle, async () => { await gauche(); await tenir(DROITE.x, DROITE.y)(); }, harponne);
 // l'image gelée un tiers de seconde entre le doigt posé et sa glissade : l'heure du doigt le dit tenu, il harponne (au CI, 29 déc. 2026)
@@ -341,9 +360,11 @@ let gagnees = 0, parties = 0;
 await essai('À deux doigts, la rondelle gagnée en tenant ne part pas au lever', sansRondelle, async () => {
   await gauche(); await poser(2, DROITE.x, DROITE.y); await attendre(500);
   const recoit = await p.evaluate(async () => { const { recoitUnePasse } = await import('/js/physique.js'), e = globalThis.__sg(); return !!recoitUnePasse(e, e.patineurs.find(q => q.id === e.controles[e.humains[0]])); });
-  await poserLaRondelle(); await attendre(150);
+  const v0 = await p.evaluate(() => window.__vib.length); await poserLaRondelle(); await attendre(150);
   const a = await p.evaluate(() => { const e = globalThis.__sg(); return { mien: e.rondelle.porteur === e.controles[e.humains[0]], vib: window.__vib.length }; });
   await attendre(250); await lever(2); await attendre(150);
+  // partie aussitôt prise, elle n'était déjà plus à toi à la lecture, et l'essai ne la comptait pas (29 déc. 2026)
+  if (!recoit && !a.mien && (await vibsDepuis(v0)).includes(TIR)) { gagnees++; parties++; }
   if (!a.mien || recoit) return;
   gagnees++; if ((await vibsDepuis(a.vib)).some(v => [TIR, VIB.passe, VIB.frappe].includes(v))) parties++;
 }, () => true);
