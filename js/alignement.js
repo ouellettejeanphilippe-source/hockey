@@ -13,7 +13,7 @@ import { glisserDeposer } from './deposer.js';
 import { motDuBadge } from './gerant.js';
 import { couleurVive, fondEquipe, getTeamBand, getTeamLogoHtml } from './logos.js';
 import { $, G, MODE, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, capLeft, capUsed, chiffreCle, displayStats, estRenfort, formatName, headshotHtml, positionClass, positionLabel, render, roleTag, saveGame, saveOpts, setOption, setView, slotsLeft, toast, totalCases, zoneEcart, zoneTag } from './game.js';
-import { ajusterCartes, lesCotes, pastilleNiveau, rareteJoueur, slotShort } from './repechage.js';
+import { EN_LISTE, ajusterCartes, lesCotes, pastilleNiveau, rareteJoueur, slotShort } from './repechage.js';
 import { ouvrirFiche, porteeRevele, showPlayerModal } from './fiche.js';
 
 /* La carte d'un joueur de l'alignement : sa fiche de saison une fois la ligue lancée, sa carte sinon. */
@@ -271,22 +271,94 @@ function slotEl(s) {
         <div class="slot-tags">${slotTags(p, v.zoneEcartTag, v.penTag)}</div>` : celluleJoueur(p, s, v)}
       </div>`;
     el.querySelector('.slot-fiche').addEventListener('click', ev => { ev.stopPropagation(); ouvrirCarteDe(p); });
-    el.querySelector('.slot-remove')?.addEventListener('click', ev => {
-      ev.stopPropagation();
-      delete G.roster[s.i];
-      G.selectedSlot = null;
-      // Sans la dette, « signer le moins cher puis ✕ » était un « Passer » gratuit et illimité.
-      if (!estRenfort(p)) G.dette++;
-      saveGame();
-      render();
-      toast(`${p.n} retiré. ${money(capLeft())} de disponible, et la roulette ne tournera pas pour cette case.`, 'warn');
-    });
+    el.querySelector('.slot-remove')?.addEventListener('click', ev => { ev.stopPropagation(); retirer(s, p); });
   } else {
     // Sur table, la case vide ne promet pas de zone : le plateau n'en lit pas.
     el.innerHTML = `<div class="slot-role">${esc(s.role)}</div><div class="slot-sub">${surTable() ? '' : esc(s.label)}</div>`;
   }
   el.onclick = toucherLaCase(s, p);
   return el;
+}
+
+/** Retirer un joueur avant la saison. Sans la dette, « signer le moins cher puis ✕ » était un « Passer » gratuit et illimité. */
+function retirer(s, p) {
+  delete G.roster[s.i];
+  G.selectedSlot = null;
+  if (!estRenfort(p)) G.dette++;
+  saveGame();
+  render();
+  toast(`${p.n} retiré. ${money(capLeft())} de disponible, et la roulette ne tournera pas pour cette case.`, 'warn');
+}
+
+/*
+ * LES LIGNES D'UN COUP D'ŒIL (lot 39, 29 déc. 2026, sur maquette ; JP : *je veux coup d'oeil plus facile, pas perte d'info*).
+ * Au téléphone, une tuile par joueur, trio par trio : tout le club à l'écran au lieu de trois joueurs. La tuile garde le visage,
+ * le nom, le chiffre clé, le salaire, les badges et le niveau ; quand il est mal placé, elle dit sa zone en rouge à la place du
+ * niveau. Le reste vit à « Tous les chiffres », la rangée d'avant, à un toucher. Un état d'écran, jamais sauvegardé.
+ */
+let tousLesChiffres = false;
+const enTuiles = () => !tousLesChiffres && matchMedia(EN_LISTE).matches;
+
+// Dans une tuile de 110 px, le niveau dit son nom et sa couleur ; l'étoile et « déf. » sont à « Tous les chiffres ».
+function tuileEl(s) {
+  const p = G.roster[s.i];
+  const el = socleDeCase(s, p);
+  el.classList.add('lt-case');
+  el.classList.toggle('lt-table', surTable());
+  if (p) {
+    const { ecart, penTag } = verdictsDeCase(p, s), cle = chiffreCle(p), mal = !surTable() && (ecart || penTag);
+    el.classList.toggle('mal', !!mal);
+    const verdict = penTag ? `<span class="lt-zone" title="Hors de sa position naturelle : il rend moins ici.">↔ ${esc(positionLabel(p).split(' / ').join('/'))}</span>` : (ecart ? `<span class="lt-zone" title="${esc(ecart === 'sous' ? ZONE_SOUS_TITLE : ZONE_DESSUS_TITLE)}">${ecart === 'sous' ? '▼' : '▲'} ${zoneTag(p, true)}</span>` : '');
+    el.innerHTML = `<span class="slot-mug" aria-hidden="true">${headshotHtml(p)}</span>
+      <span class="lt-qui"><b class="lt-nom">${formatName(p.n)}</b><small>${surTable() ? slotAxesTexte(p) : `${esc(cle.v)} ${esc(cle.u.toLowerCase().replace('/m', ''))}`} <i>${estRenfort(p) ? 'renfort' : displayStats(p).salaryMain}</i></small></span>
+      <span class="lt-bas">${surTable() ? slotTags(p, '', '') : `${roleTag(p)}${mal ? verdict : pastilleNiveau(p).replace(/>★ /, '>').replace(' déf.</', '</')}`}</span>`;
+  } else {
+    el.innerHTML = `<span class="slot-role">${esc(s.role)}</span><span class="slot-sub">libre</span>`;
+  }
+  el.onclick = toucherLaCase(s, p);
+  return el;
+}
+
+/** Une unité en tuiles : son rang et son style, ce qu'elle produit, ses joueurs dans l'ordre de la glace. */
+function uniteEnTuiles(title, slots, group, unit) {
+  const el = document.createElement('div');
+  el.className = 'lt-unite';
+  const js = slots.map(s => G.roster[s.i]).filter(Boolean), plein = js.length === slots.length, lue = group && !surTable();
+  const id = lue ? identiteUnite(G.roster, group, unit) : null;
+  el.innerHTML = `<div class="lt-titre"><span>${esc(title)}${id ? ` <em title="${esc(id.roles.join(' · '))}">${esc(id.nom)}</em>` : ''}</span><span>${lue && plein ? `${productionDe(js)} pts/m` : plein ? '' : `${js.length}/${slots.length}`}</span></div>`;
+  const row = document.createElement('div');
+  row.className = 'lt-rang';
+  slots.forEach(s => row.appendChild(tuileEl(s)));
+  el.appendChild(row);
+  return el;
+}
+
+/** La tête des Lignes au téléphone : les deux vues et « Aligner au mieux » ; un joueur tenu, ses gestes à la même place. */
+function teteDesLignes() {
+  const host = $('lignesTete'), tel = matchMedia(EN_LISTE).matches;
+  document.body.dataset.lignes = enTuiles() ? 'tuiles' : 'chiffres';
+  host.hidden = !tel;
+  host.innerHTML = '';
+  if (!tel) return;
+  const tenu = enTuiles() && G.selectedSlot !== null ? SLOTS.find(s => s.i === G.selectedSlot) : null, p = tenu && G.roster[tenu.i];
+  const bouton = (mot, geste, cls = '') => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = `lt-geste ${cls}`; b.textContent = mot; b.onclick = geste;
+    host.appendChild(b);
+    return b;
+  };
+  if (p) {
+    host.insertAdjacentHTML('beforeend', `<b class="lt-tenu">${esc(nomCourt(p.n))}</b>`);
+    bouton('Sa carte', () => ouvrirCarteDe(p));
+    bouton('Retirer', () => retirer(tenu, p), 'danger');
+    bouton('Lâcher', () => { G.selectedSlot = null; render(); });
+    return;
+  }
+  for (const [mot, tout] of [['Coup d\'œil', false], ['Tous les chiffres', true]]) {
+    const b = bouton(mot, () => { tousLesChiffres = tout; G.selectedSlot = null; render(); }, tousLesChiffres === tout ? 'on' : '');
+    b.setAttribute('aria-pressed', String(tousLesChiffres === tout));
+  }
+  if (alignable()) host.appendChild(boutonAuMieux('lt-geste'));
 }
 
 /** Le toucher d'une case : la choisir, puis l'autre case déplace ou permute ; une case vide se vise. */
@@ -426,6 +498,7 @@ function poserLiens(row, slots) {
     if (el) { el.classList.add('lien-ailes'); cases[1].appendChild(el); }
   }
 }
+const productionDe = js => js.reduce((a, p) => a + (displayStats(p).ppg || 0), 0).toFixed(1).replace('.', ',');
 function lineEl(title, slots, group, unit, cls = '') {
   const wrap = document.createElement('div');
   wrap.className = 'line';
@@ -470,7 +543,7 @@ function lineEl(title, slots, group, unit, cls = '') {
    */
   const patineurs = (group === 'F' || group === 'D') && !surTable() ? slots.map(s => G.roster[s.i]).filter(p => p && p.p !== 'G') : [];
   const prodHtml = patineurs.length && patineurs.length === slots.length
-    ? `<span class="line-prod" title="Ce que ${group === 'D' ? 'la paire' : 'le trio'} a produit dans ses vraies saisons : les points par match des ${patineurs.length} additionnés. Une vraie stat, pas une cote.">${patineurs.reduce((a, p) => a + (displayStats(p).ppg || 0), 0).toFixed(1).replace('.', ',')} pts/m</span>`
+    ? `<span class="line-prod" title="Ce que ${group === 'D' ? 'la paire' : 'le trio'} a produit dans ses vraies saisons : les points par match des ${patineurs.length} additionnés. Une vraie stat, pas une cote.">${productionDe(patineurs)} pts/m</span>`
     : '';
   wrap.innerHTML = `<div class="line-head"><span class="line-name">${esc(title)}</span>${idHtml}${prodHtml}${orig}${chemHtml}</div>`;
   const row = document.createElement('div');
@@ -528,18 +601,20 @@ function alignerAuMieux() {
   render();
   toast('Le meilleur alignement : c\'est fait.');
 }
-function boutonAuMieux() {
+// Le bouton d'alignement sert où l'alignement se règle, au repêchage — jamais sur table, ni au bilan.
+const alignable = () => !surTable() && !G.done && SLOTS.some(s => G.roster[s.i]);
+function boutonAuMieux(cls = 'btn') {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'btn ln-auto';
-  b.innerHTML = '🤖 Aligner au mieux';
+  b.className = `${cls} ln-auto`;
+  b.textContent = cls === 'btn' ? '🤖 Aligner au mieux' : 'Aligner au mieux';
   b.title = 'Poste, côté, zone et affinité, pesés ensemble. Tu peux tout retoucher après.';
   // Nov. 2026 : le bouton agit (il ouvrait une fenêtre à une seule option : un toucher pour rien).
   // Le moteur lit une trentaine d'alignements : le bouton le dit d'abord, puis le calcul part.
   b.onclick = () => {
     if (b.ariaBusy === 'true') return;
     b.ariaBusy = 'true';
-    b.textContent = 'Le moteur compare les trios…';
+    b.textContent = cls === 'btn' ? 'Le moteur compare les trios…' : 'Un instant…';
     requestAnimationFrame(() => setTimeout(alignerAuMieux));
   };
   return b;
@@ -549,19 +624,20 @@ export function renderRoster() {
   const host = $('rosterBoard');
   if (!host) return;
   host.innerHTML = '';
-  // Le bouton d'alignement sert où l'alignement se règle, au repêchage — jamais sur table, ni au bilan.
-  if (!surTable() && !G.done && SLOTS.some(s => G.roster[s.i])) host.appendChild(boutonAuMieux());
+  teteDesLignes();
+  const uneUnite = enTuiles() ? uniteEnTuiles : lineEl;
+  if (alignable() && $('lignesTete').hidden) host.appendChild(boutonAuMieux());
 
   UNIT_NAMES_F.forEach((name, u) => {
     const slots = SLOTS.filter(s => s.group === 'F' && s.unit === u && !s.scratch);
-    host.appendChild(lineEl(name, slots, 'F', u));
+    host.appendChild(uneUnite(name, slots, 'F', u));
   });
   UNIT_NAMES_D.forEach((name, u) => {
     const slots = SLOTS.filter(s => s.group === 'D' && s.unit === u && !s.scratch);
-    host.appendChild(lineEl(name, slots, 'D', u, 'pair'));
+    host.appendChild(uneUnite(name, slots, 'D', u, 'pair'));
   });
-  host.appendChild(lineEl('Gardiens', SLOTS.filter(s => s.group === 'G' && !s.scratch), null, null, 'pair'));
-  host.appendChild(lineEl('Réservistes', CASES_DE_BASE.filter(s => s.scratch), null, null));
+  host.appendChild(uneUnite('Gardiens', SLOTS.filter(s => s.group === 'G' && !s.scratch), null, null, 'pair'));
+  host.appendChild(uneUnite('Réservistes', CASES_DE_BASE.filter(s => s.scratch), null, null));
   ajusterCartes(host);
 }
 
@@ -582,8 +658,9 @@ export function renderTeamSummary() {
     if (syn.zoneEtat === 'hors') hors++;
   }
 
-  const tile = (k, v, cls, title) =>
-    `<div class="sum-item" title="${esc(title)}"><div class="k">${k}</div><div class="v ${cls || ''}">${v}</div></div>`;
+  // En tuiles, le même résumé tient sur une ligne : les étiquettes y sont courtes (`court`), ce qui est à zéro s'y tait (`muet`).
+  const tile = (k, v, cls, title, court = k, muet = false) =>
+    `<div class="sum-item${muet ? ' muet' : ''}" title="${esc(title)}"><div class="k" data-court="${esc(court)}">${k}</div><div class="v ${cls || ''}">${v}</div></div>`;
 
   if (surTable()) {
     // Sur table, ni zone ni chimie ni pénalité : les tuiles disent ce que
@@ -596,7 +673,7 @@ export function renderTeamSummary() {
     const partant = habilles.find(([s]) => s.group === 'G')?.[1];
     host.innerHTML =
       tile('Masse', money(capUsed()), '', `Somme des salaires signés, sur un plafond de ${money(MODE().cap)}. Il reste ${money(capLeft())}.`)
-      + tile('Vides', slotsLeft(), slotsLeft() ? 'dash-warn' : 'dash-good', `Cases encore à combler sur les ${totalCases()}.`)
+      + tile('Vides', slotsLeft(), slotsLeft() ? 'dash-warn' : 'dash-good', `Cases encore à combler sur les ${totalCases()}.`, 'Vides', !slotsLeft())
       + tile('Tir', moy(att, 'TI'), '', `TI moyen des ${att.length} attaquants habillés — ${MT.AXE_MOT.TI.toLowerCase()}. Sur six.`)
       + tile('Force', moy(pat, 'FO'), '', `FO moyen des ${pat.length} patineurs habillés — ${MT.AXE_MOT.FO.toLowerCase()}. Sur six.`)
       + tile('Arrêt', partant ? tableStats(partant).AR : '—', '', `AR de ton partant — ${MT.AXE_MOT.AR.toLowerCase()}. Sur six.`);
@@ -604,15 +681,15 @@ export function renderTeamSummary() {
   }
   host.innerHTML =
     tile('Masse', money(capUsed()), '', `Somme des salaires signés, sur un plafond de ${money(MODE().cap)}. Il reste ${money(capLeft())}.`)
-    + tile('Vides', slotsLeft(), slotsLeft() ? 'dash-warn' : 'dash-good', `Cases encore à combler sur les ${totalCases()}.`)
+    + tile('Vides', slotsLeft(), slotsLeft() ? 'dash-warn' : 'dash-good', `Cases encore à combler sur les ${totalCases()}.`, 'Vides', !slotsLeft())
     // TROIS TUILES, DEUX UNITÉS DE COMPTE (S78) : les deux premières comptent des
     // TRIOS ET PAIRES (sur 7), la dernière des JOUEURS. Le libellé le dit ; il
     // disait « Mal placées » à côté de « Hors position » et on lisait deux fois
     // la même chose.
-    + tile('Unités en place', `${optimal}/7`, optimal ? 'dash-good' : '', "Trios et paires dont tous les joueurs sont dans leur zone : le trio rend à plein. Les quatre trios et les trois paires comptent.")
+    + tile('Unités en place', `${optimal}/7`, optimal ? 'dash-good' : '', "Trios et paires dont tous les joueurs sont dans leur zone : le trio rend à plein. Les quatre trios et les trois paires comptent.", 'En place')
     + tile('Unités mal placées', hors ? `${miscast} · ${hors}🚨` : miscast, miscast ? 'dash-bad' : '',
-      `Unités où au moins un joueur joue hors de sa zone. Un cran d'écart ne coûte presque rien ; ${hors ? `${hors} unité${hors > 1 ? 's sont' : ' est'} à deux crans ou plus, et là ça coûte cher.` : 'à deux crans ou plus, ça coûte cher.'}`)
-    + tile('Joueurs hors position', oop, oop ? 'dash-warn' : '', `Joueurs placés ailleurs qu'à leur position naturelle : chacun y perd de 2 à 5 points, et s'adapte en jouant (la pénalité fond des deux tiers en ${ADAPT_MATCHS} matchs).`);
+      `Unités où au moins un joueur joue hors de sa zone. Un cran d'écart ne coûte presque rien ; ${hors ? `${hors} unité${hors > 1 ? 's sont' : ' est'} à deux crans ou plus, et là ça coûte cher.` : 'à deux crans ou plus, ça coûte cher.'}`, 'Mal placées', !miscast)
+    + tile('Joueurs hors position', oop, oop ? 'dash-warn' : '', `Joueurs placés ailleurs qu'à leur position naturelle : chacun y perd de 2 à 5 points, et s'adapte en jouant (la pénalité fond des deux tiers en ${ADAPT_MATCHS} matchs).`, 'Hors position', !oop);
 }
 export function renderMain() {
   const b = $('mainBtn');

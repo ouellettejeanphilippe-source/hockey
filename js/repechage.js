@@ -1092,8 +1092,8 @@ function blockedBannerEl(st) {
   return el;
 }
 
-// Le vestiaire est une liste au téléphone, debout ou couché : la même condition que dans style.css (« une LISTE »).
-const EN_LISTE = '(max-width: 679.98px), (orientation: landscape) and (max-height: 500px)';
+// Au téléphone, debout ou couché, le vestiaire est une liste et les Lignes sont en tuiles : la même condition que dans style.css.
+export const EN_LISTE = '(max-width: 679.98px), (orientation: landscape) and (max-height: 500px)';
 
 export function renderPool() {
   const host = $('pool');
@@ -1221,6 +1221,8 @@ window.addEventListener('resize', () => {
     if (G.page) majNavbar(G.page);
   }, 120);
 });
+// Le téléphone et le grand écran n'ont pas les mêmes rangées : quand la fenêtre passe de l'un à l'autre, on redessine.
+matchMedia(EN_LISTE).addEventListener('change', () => { if (G.page) render(); });
 // La police d'affichage arrive après le premier rendu : on remesure avec elle.
 if (document.fonts?.ready) document.fonts.ready.then(() => ajusterCartes(document));
 

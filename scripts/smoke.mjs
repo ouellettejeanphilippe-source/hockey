@@ -79,6 +79,11 @@ async function aller(cle, clic = s => page.click(s)) {
   await clic(`#navbar .navtab[data-section="${SECTION_DE[cle]}"]`);
   if (await page.$(`#sousNav:not([hidden]) .soustab[data-page="${cle}"]`)) await clic(`#sousNav .soustab[data-page="${cle}"]`);
 }
+/* Au téléphone, les Lignes s'ouvrent en tuiles (lot 39) : ce qui se lit ou se touche dans les rangées est à « Tous les chiffres ». */
+async function tousLesChiffres() {
+  const b = await page.$('#lignesTete:not([hidden]) .lt-geste[aria-pressed="false"]:has-text("Tous les chiffres")');
+  if (b && await b.isVisible()) { await b.click(); await page.waitForTimeout(200); }
+}
 /* Le 82-0, c'est juste les joueurs (oct.) : « Commencer » mène droit à la roulette, sans carte d'identité (elle reste à Sur table). */
 async function sansIdentite() {
   await page.waitForTimeout(300);
@@ -804,6 +809,27 @@ await page.screenshot({ path: 'scripts/smoke-roster.png', fullPage: false });
   const avant = await page.evaluate(() => document.body.dataset.section);
   await page.click('#navbar .navtab[data-section="lignes"]').catch(() => {});
   await page.waitForTimeout(400);
+  /* TOUT LE CLUB D'UN COUP D'ŒIL (lot 39) : trois joueurs à l'écran avant ; les quatre trios et les trois paires maintenant.
+     Un joueur touché offre sa carte et « Retirer », et deux touchers échangent deux cases. */
+  {
+    const vus = await page.evaluate(() => { const bas = document.querySelector('#actionbar').getBoundingClientRect().top || innerHeight; return [...document.querySelectorAll('.lt-case:not(.empty)')].filter(e => e.getBoundingClientRect().bottom <= bas + 1).length; });
+    if (vus < 18) errors.push(`les Lignes en tuiles : ${vus} joueurs à l'écran, 18 attendus`);
+    const coupes = await page.$$eval('.lt-qui small, .lt-bas .niv, .lt-bas', e => e.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim()));
+    if (coupes.length) errors.push(`les Lignes en tuiles coupent : ${coupes.slice(0, 4).join(' | ')}`);
+    await cibles44('les Lignes en tuiles');
+    const noms = () => page.$$eval('.lt-case .lname', e => e.slice(0, 6).map(x => x.textContent));
+    const avantT = await noms();
+    const toucher = async n => { await page.locator('.lt-case').nth(n).click(); await page.waitForTimeout(250); };
+    await toucher(0);
+    const gestes = await page.$$eval('#lignesTete button', e => e.map(x => x.textContent).join(' · '));
+    await cibles44('un joueur tenu aux Lignes');
+    await toucher(3);
+    const apresT = await noms();
+    if (gestes !== 'Sa carte · Retirer · Lâcher' || apresT[0] !== avantT[3] || apresT[3] !== avantT[0]) errors.push(`les tuiles : « ${gestes} », ${avantT[0]} et ${avantT[3]} ne s'échangent pas`);
+    await toucher(0); await toucher(3);
+    console.log(`   les Lignes en tuiles : ${vus} joueurs à l'écran ; ${gestes} ; deux touchers échangent`);
+    await tousLesChiffres();
+  }
   const deps = await page.$$eval('.slot .cell-departs', e => e.map(x => x.textContent.trim()));
   if (deps.length < 2) errors.push(`les cases des gardiens ne disent pas leur part des départs (${deps.length} sur 2)`);
   else console.log(`   les gardiens : ${deps.join(' · ')}`);
@@ -941,6 +967,7 @@ await page.screenshot({ path: 'scripts/smoke-roster.png', fullPage: false });
       await page.click(`#navbar .navtab[data-section="${s}"]`);
       await page.waitForTimeout(300);
       if (s === 'lignes') {
+        await tousLesChiffres();
         const nom = await page.$('.slot .slot-fiche');
         if (nom) {
           await nom.click();
@@ -1002,12 +1029,12 @@ if (await page.$eval('#mainBtn', b => !b.disabled)) {
   await page.waitForTimeout(300);
   const signes = () => page.evaluate(() => Object.values(window.cap82.G.roster || {}).filter(Boolean).length);
   const avant = await signes();
-  if (!(await page.$('#rosterBoard .ln-auto'))) errors.push('l\'alignement n\'offre pas « Aligner au mieux »');
+  if (!(await page.$('.pane-roster .ln-auto'))) errors.push('l\'alignement n\'offre pas « Aligner au mieux »');
   else {
     // Nov. 2026 : le bouton agit sans fenêtre (il ouvrait une fenêtre à une seule option).
     // Il le dit d'abord (« Le moteur compare les trios… »), puis il calcule : l'alignement se refait avec un bouton neuf.
-    await page.click('#rosterBoard .ln-auto');
-    await page.waitForFunction(() => /Aligner au mieux/.test(document.querySelector('#rosterBoard .ln-auto')?.textContent || ''), null, { timeout: 15000 })
+    await page.click('.pane-roster .ln-auto');
+    await page.waitForFunction(() => /Aligner au mieux/.test(document.querySelector('.pane-roster .ln-auto')?.textContent || ''), null, { timeout: 15000 })
       .catch(() => errors.push('« Aligner au mieux » ne finit pas en 15 s'));
     if (await page.$('#choixModal:not([hidden]) [data-choix]')) errors.push('« Aligner au mieux » ouvre encore une fenêtre');
     const apres = await signes();
@@ -1668,6 +1695,7 @@ if (await page.$('.spin-identite')) errors.push('la roulette du 82-0 porte une i
 
     await aller('alignement');
     await page.waitForTimeout(220);
+    await tousLesChiffres();
     const retirer = await page.$('.slot .slot-remove');
     if (!retirer) errors.push('aucune case remplie à retirer pour éprouver le ✕');
     else {
@@ -1717,7 +1745,8 @@ if (await page.$('.spin-identite')) errors.push('la roulette du 82-0 porte une i
         else console.log('   la signature suivante repaie le tour : la roulette ne tourne pas');
         await aller('alignement');
         await page.waitForTimeout(220);
-        const r = await page.$('.slot .slot-remove');
+        await tousLesChiffres();
+      const r = await page.$('.slot .slot-remove');
         if (r) { await r.evaluate(el => el.click()); await page.waitForTimeout(320); }
         await aller('repechage');
         await page.waitForTimeout(220);
@@ -1761,6 +1790,7 @@ if (await page.$('.spin-identite')) errors.push('la roulette du 82-0 porte une i
       else if (avant !== apres) errors.push(`ranger un joueur recompose la main : « ${avant.slice(0, 60)} » puis « ${apres.slice(0, 60)} »`);
       else console.log(`   ranger ne recompose pas la main : un ailier déplacé au 1er trio, la même main de ${avant.split(' | ').length} joueurs`);
       await cases();
+      await tousLesChiffres();
       const r = await page.$('.slot .slot-remove');
       if (r) { await r.evaluate(el => el.click()); await page.waitForTimeout(320); }
       await aller('repechage');
