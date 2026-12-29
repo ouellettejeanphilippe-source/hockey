@@ -347,7 +347,7 @@ export const CHUTE = { seuil: 300, bande: 1.5 };   // l'écart d'élan, kg·m/s,
  * inverse d'un bras à une seule allonge : `bras` m du corps au plus, à `vite` m/s), et la rondelle garde son erre jusqu'à `pres` m d'elle ; elle n'est
  * guidée que d'`accel` m/s² au plus, pendant `duree` s. Puis les deux reviennent ensemble devant lui, à `retour` m/s. `voit` : m du corps d'où la lame s'avance déjà.
  */
-const TEND = { bras: 2.4, vite: 12, retour: 5, pres: 0.35, duree: 0.45, accel: 90, mini: 4, voit: 3.6 };
+const TEND = { bras: 2.4, vite: 12, retour: 5, pres: 0.35, duree: 0.45, accel: 130, mini: 4, voit: 3.6 };
 /*
  * LA GARDE (JP, 29 déc. 2026 : *poke check plus similaire aux jeux modernes, c'est aussi outil de spacing*) : le bouton du poke check tenu sans la
  * rondelle, à eux ou libre, garde le bâton sorti à `loin` m, vers où le pouce pointe, sinon vers la rondelle (`cone` rad du cap au plus). La
@@ -1218,12 +1218,12 @@ function manier(etat, s, e, ev) {
   } else s.feinte = 0;
   const loin = s.feinte > 0 ? null : ouTendre(etat, s, e, porte), av0 = av, lat1 = lat;
   if (loin) { av = loin.av; lat = loin.lat; vite = TEND.vite; }
-  else if (Math.abs(s.av - av) > 0.5 || Math.abs(s.lat) > 1.1) vite = TEND.retour;   // étirée, elle revient sans claquer
+  else if (s.tendu) vite = TEND.retour;   // étirée, elle revient sans claquer
   const pas = vite * PAS, lat0 = s.lat;
   s.lat += clamp(lat - s.lat, -pas, pas);
   s.mains = porte && !s.tend ? mains + (s.lat - lat0) / PAS * Math.cos(s.cap) : 0;
   s.av += clamp(av - s.av, -pas, pas);
-  s.tendu = (loin || vite === TEND.retour) && hyp(s.av - av0, s.lat - lat1) > 0.08 ? { av: s.av - av0, lat: s.lat - lat1 } : null;   // de combien la lame est étirée : le dessin allonge le bras d'autant
+  s.tendu = (loin || vite === TEND.retour) && hyp(s.av - av0, s.lat - lat1) > 0.02 ? { av: s.av - av0, lat: s.lat - lat1 } : null;   // de combien la lame est étirée : le dessin allonge le bras d'autant
 }
 /* Le corps du porteur `p` entre `h` (le harponneur, le chasseur de l'IA) et la rondelle : la ligne de l'un à l'autre passe par lui (`PROTEGE`). */
 export function corpsEntre(h, p, R) {
@@ -2698,7 +2698,7 @@ function aJouer(etat, Gd, vu) {
   const moi = hyp(vu.x - Gd.x, vu.y - Gd.y) / Gd.p.vMax, marge = Gd.joue ? 0 : J.avance;
   return !etat.patineurs.some(o => {
     if (!o.surGlace || o.auSol > 0) return false;
-    const t = hyp(lame(o).x - vu.x, lame(o).y - vu.y) / o.p.vMax;
+    const t = hyp(lameAuRepos(o).x - vu.x, lameAuRepos(o).y - vu.y) / o.p.vMax;
     return o.equipe === Gd.equipe ? t + J.avance < moi : t < moi + marge;
   });
 }
@@ -2767,7 +2767,7 @@ function rondelleACouvrir(etat, Gd, vu) {
   const dx = s * LIGNE_BUT - vu.x;
   if (dx * s < 0 || hyp(dx, vu.y) > GARDIEN.demiCercle) return false;
   const moi = hyp(vu.x - Gd.x, vu.y - Gd.y);
-  return !etat.patineurs.some(o => o.surGlace && !o.auSol && o.equipe !== Gd.equipe && hyp(lame(o).x - vu.x, lame(o).y - vu.y) < moi);
+  return !etat.patineurs.some(o => o.surGlace && !o.auSol && o.equipe !== Gd.equipe && hyp(lameAuRepos(o).x - vu.x, lameAuRepos(o).y - vu.y) < moi);
 }
 /*
  * LE HARPON DU GARDIEN : le porteur adverse qui arrive devant lui, de face, à portée de son bâton — une chance (sa cote
