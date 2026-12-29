@@ -67,6 +67,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : le banc, la saison et les exigences au départ (28 déc. 2026)
+
+JP a choisi *A · Ensemble* pour [le départ](refonte-rogue-pc.md). À 1 440 × 900, il fallait descendre de 639 px pour passer des entraîneurs au bas des réglages de la bêta. Les trois colonnes montrent maintenant le banc, les choix de saison et ce qu’on aura au repêchage. À la tablette, les choix de saison suivent le banc, les chiffres restent à droite. Le Rogue ordinaire garde le banc et les chiffres.
+
+Le budget affiché précède les joueurs imposés. Dans l’essai des Bûcherons, l’avance donne 40 jetons de plus et réserve 3 M$ toute la saison. Refaire le tirage change les joueurs fournis et garde cette avance une seule fois. Les crans se lisent comme au Palmarès, règles cumulées. « Commencer » fixe tous les choix avant de charger les saisons : tourner l’écran pendant le chargement ne rouvre plus le départ.
+
 ### Rogue : ce qui manque pour monter au Palmarès (28 déc. 2026)
 
 JP a choisi *B · Tableau et fiche* pour le [Palmarès](refonte-rogue-pc.md). Après l’achat des haches, les Bûcherons ont 122 médailles à dépenser. Leurs 1 127 médailles à vie comptent toujours pour Dynastie. Avec la finale déjà jouée, il leur en manque 73. La fiche s’ouvre sur le prochain rang et donne les prix du même catalogue que Ton club. Elle reconnaît les anciens achats et vérifie aussi les exploits des rangs précédents.

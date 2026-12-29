@@ -10,7 +10,9 @@ Le [devis du Rogue PC](refonte-rogue-pc.md) rassemble les choix de JP. Il veut d
 
 Dans la bêta, les dix moments et la séquence se préparent avant le match, depuis Ce soir ou Alignement › Cartes (#823). Au Club, JP a choisi *A puis B* pour Contrôle : les neuf améliorations puis le remplacement, à essayer avec quatre cases pleines. Pour Variété, *C · Tableau et tirage* : comparer les huit règles et les cartes qui changent avant d’ouvrir Le Doc. Depuis la fin, on voit un exemple. Pour Ton club, *B · Les deux ensemble* : essayer les Bûcherons en vert et crème, prendre seulement l’écusson puis revenir aux Harfangs sans repayer.
 
-Au Palmarès, *B · Tableau et fiche* : à 1 127 médailles à vie et la finale jouée, il manque 73 médailles pour Dynastie. Ouvrir le cran 2 puis revenir au départ : le cran choisi doit avoir tenu. Restent à voir avec JP le départ, puis les menus mobiles. Les essais tactiles ici sont ceux de Chromium.
+Au Palmarès, *B · Tableau et fiche* : à 1 127 médailles à vie et la finale jouée, il manque 73 médailles pour Dynastie. Ouvrir le cran 2 puis revenir au départ : le cran choisi doit avoir tenu. Au départ, *A · Ensemble* : choisir la victoire à trois points, l’avance et le cran 2 dans la bêta. Les 81,5 M$ passent à 78,5 M$ et les 40 jetons à 80. Refaire le tirage et reprendre la run gardent les choix.
+
+À revoir avec JP : les menus sur petit écran. Plusieurs comparaisons du PC demandent encore 1 200 px de large, dont les remplacements à la Masse et la comparaison des clubs à la Ligue. Vérifier chaque parcours à 820 et 390 px. Les essais tactiles ici sont ceux de Chromium.
 
 ## Sur glace au 26 déc. 2026
 

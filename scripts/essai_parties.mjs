@@ -26,7 +26,7 @@ const { chromium } = pw;
 
 const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] || null;
-const b = await chromium.launch();
+const b = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
 const p = await ctx.newPage();
 const erreurs = [];
@@ -78,7 +78,7 @@ exiger('rechargé en plein match rapide de Sur table : le menu, pas un repêchag
 const coach = async () => {
   await p.click('#menuDepart [data-menu="rogue"]');
   await p.waitForSelector('#runModal [data-a="prendre-coach"]', { timeout: 60000 });
-  return (await p.textContent('#runModal .rn-panneau.rn-on .rn-h')).trim();
+  return p.locator('#runModal .rn-depart [data-coach][data-ici]').getAttribute('data-coach');
 };
 // « Menu » se touche une fois la scène posée (elle se redessine sous le doigt avant : `refaireQuandLibre`).
 const quitterLeDepart = async () => { await p.waitForTimeout(1200); await p.tap('#runModal [data-a="quitter"]'); };
@@ -92,7 +92,7 @@ for (let k = 0; k < 3; k++) {
   // une fois par le Menu sans recharger, puis en rouvrant l'appli
   if (k === 0) tires.push(await coach()), await quitterLeDepart();
 }
-exiger('quitter « Le départ » et revenir garde l\'entraîneur tiré pour toi', new Set(tires).size === 1, tires.join(' · '));
+exiger('quitter « Le départ » et revenir garde l\'entraîneur tiré pour toi', !!tires[0] && new Set(tires).size === 1, tires.join(' · '));
 
 exiger('aucune erreur de page', !erreurs.length, erreurs.slice(0, 2).join(' | '));
 informer('Le parcours', `${resumes.length} résumés lus, ${tires.length} retours au départ`);

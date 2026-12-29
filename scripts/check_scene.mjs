@@ -228,13 +228,14 @@ async function mesurer(page, nom, { garde = true } = {}) {
   if (DOSSIER) await page.screenshot({ path: garde ? `${DOSSIER}/scene-${String(vues.length).padStart(2, '0')}-${nom.replace(/[^a-zà-ü]+/gi, '-')}.png` : `${DOSSIER}/ecran-${L}x${H}-${nom.replace(/[^a-zà-ü]+/gi, '-')}.png` });
   return m;
 }
-async function ouvrir(R, meta = null, cartable = null, [largeur, hauteur] = [LARGEUR, HAUTEUR], menu = 'rogue') {
+async function ouvrir(R, meta = null, cartable = null, [largeur, hauteur] = [LARGEUR, HAUTEUR], menu = 'rogue', attente = null) {
   const page = await browser.newPage({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: Number(process.env.NETTETE) || 1, hasTouch: largeur < 1000, reducedMotion: 'reduce' });
   page.on('pageerror', e => erreurs.push(e.message));
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.evaluate(([r, m, c, jeu]) => { localStorage.clear(); if (r) localStorage.setItem(jeu === 'beta' ? 'cap82_beta' : 'cap82_run', JSON.stringify(r)); if (m) localStorage.setItem('cap82_rogue', JSON.stringify(m)); if (c) localStorage.setItem('cap82_cartable', JSON.stringify(c)); }, [R, meta, cartable, menu]);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
+  if (attente) await page.route('**/data/seasons/*.json', async route => { await attente; await route.continue(); }, { times: 1 });
   await page.click(`#menuDepart [data-menu="${menu}"]`);
   await page.waitForSelector('#runModal .rn-plan [data-a]', { timeout: 90000 });
   return page;
@@ -298,8 +299,8 @@ async function verifierControle(riche) {
   await bouton('voir-atout', 'budget').click();
   await bouton('prendre-atout').focus(); await p.keyboard.press('Enter');
   await p.keyboard.press('Escape');
-  const retour = await texte(p.locator('.rn-trait')), paye = JSON.parse(await lire());
-  exiger('la cinquième marche se voit dès le retour au départ', paye.ecussons === 37 && paye.tirageDuDepart.cap82_run === 'controle-pc' && retour.includes('91,5 M$') && retour.includes('2 cœurs') && retour.includes('2 objectifs sur 3'));
+  const retour = await texte(p.locator('.rn-depart')), paye = JSON.parse(await lire());
+  exiger('la cinquième marche se voit dès le retour au départ', paye.ecussons === 37 && paye.tirageDuDepart.cap82_run === 'controle-pc' && retour.includes('Budget 91,5 M$') && retour.includes('Cœurs au départ 2') && retour.includes('Objectifs à tenir 2 sur 3'), retour);
   await bouton('club').click();
   await bouton('voir-atout', 'piece').click();
   exiger('un achat trop cher dit le manque et reste bloqué', await bouton('prendre-atout').isDisabled() && (await texte(bouton('prendre-atout'))).includes('13'));
@@ -335,7 +336,7 @@ async function verifierControle(riche) {
   await geste(q, 'club');
   for (const k of ['coach', 'piece']) { await geste(q, 'voir-atout', k); await geste(q, 'activer-atout', k); }
   await geste(q, 'page', 'variete'); await geste(q, 'ouvrir-voie', 'souffle'); await geste(q, 'fermer-club');
-  const sortie = await q.evaluate(async () => { const { COACHS } = await import('./js/coachs.js'); return document.querySelector('.rn-trait').innerText.includes(COACHS.souffle.nom); });
+  const sortie = await q.evaluate(async () => { const { COACHS } = await import('./js/coachs.js'); return document.querySelector('.rn-depart').innerText.includes(COACHS.souffle.nom); });
   exiger('retrait : une seule carte d’entraîneur, celle de la nouvelle philosophie, aucune pièce au choix', sortie && !await choix('choisir-coach').count() && !await choix('piece-depart').count());
   await q.close();
   if (saves.fin) {
@@ -400,7 +401,7 @@ async function verifierVariete(riche) {
       paye.ecussons === 87 && paye.nouvelle === 'souffle' && memes(actuel, [...entrees, ...restent]) && (n !== 2 || ici)
       && !await bouton(p, 'run-neuve').count() && (await bouton(p, 'voir-voie', 'choeur').textContent()).endsWith('80'), actuel.join());
     await p.keyboard.press('Escape');
-    const retenu = await cartes(p, '.rn-vignette[data-coach]');
+    const retenu = await cartes(p, '.rn-depart [data-coach][data-ici]');
     exiger(`Variété : ${n} au choix, même ordre au départ et même sélection si possible`,
       (await offres()).join() === actuel.join() && retenu[0] === (actuel.includes(depart[0]) ? depart[0] : actuel[0]), retenu.join());
     if (n === 2) {
@@ -573,10 +574,72 @@ async function verifierPalmares(riche) {
   }
 }
 
+/* Le départ de la bêta, puis le repêchage qui en sort. Une saison bloquée garde le chargement ouvert le temps de tourner l'écran. */
+async function verifierDepart(riche) {
+  let liberer;
+  const attente = new Promise(r => { liberer = r; });
+  const ameliorations = { budget: 4, relances: 2, coach: 2, piece: 1, retirage: 1 };
+  const club = { ...riche, ameliorations, actives: Object.keys(ameliorations), tirageDuDepart: { cap82_beta: 'controle-1', cap82_run: 'autre' } };
+  const p = await ouvrir(null, club, null, [390, 844], 'beta', attente);
+  const bouton = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`);
+  const lu = () => p.evaluate(() => JSON.parse(localStorage.getItem('cap82_beta')));
+  const choisi = a => p.locator(`.rn-depart [data-a="${a}"][aria-pressed=true]`);
+  const chiffres = () => p.locator('.rn-depart').innerText().then(t => t.replace(/\s+/g, ' '));
+  await bouton('cran', 2).tap();
+  await bouton('saison', 'troisPoints').tap();
+  await bouton('posee', 'avance').tap();
+  const texte = await chiffres(), ecarts = [];
+  exiger('départ : l’avance retire 3 M$ et ajoute 40 jetons, les deux exigences du cran 2 se cumulent',
+    texte.includes('Budget 81,5 M$ → 78,5 M$ Jetons 40 → 80 Relances 2') && texte.includes('2 +5 +1 ×1,30 Ouvert 3 +10 +1 ×1,45 Fermé') && await bouton('cran', 3).isDisabled(), texte.slice(texte.indexOf('Au repêchage')));
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [700, 720], [820, 1180], [1200, 800], [1366, 768], [1440, 900]]) {
+    await p.setViewportSize({ width, height });
+    await mesurer(p, 'Départ de la bêta', { garde: false });
+    const ok = await p.locator('.rn-depart').evaluate(el => {
+      const cols = [...el.querySelectorAll('.rn-boite')], n = innerWidth >= 1200 ? 3 : innerWidth >= 700 ? 2 : 1;
+      return cols.length === n && cols.every((x, i) => x.scrollWidth <= x.clientWidth + 1 && (!i || x.getBoundingClientRect().left >= cols[i - 1].getBoundingClientRect().right) &&
+        (n !== 3 || x.scrollHeight <= x.clientHeight + 1)) && el.querySelectorAll('[data-coach]').length === 3 &&
+        el.querySelectorAll('[aria-pressed=true]').length === 5 && el.querySelector('[data-a=posee][aria-pressed=true]').dataset.v === 'avance';
+    });
+    if (!ok) ecarts.push(width);
+  }
+  exiger('départ : les cinq choix survivent à la rotation, les trois colonnes du PC tiennent en hauteur', !ecarts.length, ecarts.join());
+  await bouton('posee', 'aucune').click();
+  exiger('sans avance, budget et caisse reviennent au départ', (await chiffres()).includes('Budget 81,5 M$ Jetons 40 Relances 2'));
+  await bouton('posee', 'avance').click();
+  await bouton('choisir-coach', 1).click();
+  const derniere = bouton('piece-depart').last(), piece = await derniere.getAttribute('data-v');
+  await derniere.focus(); await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
+  const coach = await choisi('choisir-coach').getAttribute('data-coach');
+  exiger('deux Entrée choisissent la pièce, gardent le focus et ne lancent rien', await choisi('piece-depart').evaluate(b => b === document.activeElement) &&
+    await choisi('piece-depart').getAttribute('data-v') === piece && !await lu());
+  await bouton('prendre-coach').dblclick();
+  await p.setViewportSize({ width: 820, height: 1180 });
+  await p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  exiger('un double toucher puis une rotation en plein chargement ne rouvrent pas les choix', await p.locator('#runModal .rn-attente').isVisible() &&
+    !await bouton('prendre-coach').count() && !await lu());
+  liberer();
+  await bouton('retirer').waitFor({ timeout: 90000 });
+  const conforme = r => r.phase === 'repechage' && r.rep.tour === r.rep.debut && r.cartes && r.numero === 13 && r.coach.id === coach && r.banc[1] === piece &&
+    r.regles.saison === 'troisPoints' && r.regles.posee === 'avance' && r.regles.exigence === 2 && r.regles.cible === 5 && r.regles.prime === 1.3 &&
+    r.jetons === 80 && r.avance === 3000000 && r.coeurs === 3 && r.regles.controle.tenir === 1 && r.rep.relances === 2 &&
+    Math.round(r.plafond - RUN.ESPACE - r.regles.controle.retenue - r.avance) === 78500000;
+  const m = await p.evaluate(() => JSON.parse(localStorage.cap82_rogue));
+  exiger('au repêchage, les chiffres et les cinq choix annoncés, seule la graine de la bêta est consommée', conforme(await lu()) && m.runs === 13 &&
+    !m.tirageDuDepart.cap82_beta && m.tirageDuDepart.cap82_run === 'autre');
+  await bouton('retirer').click();
+  const retire = await lu();
+  exiger('refaire le tirage conserve le banc et compte l’avance une seule fois', conforme(retire) && retire.regles.controle.retire && !await bouton('retirer').count());
+  await p.reload(); await p.locator('[data-menu=beta]').click(); await bouton('repecher').waitFor({ timeout: 90000 });
+  exiger('reprendre la bêta garde les mêmes choix et le deuxième tirage', conforme(await lu()) && !await bouton('retirer').count() &&
+    (await lu()).imposes.join() === retire.imposes.join());
+  await p.close();
+}
 // Le départ : aucune run gardée.
 {
   const page = await ouvrir(null);
   await mesurer(page, 'le départ');
+  exiger('première run du Rogue : les joueurs fournis, une carte d’entraîneur, aucun choix de la bêta ni cran', await page.locator('.rn-depart [data-coach]').count() === 1 &&
+    !await page.locator('.rn-depart :is([data-a=posee],[data-a=saison],[data-a=cran])').count() && (await page.locator('.rn-depart').innerText()).includes('au plus bas salaire'));
   await page.close();
 }
 /*
@@ -591,6 +654,7 @@ const meta = { present: [] };
   await verifierVariete(RICHE);
   await verifierTenue(RICHE);
   await verifierPalmares(RICHE);
+  await verifierDepart(RICHE);
   // Son cartable : l'effectif d'une vraie saison (des éditions, des copies, des gravures), deux entraîneurs.
   const source = saves.portes || saves.resultat, eds = ['legendaire', 'rare', 'hors', 'peu'];
   const CARTABLE = { v: 1, migre: true, joueurs: Object.fromEntries(source.joueurs.map((j, i) => [j.k, { v: { [eds[i] || 'commune']: 1 }, n: 1 + (i % 5 === 0 ? 2 : 0),
@@ -598,7 +662,7 @@ const meta = { present: [] };
     coachs: { '1976-77_MTL': { n: 'Scotty Bowman', cle: 'etoiles', rang: 1, fiche: '60-8-12', r: 4 }, '1998-99_STL': { n: 'Joel Quenneville', cle: 'tortue', rang: 6, fiche: '37-32-13', r: 1 } } };
   const page = await ouvrir(null, RICHE, CARTABLE);
   await mesurer(page, 'le départ, ses crans');
-  meta.present.push(['les crans du départ', await page.$$eval('#runModal .rn-crans [data-a="cran"]', l => l.length) === 4 && await page.$$eval('#runModal .rn-crans [data-a="cran"]:not([disabled])', l => l.length) === 3]);
+  meta.present.push(['les crans du départ', await page.$$eval('.rn-depart .pa-cran [data-a="cran"]', l => l.length) === 4 && await page.$$eval('.rn-depart .pa-cran [data-a="cran"]:not([disabled])', l => l.length) === 3]);
   meta.present.push(['ton entraîneur tiré pour toi, et « Commencer »', !!await page.$('#runModal .rn-vignette .rn-c') && !!await page.$('#runModal [data-a="prendre-coach"]')]);
   for (const [nom, a, v] of [['le Club : le contrôle', 'club'], ['le Club : la variété', 'page', 'variete'],['ton club', 'page', 'club'], ['ton club : les couleurs', 'rayon', 'palette'], ['l\'Album', 'page', 'album'], ['l\'Album, la page suivante', 'album-page', '1'], ['l\'Album : les gravées', 'album-seg', 'gravees'], ['l\'Album : les entraîneurs', 'album-seg', 'coachs'], ['le palmarès', 'page', 'palmares']]) {
     if (!await geste(page, a, v)) { fautes.defile.push(`${nom} : un geste manque (${a})`); continue; }
