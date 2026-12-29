@@ -1450,7 +1450,22 @@ async function verifierSignatures(source, portes) {
   const P = rouvrir(portes);
   P.R.regles.controle = { ...P.R.regles.controle, offerts: 4 }; P.R.relances = 0; P.R.jetons = 100;
   const v = await ouvrir(P.R, { carnet: ['portes'] });
-  await double(v, 'relancer');
+  // Envoyer le deuxième toucher sans attendre que le téléphone ait fini de dessiner les quatre nouvelles cartes.
+  const cdp = await v.context().newCDPSession(v), b = await v.locator('[data-a=relancer]').boundingBox();
+  const tap = () => Promise.all([
+    cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] }),
+    cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+  ]);
+  await v.evaluate(() => {
+    window.relances = [];
+    document.addEventListener('click', e => { if (e.target.closest('[data-a=relancer]')) window.relances.push(e.timeStamp); }, true);
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  try { await Promise.all([tap(), v.waitForTimeout(130).then(tap)]); }
+  finally { await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); await cdp.detach(); }
+  await v.waitForTimeout(450);
+  const touches = await v.evaluate(() => window.relances);
+  exiger('Téléphone ralenti : les deux touchers atteignent Relancer en moins de 400 ms', touches.length === 2 && touches[1] - touches[0] < 400, `${touches.length} touchers · ${Math.round(touches[1] - touches[0])} ms`);
   const neuf = await lu(v), offres = v.locator('.rn-etal > *');
   const hauts = await offres.evaluateAll(l => l.map(x => x.getBoundingClientRect().top));
   exiger('Quatrième joueur : quatre offres de front et une seule relance payée', neuf.jetons === 100 - prixDeLaRelance(P)

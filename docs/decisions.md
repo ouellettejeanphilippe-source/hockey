@@ -79,6 +79,8 @@ JP voulait une rondelle. Elle porte l’étoile du club de départ et reprend l�
 
 JP a choisi *A · Les départs*. En gardant Reeds, Winchester dépasse de 25 000 $, Dubinsky laisse 150 000 $ et Gourde 200 000 $. À 390 × 844, on lit les noms des trois joueurs et huit départs entiers. « Comparer » donne la place dans les lignes, les chiffres et les comptes du banc. On peut encore changer de départ à la confirmation. La liste se souvient du choix pour les avants, les défenseurs et les gardiens séparément. Dans une pochette hors plafond, proposer le départ qui libère le plus sert à chiffrer le manque. La prochaine offre garde ce joueur seulement si le gérant l’a choisi.
 
+Sur un téléphone ralenti quatre fois, deux touchers à 130 ms d’intervalle sur « Relancer » arrivaient au jeu à 694 ms d’intervalle, le temps de redessiner les cartes. Il restait 76 jetons sur 100 au lieu de 92. La protection de 400 ms tient maintenant compte de l’heure du toucher et de celle où l’écran le traite. `check_scene` envoie le deuxième toucher pendant le dessin du premier.
+
 Pour finir la [première phase](refonte-rogue-pc.md), j’ai repris le détail de la Ligue pour les séries et gardé les rondes connues en liste au téléphone. L’Album garde son champ de recherche pendant que les saisons arrivent. Dans le plan, déplacer une carte annonce aussi le nom de celle qui la remplace. Un moment sans porteur s’ouvre même si le coach l’a laissé vide.
 
 ### Rogue : essayer une pièce avec les 23 joueurs (29 déc. 2026)

@@ -334,17 +334,20 @@ export async function ouvrirRun(c = {}) {
   };
   racine.addEventListener('input', filtrer);
   racine.addEventListener('compositionend', filtrer);
-  let feuilleFermee = -Infinity, decision = null;
+  let feuilleFermee = null, decision = null;
   racine.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'), t = performance.now();
     if (!b || b.disabled || !racine.contains(b) || t - dechireeAu <= 600) return;
+    // Sur un téléphone lent, le dessin des cartes peut prendre plus de 400 ms entre deux touchers espacés
+    // de 130 ms. Protéger le geste au moment du toucher et au moment où l'écran le reçoit.
+    const rapproche = d => d && (e.timeStamp - d.doigt < PLANCHER || t - d.t < PLANCHER);
     // Au téléphone, le bouton de la feuille recouvre celui du match. Un double toucher ne doit pas faire les deux.
-    if (b.dataset.a === 'jouer-plan' && t - feuilleFermee < 400) return;
-    if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = t;
+    if (b.dataset.a === 'jouer-plan' && rapproche(feuilleFermee)) return;
+    if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = { t, doigt: e.timeStamp };
     // Une marche, un échange ou la sortie du résultat peut placer une autre commande sous le même doigt.
-    if (decision && e.detail && t - decision.t < PLANCHER && Math.hypot(e.clientX - decision.x, e.clientY - decision.y) < GLISSE_PX) return;
+    if (e.detail && rapproche(decision) && Math.hypot(e.clientX - decision.x, e.clientY - decision.y) < GLISSE_PX) return;
     if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach', 'echanger', 'continuer', 'quitter-marche', 'acheter-piece', 'monter-au-marche',
-      'ouvrir-tout', 'ouvrir-suite', 'fermer-depart', 'vers-echange', 'fermer-echange', 'signer', 'relancer', 'passer', 'siecle', 'rien-signer'].includes(b.dataset.a)) decision = { t, x: e.clientX, y: e.clientY };
+      'ouvrir-tout', 'ouvrir-suite', 'fermer-depart', 'vers-echange', 'fermer-echange', 'signer', 'relancer', 'passer', 'siecle', 'rien-signer'].includes(b.dataset.a)) decision = { t, doigt: e.timeStamp, x: e.clientX, y: e.clientY };
     const feuille = b.closest('.rn-resultat [data-defile=feuille]');
     if (feuille && b.dataset.a === 'fiche') V.joueurFeuille = { cle: b.dataset.v, haut: feuille.scrollTop };
     geste(b.dataset.a, b.dataset.v);
