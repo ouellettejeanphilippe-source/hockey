@@ -18,13 +18,14 @@ import fs from 'node:fs';
 import { exiger, verdict } from './verdict.mjs';
 
 const memoire = new Map();
+let ecritures = 0;
 globalThis.localStorage = {
   getItem: k => (memoire.has(k) ? memoire.get(k) : null),
-  setItem: (k, v) => { memoire.set(k, String(v)); },
+  setItem: (k, v) => { ecritures++; memoire.set(k, String(v)); },
   removeItem: k => { memoire.delete(k); },
 };
 const { lireMeta, ecrireMeta, PRESTIGES, EXIGENCES, PRIME_EXIGENCE, ecussonsAVie, rangDePrestige, voiesOuvertes, prixDeLaVoie, ouvrirUneVoie, payerEcussons,
-  exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta, prochaineMarche } = await import('../js/rogue.js');
+  exigencesDe, cranOuvert, solderLesDeblocages, AMELIORATIONS, projeterAmelioration, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, verrousDe, casesDe, activesDe, prixDeLAmelioration, marcheDeLAmelioration, controleDuMeta, prochaineMarche } = await import('../js/rogue.js');
 const { rayonsDuClub, prendreAuClub, nomDuClub } = await import('../js/club.js');
 const { LEGENDES, graverAuCartable, legendesDe, ajouterAuCartable, albumDuCartable, coachAuCartable } = await import('../js/cartable.js');
 const { lotoDesCoachs } = await import('../js/coachs-reels.js');
@@ -46,6 +47,40 @@ const neuf = (m = {}) => { memoire.clear(); if (m) ecrireMeta({ ...lireMeta(), .
   exiger('une marche prise, la suivante compte ; assez de médailles, il ne manque rien', !!y && y.prix === moinsChere(montee) && y.manque === 0 && (y.cle !== x.cle || y.marche === 2), JSON.stringify(y));
   const tout = { ecussons: 0, ameliorations: Object.fromEntries(Object.entries(AMELIORATIONS).map(([k, a]) => [k, a.prix.length])) };
   exiger('tout au bout : rien à approcher', prochaineMarche(tout) === null);
+}
+
+/* Le comparatif du Club, dans les deux sens. Un échange doit être complet ou laisser la carrière intacte. */
+{
+  const m = neuf({ runs: 5, ecussons: 147, ameliorations: { budget: 4, relances: 2, affiche: 1, coach: 1, offert: 1 }, actives: ['budget', 'relances', 'affiche', 'coach'] });
+  const texte = JSON.stringify(m), debut = ecritures, intact = () => ecritures === debut && JSON.stringify(lireMeta()) === texte && JSON.stringify(m) === texte;
+  const achat = projeterAmelioration(m, 'budget', 'acheter'), apres = controleDuMeta(achat.apres);
+  exiger('avant de payer la dernière marche : 37 médailles, deux cœurs et deux objectifs, sans écriture', intact() && achat.apres.ecussons === 37 && !apres.retenue && apres.coeurs === 2 && apres.tenir === 2);
+  const echange = projeterAmelioration(m, 'offert', 'remplacer', 'affiche');
+  exiger('un échange incomplet, une amélioration sans marche ou deux actives ne déplacent rien',
+    !activerUneAmelioration('offert', 'inconnue').ok && !activerUneAmelioration('piece', 'affiche').ok && !activerUneAmelioration('budget', 'coach').ok && intact());
+  exiger('un échange en une seule écriture garde le solde et la marche, comme annoncé', activerUneAmelioration('offert', 'affiche').ok && ecritures === debut + 1 &&
+    JSON.stringify(lireMeta()) === JSON.stringify(echange.apres) && lireMeta().ecussons === 147 && lireMeta().ameliorations.affiche === 1 &&
+    activesDe(lireMeta()).join() === 'budget,relances,offert,coach' && controleDuMeta(lireMeta()).affiches === 2 && controleDuMeta(lireMeta()).offerts === 4);
+  const pleine = lireMeta(), repos = projeterAmelioration(pleine, 'verrou', 'acheter');
+  exiger('un achat à cases pleines reste au repos, comme annoncé', acheterUneAmelioration('verrou').ok && lireMeta().ecussons === 117 &&
+    JSON.stringify(lireMeta()) === JSON.stringify(repos.apres) && JSON.stringify(controleDuMeta(lireMeta())) === JSON.stringify(controleDuMeta(pleine)));
+  neuf({ ameliorations: { verrou: 3, affiche: 1, coach: 1 }, actives: ['verrou', 'coach'], verrous: ['a', 'b', 'c'] });
+  exiger('remplacer puis réactiver les verrous ramène les mêmes joueurs', activerUneAmelioration('affiche', 'verrou').ok &&
+    !controleDuMeta(lireMeta()).verrous.length && verrousDe(lireMeta()).join() === 'a,b,c' && activerUneAmelioration('verrou', 'affiche').ok && controleDuMeta(lireMeta()).verrous.join() === 'a,b,c');
+  const pauvre = neuf({ ecussons: 29 }), manque = projeterAmelioration(pauvre, 'budget', 'acheter'), avant = ecritures;
+  exiger('la marche se consulte même sans assez de médailles, aucune dépense possible', !manque.ok && manque.manque === 1 && manque.apres.ameliorations.budget === 1 &&
+    !acheterUneAmelioration('budget').ok && ecritures === avant && lireMeta().ecussons === 29);
+  const ecarts = [];
+  for (const [k, a] of Object.entries(AMELIORATIONS)) for (let n = 0; n < a.prix.length; n++) {
+    const autres = Object.keys(AMELIORATIONS).filter(c => c !== k).slice(0, 2);
+    for (const actives of [[], autres, ...(n ? [[k, autres[0]]] : [])]) {
+      const depart = neuf({ ecussons: 200, actives, ameliorations: { [k]: n, [autres[0]]: 1, [autres[1]]: 1 } });
+      const p = projeterAmelioration(depart, k, 'acheter');
+      if (JSON.stringify(lireMeta()) !== JSON.stringify(depart) || !acheterUneAmelioration(k).ok ||
+        JSON.stringify(lireMeta()) !== JSON.stringify(p.apres) || activesDe(p.apres).includes(k) !== (actives.length < 2 || actives.includes(k))) ecarts.push(`${k} : ${n + 1}`);
+    }
+  }
+  exiger('chaque marche, libre, pleine ou déjà active : l’achat respecte le tableau', !ecarts.length, ecarts.join(' · '));
 }
 
 /* ---------- 0. le contrôle (V33) : la première run part pauvre, chaque marche s'achète ---------- */

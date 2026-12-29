@@ -6329,11 +6329,6 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 /* Banc plein : celle qui sort se choisit sur une ligne par pièce, son compte et ses marches à droite. */
 .rn-racine .rn-sortie { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); font: 600 var(--t-2)/1.2 var(--display); text-align: left; }
 .rn-racine .rn-sortie.rn-on { border-color: var(--mauvais); }
-.rn-racine .rn-atout.rn-on { border-color: var(--or); }
-.rn-atouts { gap: 4px; }
-.rn-atout em { min-width: 58px; text-align: right; }
-.rn-atout em.rn-vert { color: var(--bon); }
-.rn-atout em.rn-gris { color: var(--encre-2); }
 .rn-sortie em { font-style: normal; color: var(--mauvais); }
 .rn-banc .rn-joue::after { content: ""; position: absolute; inset: -3px; border: 2px solid var(--bon); border-radius: var(--r-1); box-shadow: 0 0 12px var(--bon); pointer-events: none; }
 .rn-vide { aspect-ratio: 5 / 7; border: 2px dashed color-mix(in srgb, var(--blanc) 22%, transparent); border-radius: var(--r-1); }
@@ -6473,7 +6468,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-usees { background: var(--or); }
 .al-lourdes { background: var(--mauvais); }
 .al-groupe { min-height: 26px; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); color: var(--encre-2); }
-.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-plan-cartes,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue,.rn-c-series,.ab-filtres) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
+.al-bureau,.rn-banc-plan,.rn-plan:has(.rn-c-soir,.al-bureau,.rn-banc-plan,.rn-plan-cartes,.rn-resultat-pc,.mc-bureau,.mq-marche,.pt-portes,.lg-ligue,.rn-c-series,.ab-filtres,.ct-controle) { --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --bon: var(--menthe); --or: var(--abricot); background: var(--ardoise); }
 .al-bureau .rn-boite,.al-bureau .rn-panneau { border: 0; border-radius: 0; }
 .al-bureau .al-case { border-radius: var(--r-0); }
 .al-bureau .al-case.al-presse { box-shadow: none; }
@@ -6973,6 +6968,75 @@ button.rn-carte-p { cursor: pointer; }
 .rn-racine .rn-crans button { font-size: var(--t-1); }
 .rn-crans b { font-size: var(--t-4); color: inherit; }
 .rn-racine .rn-crans button:disabled { opacity: 0.4; }
+/* Le Club, Contrôle. Le tableau compare les gestes ; à cases pleines, les deux listes se font face. */
+.ct-controle { padding: 10px clamp(10px, 2vw, 28px) 0; gap: 0; font: 500 var(--t-3)/1.45 var(--corps); font-variant-numeric: tabular-nums; overflow: clip; }
+.ct-controle > .rn-seg { margin: 0; border-bottom: 1px solid var(--filet); }
+.rn-racine .ct-controle .rn-seg button { background: none; border-radius: 0; }
+.rn-racine .ct-controle .rn-seg .rn-on { color: var(--encre); border-bottom: 2px solid var(--or); }
+.rn-tables.ct-controle > .rn-cote { flex: 1 1 0; gap: clamp(16px, 3.5vw, 50px); }
+.ct-controle .rn-boite { min-height: 0; background: none; border: 0; border-radius: 0; padding: clamp(12px, 3.3vh, 30px) 0 8px; }
+.ct-controle h2, .ct-controle h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; font: 700 calc((var(--t-5) + var(--t-6)) / 2)/1.2 var(--display); margin: 0 0 16px; }
+.ct-controle h3, .ct-controle button + h2 { margin-top: 28px; font-size: var(--t-5); }
+.ct-controle small, .ct-controle p, .ct-controle thead, div.ct-ligne { font: 500 0.93em/1.5 var(--corps); color: var(--encre-2); }
+.ct-controle h2 small { font-size: var(--t-2); }
+.ct-controle p { font-size: inherit; margin: 0 0 16px; }
+.ct-controle button + p { margin-top: 16px; }
+.ct-controle :is(.ct-ligne,.ct-choix) { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 14% 21% 18%; align-items: center; text-align: right; gap: 4px; min-height: 44px; padding: 14px 12px; border-bottom: 1px solid var(--filet); }
+.ct-controle .ct-choix { grid-template-columns: minmax(0, 1fr) auto; text-align: left; }
+.ct-choix small { grid-column: 1/-1; }
+.ct-ligne > :first-child, .ct-controle th:first-child { text-align: left; }
+.ct-controle :is(.ct-choix,.ct-ligne)[aria-pressed="true"] { background: var(--fond-3); color: var(--or); }
+@media (hover: hover) { .ct-controle button[aria-pressed="false"]:hover { background: var(--fond-2); } }
+.ct-controle table { width: 100%; border-collapse: collapse; text-align: right; }
+.ct-controle th, .ct-controle td { padding: 14px 12px; border-bottom: 1px solid var(--filet); font-weight: 600; text-align: right; }
+.ct-controle thead th { font-weight: 500; }
+.ct-controle dl { display: flex; flex-wrap: wrap; gap: 16px 24px; border-top: 1px solid var(--filet); padding: 16px 0; margin: 0; }
+.ct-controle dd { font-size: var(--t-4); font-weight: 700; margin: 4px 0 0; }
+.ct-controle dl.ct-ecarts { display: block; padding: 0; border: 0; }
+.ct-ecarts > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--filet); }
+.ct-controle .ct-ecarts dd { flex: none; margin: 0; font-size: var(--t-5); font-family: var(--display); }
+.ct-controle table + p { margin-top: 8px; }
+.ct-controle .ct-note { padding: 16px; background: var(--fond-1); color: var(--encre); font-size: var(--t-2); margin: 16px 0 0; }
+.rn-racine .ct-controle + .rn-bas .rn-bt { background: var(--fond-2); border: 0; }
+.rn-racine .ct-controle + .rn-bas .gold { background: var(--or); color: var(--ardoise); }
+@media (min-width: 700px) {
+  .ct-controle .rn-seg { gap: 26px; }
+  .rn-racine .ct-controle .rn-seg button { flex: none; padding: 0 8px 8px; font: 600 var(--t-3)/1.2 var(--corps); }
+  .ct-controle .rn-boite:first-child { flex-grow: 1.2; }
+  .ct-controle .rn-cote:has([data-defile="repos"]) { gap: 32px; }
+  .ct-controle .rn-cote:has([data-defile="repos"]) .rn-boite { flex-grow: 1.12; }
+  .ct-controle .rn-cote:has([data-defile="repos"]) .rn-boite:last-child { flex-grow: 1; }
+}
+@media (max-width: 1099.98px), (max-height: 750px) {
+  .ct-controle { font-size: var(--t-2); }
+  .ct-controle h2 { font-size: var(--t-5); margin-bottom: 8px; }
+  .ct-controle :is(.ct-ligne,.ct-choix), .ct-controle th, .ct-controle td { padding: 8px 4px; }
+  .ct-controle .ct-ligne { grid-template-columns: minmax(0, 1fr) 15% 17% 22%; }
+  .ct-controle h3, .ct-controle button + h2 { margin: 12px 0 8px; }
+  .ct-controle dl { gap: 8px 16px; padding: 8px 0; }
+  .ct-controle dd { font-size: var(--t-3); }
+  .ct-ecarts > div { padding: 7px 0; }
+  .ct-controle .ct-ecarts dd { font-size: var(--t-4); }
+}
+@media (max-width: 699.98px) {
+  .ct-controle { padding: 4px 10px 0; }
+  .ct-controle .rn-seg { gap: 2px; }
+  .rn-tables.ct-controle > .rn-cote { flex-direction: column; gap: 8px; }
+  .ct-controle .rn-boite { padding: 8px 0; }
+  .ct-controle .rn-boite:first-child { flex: 0 1 auto; max-height: 56%; border-bottom: 1px solid var(--filet); }
+  .ct-controle .rn-boite:last-child { border-top: 1px solid var(--filet); }
+  .ct-controle p { margin-bottom: 6px; }
+  .ct-controle th, .ct-controle td { padding: 6px 2px; }
+  .ct-controle .ct-note { padding: 8px; margin-top: 6px; }
+  .rn-racine .ct-controle + .rn-bas .rn-bt { padding-inline: 2px; font-size: var(--t-3); }
+}
+@media (max-height: 619.98px) {
+  .ct-controle .rn-boite { padding-top: 4px; }
+  .ct-controle h2 { font-size: var(--t-4); margin-bottom: 4px; }
+  .ct-controle th, .ct-controle td { padding: 4px 2px; line-height: 1.25; }
+  .ct-controle p { margin-bottom: 4px; }
+  .ct-controle .ct-ecarts > div { padding: 3px 0; }
+}
 .rn-voies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 8px; width: 100%; max-width: 600px; margin-inline: auto; }
 .rn-racine .rn-voies button, .rn-racine .rn-clubs button { display: block; width: 100%; }
 .rn-voies .rn-on .rn-c { outline: 3px solid var(--blanc); outline-offset: 3px; border-radius: var(--r-1); }

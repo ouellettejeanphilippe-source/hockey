@@ -228,14 +228,14 @@ async function mesurer(page, nom, { garde = true } = {}) {
   if (DOSSIER) await page.screenshot({ path: garde ? `${DOSSIER}/scene-${String(vues.length).padStart(2, '0')}-${nom.replace(/[^a-zà-ü]+/gi, '-')}.png` : `${DOSSIER}/ecran-${L}x${H}-${nom.replace(/[^a-zà-ü]+/gi, '-')}.png` });
   return m;
 }
-async function ouvrir(R, meta = null, cartable = null, [largeur, hauteur] = [LARGEUR, HAUTEUR]) {
+async function ouvrir(R, meta = null, cartable = null, [largeur, hauteur] = [LARGEUR, HAUTEUR], menu = 'rogue') {
   const page = await browser.newPage({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: Number(process.env.NETTETE) || 1, hasTouch: largeur < 1000, reducedMotion: 'reduce' });
   page.on('pageerror', e => erreurs.push(e.message));
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.evaluate(([r, m, c]) => { localStorage.clear(); if (r) localStorage.setItem('cap82_run', JSON.stringify(r)); if (m) localStorage.setItem('cap82_rogue', JSON.stringify(m)); if (c) localStorage.setItem('cap82_cartable', JSON.stringify(c)); }, [R, meta, cartable]);
+  await page.evaluate(([r, m, c, jeu]) => { localStorage.clear(); if (r) localStorage.setItem(jeu === 'beta' ? 'cap82_beta' : 'cap82_run', JSON.stringify(r)); if (m) localStorage.setItem('cap82_rogue', JSON.stringify(m)); if (c) localStorage.setItem('cap82_cartable', JSON.stringify(c)); }, [R, meta, cartable, menu]);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
-  await page.click('#menuDepart [data-menu="rogue"]');
+  await page.click(`#menuDepart [data-menu="${menu}"]`);
   await page.waitForSelector('#runModal .rn-plan [data-a]', { timeout: 90000 });
   return page;
 }
@@ -249,6 +249,111 @@ const geste = async (page, a, v = null) => {
   await page.waitForTimeout(450);
   return true;
 };
+
+/* Le comparatif du Club : mêmes médailles tant qu'on regarde, une seule décision au double toucher. */
+async function verifierControle(riche) {
+  const club = { ...riche, ecussons: 147, runs: 5, actives: ['budget', 'relances', 'affiche', 'coach'],
+    ameliorations: { budget: 4, relances: 2, affiche: 1, offert: 1, coach: 1 }, tirageDuDepart: { cap82_run: 'controle-pc' } };
+  const p = await ouvrir(null, club, null, [1440, 900]), bouton = (a, v) => p.locator(`#runModal [data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`);
+  const lire = () => p.evaluate(() => localStorage.getItem('cap82_rogue')), depart = await lire();
+  await bouton('club').click();
+  const texte = el => el.evaluate(x => x.innerText.replace(/\s+/g, ' '));
+  const avant = await texte(p.locator('.ct-controle table'));
+  exiger('Contrôle : le budget, les cœurs, les objectifs et le solde de chaque geste', await bouton('voir-atout').count() === 9 &&
+    avant.includes('81,5 M$ 91,5 M$ 41,5 M$') && avant.includes('Cœurs 3 2 3') && avant.includes('1 sur 3 2 sur 3 1 sur 3') && avant.includes('147 37 147'), avant);
+  const tailles = [[1440, 900], [1366, 650], [820, 1180], [700, 390], [390, 844], [360, 640], [320, 568]], ecarts = [];
+  for (const [width, height] of tailles) {
+    await p.setViewportSize({ width, height });
+    await bouton('voir-atout', 'budget').click();
+    const verifier = async echange => {
+      await mesurer(p, echange ? 'Remplacer au Club' : 'Contrôle du Club', { garde: false });
+      const ok = await p.locator('.ct-controle').evaluate((el, echange) => {
+        const b = x => x.getBoundingClientRect(), boites = [...el.querySelectorAll('.rn-boite')].map(b);
+        const effet = el.querySelector(echange ? '.ct-ecarts' : 'table'), fiche = b(effet.closest('.rn-boite'));
+        return boites.length === (echange && innerWidth >= 1200 ? 3 : 2)
+          && boites.slice(1).every((x, i) => innerWidth < 700 ? x.top >= boites[i].bottom : x.left >= boites[i].right)
+          && b(effet).bottom <= fiche.bottom + 1 && b(effet).top >= fiche.top - 1
+          && [...document.querySelectorAll('#runModal .rn-bas button')].every(x => x.scrollWidth <= x.clientWidth + 1 && x.scrollHeight <= x.clientHeight + 1);
+      }, echange);
+      if (!ok) ecarts.push(`${echange ? 'échange' : 'tableau'} à ${width} × ${height}`);
+    };
+    await verifier(false);
+    await bouton('voir-atout', 'offert').click();
+    await bouton('choisir-sortie').click();
+    if (!await bouton('remplacer-atout').isDisabled()) ecarts.push('échange permis sans sortie');
+    await bouton('choisir-sortie', 'affiche').click();
+    await verifier(true);
+    const effet = await texte(p.locator('.ct-ecarts'));
+    if (!effet.includes('3 → 2') || !effet.includes('3 → 4')) ecarts.push(effet);
+    if (width === 390) await bouton('fermer-remplacement').click();
+    else await p.keyboard.press('Escape');
+    if (!await p.locator('[data-a=voir-atout][data-v=offert][aria-pressed=true]').count() || await lire() !== depart) ecarts.push(`annulation à ${width}`);
+  }
+  exiger('Contrôle : achat et échange visibles, Annuler et Échap gardent le choix sans écrire', !ecarts.length, ecarts.join(' · ') || `${tailles.length} tailles`);
+  await bouton('choisir-sortie').click();
+  await bouton('choisir-sortie', 'affiche').click();
+  await bouton('remplacer-atout').dblclick();
+  const apres = JSON.parse(await lire());
+  exiger('le double toucher échange une fois sans dépense', apres.actives.join() === 'budget,relances,offert,coach' && apres.ecussons === 147);
+  await bouton('voir-atout', 'budget').click();
+  await bouton('prendre-atout').focus(); await p.keyboard.press('Enter');
+  await p.keyboard.press('Escape');
+  const retour = await texte(p.locator('.rn-trait')), paye = JSON.parse(await lire());
+  exiger('la cinquième marche se voit dès le retour au départ', paye.ecussons === 37 && paye.tirageDuDepart.cap82_run === 'controle-pc' && retour.includes('91,5 M$') && retour.includes('2 cœurs') && retour.includes('2 objectifs sur 3'));
+  await bouton('club').click();
+  await bouton('voir-atout', 'piece').click();
+  exiger('un achat trop cher dit le manque et reste bloqué', await bouton('prendre-atout').isDisabled() && (await texte(bouton('prendre-atout'))).includes('13'));
+  await bouton('voir-atout', 'verrou').click();
+  const annonce = await texte(p.locator('[aria-live=polite] p').first());
+  await bouton('prendre-atout').focus(); await p.keyboard.press('Enter');
+  const repos = JSON.parse(await lire());
+  exiger('cases pleines : achat annoncé au repos, proposé en remplacement', annonce.includes('restera au repos') && repos.ecussons === 7 && repos.ameliorations.verrou === 1 && !repos.actives.includes('verrou') && await bouton('choisir-sortie').isVisible());
+  await p.close();
+  const q = await ouvrir(null, { ...riche, tirageDuDepart: { cap82_beta: 'controle-1' } }, null, [1440, 900], 'beta');
+  const choix = a => q.locator(`#runModal [data-a="${a}"]`), prendre = async k => {
+    await geste(q, 'voir-atout', k); await geste(q, 'prendre-atout', k);
+  };
+  await geste(q, 'cran', '2'); await choix('saison').nth(1).click(); await geste(q, 'posee', 'avance');
+  const saison = await q.locator('[data-a=saison][aria-pressed=true]').getAttribute('data-v');
+  await geste(q, 'club');
+  const avance = await texte(q.locator('.ct-controle table'));
+  await prendre('coach'); await prendre('piece');
+  await geste(q, 'voir-atout', 'relances');
+  await choix('prendre-atout').focus(); await q.keyboard.press('Enter'); await q.keyboard.press('Enter');
+  const tenu = await q.evaluate(() => [document.activeElement.dataset.a, document.activeElement.dataset.v].join());
+  const solde = await q.evaluate(() => JSON.parse(localStorage.cap82_rogue));
+  exiger('deux Entrée achètent une seule marche puis reviennent à sa ligne', solde.ecussons === 195 && solde.ameliorations.relances === 1 && tenu === 'voir-atout,relances', `${solde.ecussons} · ${tenu}`);
+  await geste(q, 'fermer-club');
+  exiger('le départ retrouve la même saison, le cran et l’avance, avec les entraîneurs et pièces achetés',
+    avance.includes('38,5 M$ 48,5 M$') && await choix('choisir-coach').count() === 2 && await choix('piece-depart').count() === 3 &&
+    await q.locator(`[data-a=saison][data-v="${saison}"][aria-pressed=true], [data-a=posee][data-v=avance][aria-pressed=true], [data-a=cran][data-v="2"][aria-pressed=true]`).count() === 3, avance);
+  await geste(q, 'choisir-coach', '1'); await choix('piece-depart').last().click();
+  const retenus = () => q.locator('#runModal :is([data-a=choisir-coach],[data-a=piece-depart])[aria-pressed=true]').evaluateAll(l => l.map(x => x.textContent).join());
+  const choixFaits = await retenus();
+  await geste(q, 'club'); await geste(q, 'fermer-club');
+  exiger('les choix encore permis restent au retour du Club', choixFaits && await retenus() === choixFaits);
+  await geste(q, 'club');
+  for (const k of ['coach', 'piece']) { await geste(q, 'voir-atout', k); await geste(q, 'activer-atout', k); }
+  await geste(q, 'page', 'variete'); await geste(q, 'ouvrir-voie', 'souffle'); await geste(q, 'fermer-club');
+  const sortie = await q.evaluate(async () => { const { COACHS } = await import('./js/coachs.js'); return document.querySelector('.rn-trait').innerText.includes(COACHS.souffle.nom); });
+  exiger('retrait : une seule carte d’entraîneur, celle de la nouvelle philosophie, aucune pièce au choix', sortie && !await choix('choisir-coach').count() && !await choix('piece-depart').count());
+  await q.close();
+  if (saves.fin) {
+    const fin = await ouvrir(saves.fin, club, null, [390, 844]), carriere = () => fin.evaluate(() => localStorage.cap82_rogue);
+    const avant = await carriere();
+    await geste(fin, 'club'); await geste(fin, 'voir-atout', 'offert');
+    await geste(fin, 'choisir-sortie'); await geste(fin, 'choisir-sortie', 'budget');
+    await fin.keyboard.press('Escape');
+    const annule = avant === await carriere() && await fin.locator('[data-a=voir-atout][data-v=offert][aria-pressed=true]').count() === 1;
+    await geste(fin, 'voir-atout', 'relances');
+    await fin.locator('[data-a=prendre-atout]').dblclick();
+    await fin.keyboard.press('Escape');
+    const m = JSON.parse(await carriere());
+    exiger('retour à la fin : Échap annule, deux touchers achètent une seule marche et la bande affiche la suivante',
+      annule && m.ecussons === JSON.parse(avant).ecussons - 25 && m.ameliorations.relances === 3 && (await texte(fin.locator('[data-a=club] small'))).includes('Les relances 4'));
+    await fin.close();
+  }
+}
 
 // Le départ : aucune run gardée.
 {
@@ -264,6 +369,7 @@ const meta = { present: [] };
 {
   const RICHE = { ecussons: 300, ecussonsAVie: 900, voies: ['rapaces'], nouvelle: 'rapaces', coupes: 2, exigence: 1, cran: 1, runs: 12, jalons: { series: true, ronde: true },
     meilleur: { pts: 27, ronde: 3, coupe: true }, club: { club: 'harfangs', palette: 'etoiles', pris: ['club:harfangs'] }, recompenses: {}, solde: { avant: 0, rendu: 0, familles: [], voies: [], vu: true } };
+  await verifierControle(RICHE);
   // Son cartable : l'effectif d'une vraie saison (des éditions, des copies, des gravures), deux entraîneurs.
   const source = saves.portes || saves.resultat, eds = ['legendaire', 'rare', 'hors', 'peu'];
   const CARTABLE = { v: 1, migre: true, joueurs: Object.fromEntries(source.joueurs.map((j, i) => [j.k, { v: { [eds[i] || 'commune']: 1 }, n: 1 + (i % 5 === 0 ? 2 : 0),

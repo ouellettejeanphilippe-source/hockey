@@ -4,11 +4,17 @@
 
 28 déc. 2026 : *Refais le rogue en fonction de pc, avec détails dignes de ehm et slay the spire, puis on révise comment le montrer sur mobile*. Sur les maquettes du match 18 : *A et B liées*.
 
+Pour le Contrôle du Club, sur les maquettes des Harfangs : *A puis B*.
+
 ## 2. Ce que le joueur ressent
 
 Le Lightning surveille Boschman. Je vois les trois accords qu’il fait jouer, le coût de son contrat et ce qui arriverait en l’envoyant sur un autre trio. Le soir ordinaire, je peux aussi me contenter de voir mes lignes et jouer.
 
 ## 3. Les règles du jeu
+
+Contrôle : au retour de la saison, je compare les neuf améliorations et ce qu’un achat, une activation ou un retrait changerait au départ. Chaque ligne donne la marche achetée, le prix suivant et l’état. Le tableau indique le nombre de cases occupées et quand la prochaine s’ouvre. Une marche achetée s’active si elle a de la place. Quand les cases sont pleines, une amélioration déjà active monte sur place. Tout autre achat reste au repos et la fiche le précise avant la dépense.
+
+Sur une amélioration au repos, cases pleines, « Remplacer » garde la sélection et sépare les actives de celles au repos et à prendre. Je choisis celle qui sort, je lis les gains et les pertes, puis je confirme l’échange des deux en une seule fois. Annuler ou Échap revient au tableau sans toucher à la sauvegarde. Aucun prix ni aucune règle de progression ne change.
 
 Plan de match de la bêta : JP a choisi *B · Deux colonnes*. Avant de jouer, le gérant retrouve à gauche les dix moments, à droite les cartes du moment puis les joueurs qui peuvent les jouer. Même plan depuis Alignement › Cartes. Un changement montre les autres moments touchés, y compris les choix automatiques. Confirmer inscrit la carte et le joueur nommé ; Annuler ou Échap rétablit le plan. Le match ne peut pas partir pendant ce choix. Quand la carte adverse est connue, son porteur vient de leur club. En duel, leur intention remplace la carte à la mise en jeu de chaque période.
 
@@ -54,11 +60,15 @@ La saison utilise les statistiques de la run. Points = buts + aides (6 + 7 = 13 
 
 ## 5. Les cas limites
 
+Contrôle : la cinquième marche du budget actif coûte 110 médailles. Avec 147, il en reste 37. Le plafond moins les 4 M$ gardés pour la saison, la réduction du budget et l’avance sur salaire éventuelle donne, sans avance, 81,5 M$ avant, 91,5 M$ après, 41,5 M$ si on retire le budget. Le proprio passe de trois à deux cœurs et d’un à deux objectifs à tenir sur trois. Retirer une amélioration garde ses marches et les choix de l’Album. En quittant le Club, retrouver la même graine et les choix toujours possibles au départ. Une amélioration au bout n’a plus de prix. Une case pleine, une case libre et une caisse vide se distinguent.
+
 Une maudite prend son moment pour le soir. Le premier moment libre s’ouvre ; si les dix sont pris, le match reste accessible. Une carte sans porteur garde son effet. Au téléphone, la feuille s’ouvre au toucher. Un changement de largeur garde le choix en cours.
 
 Gardiens à part, cases vides, joueurs prêtés, blessés et remplaçants ; refus de position ou de plafond sans engagement. Pas de prime de saison en séries. Les fonctions du téléphone restent accessibles pendant la refonte PC. Le détail du banc a son propre Retour au téléphone.
 
 ## 6. Ce qu’il touche
+
+Contrôle : `js/rogue.js` calcule les changements de la même façon pour l’aperçu et l’achat ou le remplacement. `js/run-jeu.js` relit les choix du départ et applique les gestes du Club. `js/run-scenes.js` et `style.css` présentent les deux maquettes. Le méta garde les mêmes clés.
 
 Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes autonome. `js/combat.js` complète le plan de la même façon pour l’aperçu et la partie. `js/game.js` traite le retour. Aucun changement de règle de match.
 
@@ -67,6 +77,8 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 `js/run-scenes.js`, `js/run-jeu.js`, `js/run.js`, `style.css`, `scripts/check_scene.mjs`, `scripts/check_run.mjs`. Règles interface : PC en premier, deux parcours pour les mêmes données ; Rogue : contrôle des cases par la run ; vocabulaire : pièces, marches, accords. Aucun changement aux sauvegardes, à la simulation ni aux ressources hors ligne.
 
 ## 7. Ce qui part
+
+`pageControle`, `.rn-atouts` et `.rn-atout` cèdent la place au tableau et au comparatif des deux améliorations. La liste séparée des gestes sans run `SANS_RUN` cède la place aux gestes du départ et du Club eux-mêmes. Les montants, les cases et les règles du proprio restent ceux de la carrière.
 
 `pagePlan` et `choixDuPlan` cèdent la place au même écran pour les deux entrées du Rogue. Le voile et le défilement horizontal des joueurs restent réservés à la feuille du téléphone et au mode d’essai.
 
@@ -78,11 +90,15 @@ Le plan : `js/plan.js` partage les choix entre le Rogue et le match à cartes au
 
 ## 8. Les réglages
 
+Contrôle : le tableau et la fiche côte à côte dès 700 px. À l’échange, trois colonnes en large, deux sur tablette. Le téléphone garde les mêmes actions et le même calcul dans une seule colonne.
+
 Le plan de la bêta passe à deux colonnes dès 700 px. Chaque colonne défile seule. Le nombre de cartes et de joueurs par rangée dépend de la place dans la colonne de droite.
 
 Deux colonnes pour le banc dès 700 px. La fiche permanente de l’alignement emploie la largeur PC dès 1200 px. La sélection et le tri ne changent que la vue.
 
 ## 9. Les critères d’acceptation
+
+- `check_meta` : aperçu sans écriture, achat à cases pleines, refus d’un échange invalide, remplacement sans frais. `check_scene` : les neuf améliorations, les montants et les cœurs, une annulation sans écriture, un échange et le retour au départ après l’achat. `essai_run` : le départ et le retour de fin de saison.
 
 - `check_plan` : l’aperçu complet est le plan confirmé, sans modifier la partie. `check_scene` : deux entrées, choix du joueur, confirmation et retour, tablette et PC. `essai_plan` : le mode d’essai garde sa feuille et son direct.
 - `check_scene` : les 23 joueurs à 1440 × 900, le tri conserve les deux cases, chaque compte est la somme des apports.

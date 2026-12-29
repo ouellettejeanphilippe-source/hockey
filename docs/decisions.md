@@ -57,6 +57,12 @@ JP a choisi *A et B liées* et l’allure sobre de l’essai. Dans le [plan de m
 
 JP a choisi la grille et le face-à-face, puis la version sobre avec les doublons regroupés. Dans le tirage de Boston 2022-23, Lindholm et McAvoy font tous deux passer les défenseurs de cinq à six et ajoutent trois aux Manieurs. Ces effets se lisent une seule fois au centre. Les statistiques et le maximum du prochain tour restent sous chaque carte quand ils diffèrent. Le contour indique le joueur retenu. Retour retrouve sa page et seul « Repêcher » signe. [Devis](refonte-repechage-comparer.md).
 
+### Rogue : comparer les améliorations du Club, puis choisir celle qui sort (28 déc. 2026)
+
+JP a choisi *A puis B* pour le [Contrôle](refonte-rogue-pc.md). Avec les Harfangs, 110 médailles de plus dans le budget donnent 10 M$ au repêchage, mais coûtent aussi un cœur et obligent à tenir deux objectifs par quart. Le tableau met les conséquences de chaque geste dans une colonne. Quand les cases sont pleines, une amélioration neuve reste au repos. « Remplacer » ouvre les deux listes à la même amélioration. Échanger la troisième affiche contre le quatrième joueur garde les 147 médailles et les deux marches achetées.
+
+L’aperçu et la confirmation passent par `projeterAmelioration`. L’échange se sauvegarde en une fois. Le départ relit le contrôle et refait le tirage sur la même graine : un entraîneur qui a changé de place reste choisi, une pièce encore offerte aussi. Avant, la cinquième marche était payée, mais le départ montrait toujours le budget réduit et l’ancien objectif.
+
 ### Rogue · bêta : comparer les cartes et leurs porteurs (28 déc. 2026)
 
 JP a choisi *B · Deux colonnes* pour le [plan sur PC et tablette](refonte-rogue-pc.md). Contre les Panthers, remplacer Hunter par Jones au premier moment change aussi le porteur de la deuxième période et celui de la mise en jeu. À gauche, les dix moments montrent ce que le match recevra. À droite, le gérant compare les cartes puis les joueurs et voit les autres moments touchés. Il peut encore annuler. Le bouton qui joue le match reste en place, à l’écart de la confirmation.
