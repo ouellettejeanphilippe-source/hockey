@@ -6486,3 +6486,7 @@ JP, 5 h 36 UTC : *Cette nuit, améliorer les animations encore et sprites, joueu
 - **Parti du match à cartes, avant le match** : les trois petits visages et les trois noms de chaque club, remplacés par une photo de chaque côté.
 - **Essayé et écarté** : les deux couleurs vives au coup d'envoi (un club bleu foncé sortait en gris) ; elles sont maintenant celles du bandeau du direct. Un écusson au centre de la patinoire : le direct ne sait pas toujours qui est chez lui, il aurait menti une fois sur deux.
 - **La bobine de la roulette ne touche pas au hasard du jeu** : les clubs qui passent se tirent du vestiaire déjà sorti.
+
+## Sur glace : Nouveau au départ, 60 images par seconde (29 déc. 2026)
+
+JP : *plus naturel, plus fluide […] moins de ressources de puissance*. Devant une vidéo côte à côte, sur cartes : « Pousser, Nouveau au départ » et « 60, avec 120 au choix ». Nouveau remplace Lisse au départ parce que le bâton et le poids du corps s'y lisent mieux et que les gestes adoucis y vivent ; il demande un peu plus de processeur que Lisse. Un choix de Pixels est gardé. La limite à 60 vaut pour un écran d'environ 105 Hz et plus ; à 90 Hz, une image sur deux en ferait 45 : il garde sa cadence.

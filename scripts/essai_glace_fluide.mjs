@@ -72,7 +72,7 @@ for (const { ralenti, lisse = false, nouveau = false } of ESSAIS) {
   const cdp = await ctx.newCDPSession(p);
   await p.goto(BASE);
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
-  await p.evaluate(({lisse,nouveau}) => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: '94', lisse, nouveau, lisseDOffice: true })); document.querySelector('[data-menu="glace"]').click(); }, {lisse,nouveau});
+  await p.evaluate(({lisse,nouveau}) => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), camera: '94', lisse, nouveau, lisseDOffice: true, nouveauDOffice: true })); document.querySelector('[data-menu="glace"]').click(); }, {lisse,nouveau});
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('[data-sg="entrainement"]').click());
@@ -134,6 +134,28 @@ for (const { ralenti, lisse = false, nouveau = false } of ESSAIS) {
   informer(`. les images : intervalle médian ; ratées par minute`, `${f(R.pas)} ms ; ${f(R.ratees, 0)}`);
   informer(`. le temps d'un rappel (médiane, 95e centile) ; le fil principal (tâches, script), ms par seconde`, `${f(R.med)} ms, ${f(R.p95)} ms ; ${f(md('TaskDuration'), 0)}, ${f(md('ScriptDuration'), 0)}`);
 }
+// Un écran à 120 Hz, son horloge simulée (un rappel tous les 1/120 s) : 60 images par seconde, 120 quand on les demande
+const cadences = {};
+for (const vite of [false, true]) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.addInitScript(() => {
+    const M = window.__cadence = { rappels: 0, images: 0 }; let t = 0, dessinee = false;
+    window.requestAnimationFrame = fn => setTimeout(() => { t = Math.max(t + 1000 / 120, performance.now() - 40); M.rappels++; dessinee = false; fn(t); if (dessinee) M.images++; }, 4);
+    const di = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (...a) { if (a[0].width > 600 && this.canvas.isConnected) dessinee = true; return di.apply(this, a); };
+  });
+  const p = await ctx.newPage(); await p.goto(BASE);
+  await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
+  await p.evaluate(vite => { localStorage.setItem('cap82_glace', JSON.stringify({ camera: '94', lisse: false, lisseDOffice: true, nouveauDOffice: true, vite })); document.querySelector('[data-menu="glace"]').click(); }, vite);
+  await p.waitForSelector('.sg-accueil', { timeout: 30000 }); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('[data-sg="entrainement"]').click());
+  await p.waitForSelector('[data-sg="glace-libre"]', { timeout: 10000 }); await p.evaluate(() => document.querySelector('[data-sg="glace-libre"]').click());
+  await p.waitForTimeout(2500); await p.evaluate(() => { __cadence.rappels = __cadence.images = 0; }); await p.waitForTimeout(2000);
+  cadences[vite] = await p.evaluate(() => __cadence.images / __cadence.rappels * 120);
+  await ctx.close();
+}
+borne('à 120 Hz, les images dessinées par seconde (JP, 29 déc. 2026 : « 60, avec 120 au choix »)', cadences.false, 55, 65);
+borne('… et 120 quand on les demande', cadences.true, 110, 120);
 // La borne : au processeur d'un ordinateur, ton joueur à sa pointe avance d'une image à l'autre d'un pas régulier, à un pixel
 // de l'appareil près. Mesuré le 20 déc. 2026 : 0,119 avant (la glace et les sprites calés au pixel CSS, deux pixels d'appareil :
 // des pas de 8 ou de 10 px), 0,068 après (calés au pixel de l'appareil : 9 ou 10 px ; le reste est la foulée et le pixel).

@@ -15,3 +15,10 @@ JP : *Pour sur glace, voir pour rendre plus naturel, plus fluide […] moins de 
 - `essai_glace_fluide` juge la pause : six images par seconde au plus.
 - Gardé tel quel : les images teintes de Lisse, 210 Mo après une minute, servent presque toutes ; Nouveau en demande environ 60 de petites.
 - Jamais mesuré : la pile et la chaleur sur un vrai téléphone.
+
+**Tranché par JP, sur cartes, le 29 déc.** : « Pousser, Nouveau au départ » et « 60, avec 120 au choix ».
+
+- Nouveau est le dessin de départ, aussi pour qui avait Lisse ; un choix de Pixels est gardé (`dessinGarde`, js/sur-glace.js).
+- Sur un écran à 120 Hz, le jeu dessine une image sur deux ; « Images par seconde » dans la pause remet 120 (`CADENCE.jeu`). Un écran à 60 ou à 90 Hz garde sa cadence. `essai_glace_fluide` juge les deux.
+- Les caméras « Derrière ton joueur » et « De côté » n'existaient qu'en Lisse : elles jouent aussi en Nouveau, la rondelle posée sous la palette dessinée (`rondelleVue`).
+- `essai_glace_hauteur` (hors du CI) est rouge sur main aussi, sur la hauteur de deux tirs : pas touché.

@@ -213,6 +213,10 @@ let voirPlacement = false;
 let lisse = null, lisseRate = false;
 let nouveau = null, demandeDessin = 0;
 const dessins = ['Pixels','Lisse','Nouveau'];
+const dessinGarde = m => {
+  const pixels = m.lisseDOffice && m.lisse === false && !m.nouveau, nouveau = m.nouveauDOffice ? !!m.nouveau : !pixels;
+  return { nouveau, lisse: !nouveau && m.lisse !== false };
+};
 const dessinChoisi = () => choix.nouveau ? 2 : choix.lisse ? 1 : 0;
 const moduleLisse = () => import('./glace-lisse.js');
 async function chargerLeDessin() {
@@ -336,7 +340,9 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     motifs: m.motifs && typeof m.motifs==='object' ? m.motifs : {},
     // AU DOIGT : 'deux' (deux doigts, le départ depuis le 24 déc. 2026), 'une' ou 'boutons' ; qui avait choisi les boutons les garde
     mains: MAINS.includes(m.mains) ? m.mains : m.uneMain === false ? 'boutons' : 'deux',
-    nouveau: m.nouveau === true, lisse: !m.nouveau && (!m.lisseDOffice || m.lisse !== false), lisseDOffice: true,
+    // LE DESSIN (JP, 29 déc. 2026, sur carte : « Nouveau au départ ») : une affiche d'avant passe à Nouveau, sauf qui avait choisi Pixels
+    ...dessinGarde(m), nouveauDOffice: true,
+    vite: !!m.vite,   // 120 images par seconde, si l'écran les donne
     encadres: m.encadres !== false, rythme: RYTHMES[m.rythme] ? m.rythme : 'pose',
     domicile: m.domicile === 'eux' ? 'eux' : 'toi',
     // LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js) : debout et couché ; abîmée, la disposition d'origine
@@ -1353,6 +1359,7 @@ function ongletCommandes() {
     <div class="sg-reglages">
       <button type="button" class="sg-reglage" data-pause="rythme" data-focus="rythme"><span>Rythme : ${RYTHMES[choix.rythme].mot}<small>${RYTHMES[choix.rythme].dit}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
+      <button type="button" class="sg-reglage" data-pause="vite" data-focus="vite"><span>Images par seconde : ${choix.vite ? 120 : 60}<small>${choix.vite ? 'si ton écran le permet ; use plus la pile' : 'ménage la pile'}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="dessin" data-focus="dessin"><span>Dessin des joueurs : ${dessins[dessinChoisi()]}<small>${lisseRate ? 'Pas chargé, le dessin d\'avant reste' : 'Passer à ' + dessins[(dessinChoisi()+1)%3]}</small></span><i aria-hidden="true">⇄</i></button>
       ${nouveau && etat.match ? ['A','B'].filter(eq=>couleurs[eq].code).map(eq=>`<button type="button" class="sg-reglage sg-motif" data-pause="motif" data-eq="${eq}" data-focus="motif-${eq}"><span>Chandail · ${esc(couleurs[eq].code)}<small aria-live="polite"></small></span><canvas width="256" height="128" aria-hidden="true"></canvas><i aria-hidden="true">⇄</i></button>`).join('') : ''}
       <button type="button" class="sg-reglage" role="switch" data-pause="haut" data-focus="haut" aria-checked="${!!choix.versLeHaut}"><span>Vers le haut<small>ton club attaque toujours vers le haut de l'écran</small></span><i class="sg-bascule" aria-hidden="true"></i></button>
@@ -1398,6 +1405,7 @@ function surLaPause(ev) {
   else if (quoi === 'essayer') direLEssai(b);
   else if (quoi === 'vibration') { choix.vibration = !choix.vibration; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'encadres') { choix.encadres = !choix.encadres; ecrire(choix); remplirLaPause(); }
+  else if (quoi === 'vite') { choix.vite = !choix.vite; ecrire(choix); remplirLaPause(); }
   else if (quoi === 'dessin') {
     const suivant = (dessinChoisi()+1)%3;
     choix.lisse = suivant === 1; choix.nouveau = suivant === 2;
@@ -1935,11 +1943,14 @@ const equipeDe = id => { const s = etat.patineurs.find(p => p.id === id); return
 /* ---------- la boucle ---------- */
 /* CE QUI NE BOUGE PAS NE SE REPEINT PAS (JP, 29 déc. 2026 : *moins de ressources de puissance*) : la pause repeignait la glace à pleine cadence
    sous un voile flou, et coûtait autant que le match. La pause se repeint quatre fois par seconde (un réglage change ce qu'on voit derrière) ;
-   un visage devant l'aréna, un entracte, trente. */
-const CADENCE = { pause: 250, carte: 1000 / 30 };
-let peinte = 0;
+   un visage devant l'aréna, un entracte, trente. Le jeu, 60 sur un écran à 120 Hz, « 120 au choix » dans la pause (JP, le même jour, sur
+   carte) : un rappel sur deux. Un écran plus lent que `vif` ms garde sa cadence : à 90 Hz, un sur deux ferait 45. */
+const CADENCE = { pause: 250, carte: 1000 / 30, jeu: 1000 / 60, vif: 9.5 };
+let peinte = 0, rappel = { t: 0, ecart: 1000 / 60 };
 function boucle(now) {
   if (!el || !etat) return;
+  if (now > rappel.t) rappel = { t: now, ecart: rappel.ecart + (Math.min(50, now - rappel.t) - rappel.ecart) * 0.1 };
+  if (!choix?.vite && rappel.ecart < CADENCE.vif && now - dernier < CADENCE.jeu - 4) { raf = requestAnimationFrame(boucle); return; }
   if ((rideau && rideau !== 'alignements' || reprise?.carte != null) && now - dernier < CADENCE.carte - 4) { raf = requestAnimationFrame(boucle); return; }
   const dt = Math.min(0.1, (now - dernier) / 1000);
   dernier = now;
@@ -2278,8 +2289,8 @@ function mesurer() {
  * clubs changent de côté. Elles se cadrent dans js/glace-camera.js, pur et mesuré (`check_camera`).
  */
 const nomDeCamera = () => cameraPour((choix && choix.camera) || CAMERA_DEFAUT, { w: taille.w, h: taille.h, relief: enReliefIci() });
-/* Les deux caméras en relief : une carte graphique qui peint, et les joueurs du dessin lisse (les pixels ne se cuisent pas à dix tailles). */
-const enReliefIci = () => !!lisse && sceneOfferte();
+/* Les deux caméras en relief : une carte graphique qui peint, et les joueurs de Lisse ou de Nouveau (les pixels ne se cuisent pas à dix tailles). */
+const enReliefIci = () => !!(lisse || nouveau) && sceneOfferte();
 /*
  * LA TÉLÉ AU DOIGT : LES BOUTONS HORS DE LA GLACE (la revue du 21 déc. 2026 : le losange était posé sur le filet de droite et
  * son gardien). La glace couchée remplissait toute la largeur ; elle s'arrête maintenant avant la colonne du losange, à
@@ -3448,6 +3459,13 @@ function rondelleVue(R, now) {
     const f=poseNouvelle(s,s.pose || poseDe(s,now),now), {px,py}=f.rotation;
     const d=auSol(G,(px-112)*f.sx/cam.k,(140-py)*f.sy/(cam.k*G.cos));
     return {...R,x:s.x+d.x,y:s.y+d.y};
+  }
+  if (nouveau && relief && !etat.mej) {   // en relief : le point de la glace que l'image montre sous la palette
+    return surPlace(s.x, s.y, () => {
+      const f=poseNouvelle(s,s.pose || poseDe(s,now),now), {px,py}=f.rotation, u=(px-112)*f.sx, v=(py-140)*f.sy;
+      const o=surLePlan(relief,s.x,s.y), a=surLePlan(relief,s.x+.1,s.y), b=surLePlan(relief,s.x,s.y+.1), d=(a.x-o.x)*(b.y-o.y)-(b.x-o.x)*(a.y-o.y);
+      return Math.abs(d)<1e-6 ? R : {...R,x:s.x+.1*(u*(b.y-o.y)-v*(b.x-o.x))/d,y:s.y+.1*(v*(a.x-o.x)-u*(a.y-o.y))/d};
+    }) || R;
   }
   if (reprise?.images) return R;
   const a = lame(s), b = lameVue(s, now);
