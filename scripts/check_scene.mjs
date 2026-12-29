@@ -410,6 +410,7 @@ if (saves.resultat) {
  * portable et un grand écran), Ce soir et ses vues seulement.
  */
 const ECRANS = [[360, 640], [820, 1180], [844, 390], [1366, 650], [1440, 900]], ECRANS_DU_SOIR = [[1280, 720], [1920, 1080]];
+const ECRANS_DU_PLAN = [[700, 390], [820, 1180], [1366, 650], [1440, 900]];
 /* [la scène, ses gestes] ; un geste est [a, v, facultatif] : en large, un segment déplié n'a plus le bouton de sa seconde vue. */
 /* Ce soir et ses vues : au téléphone, « Les deux clubs » est à un toucher ; dès deux colonnes, il est déjà ouvert à côté. */
 const DU_SOIR = [['Ce soir, les clubs', [['vue', 'clubs', true]]], ['Ce soir, à surveiller', [['vue', 'surveiller', true]]], ['la vue du quart', [['vue', '', true], ['vue', 'quart']]],
@@ -657,7 +658,7 @@ async function verifierPlanDuSoir(page) {
   await page.waitForSelector('#runModal [data-a="jouer-cartes"]:enabled');
   await geste(page, 'onglet', 'alignement'); await geste(page, 'seg-a', 'paquet');
   await page.waitForSelector('.pm-plan');
-  const tailles = [[700, 390], [820, 1180], [1366, 650], [1440, 900]], fautes = [];
+  const tailles = ECRANS_DU_PLAN, fautes = [];
   for (const [L, H] of tailles) {
     await taille(L, H);
     await mesurer(page, 'Les cartes du plan', { garde: false });
@@ -799,7 +800,8 @@ exiger('« Tous les chiffres » montre les mêmes vingt-trois, en tableau', !!ta
 exiger('l\'alignement montre tes vingt-trois', !!tableaux['l\'alignement'] && tableaux['l\'alignement'].lignes >= 23, tableaux['l\'alignement'] ? `${tableaux['l\'alignement'].lignes} lignes` : 'pas de tableau');
 exiger('aucun bloc ni aucune cible ne passe sous les boutons du bas ni sous les onglets, aucune réponse d\'histoire n\'est coupée', !fautes.couvert.length, fautes.couvert.slice(0, 4).join(' · '));
 exiger('l\'en-tête dit où tu en es sans le couper, à chaque écran et à 320 × 568', !fautes.acte.length && !etroit.coupe.length && etroit.vu === 2, [...etroit.coupe, ...fautes.acte].slice(0, 4).join(' · ') || `à 320 × 568 : ${etroit.vu} scène(s) lue(s)`);
-exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs au même pixel, à chaque écran', !fautes.hud.length && huds.size === ECRANS.length + ECRANS_DU_SOIR.length + 1, fautes.hud.slice(0, 4).join(' · ') || [...huds].map(([e, h]) => `${e} : ${h.slice(0, 2).join(',')}`).join(' · '));
+const taillesDuHud = new Set([[LARGEUR, HAUTEUR], ...ECRANS, ...ECRANS_DU_SOIR, ...ECRANS_DU_PLAN].map(t => t.join(' × ')));
+exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs au même pixel, à chaque écran', !fautes.hud.length && huds.size === taillesDuHud.size && [...taillesDuHud].every(e => huds.has(e)), fautes.hud.slice(0, 4).join(' · ') || [...huds].map(([e, h]) => `${e} : ${h.slice(0, 2).join(',')}`).join(' · '));
 // ---- Ce soir (V34, docs/refonte-v34.md § 9) ----
 {
   const a = (nom, ecran) => accueils[`${nom} à ${ecran}`] || null, dit = x => (x ? `${x.nouv} nouvelle${x.nouv > 1 ? 's' : ''}, ${x.defile ? 'défile' : 'sans défiler'}` : 'pas mesuré');
