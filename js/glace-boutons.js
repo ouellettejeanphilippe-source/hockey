@@ -192,6 +192,13 @@ export function ouvrirLePlaceur(racine, o) {
     }
     return null;
   }
+  // LE DOIGT LEVÉ SUR UN BOUTON LE PRESSE (29 déc. 2026) : juste après un glissé, le navigateur avalait parfois le clic du toucher suivant, et
+  // « Terminé » ou « Passe » ne faisait rien. Le vrai clic est retenu : il ne presse pas deux fois, ni ce qu'il y a sous l'écran qui se ferme.
+  P.addEventListener('touchend', ev => {
+    const b = ev.target.closest('[data-sgb]'), q = ev.changedTouches[0], la = b && q && document.elementFromPoint(q.clientX, q.clientY);
+    if (!la || !ev.cancelable || la.closest('[data-sgb]') !== b) return;
+    ev.preventDefault(); b.click();
+  }, { passive: false });
   P.addEventListener('click', ev => {
     const b = ev.target.closest('[data-sgb]');
     if (!b) return;
