@@ -9,3 +9,5 @@ Trouvé en chemin : l'homme devant le filet contournait les défenseurs au lieu 
 `check_physique` a une scène neuve (« l'IA choisit ce qui vaut le plus ») ; `mesure_decisions` recompte les deux chiffres.
 
 Reste : l'essai de JP.
+
+À l'entracte d'un match sans but, la télé n'avait que les tirs, le gardien et la zone à raconter : les mises au jeu gagnées (« Dans le cercle ») s'ajoutent, js/glace-diffusion.js.

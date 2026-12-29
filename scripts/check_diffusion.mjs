@@ -59,6 +59,7 @@ AFFICHES.forEach((affiche, g) => {
     if (q.type === 'tirs') { faux(q.tirs.length !== M.tirs.A + M.tirs.B); const k = /dont (\d+)|seulement (\d+)/.exec(q.dit), n = /: (\d+) tirs?/.exec(q.dit); if (k) { const eq = q.dit.startsWith(sujet(NOMS[choix.A[1]]).dit) ? 'A' : 'B'; faux(+n[1] !== M.tirs[eq] || +(k[1] ?? k[2]) !== q.tirs.filter(t => t.eq === eq && dansLEnclave(t)).length); } }
     if (q.mot === 'En avantage numérique') faux(q.a !== `${suivi.an.A.buts} en ${suivi.an.A.occ}`);
     if (q.mot === 'Mises en échec') faux(CLUBS.some(eq => e.patineurs.filter(p => p.equipe === eq).reduce((n, p) => n + p.stats.echecs, 0) !== q[eq.toLowerCase()]));
+    if (q.mot === 'Mises au jeu gagnées') faux(q.a !== M.mej.A || q.b !== M.mej.B);
     if (q.mot === 'Tirs') faux(q.a !== M.tirs.A || q.b !== M.tirs.B);
     if (q.genre === 'gardien') { const G = e.gardiens.find(x => x.nom === q.nom); faux(!q.dit.startsWith(`${G.arrets} arrêt`) || !q.dit.includes(`sur ${G.arrets + (G.contre || 0)} tir`)); }
     if (q.type === 'but') faux(q.trace.length < 3 || Math.abs(q.trace.at(-1)[0] - LIGNE_BUT) > 1 || Math.abs(q.trace.at(-1)[1]) > 1.5 || q.trace.some(p => Math.abs(p[1]) > W / 2));

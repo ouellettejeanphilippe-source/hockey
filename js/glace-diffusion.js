@@ -125,7 +125,7 @@ export function avantMatch(f) {
  * vedette(eq) : { id, nom, eq, buts, aides, tirs, echecs } ou null, quand(but), toi : ton club ou null, suite : 'periode', 'prolongation',
  * 'fusillade', vus, n }.
  */
-const ECART = { tirs: 3, part: 1.4, echecs: 6, zone: 62, secondes: 20, enclave: 5, gardien: 8 };
+const ECART = { tirs: 3, part: 1.4, echecs: 6, zone: 62, secondes: 20, enclave: 5, gardien: 8, mises: 8, cercle: 58 };
 const enChiffres = v => [v.buts && nb(v.buts, 'but'), v.aides && nb(v.aides, 'passe'), !(v.buts + v.aides) && nb(v.tirs, 'tir')].filter(Boolean).join(' · ');
 /* D'abord L'ANALYSE qu'on avait (js/glace-analyse.js, JP, 24 déc. 2026) : le pointage, les tirs, ce qui pèse le plus. */
 const FIN = { 1: 'Fin de la première', 2: 'Fin de la deuxième', 3: 'Fin de la troisième' };
@@ -166,6 +166,9 @@ export function piecesDEntracte(f) {
     if (a.buts) ajoute('an', 3 + a.buts, stat('Un homme de plus', 'En avantage numérique', cote('A'), cote('B'), `${s.dit} ${s.accorde('fait', 'font')} payer les punitions.`));
     else if (a.occ >= 2) ajoute('an', 2 + a.occ / 2, stat('Un homme de plus', 'En avantage numérique', cote('A'), cote('B'), `${nb(a.occ, 'chance')} pour ${s.bas}. Rien au tableau.`));
     if (part >= ECART.zone) ajoute('zone', 2 + (part - 50) / 8, stat('Campés', 'Temps en zone adverse', `${eq === 'A' ? part : 100 - part} %`, `${eq === 'A' ? 100 - part : part} %`, `${s.dit} ${s.accorde('s\'installe', 's\'installent')} chez ${S[o].bas}.`));
+    // un match sans but n'avait presque que les tirs et le gardien à raconter (29 déc. 2026)
+    const m = f.mej[eq] + f.mej[o], gagnees = Math.round(100 * f.mej[eq] / (m || 1));
+    if (m >= ECART.mises && gagnees >= ECART.cercle) ajoute('mises', 2.2 + (gagnees - 50) / 12, stat('Dans le cercle', 'Mises au jeu gagnées', f.mej.A, f.mej.B, `${s.dit} ${s.accorde('part', 'partent')} avec la rondelle.`));
     if (h >= ECART.echecs) ajoute('echecs', 2 + h / 5, stat('Ça brasse', 'Mises en échec', f.echecs.A, f.echecs.B, `${s.dit} ${s.accorde('finit ses', 'finissent leurs')} mises en échec.`));
   }
   return l;
