@@ -86,7 +86,7 @@ const donnees = () => ({ saisons: state.index.seasons, shard: shardCharge, force
  * 2026) : son monde reste le sien, et elle rouvre sans attendre.
  */
 const CLE_MONDE = 'cap82_run_monde';
-const cotesDuMonde = () => `${RATINGS_VERSION}:${state.index.seasons.length}`;
+const cotesDuMonde = () => `${RATINGS_VERSION}:${state.index.seasons.length}${state.index.enCours ? `:${state.index.enCours.du}` : ''}`;
 const signature = () => `${VERSION}:${cotesDuMonde()}`;
 let forces = null, comptees = new Set();   // les forces déjà comptées, et de quelles saisons
 function lireLesForces(enCours) {
@@ -118,8 +118,8 @@ const oublier = () => { try { localStorage.removeItem(cle); } catch { /* rien à
  */
 const MOTS_DE_LARGEUR = [['large', '(min-width: 1200px)'], ['moyen', '(min-width: 700px)']];
 const largeurDe = () => (MOTS_DE_LARGEUR.find(([, q]) => window.matchMedia(q).matches) || ['etroit'])[0];
-/* Et sa hauteur, pour ce qui se compte en rangées (les joueurs d'une porte) : court, moyen, haut. */
-const MOTS_DE_HAUTEUR = [['haut', '(min-height: 860px)'], ['moyen', '(min-height: 620px)']];
+/* Et sa hauteur, pour ce qui se compte en rangées (les joueurs d'une porte, l'avant-match de Ce soir) : court, petit, moyen, haut. */
+const MOTS_DE_HAUTEUR = [['haut', '(min-height: 860px)'], ['moyen', '(min-height: 751px)'], ['petit', '(min-height: 620px)']];
 const hauteurDe = () => (MOTS_DE_HAUTEUR.find(([, q]) => window.matchMedia(q).matches) || ['court'])[0];
 // De 320 × 568 à 568 × 320, la scène reste « étroite et courte », mais les montées changent de colonne.
 const suivreLeChoix = () => {

@@ -32,10 +32,10 @@ const enSeries = E => [0, 1, 2, 3].map(ronde => cranDeLaLigue({ regles: { etapes
 exiger('à la bêta, l\'adversaire des séries monte à la troisième ronde ; La saison garde le même cran toutes ses rondes',
   enSeries(RUN.ETAPES_CARTES).join() === [4, 4, 5, 5].map(i => RUN.ETAPES_CARTES[i]).join() && new Set(enSeries(RUN.ETAPES)).size === 1, `${enSeries(RUN.ETAPES_CARTES).join(', ')} · ${enSeries(RUN.ETAPES).join(', ')}`);
 
-/* Des soirs de bêta, gardés : les trois premiers matchs, puis le dixième. */
+/* Des soirs de bêta, gardés : les dix premiers (quatre ne suffisaient pas : sur un autre tirage, aucune carte n'y marquait). */
 const ASSEZ = new Error('assez'), gardes = [];
 let fiche = null;
-try { await jouerLaRun('malin', 4, { beta: true, espion: (m, S) => { if (m !== 'soir') return; if (S.R.matchs.length < 3 || S.R.matchs.length === 9) gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (S.R.matchs.length >= 12) { fiche = { f: ficheAuxCartes(S.R), n: S.R.matchs.length, v: S.R.matchs.filter(x => x.gagne).length }; throw ASSEZ; } } }); } catch (e) { if (e !== ASSEZ) throw e; }
+try { await jouerLaRun('malin', 4, { beta: true, espion: (m, S) => { if (m !== 'soir') return; if (S.R.matchs.length < 10) gardes.push(JSON.parse(JSON.stringify(figer(S)))); if (S.R.matchs.length >= 12) { fiche = { f: ficheAuxCartes(S.R), n: S.R.matchs.length, v: S.R.matchs.filter(x => x.gagne).length }; throw ASSEZ; } } }); } catch (e) { if (e !== ASSEZ) throw e; }
 exiger('les matchs joués aux cartes se marquent à la run, et ta fiche aux cartes les compte', fiche && fiche.f.n > 0 && fiche.f.v + fiche.f.d === fiche.f.n && fiche.f.n <= fiche.n,
   fiche ? `${fiche.f.v}-${fiche.f.d} aux cartes sur ${fiche.n} matchs` : 'aucune fiche');
 

@@ -16,7 +16,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LINE_ZONES } from '../js/ratings.js';
+import { LINE_ZONES, seasonGames } from '../js/ratings.js';
+import { matchsPleins } from '../js/util.js';
 import { exiger, borne, verdict } from './verdict.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -168,5 +169,17 @@ borne('corrélation force ~ buts contre', avg('ga'), 0.50, 0.85);
  * que la ligue doit y atterrir EN MOYENNE. Si `ZONE_THRESHOLDS` dérive, tout
  * le malus de zone dérive avec — et c'est lui qui ferme l'empilement.
  */
+/* LA SAISON EN COURS (JP, 30 déc. 2026) : jugée comme complète, club par club, sur les matchs qu'il a joués ; les autres n'en portent rien. */
+{
+  const lire = f => JSON.parse(fs.readFileSync(path.join(SEASONS_DIR, f), 'utf8')), index = JSON.parse(fs.readFileSync(path.join(SEASONS_DIR, '..', 'index.json'), 'utf8'));
+  const enCours = index.enCours || null, datees = index.seasons.filter(s => lire(`${s}.json`).du);
+  exiger('une saison qui se joue encore est la dernière, et l\'index la nomme avec le jour de sa lecture',
+    enCours ? datees.length === 1 && datees[0] === enCours.saison && index.seasons.at(-1) === enCours.saison && lire(`${enCours.saison}.json`).du === enCours.du : !datees.length, datees.join(', ') || 'aucune');
+  if (enCours) {
+    const S = lire(`${enCours.saison}.json`), plein = seasonGames(enCours.saison), seuls = S.players.filter(p => !p.x);
+    exiger('… chaque club a joué au moins 35 matchs et tient au moins 12 joueurs', Object.values(S.an).every(c => c.gp >= 35) && Object.keys(S.an).every(t => S.players.filter(p => p.t === t).length >= 12));
+    exiger('… un joueur de tous les matchs de son club a une saison complète, la moitié en vaut la moitié', seuls.every(p => Math.abs(matchsPleins(p) - Math.min(plein, p.gp * plein / S.an[p.t].gp)) <= 0.5) && seuls.some(p => matchsPleins(p) === plein && p.gp < plein));
+  }
+}
 exiger('les six zones d\'attaquant existent toutes', LINE_ZONES.F.length >= 4, `${LINE_ZONES.F.length} paliers`);
 verdict('Les cotes tiennent-elles ?');

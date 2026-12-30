@@ -365,7 +365,12 @@ const V34 = {};
     const ratees = () => cases.flatMap((s, i) => cases.slice(i + 1).filter(t => t.group === s.group && t.unit === s.unit).filter(t => { const p = S.roster[s.i], q = S.roster[t.i]; return mal(p, t) + mal(q, s) < mal(p, s) + mal(q, t); }));
     for (const g of ['F', 'D']) { const c = cases.filter(s => s.group === g), j = c.map(s => S.roster[s.i]); c.forEach((s, i) => { S.roster[s.i] = j[(i + 1) % j.length]; }); }
     const brouillees = ratees().length, range = rangerAuMieux(S), hors = cases.filter(s => mal(S.roster[s.i], s) > 0).length;
-    V34.ranger = [range && brouillees > 0 && !ratees().length && hors <= 1, `${brouillees} échanges à faire avant, ${ratees().length} après, ${hors} hors position`];
+    // Un seul hors position au plus ; davantage seulement si ces joueurs-là ne peuvent pas faire mieux (JP, 30 déc. 2026, sur carte : « Oui, le mieux
+    // possible »). `mini` : les cases qu'aucun placement ne remplit à la bonne position (un couplage maximal, joueurs et cases).
+    const ici = cases.map(s => S.roster[s.i]), prise = new Map();
+    const placer = (p, vues) => cases.some((s, k) => mal(p, s) === 0 && !vues.has(k) && (vues.add(k), !prise.has(k) || placer(prise.get(k), vues)) && (prise.set(k, p), true));
+    const mini = cases.length - ici.filter(p => placer(p, new Set())).length;
+    V34.ranger = [range && brouillees > 0 && !ratees().length && hors <= Math.max(1, mini), `${brouillees} échanges à faire avant, ${ratees().length} après, ${hors} hors position (au mieux ${mini})`];
   }
   if (G.ordinaire) {
     // Le soir porte ses gestes : l'affiche, l'auxiliaire, ta chance ; une pochette ouverte puis réglée, gardé puis relu, le soir est le même.

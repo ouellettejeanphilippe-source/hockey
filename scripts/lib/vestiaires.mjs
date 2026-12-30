@@ -18,9 +18,8 @@ const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.ur
 const SEASONS_DIR = path.join(ROOT, 'data', 'seasons');
 
 /*
- * UNE SAISON FINIE : un joueur non échangé y a joué 90 % de son calendrier (`seasonGames`). La saison en cours, que
- * le rafraîchissement hebdomadaire ajoute dès ses premiers matchs, n'a que les joueurs de dix matchs et plus, deux ou
- * trois par club : elle n'aligne aucune vraie équipe, et une mesure qui la tire ne fait que déplacer ses dés.
+ * UNE SAISON FINIE : un joueur non échangé y a joué 90 % de son calendrier (`seasonGames`). La saison en cours, qui
+ * entre au jeu à la mi-saison et bouge chaque lundi, reste hors des mesures étalons : elle ne ferait que déplacer leurs dés.
  */
 export function saisonFinie(saison) {
   const ps = JSON.parse(fs.readFileSync(path.join(SEASONS_DIR, `${saison}.json`), 'utf8')).players;

@@ -14,8 +14,9 @@ name: Bâtir les données
 #           entre dans les données
 #
 # Sans mode (déclenchement hebdomadaire), seule la saison du calendrier est
-# regardée : en cours, rien ne s'écrit ; finie, elle s'écrit une fois (JP,
-# 25 nov. 2026 : une saison n'entre aux données qu'une fois finie).
+# regardée : dès la mi-saison elle se relit chaque lundi, jusqu'à sa fin (JP,
+# 30 déc. 2026), avec tout ce qui en dépend. Une lecture qui perd des joueurs
+# ou des matchs arrête tout avant le commit.
 
 on:
   workflow_dispatch:
@@ -27,7 +28,7 @@ on:
         type: choice
         options: [bios, rerate, seed, full]
   schedule:
-    # Chaque lundi : la saison du calendrier, si elle vient de finir
+    # Chaque lundi : la saison du calendrier, dès la mi-saison
     - cron: "17 9 * * 1"
 
 permissions:
@@ -59,7 +60,7 @@ jobs:
           # saison dont le shard existe deja et est a la bonne version, et
           # un changement de formule a l'etage 1 n'entrait donc jamais dans
           # les donnees. Sans mode (declenchement hebdomadaire), on ne
-          # regarde que la saison du calendrier, qui ne s'ecrit qu'une fois finie.
+          # regarde que la saison du calendrier (`saison_jouable`).
           case "${{ inputs.mode || 'refresh' }}" in
             bios)    python3 scripts/build_shards.py --bios-only ;;
             rerate)  python3 scripts/build_shards.py --rerate ;;
@@ -68,18 +69,36 @@ jobs:
             *)       python3 scripts/build_shards.py --refresh-current ;;
           esac
 
+      # Ce qui se lit d'une saison : ses salaires, ses repères, ses recrues, sa fiche, ses coachs, ses numéros
+      - name: Suivre la saison en cours
+        if: ${{ !inputs.mode }}
+        run: |
+          set -euo pipefail
+          saison=$(git status --porcelain -- data/seasons | sed -n 's|.*/\(.*\)\.json$|\1|p' | head -1)
+          if [ -z "$saison" ]; then exit 0; fi
+          python3 scripts/build_salaries.py "$saison"
+          node scripts/build_lancers.mjs
+          node scripts/roles_ref.mjs
+          node scripts/rerate.mjs
+          node scripts/recrues.mjs
+          node scripts/fiches.mjs
+          node scripts/coachs.mjs
+          node scripts/origines.mjs
+          node scripts/numeros.mjs "$saison"
+
       - name: Vérifier les cotes
         run: node scripts/check_ratings.mjs
 
       - name: Commiter si les données ont changé
         run: |
           set -euo pipefail
-          if git diff --quiet -- data; then
-            echo "Aucun changement dans data/."
+          if git diff --quiet -- data js; then
+            echo "Aucun changement dans data/ ni js/."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data js/ratings.js js/roles_ref.js
           git commit -m "Données : ${{ inputs.mode || 'rafraîchissement hebdomadaire' }}"
+          git pull --rebase origin "$GITHUB_REF_NAME"
           git push

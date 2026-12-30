@@ -96,6 +96,7 @@ class SeasonIndex:
         self.full = {}
         self.last = {}
         self.first_initial = {}
+        self.defenseur = {}
         for p in shard["players"]:
             if p.get("id") is None:
                 continue
@@ -103,15 +104,20 @@ class SeasonIndex:
             parts = p["n"].split(" ")
             self.last.setdefault(norm(parts[-1]), {}).setdefault(p["id"], set()).add(p["t"])
             self.first_initial[p["id"]] = norm(parts[0])[:1]
+            self.defenseur[p["id"]] = p["p"] == "D"
 
-    def find(self, name, teams=None, exact_only=False):
+    def find(self, name, teams=None, exact_only=False, pos=None):
         """Nom complet exact d'abord ; sinon nom de famille + meme initiale de
         prenom (Alex / Alexander), et l'equipe doit concorder quand on la
         connait. Jamais de devinette entre deux candidats."""
         ids = self.full.get(norm(name))
         if ids and len(ids) == 1:
             return next(iter(ids))
-        if ids:                              # homonymes exacts : seule l'equipe peut trancher
+        if ids:                              # homonymes exacts : l'equipe tranche, ou la position (les deux Elias Pettersson)
+            if pos:
+                hits = [pid for pid in ids if self.defenseur[pid] == (pos == "D")]
+                if len(hits) == 1:
+                    return hits[0]
             if teams:
                 last = norm(name.split(" ")[-1])
                 hits = [pid for pid in ids if self.last.get(last, {}).get(pid, set()) & teams]
@@ -152,12 +158,12 @@ def read_csv(name, **kw):
 
 
 def collect():
-    """{ saison: [ (priorite, source, nom, equipes, montant) ] }"""
+    """{ saison: [ (priorite, source, nom, equipes, montant, position) ] }"""
     per = {}
 
-    def add(season, prio, src, name, teams, amount):
+    def add(season, prio, src, name, teams, amount, pos=None):
         if amount and amount > 0:
-            per.setdefault(season, []).append((prio, src, name, teams, amount))
+            per.setdefault(season, []).append((prio, src, name, teams, amount, pos))
 
     for r in read_csv("nhlnumbers_2016-2021.csv"):
         ts = teams_of(r["team"])
@@ -185,8 +191,8 @@ def collect():
             continue
         for r in read_csv(fn):
             ts = teams_of(r.get("team", "")) or None
-            add(m.group(1), 1, "markerzone cap hit", r["player"], ts, money(r["caphit"]))
-            add(m.group(1), 4, "markerzone salaire", r["player"], ts, money(r["salary"]))
+            add(m.group(1), 1, "markerzone cap hit", r["player"], ts, money(r["caphit"]), r["pos"])
+            add(m.group(1), 4, "markerzone salaire", r["player"], ts, money(r["salary"]), r["pos"])
 
     for fn in sorted(os.listdir(SRC_DIR)) if os.path.isdir(SRC_DIR) else []:
         m = re.match(r"manual_(\d{4}-\d{2})\.csv$", fn)
@@ -215,8 +221,8 @@ def main():
         # famille (Jody Hull absent du shard) ne vole pas l'identifiant d'un
         # joueur present (Brett Hull) avant sa propre ligne.
         for exact_only in (True, False):
-            for prio, src, name, teams, amount in rows:
-                pid = idx.find(name, teams, exact_only)
+            for prio, src, name, teams, amount, pos in rows:
+                pid = idx.find(name, teams, exact_only, pos)
                 if pid is None:
                     if not exact_only:
                         unmatched += 1

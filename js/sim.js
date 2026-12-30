@@ -14,7 +14,7 @@ import { franchiseDuCode } from './franchises.js';
 import { facteurDefensifEquipe, facteurTraitGardien, facteurSeriesEquipe,
          facteurAttaqueEquipe, facteurLancersJoueur, facteurFinitionJoueur,
          bonusMeneurEquipe, facteurPresenceUnite, bonusRobustesseEquipe, getTraits } from './traits.js';
-import { estD, borne, hache, generateur, gauss, entierDeGraine, parMatch } from './util.js';
+import { estD, borne, hache, generateur, gauss, entierDeGraine, parMatch, matchsPleins } from './util.js';
 
 /*
  * LES GREFFES (V25, docs/refonte-v25.md § A). Le moteur joue des matchs et une ligue ; ce que le Rogue y pose — le coach et
@@ -2970,7 +2970,7 @@ export const BADGE_LIGUE_G = { mur: 0.204, acrobate: 0.012, constant: 0.145 };
 /* De fer se lit dans ce qui le fait : sa part des matchs de sa saison (les mêmes centiles, sur les 327 gardiens De fer). */
 const SEUILS_PALIER_FER = [0.77, 0.83, 0.90];
 export function badgeGardien(g) {
-  if (!g || g.p !== 'G' || (g.gp || 0) < 15) return null;
+  if (!g || g.p !== 'G' || matchsPleins(g) < 15) return null;
   const cle = STYLE_DU_GARDIEN[archetypeKey(g)];
   if (!cle) return null;
   const svLigue = 1 - seasonLancers(g.s)[1] / 100;
@@ -4165,14 +4165,15 @@ const shuffle = a => {
 /*
  * LES MATCHS DE SON ÉQUIPE (oct., JP : *on peut pas dire qu'un joueur est fragile s'il a joué dix matchs sur dix*). La
  * part de sa saison se compte sur les matchs que SON équipe a joués cette saison-là, lus du shard (`an[équipe].gp` :
- * 6 à 10 en 2026-27, qui se joue encore ; 80 en 1985-86) ; `seasonGames` en repli, pour un shard qui ne les porte pas.
+ * une quarantaine à la mi-saison de 2026-27, qui se joue encore ; 80 en 1985-86) ; `seasonGames` en repli, pour un shard qui ne les porte pas.
  * Le chargeur d'un shard les retient (`retenirMatchsDuShard` : js/repechage.js `getShard`, scripts/lib/shards.mjs).
  */
 const MATCHS_D_EQUIPE = new Map();
 export function retenirMatchsDuShard(shard) {
   for (const [t, x] of Object.entries((shard && shard.an) || {})) if (x && x.gp > 0) MATCHS_D_EQUIPE.set(`${shard.season}|${t}`, x.gp);
 }
-export const matchsDeSaSaison = p => MATCHS_D_EQUIPE.get(`${p.s}|${p.t}`) || seasonGames(p.s);
+export const matchsDuClub = p => MATCHS_D_EQUIPE.get(`${p.s}|${p.t}`) || 0;
+export const matchsDeSaSaison = p => matchsDuClub(p) || seasonGames(p.s);
 function gpShare(p) {
   return Math.max(0, Math.min(1, (p.gp || 0) / matchsDeSaSaison(p)));
 }

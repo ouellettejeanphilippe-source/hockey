@@ -217,10 +217,11 @@ Le devis : docs/refonte-v25.md — quatre inventaires (le moteur, les cartes et 
 - [x] **A3 · La défensive** (7 nov.) — `check_suppression` étendu (le canal par joueur, vols moins revirements pondérés par la glace, par poste, en retenue 2013-2025 et en paires) : il ne tient pas — il ne bat pas le club seul (−0,1 %) ni ne se sépare du gardien (+0,2 %, intervalles à cheval sur zéro) ; la possession tombe comme le devis le prévoit, le moteur ne bouge pas — `check_suppression` (rouge, la mesure).
 - [ ] *Après* : D2, les autres modes, avec son devis (la V26).
 
-## Les données · une saison n'entre qu'une fois finie (JP, 25 nov. : *Ne pas utiliser saison en cours dans le shard ?*)
+## Les données · la saison en cours (JP, 25 nov. : *Ne pas utiliser saison en cours dans le shard ?*)
 
 - [x] **La saison en cours sort des données** (25 nov.) — le rafraîchissement du 23 nov. l'avait réécrite avec 145 joueurs sur 639 et main restait rouge ; `data/seasons/2026-27.json` et deux photos sans joueur partent ; l'Action du lundi n'écrit une saison qu'une fois finie et refuse un shard rétréci — `scripts/build_shards.py` `saison_finie`, `shard_retreci` — `check_actions`, `check_ratings`.
-- [ ] En avril 2027 : la saison 2026-27 entre d'elle-même, le premier lundi où tous ses clubs ont fini ; ses photos d'action se refont (`scripts/actions.mjs`).
+- [x] **La saison 2026-27 entre à la mi-saison** (30 déc. ; JP : *on la considère comme complète par équipe selon le nombre de matchs joués*) : 845 fiches, 32 clubs, ses vrais salaires ; relue chaque lundi (`docs/decisions.md`).
+- [ ] Ses photos d'action (`scripts/actions.mjs`), et en avril 2027 vérifier qu'elle se ferme d'elle-même (`du` part de l'index).
 
 ## Refonte · V31, le Rogue en fluide (JP, 25 nov. : *ui adapté à toutes les tailles de l'écran, pas juste mobile* ; *tout le Rogue en fluide*)
 

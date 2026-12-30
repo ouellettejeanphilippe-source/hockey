@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : l'avant-match revient à Ce soir, au téléphone (30 déc. 2026)
+
+JP, capture à l'appui : *Je vois pas mon dernier match, ma forme récente, les stats des équipes?* Tout existait, mais derrière « Leurs lignes › », un nom qui ne le disait pas ; la clé de l'analyste, l'autre porte, était partie en allégeant l'écran le 28 décembre. Sur trois maquettes, JP : *Tout à l'écran*.
+
+La place vient de la photo et des visages des gardiens, passés à gauche de leur nom. **Écarté.** Deux lignes sans les mesures ; attendre la refonte du Rogue. **Pas touché.** La tablette et l'ordinateur, où tout est déjà ouvert à côté.
+
 ### Le match en direct resserré au téléphone (30 déc. 2026)
 
 JP, sur maquette : *Oui, resserrer*. La bannière d'un but cachait la ligne du but qu'elle annonçait, le fil laissait 85 px à gauche de son texte, les commandes prenaient deux rangées et « X contre Y » répétait le tableau. Tout ce qui se lisait reste, sauf cette ligne quand les points de la série la disent.
@@ -119,6 +125,18 @@ JP : *continuer d'améliorer les jeux ai, autant allié que pas allié, l'ordina
 - **Devant le filet** : `auFilet` n'était jamais vrai (la cible était copiée juste avant) et l'écran contournait les défenseurs ; réparé, et `DEVANT.axe` 0,12 → 0,3 le rapproche du filet.
 - **Mesuré** : un tir forcé 24 → 12 %, une chance gardée 5,9 → 0,3 % ; le meilleur club bat le pire 78 % du temps (82 % avant, 88 matchs, bruit ± 4) ; environ 0,3 but de plus par match.
 - **Écarté** : un seuil de passe plus haut (l'homme du filet restait en place, les chances gardées remontaient) ; moins de glisse en zone neutre (les couloirs tenaient, le patin tremblait : 29 à-coups par minute).
+
+### Sur glace : le gardien pèse moins, en match et dans l'OV (30 déc. 2026)
+
+JP : *les goaler comptent trop dans l'OV Sur glace*. Sur carte : « En match et dans l'OV, vers 30 % ». Ça renverse « un grand gardien vole les matchs, comme NHL 94 » (20 déc. 2026).
+
+- **Avant** : l'OV disait vrai. Le gardien faisait 53 % de la victoire (528 matchs, 33 paires de vrais clubs) et 47 % de l'OV.
+- **D'où ça venait** : le trait « Mur » (29 déc.) élargissait le gardien de 8 %, autant que 16 points de cote Arrêts ; et un gardien à 18 ou 20 ne mordait presque plus aux feintes ni aux passes transversales.
+- **Maintenant** : sa cote pèse le cinquième de ce qu'elle pesait dans sa réaction, sa largeur, ses retours et son suivi (`GARDIEN.pese`) ; au-dessus de 10, la moitié contre les feintes (`peseFeinte`), un faible y mord autant qu'avant ; ses traits font environ le cinquième (Mur) à la moitié de leur effet.
+- **Mesuré** : le même club avec un grand gardien contre un faible (3,4 écarts types) gagne 61 % (360 matchs), ce qui donne 29 % au gardien. Entre vrais clubs, la régression dit 41 % (792 matchs, bruit d'environ 10). Entre les deux, plus près de 30 que de 53.
+- **L'OV** : 0,45 attaque, 0,25 défense, 0,30 gardien (0,33, 0,20, 0,47 avant), l'échelle recalée. L'écart d'OV prédit la victoire à 0,82.
+- **Écarté, mesuré** : couper tout à 0,3 (un grand gardien mordait autant qu'un ordinaire) ; laisser la feinte entière (environ 44 %).
+- **Au passage** : un ailier qui vient en appui quitte moins son couloir en zone neutre (`APPUI.couloir` 0,6 → 1 ; trois couloirs tenus 50,8 → 51,5 %, 96 matchs) ; la vedette d'entracte a toujours un point dès qu'un but est compté.
 
 ### Sur glace : les défenseurs qui pincent, le poteau qui sonne (29 déc. 2026)
 
@@ -6698,3 +6716,26 @@ JP, sur carte, entre trois : le même bâton qu'au téléphone sans toucher aux 
 ## Sur glace : les menus dans l'aréna, une saison courte (JP, 29 déc. 2026)
 
 Sur maquettes : « A : dans l'aréna » (écarté : les photos des vedettes). Une vingtaine de matchs tous joués sur la glace (écartés : l'année entière, les gros matchs seulement). « Non, le vrai club jusqu'au bout » : ni renfort ni blessé. *Series Comme irl, mais je peux choisir avant* : le format de l'époque d'office, plus court au choix. Le devis : `docs/refonte-v45-sur-glace-menus.md`.
+
+## La saison en cours entre à la mi-saison, comptée complète club par club (JP, 30 déc. 2026)
+
+JP : *je pense qu'on peut amener la saison en cours dans tous les modes de jeu comme on est à la mi saison et c'est un échantillon valable, on la considère comme complète par équipe selon le nombre de matchs joués de l'équipe*.
+
+**Ce que ça défait.** Le 25 nov., une saison n'entrait qu'une fois finie, parce qu'une lecture tronquée du lundi avait cassé main et qu'une carte de dix matchs se lisait fausse. Les deux causes sont réglées autrement : une lecture qui perd des joueurs ou des matchs ne s'écrit pas, et il faut 35 matchs par club.
+
+**La règle.** Un joueur porte `ge`, ses matchs ramenés à 84 selon ceux de son club (20 sur 40 : 42). Chaque seuil (« 20 matchs et plus », la charge d'un gardien, la présence) le lit par `matchsPleins`. Le minimum pour avoir une fiche suit : 5 matchs plutôt que 10. Le poids de l'échantillon (`FIABILITE`) garde les vrais matchs : 40 matchs restent moins sûrs que 82.
+
+**Mesuré** (32 clubs de 36 à 42 matchs) :
+
+| | 2025-26, finie | 2026-27, au 30 déc. |
+|---|---|---|
+| Fiches | 935 | 845 |
+| Patineurs fragiles ×2 et plus | 35 % | 35 % |
+| Clubs que le Rogue peut bâtir | 32 | 32 |
+| Force d'un club et son vrai classement (corrélation) | 0,78 | 0,81 |
+
+Avec les seuils laissés en matchs réels : 780 fiches, 30 % de fragiles et 29 clubs sur 32 au Rogue.
+
+**Les salaires** : MarkerZone publie 2026-27 (842 vrais salaires sur 845 fiches), au plafond officiel de 104 M$. Les deux Elias Pettersson, même nom et même club, se séparent par leur position ; 2024-25 et 2025-26 les confondent encore.
+
+**Ce que ça coûte.** Chaque lundi, les stats d'une carte de 2026-27 bougent, une run en cours comprise. Une fois la saison finie, elle ne bouge plus.

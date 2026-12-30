@@ -14,7 +14,7 @@
  *   ronde { k, adv, leurCoach, domicile, ficheSaison, precedente, meneur, gardien }                        (le matin du 1er match)
  *   vraie(cle)  → { buts, passes, gp, matchsDeSaSaison, clubs, victoires, arrets } : LA VRAIE SAISON AVEC SES BORNES
  *               (JP, 5 nov. 2026) ; `vraieMot(v)` la dit : « cette année-là, 34 buts en 47 matchs », « avec Boston » si
- *               `clubs === 1` seulement, jamais « a fini » (une saison n'entre au jeu qu'une fois finie : JP, 25 nov. 2026).
+ *               `clubs === 1` seulement, jamais « a fini » ; la saison qui se joue encore dit « jusqu'ici » (`enCours`).
  *
  * `run` : ce que la run sait et que le moteur ne porte pas — { jetons, masse, coach, mandat: { mot, top }, anciens (un Set
  * des clés laissées partir), sorties (les histoires sorties, { cle, choix, joueur, joueurs, j }), places (16), club(t),
@@ -22,8 +22,8 @@
  * ronde, 1 = la première), s (ta série, { A, B, feuilles }), precedente ({ matchs } ou { feuilles }), po(p) (ses chiffres de
  * séries, { PTS, GP, SA, GA }) } le matin du premier match d'une ronde. Un joueur absent des faits : null.
  */
-import { SLOTS, getPlayerKey, energieDe, jambesGardien, dosADos, joueursDeLaSaison } from './sim.js';
-import { seasonGames, ageAtSeason } from './ratings.js';
+import { SLOTS, getPlayerKey, energieDe, jambesGardien, dosADos, joueursDeLaSaison, matchsDeSaSaison } from './sim.js';
+import { ageAtSeason } from './ratings.js';
 import { joueurDuFait } from './vie-gm.js';
 import { FILS } from './recit.js';
 import { COACHS } from './coachs.js';
@@ -52,9 +52,8 @@ function vraieDe(p, shard, nomDuClub = null) {
   if (!p) return null;
   const sh = shard ? shard(p.s) : null;
   const memes = sh ? sh.players.filter(x => x.id != null && x.id === p.id) : (joueursDeLaSaison(p.s) || []).filter(x => x.id != null && x.id === p.id);
-  const matchsDeSaSaison = seasonGames(p.s);
   return {
-    buts: p.p === 'G' ? null : p.g || 0, passes: p.p === 'G' ? null : p.a || 0, gp: p.gp || 0, matchsDeSaSaison,
+    buts: p.p === 'G' ? null : p.g || 0, passes: p.p === 'G' ? null : p.a || 0, gp: p.gp || 0, matchsDeSaSaison: matchsDeSaSaison(p), enCours: p.ge != null,
     clubs: Math.max(1, memes.length), club: p.t ? (nomDuClub ? nomDuClub(p.t) : p.t) : null,
     victoires: p.p === 'G' ? p.w || 0 : null, arrets: p.p === 'G' && p.sv ? p.sv : null,
   };
@@ -63,7 +62,7 @@ function vraieDe(p, shard, nomDuClub = null) {
 export function vraieMot(v) {
   if (!v || !v.gp) return '';
   const avec = v.clubs === 1 && v.club ? ` avec ${v.club}` : '';
-  const quand = 'cette année-là';
+  const quand = v.enCours ? 'cette saison, jusqu\'ici' : 'cette année-là';
   if (v.victoires != null) {
     const pct = v.arrets ? `, ${pct3(v.arrets)} d'efficacité` : '';
     return `${quand}, ${v.victoires} victoire${v.victoires > 1 ? 's' : ''} en ${v.gp} match${v.gp > 1 ? 's' : ''}${pct}${avec}`;

@@ -130,22 +130,21 @@ const tri = clubs.slice().sort((a, b) => b.c.ov - a.c.ov);
 informer('les cinq premiers de l\'histoire', tri.slice(0, 5).map(dire).join(' | '));
 informer('les trois derniers', tri.slice(-3).map(dire).join(' | '));
 for (const [s, t] of [['1995-96', 'DET'], ['2023-24', 'SJS'], ['1981-82', 'NYI']]) { const c = clubs.find(x => x.s === s && x.t === t); if (c) informer(`${s} ${t}`, dire(c)); }
-// L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP : un grand gardien vole les matchs, *Oui, comme NHL 94* ; c'est
-// l'OV qui doit le dire, `POIDS_OV`). Les 33 paires de scripts/mesure_ov_glace.mjs, jouées 24 fois chacune (gardées dans
-// scripts/lib/paires_ov_glace.json : 792 matchs, quarante minutes, trop pour le CI ; à remesurer quand le moteur bouge) :
-// l'écart d'OV sur 100 prédit la part des victoires mieux que l'OV d'avant (0,40 ATT, 0,35 DEF, 0,25 GAR : 0,82 ; 0,86
-// maintenant, sur le moteur de #620), et Detroit 1993-94 contre Montréal (Patrick Roy) se lit comme un duel serré.
+// L'OV DE GLACE DIT CE QUE LA GLACE JOUE, le gardien vers 30 % (JP, 29 déc. 2026, sur carte ; `POIDS_OV`, `GARDIEN.pese`). Les 33 paires de
+// scripts/mesure_ov_glace.mjs, jouées 24 fois chacune (gardées dans scripts/lib/paires_ov_glace.json : 792 matchs, quarante minutes, trop
+// pour le CI ; à remesurer quand le moteur bouge) : l'écart d'OV sur 100 prédit la part des victoires à 0,80 ou plus, et Detroit 1993-94 est
+// favori de 0 à 10 points contre Montréal (JP, 30 déc. 2026, sur carte : « Oui, adapter les deux tests » ; jusque-là, 0,03 de mieux que l'OV
+// à 25 % pour le gardien, et un duel à 3 points près, quand Roy volait les matchs).
 {
   const M = JSON.parse(fs.readFileSync(new URL('./lib/paires_ov_glace.json', import.meta.url), 'utf8'));
   const de = (s, t) => clubs.find(x => x.s === s && x.t === t);
   const L = M.paires.map(q => ({ ...q, A: de(q.s, q.a), B: de(q.s, q.b) })).filter(q => q.A && q.B);
   const correl = (x, y) => { const n = x.length, mx = x.reduce((t, v) => t + v, 0) / n, my = y.reduce((t, v) => t + v, 0) / n; let sxy = 0, sx = 0, sy = 0; for (let i = 0; i < n; i++) { sxy += (x[i] - mx) * (y[i] - my); sx += (x[i] - mx) ** 2; sy += (y[i] - my) ** 2; } return sxy / Math.sqrt(sx * sy); };
-  const avant = c => { const z = ecartsDuClub(c.b); return 0.4 * z.att + 0.35 * z.def + 0.25 * z.gar; };
-  const p = L.map(q => q.p), rAvant = correl(L.map(q => avant(q.A) - avant(q.B)), p), rIci = correl(L.map(q => q.A.c.ov - q.B.c.ov), p);
+  const p = L.map(q => q.p), rIci = correl(L.map(q => q.A.c.ov - q.B.c.ov), p);
   exiger('les 33 paires de la mesure sont toutes des clubs jouables', L.length === 33, `${L.length} sur ${M.paires.length}`);
-  borne(`l'écart d'OV sur 100 prédit la victoire à Sur glace mieux qu'avant (${M.paires.length} paires, ${M.matchs} matchs chacune ; l'OV d'avant : ${rAvant.toFixed(3)})`, rIci, rAvant + 0.03, 1);
+  borne(`l'écart d'OV sur 100 prédit la victoire à Sur glace (${M.paires.length} paires, ${M.matchs} matchs chacune)`, rIci, 0.8, 1);
   const D = L.find(q => q.s === '1993-94' && q.a === 'DET' && q.b === 'MTL');
-  borne(`Detroit 1993-94 contre Montréal se lit comme un duel serré (Detroit gagne ${Math.round(100 * D.p)} % à Sur glace ; l'écart d'OV, ${D.A.c.ov} contre ${D.B.c.ov})`, D.A.c.ov - D.B.c.ov, -3, 3);
+  borne(`Detroit 1993-94 est favori contre Montréal et Patrick Roy, sans l'écraser (Detroit gagne ${Math.round(100 * D.p)} % à Sur glace ; l'écart d'OV, ${D.A.c.ov} contre ${D.B.c.ov})`, D.A.c.ov - D.B.c.ov, 0, 10);
 }
 // LE TRAIT VITESSE SE LIT (20 déc. 2026) : js/traits.js rend { cle, niveau } ; cherché sous `key`, il n'avait jamais joué à Sur glace.
 {

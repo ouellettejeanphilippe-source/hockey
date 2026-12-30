@@ -1459,7 +1459,7 @@ function attribuer(etat, eq, miens, pris, adv, porteur, tous, monBut) {
  * du cycle, et ceux de l'ordinateur ni la montée de front ni l'homme devant le filet. Un
  * défenseur reste toujours derrière ; `tient` : ce que vaut le point qu'on visait déjà, pour ne pas courir partout.
  */
-const APPUI = { rayons: [5, 7, 9], avance: 0.5, angle: 1.2, ligne: 2, libre: 3.5, devant: 0.8, chemin: 0.16, tient: 0.5, couloir: 0.6 };   // `couloir` : en zone neutre, venir en appui en quittant son couloir coûte
+const APPUI = { rayons: [5, 7, 9], avance: 0.5, angle: 1.2, ligne: 2, libre: 3.5, devant: 0.8, chemin: 0.16, tient: 0.5, couloir: 1 };   // `couloir` : en zone neutre, venir en appui en quittant son couloir coûte
 const couloirDe = y => (y < -W / 6 ? -1 : y > W / 6 ? 1 : 0);
 const DEVANT = { loin: [3, 5, 7, 9], larges: [-5, -2.5, 0, 2.5, 5], ecart: 3.5, ligne: 2, libre: 2, axe: 0.3, chemin: 0.1, tient: 0.4 };
 const MONTEE = { des: -7.5, vite: 2.5, couloir: 0.27, devant: 8, apres: 0.25 };

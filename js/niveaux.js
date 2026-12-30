@@ -54,7 +54,7 @@
  */
 
 import { mesuresDeSaison } from './ratings.js';
-import { estD, points } from './util.js';
+import { estD, points, matchsPleins } from './util.js';
 import { famillesBrutes, FAMILLES, clesSpeciales, joueursDeLaSaison, getPlayerKey, estUneListeDeSaison } from './sim.js';
 
 /*
@@ -124,7 +124,7 @@ export const AXES = {
   G: ['arrets', 'charge', 'presence'],
 };
 function valeursDesAxes(p) {
-  if (p.p === 'G') return { arrets: p.sv != null ? p.sv : null, charge: p.sa > 0 && p.gp > 0 ? p.sa / p.gp : null, presence: p.gp || 0 };
+  if (p.p === 'G') return { arrets: p.sv != null ? p.sv : null, charge: p.sa > 0 && p.gp > 0 ? p.sa / p.gp : null, presence: matchsPleins(p) };
   const b = famillesBrutes(p);
   if (!b) return {};
   const c = clesSpeciales(p);

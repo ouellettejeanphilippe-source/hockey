@@ -29,9 +29,9 @@ export const TRAITS_GLACE = {
     deuxsens: { joue: 'bon des deux côtés', params: { defense: plus(0.16), 'cotes.defense': plus(4), passe: x(-0.2) } },
   },
   G: {
-    mur: { joue: 'couvre plus de filet', params: { demi: x(0.08) } },
-    acrobate: { joue: 'réagit plus vite', params: { reaction: x(-0.15) } },
-    constant: { joue: 'donne peu de retours', params: { controle: x(0.35) } },
+    mur: { joue: 'couvre plus de filet', params: { demi: x(0.015) } },
+    acrobate: { joue: 'réagit plus vite', params: { reaction: x(-0.06) } },
+    constant: { joue: 'donne peu de retours', params: { controle: x(0.15) } },
     fer: { joue: 'solide sur les retours et au bâton', params: { controle: x(0.1), harpon: x(0.15) } },
   },
   // les réputations et les votes que son badge ne dit pas déjà
