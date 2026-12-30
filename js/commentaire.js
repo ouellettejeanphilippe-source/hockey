@@ -23,7 +23,7 @@
  * {autre} l'autre, {s} le pointage, {n} un nombre, {r} le temps qui reste,
  * {j} le joueur puni, {inf} l'infraction, {per} la période.
  */
-import { GESTES, SOLO, SEQUENCE, FIN, profil } from './recit.js';
+import { gesteDuBut, FIN } from './recit.js';
 import { generateur, avecArticle, estElide, nomCourt, cap, phraseDeClubs } from './util.js';
 
 /* ---------- les arrêts dangereux ---------- */
@@ -199,9 +199,6 @@ export const CRI_BUT = [
   'Et compte !', 'La foule explose !', 'Il fait mouche !', 'Quel jeu !', 'Il ne rate pas sa chance !', 'Ça, c\'est du hockey !',
   'Le gardien est battu !', 'Et le filet bouge !',
 ];
-export const APPUI_SOLO = [...SOLO, 'tout seul comme un grand', 'après avoir tout fait lui-même', 'sur un effort individuel'];
-export const APPUI_SEQUENCE = [...SEQUENCE, 'après une passe dans l\'enclave', 'au bout d\'un jeu de passes à une touche',
-  'sur une remise parfaite', 'après un long échange en zone adverse'];
 export const CONTEXTE_BUT = {
   premier: ['{le eq} {eq:brise|brisent} la glace.', 'Premier but de la rencontre.', 'La marque est ouverte.', '{le eq} {eq:ouvre|ouvrent} la marque.',
     '{le eq} {eq:frappe|frappent} le premier.', 'Le premier but, et dans un match comme celui-là, il pèse lourd.', '{le eq} {eq:ouvre|ouvrent} le pointage.'],
@@ -246,6 +243,9 @@ export const CONTEXTE_BUT = {
   prolongation: ['C\'est terminé en prolongation !', '{le eq} {eq:gagne|gagnent} en prolongation !', '{le eq} l\'{eq:emporte|emportent} en prolongation !',
     'Mort subite, et {eq:c\'est|ce sont} {le eq} qui {eq:survit|survivent} !', 'Tout le banc saute sur la glace !'],
 };
+
+/* L'accord de la ligne ne se dit que si le geste du but le montre : « un tir, un retour, un but » après un retour, pas après une échappée. */
+const ACCORD_VU = { pointe: /pointe|ecran|devie|baton/, sortie: /course|libre/, filet: /contour/, tir: /reception|tricote|triangle|transversale/, rebonds: /retour|acharne/, echec: /revirement|vole/, trappe: /course|libre|revirement/ };
 
 /* ---------- les punitions ---------- */
 export const INFRACTIONS = [
@@ -358,7 +358,7 @@ const suite = generateur;
 const eliderJoueur = nom => estElide(String(nom).replace(/<[^>]*>/g, '').trim());
 const remplir = (gabarit, v) => phraseDeClubs(gabarit, v)
   .replace(/(^|\s)(de|à|pour|sur) \{(eq|autre|att|def)\}/g, (m, av, prep, k) => (v[k] != null ? `${av}${avecArticle(prep, v[k])}` : m))
-  .replace(/(^|\s)([Dd])e \{(t|g|m|j)\}/g, (m, av, d, k) => (v[k] != null && eliderJoueur(v[k]) ? `${av}${d}'{${k}}` : m))
+  .replace(/(^|\s)([Dd]|qu)e \{(t|g|m|j)\}/g, (m, av, d, k) => (v[k] != null && eliderJoueur(v[k]) ? `${av}${d}'{${k}}` : m))
   .replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? String(v[k]) : ''));
 const majuscule = s => s.replace(/^(<[^>]+>)*([a-zà-ÿ])/, (m, tag, c) => `${tag || ''}${c.toUpperCase()}`);
 /* Chaque morceau est une phrase ou plus : « les Bruins mènent » y prend sa capitale. */
@@ -462,12 +462,11 @@ export function commentateur(graine) {
       const s = `${c.pour}-${c.contre}`;
       const v = { ...c, s, n: Math.abs(c.pour - c.contre) };
       let corps;
-      if (c.ot || b.gagnant) corps = `${c.m} ${pige('finot', FIN)} face à ${c.g}.`;
-      else {
-        const geste = remplir(pige(`g:${profil(b.marqueur)}`, GESTES[profil(b.marqueur)]).replace('{G}', '{g}'), v);
-        const appui = b.passeurs && b.passeurs.length >= 2 ? `, ${pige('seqb', APPUI_SEQUENCE)}` : b.passeurs && !b.passeurs.length ? `, ${pige('solo', APPUI_SOLO)}` : '';
-        corps = `${c.m} ${geste}${appui}.`;
-      }
+      // LA MÊME PHRASE QUE LE SOMMAIRE ET LA REPRISE (30 déc. 2026) : tirée ici au hasard, elle racontait un autre but.
+      const G = c.ot || b.gagnant ? null : gesteDuBut({ passeurs: [], instant: 0, ...b });
+      if (b.desert) corps = `${c.m} marque dans un filet désert.`;
+      else if (!G) corps = `${c.m} ${pige('finot', FIN)} face à ${c.g}.`;
+      else corps = `${c.m} ${remplir(G.geste.replace('{G}', '{g}'), v)}${G.appui ? `, ${G.appui}` : ''}.`;
       const ctx = [];
       if (c.nMatch >= 4) ctx.push(remplir(pige('fest', CONTEXTE_BUT.festival), { ...v, n: c.nMatch }));
       else if (c.nMatch === 3) ctx.push(pige('chap', CONTEXTE_BUT.chapeau));
@@ -483,7 +482,7 @@ export function commentateur(graine) {
       }
       if (b.an && oui(0.6)) ctx.push(pige('an', CONTEXTE_BUT.an));
       else if (b.dn) ctx.push(pige('dn', CONTEXTE_BUT.dn));
-      else if (b.acc && CONTEXTE_BUT[b.acc] && (b.special === 'reussie' ? oui(0.8) : oui(0.25))) ctx.push(remplir(pige(`acc:${b.acc}`, CONTEXTE_BUT[b.acc]), v));
+      else if (b.acc && CONTEXTE_BUT[b.acc] && G && ACCORD_VU[b.acc]?.test(G.preuves.join(' ')) && (b.special === 'reussie' ? oui(0.8) : oui(0.25))) ctx.push(remplir(pige(`acc:${b.acc}`, CONTEXTE_BUT[b.acc]), v));
       else if (b.special === 'reussie' && oui(0.6)) ctx.push(remplir(pige('spec', CONTEXTE_BUT.special), v));
       return joindre(pige('crib', CRI_BUT), corps, ...ctx);
     },

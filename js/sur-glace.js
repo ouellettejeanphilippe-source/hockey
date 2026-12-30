@@ -404,7 +404,7 @@ export async function montrerLeBut(ctx, prise) {
     const e = degeler(prise.debut, prise.roles);
     for (const s of [...e.patineurs, ...e.gardiens]) Object.assign(s, prise.habits.get(String(s.visage)));
     await new Promise((sortir, rate) => {
-      cinema = { chaine: [...e.scene.aides, e.scene.chaine.at(-1)], vedette: prise.vedette, mot: prise.mot, faute: prise.faute, debut: CINEMA.pose, reste: CINEMA.max, sortir, rate };
+      cinema = { chaine: [...e.scene.aides, e.scene.S], vedette: prise.vedette, mot: prise.mot, faute: prise.faute, debut: CINEMA.pose, reste: CINEMA.max, sortir, rate };
       lancer(e).then(() => habiller(bandeDeReprise({ ...bandeDe(prise.but), titre: prise.titre, dit: prise.dit }))).catch(rate);
     });
   } finally {

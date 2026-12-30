@@ -72,67 +72,83 @@ export function profil(p) {
  * Complètes plutôt qu'assemblées de morceaux : coller un geste et un verbe
  * donnait « file en échappée et ne rate pas et déjoue Dryden », qui n'est
  * pas du français.
+ *
+ * CHAQUE PHRASE DIT CE QUI SE VOIT (JP, 30 déc. 2026 : *tu dois refaire ce qui est dans le texte du sommaire*). Les mots devant
+ * elle sont ses preuves : d'où il tire, comment, ce qui se passe avant. La reprise (js/mise-en-scene.js, `PREUVES`) ne se montre
+ * que si la glace les a toutes données, et une phrase sans preuve n'entre pas — scripts/check_reprises.mjs.
  */
-export const GESTES = {
-  defenseur: ['décoche de la ligne bleue et bat {G} dans le haut', 's\'avance à la pointe et prend {G} à froid d\'un tir sec',
-    'surgit en deuxième vague et surprend {G}', 'se faufile jusque dans l\'enclave et loge la rondelle derrière {G}',
-    'lance à travers une forêt de jambes et trompe {G}', 'pince le long de la bande et bat {G} du poignet',
-    'tire de la pointe, la rondelle ricoche sur un patin et déjoue {G}', 'monte en vitesse sur l\'aile et bat {G} d\'un tir bas',
-    'remonte toute la patinoire et déjoue {G}', 'quitte la ligne bleue au bon moment et pousse la rondelle derrière {G}'],
-  canonnier: ['dégaine son lancer frappé et foudroie {G}', 'loge la rondelle dans la lucarne et laisse {G} sans réaction',
-    'décoche sur réception, sans arrêter la rondelle, et bat {G}', 'surprend {G} au petit côté d\'un tir des poignets',
-    'arme son tir du haut de l\'enclave et bat {G} avant qu\'il se place', 'décoche un boulet qui passe sous le bras de {G}',
-    'fait chanter la barre horizontale, et la rondelle tombe derrière {G}', 'prend son temps, vise et loge son tir derrière {G}',
-    'canonne de l\'entrée de zone et prend {G} à froid', 'décoche de son cercle favori et fusille {G}'],
-  rapide: ['prend la défensive de vitesse et déjoue {G}', 'file seul en échappée et ne rate pas {G}',
-    'déborde son couvreur par l\'extérieur et glisse la rondelle sous {G}', 'gagne la course à la rondelle libre et trompe {G}',
-    'explose en zone neutre et déjoue {G} d\'une feinte', 'coupe au filet à toute vitesse et pousse la rondelle derrière {G}',
-    'contourne le filet en trombe et surprend {G} au poteau', 'ramasse une rondelle libre en pleine course et bat {G} du revers',
-    'se faufile entre les deux défenseurs et déjoue {G}', 'accélère sur l\'aile et bat {G} au petit côté'],
-  tireur: ['décoche du cercle des mises en jeu et bat {G}', 'fait mouche d\'un tir des poignets devant {G}',
-    'faufile la rondelle entre les jambières et bat {G}', 'se démarque dans l\'enclave et ne laisse aucune chance à {G}',
-    'lance à bout portant et bat {G}', 'cueille la rondelle dans l\'enclave et trompe {G} sur réception',
-    'tire du cercle gauche et bat {G} juste au-dessus de la jambière', 'se libère devant le filet et loge la rondelle derrière {G}',
-    'pivote dans l\'enclave et surprend {G}', 'fait mouche du revers, en pleine course, sur {G}'],
-  fabricant: ['se présente seul devant et déjoue {G}', 'attire {G} d\'un côté et glisse la rondelle de l\'autre',
-    'termine lui-même le jeu qu\'il a lancé, aux dépens de {G}', 'patiente jusqu\'à ce que {G} se couche, puis soulève la rondelle',
-    'feinte la passe et surprend {G} d\'un tir', 'garde la rondelle, attend, et bat {G} du poignet',
-    'orchestre le jeu et le conclut lui-même devant {G}', 'contourne le filet et glisse la rondelle sous {G}',
-    'se fait une passe sur la bande, récupère et déjoue {G}', 'remonte la rondelle et trompe {G} d\'une feinte'],
-  neutre: ['pousse la rondelle derrière {G} dans la cohue', 'marque dans la mêlée devant {G}',
-    'saute sur le retour que {G} a laissé traîner', 'fait dévier la rondelle devant {G}',
-    'bat {G} d\'un tir bas de l\'enclave', 'lance à travers la circulation et surprend {G}',
-    'profite d\'un revirement et déjoue {G}', 's\'acharne devant le filet et pousse la rondelle sous {G}',
-    'tire d\'un angle fermé, et la rondelle se faufile derrière {G}', 'cueille un retour et trompe {G} du revers'],
+const BANQUE = {
+  defenseur: [['pointe frappe haut', 'décoche de la ligne bleue et bat {G} dans le haut'], ['pointe', 's\'avance à la pointe et prend {G} à froid d\'un tir sec'],
+    ['course vague', 'surgit en deuxième vague et surprend {G}'], ['bleue porte enclave', 'se faufile jusque dans l\'enclave et loge la rondelle derrière {G}'],
+    ['ecran', 'lance à travers une forêt de jambes et trompe {G}'], ['bande aile poignet', 'pince le long de la bande et bat {G} du poignet'],
+    ['pointe baton', 'tire de la pointe, la rondelle ricoche sur un bâton et déjoue {G}'], ['course aile bas', 'monte en vitesse sur l\'aile et bat {G} d\'un tir bas'],
+    ['course toute', 'remonte toute la patinoire et déjoue {G}'], ['bleue porte pres', 'quitte la ligne bleue au bon moment et pousse la rondelle derrière {G}']],
+  canonnier: [['armer', 'dégaine son lancer frappé et foudroie {G}'], ['lucarne', 'loge la rondelle dans la lucarne et laisse {G} sans réaction'],
+    ['reception', 'décoche sur réception, sans arrêter la rondelle, et bat {G}'], ['poignet petit', 'surprend {G} au petit côté d\'un tir des poignets'],
+    ['armer hautenclave', 'arme son tir du haut de l\'enclave et bat {G} avant qu\'il se place'], ['frappe milieu', 'décoche un boulet qui passe sous le bras de {G}'],
+    ['barre', 'lève la rondelle juste sous la barre horizontale et bat {G}'], ['attend', 'prend son temps, vise et loge son tir derrière {G}'],
+    ['entree frappe', 'canonne de l\'entrée de zone et prend {G} à froid'], ['cercle', 'décoche de son cercle favori et fusille {G}']],
+  rapide: [['course depasse', 'prend la défensive de vitesse et déjoue {G}'], ['course seul', 'file seul en échappée et ne rate pas {G}'],
+    ['course deborde bas', 'déborde son couvreur par l\'extérieur et glisse la rondelle sous {G}'], ['libre', 'gagne la course à la rondelle libre et trompe {G}'],
+    ['course neutre feinte', 'explose en zone neutre et déjoue {G} d\'une feinte'], ['course coupe', 'coupe au filet à toute vitesse et pousse la rondelle derrière {G}'],
+    ['contour', 'contourne le filet en trombe et surprend {G} au poteau'], ['libre revers', 'ramasse une rondelle libre en pleine course et bat {G} du revers'],
+    ['course entredeux', 'se faufile entre les deux défenseurs et déjoue {G}'], ['course aile petit', 'accélère sur l\'aile et bat {G} au petit côté']],
+  tireur: [['cercle', 'décoche du cercle des mises en jeu et bat {G}'], ['devant poignet', 'fait mouche d\'un tir des poignets devant {G}'],
+    ['jambieres', 'faufile la rondelle entre les jambières et bat {G}'], ['enclave demarque', 'se démarque dans l\'enclave et ne laisse aucune chance à {G}'],
+    ['pres', 'lance à bout portant et bat {G}'], ['enclave reception', 'cueille la rondelle dans l\'enclave et trompe {G} sur réception'],
+    ['cercle gauche milieu', 'tire du cercle gauche et bat {G} juste au-dessus de la jambière'], ['devant demarque', 'se libère devant le filet et loge la rondelle derrière {G}'],
+    ['enclave pivote', 'pivote dans l\'enclave et surprend {G}'], ['course revers', 'fait mouche du revers, en pleine course, sur {G}']],
+  fabricant: [['course seul devant', 'se présente seul devant et déjoue {G}'], ['attire', 'attire {G} d\'un côté et glisse la rondelle de l\'autre'],
+    ['lance', 'termine lui-même le jeu qu\'il a lancé, aux dépens de {G}'], ['devant attend haut', 'patiente devant le filet, puis soulève la rondelle par-dessus {G}'],
+    ['feinte', 'feinte un défenseur et surprend {G} d\'un tir'], ['attend poignet', 'garde la rondelle, attend, et bat {G} du poignet'],
+    ['lance', 'orchestre le jeu et le conclut lui-même devant {G}'], ['contour bas', 'contourne le filet et glisse la rondelle sous {G}'],
+    ['bande', 'gagne sa bataille sur la bande et déjoue {G}'], ['course feinte', 'remonte la rondelle et trompe {G} d\'une feinte']],
+  neutre: [['pres melee', 'pousse la rondelle derrière {G} dans la cohue'], ['devant melee', 'marque dans la mêlée devant {G}'],
+    ['retour', 'saute sur le retour que {G} a laissé traîner'], ['devie', 'fait dévier la rondelle devant {G}'],
+    ['enclave bas', 'bat {G} d\'un tir bas de l\'enclave'], ['ecran', 'lance à travers la circulation et surprend {G}'],
+    ['revirement', 'profite d\'un revirement et déjoue {G}'], ['acharne bas', 's\'acharne devant le filet et pousse la rondelle sous {G}'],
+    ['angle', 'tire d\'un angle fermé, et la rondelle se faufile derrière {G}'], ['retour revers', 'cueille un retour et trompe {G} du revers']],
 };
+const phrases = l => l.map(([, t]) => t);
+export const GESTES = Object.fromEntries(Object.entries(BANQUE).map(([k, l]) => [k, phrases(l)]));
 
-export const SOLO = ['en solo', 'sans aide', 'sur un jeu individuel', 'à la suite d\'un revirement',
-  'après avoir volé la rondelle', 'sans que personne le touche'];
-export const SEQUENCE = ['au bout d\'une belle séquence de passes', 'sur un jeu de passes tricoté serré',
-  'après une montée à trois', 'sur une attaque massive', 'au bout d\'un échange en triangle',
-  'sur une passe transversale parfaite', 'après un long siège en zone adverse'];
+const SOLO = [['', 'en solo'], ['', 'sans aide'], ['', 'sur un jeu individuel'], ['revirement', 'à la suite d\'un revirement'],
+  ['vole', 'après avoir volé la rondelle'], ['intouche', 'sans que personne le touche'], ['', 'tout seul comme un grand'], ['', 'sur un effort individuel']];
+const SEQUENCE = [['', 'au bout d\'une belle séquence de passes'], ['tricote', 'sur un jeu de passes tricoté serré'],
+  ['montee', 'après une montée à trois'], ['massive', 'sur une attaque massive'], ['triangle', 'au bout d\'un échange en triangle'],
+  ['transversale', 'sur une passe transversale parfaite'], ['siege', 'après un long siège en zone adverse']];
+/* CE QUI NE VA PAS ENSEMBLE : « fait dévier la rondelle, en solo », « file seul en échappée, après un long siège ». */
+const SANS_AIDE_NON = /reception|devie|lance|vague|demarque/, VOL_NON = /retour|baton|acharne|melee|libre|toute|neutre|bleue|bande|revirement|contour/;
+const APPUI_NON = { revirement: VOL_NON, vole: VOL_NON, montee: /^(?!course)|toute/, massive: /course|libre|revirement/, siege: /course|libre|revirement/,
+  triangle: /course|libre|lance|revirement|contour|bande|retour|devie|acharne/, transversale: /course|libre|lance|revirement|contour|retour|devie|bande/, tricote: /toute|libre|revirement|bande/ };
 
 /* La prolongation a ses propres mots : c'est le but qui met fin au match. */
 export const FIN = ['fait pencher la balance', 'donne la victoire aux siens', 'marque le but qui décide',
   'règle la question', 'fait la différence', 'signe le but vainqueur', 'met fin au débat'];
 
 /**
+ * Le geste d'un but et ce qui l'a amené : { geste, appui, preuves }. Le sommaire, le commentateur du direct et la reprise lisent
+ * le même (30 déc. 2026 : le direct en tirait un autre au hasard). null pour un but de prolongation ou dans un filet désert, qui ont leurs propres mots.
+ */
+export function gesteDuBut(but) {
+  const m = but.marqueur, n = (but.passeurs || []).length;
+  if (but.gagnant || but.instant >= 60 || but.desert) return null;
+  const [mots, geste] = pige(BANQUE[profil(m)].filter(([x]) => n || !SANS_AIDE_NON.test(x)), graine(`${m?.n || '?'}|${but.instant.toFixed(3)}`));
+  const va = l => l.filter(([x]) => !APPUI_NON[x]?.test(mots));
+  const [motsAppui, appui] = n >= 2 ? pige(va(SEQUENCE), graine(`s${m?.n}${but.instant}`)) : n ? ['', ''] : pige(va(SOLO), graine(`o${m?.n}${but.instant}`));
+  return { geste, appui, preuves: `${mots} ${motsAppui}`.trim().split(' ') };
+}
+
+/**
  * Une phrase pour un but. `but` vient du journal du moteur
  * (`feuilleVierge` dans js/sim.js) ; rien ici ne le modifie.
  */
 export function recitDeBut(but) {
-  const m = but.marqueur;
-  const g = graine(`${m?.n || '?'}|${but.instant.toFixed(3)}`);
-  const nomG = but.gardien ? nomCourt(but.gardien.n) : 'le gardien';
-
-  if (but.gagnant || but.instant >= 60) {
-    return `${nomCourt(m.n)} ${pige(FIN, g)} face à ${nomG}.`;
-  }
-  const geste = pige(GESTES[profil(m)], g).replace(/\b(d|qu)e \{G\}/, (m, mot) => (estElide(nomG) ? `${mot}'${nomG}` : `${mot}e ${nomG}`)).replace('{G}', nomG);
-  const appui = but.passeurs.length >= 2 ? `, ${pige(SEQUENCE, graine(`s${m?.n}${but.instant}`))}`
-    : but.passeurs.length === 0 ? `, ${pige(SOLO, graine(`o${m?.n}${but.instant}`))}`
-    : '';
-  return `${nomCourt(m.n)} ${geste}${appui}.`;
+  const m = but.marqueur, nomG = but.gardien ? nomCourt(but.gardien.n) : 'le gardien', G = gesteDuBut(but);
+  if (but.desert) return `${nomCourt(m.n)} marque dans un filet désert.`;
+  if (!G) return `${nomCourt(m.n)} ${pige(FIN, graine(`${m?.n || '?'}|${but.instant.toFixed(3)}`))} face à ${nomG}.`;
+  const geste = G.geste.replace(/\b(d|qu)e \{G\}/, (x, mot) => (estElide(nomG) ? `${mot}'${nomG}` : `${mot}e ${nomG}`)).replace('{G}', nomG);
+  return `${nomCourt(m.n)} ${geste}${G.appui ? `, ${G.appui}` : ''}.`;
 }
 
 /** Le résumé d'une série une fois qu'elle est jouée. */
