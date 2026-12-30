@@ -4928,6 +4928,7 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .bl-sauts.plus-g.plus-d { -webkit-mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, black 40px, black calc(100% - 40px), transparent); }
 .bl-sauts .aln-saut[aria-current="true"] { color: var(--encre); border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 18%, var(--fond-2)); }
 [data-bl] { scroll-margin-top: 60px; }
+@media (min-width: 1000px) { [data-bl] { scroll-margin-top: 76px; } }   /* sa barre est plus haute : le titre du chapitre passait dessous */
 .bl-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
 @media (min-width: 600px) { .bl-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .bl-tuile { display: grid; gap: 2px; min-width: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); }
