@@ -189,30 +189,24 @@ const gagnantsDesTrophees = stats => TROPHEES.map(d => {
 function tropheesHtml(stats, teams) {
   const gagnants = gagnantsDesTrophees(stats);
   if (!gagnants.length) return '';
-  const carte = ({ d, x }) => `<div class="tro-carte${x.t.isPlayer ? ' tien' : ''}">
-    <div class="tro-nom">${esc(d.nom)}</div>
-    <div class="tro-joueur">${getTeamLogoHtml(x.t.tag, 16, x.t)}${lienJoueur(x.p, x.t, 'saison', `<span>${esc(x.p.n)}</span>`)}</div>
-    <div class="tro-val">${esc(d.val(x))}</div>
-    <div class="tro-sous">${esc(d.quoi)} · ${esc(d.sous(x))}</div>
-  </div>`;
+  // Toute la tuile ouvre la fiche du gagnant : son visage, ce qu'il gagne, ce qui le décide.
+  const visage = x => `<span class="tro-visage">${headshotHtml(x.p)}</span>`;
+  const carte = ({ d, x }) => `<div class="tro-carte${x.t.isPlayer ? ' tien' : ''}">${lienJoueur(x.p, x.t, 'saison', `${visage(x)}
+    <span class="tro-nom">${esc(d.nom)}</span>
+    <span class="tro-joueur">${getTeamLogoHtml(x.t.tag, 16, x.t)}<b>${esc(x.p.n)}</b></span>
+    <span class="tro-val">${esc(d.val(x))}</span>
+    <span class="tro-sous">${esc(d.quoi)} · ${esc(d.sous(x))}</span>`)}</div>`;
   const etoiles = equipeEtoiles(teams);
-  const ligne = x => `<tr class="${x.t.isPlayer ? 'you' : ''}">
-    <td class="left">${esc(x.role)}</td>
-    <td class="left"><div class="team-cell">${getTeamLogoHtml(x.t.tag, 14, x.t)}${lienJoueur(x.p, x.t, 'saison', `<span>${esc(x.p.n)}</span>`)}</div></td>
-    <td class="sub-cell">${lienEquipe(x.t, 'saison', esc(x.t.isPlayer ? courtDuClub() : `${x.t.tag} ${(x.t.season || '').slice(2)}`))}</td>
-    <td class="stat heros">${x.p.p === 'G' ? (x.S.SA ? pct3(x.S.SV / x.S.SA) : '—') : `${x.S.PTS} pts`}</td>
-  </tr>`;
-  const miens = gagnants.filter(g => g.x.t.isPlayer).length + etoiles.filter(x => x.t.isPlayer).length;
+  const etoile = x => `<div class="tro-etoile${x.t.isPlayer ? ' tien' : ''}">${lienJoueur(x.p, x.t, 'saison', `${visage(x)}
+    <span class="tro-qui"><b>${esc(nomCourt(x.p.n))}</b><small>${esc(x.role)} · ${esc(x.t.isPlayer ? courtDuClub() : `${x.t.tag} ${(x.t.season || '').slice(2)}`)}</small><em>${x.p.p === 'G' ? (x.S.SA ? pct3(x.S.SV / x.S.SA) : '—') : `${x.S.PTS} pts`}</em></span>`)}</div>`;
+  // Des PERSONNES : qui gagne deux trophées et entre à l'équipe d'étoiles ne compte qu'une fois.
+  const miens = new Set([...gagnants.map(g => g.x), ...etoiles].filter(x => x.t.isPlayer).map(x => x.p)).size;
   return `<div class="result-section">
     <h3>${ico('i-cup')}Les trophées de la saison</h3>
-    <p class="series-legende">Le Hart, le Norris, le Selke et le Vézina sont des votes : le moteur n'a pas d'électeurs.
-      ${miens ? `<strong>${miens} de tes joueurs y sont.</strong>` : ''}</p>
     <div class="trophees">${gagnants.map(carte).join('')}</div>
     <h4 class="tro-titre">Première équipe d'étoiles</h4>
-    <div class="table-wrap etoiles-de-l-annee"><table class="data">
-      <thead><tr><th class="left">Poste</th><th class="left">Joueur</th><th>Éq.</th><th class="stat heros">Fiche</th></tr></thead>
-      <tbody>${etoiles.map(ligne).join('')}</tbody>
-    </table></div>
+    <div class="tro-etoiles">${etoiles.map(etoile).join('')}</div>
+    <p class="series-legende">${miens ? `<strong>${miens === 1 ? 'Un de tes joueurs y est' : `${miens} de tes joueurs y sont`}.</strong> ` : ''}Le Hart, le Norris, le Selke et le Vézina sont des votes : le moteur n'a pas d'électeurs.</p>
   </div>`;
 }
 

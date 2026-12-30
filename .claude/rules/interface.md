@@ -71,6 +71,8 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **« Nouvelle partie » : une ligne par réglage** (js/partie.js ; JP, 30 déc. 2026, *Oui, comme sur l'image* ; docs/refonte-v48-nouvelle-partie.md) : sa valeur entre deux flèches, jamais un réglage qui ne sert pas, tout à l'écran à 390 × 844. Sur table choisit d'abord « Match rapide » ou « Tournoi ». Le bouton qui efface dit combien de joueurs ; ‹ ramène au menu — `smoke`, `essai_revue_table`.
 - **L'exhibition compare avant de jouer** (`faceAFace`, js/exhibition.js) : quatre chiffres de la vraie saison en miroir, puis trois pointeurs et le gardien par club, sous le menu, leur titre à l'écran — `essai_exhibition`.
 - **Le Bureau avant la saison** (JP, 30 déc. 2026, *Oui, comme sur l'image* ; `avantSaisonHtml`, js/alignement.js) dit ce qui manque par unité (toucher vise la case), les forces de ceux qui s'habillent en moyenne sur 20 (sur 6 à Sur table) et tes trois meilleurs signés — `smoke`.
+- **Les Équipes au téléphone sont en rangées** (JP, 30 déc. 2026, *Oui, les deux*) : le bandeau du club à gauche, son nom et sa vraie fiche, la fiche jouée à droite ; plus large, les cartes restent — `smoke`.
+- **Un trophée a un visage** (`tropheesHtml`, js/bilan.js) : toute la tuile ouvre la fiche ; l'équipe d'étoiles en six tuiles ; « de tes joueurs » compte des personnes — `smoke`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
 

@@ -1034,7 +1034,6 @@ table.data tr.perdu td.stat.d { color: var(--mauvais); font-weight: 800; }
   .classement-general .rang-court { display: inline; }
   .classement-general table.data :is(th, td) { padding-inline: 3px; }
   .classement-general .team-cell { gap: var(--esp-1); white-space: nowrap; }
-  .etoiles-de-l-annee table.data { min-width: 0; }
 }
 table.data td small { font-size: var(--t-1); color: var(--encre-3); }
 .team-ext { color: var(--encre-3); display: inline-flex; flex: none; margin-left: 2px; }
@@ -4998,14 +4997,31 @@ tr.ouvrable:hover td { background: var(--fond-2); }
 }
 
 /* ---- Les trophées : des cellules séparées d'un filet, le tien souligné d'or ---- */
-.trophees { display: flex; flex-wrap: wrap; gap: 1px; margin-bottom: var(--esp-3); background: var(--filet); border: 1px solid var(--filet); }
-.tro-carte { flex: 1 1 150px; min-width: 0; padding: var(--esp-2) var(--esp-3); background: var(--fond-1); }
-@media (min-width: 700px) and (max-width: 1199.98px) { .tro-carte { flex-basis: 30%; } }   /* trois et deux à la tablette, jamais quatre et un ; les noms entiers */
-.tro-carte.tien { background: var(--fond-2); box-shadow: inset 3px 0 0 var(--or); }
-.tro-nom { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }
-.tro-joueur { display: flex; align-items: center; gap: var(--esp-1); min-width: 0; margin: var(--esp-1) 0 2px; font-weight: 700; }
-.tro-val { font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--or); }
-.tro-sous { margin-top: 2px; font-size: var(--t-1); color: var(--encre-2); }
+.trophees { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-bottom: var(--esp-3); }
+.tro-carte { flex: 1 1 100%; min-width: 0; }
+@media (min-width: 700px) { .tro-carte { flex-basis: 30%; } }   /* trois et deux, jamais quatre et un ; les noms entiers */
+/* La tuile est le bouton : un visage, trois lignes, et le chiffre qui décide à droite. */
+:is(.tro-carte, .tro-etoile) .lien-joueur { display: grid; align-items: center; width: 100%; overflow: hidden; border-radius: var(--r-1); background: var(--fond-1); text-align: left; }
+:is(.tro-carte, .tro-etoile) .lien-joueur::before { inset: 0; }
+:is(.tro-carte, .tro-etoile).tien .lien-joueur { background: var(--fond-2); box-shadow: inset 0 0 0 1px var(--or); }
+.tro-carte .lien-joueur { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: "mug nom val" "mug qui val" "mug sous val"; gap: 0 10px; min-height: 58px; padding-right: 10px; }
+/* De la tablette au petit portable, trois de front : le trophée et le joueur prennent leur ligne, la valeur descend à côté du détail. */
+@media (min-width: 700px) and (max-width: 1199.98px) { .tro-carte .lien-joueur { grid-template-areas: "mug nom nom" "mug qui qui" "mug sous val"; padding-block: 5px; } .tro-carte .tro-sous { white-space: normal; } }
+.tro-visage { grid-area: mug; position: relative; align-self: stretch; background: var(--fond-3); }
+.tro-visage > * { position: absolute; inset: 0; display: grid; place-items: center; }
+.tro-visage img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.tro-nom { grid-area: nom; font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }
+.tro-joueur { grid-area: qui; display: flex; align-items: center; gap: var(--esp-1); min-width: 0; font: 800 var(--t-4)/1.15 var(--display); }
+.tro-joueur b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tro-val { grid-area: val; font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--or); }
+.tro-sous { grid-area: sous; font: 500 var(--t-1)/1.25 var(--corps); color: var(--encre-2); }
+.tro-etoiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1); margin-bottom: var(--esp-3); }
+@media (min-width: 1000px) { .tro-etoiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.tro-etoile .lien-joueur { grid-template-columns: 36px minmax(0, 1fr); grid-template-areas: "mug qui"; gap: 0 6px; min-height: 56px; }
+.tro-qui { grid-area: qui; display: grid; gap: 1px; min-width: 0; font: 800 var(--t-2)/1.15 var(--display); }
+.tro-qui > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tro-qui small { font: 600 var(--t-1)/1.2 var(--display); color: var(--encre-2); }
+.tro-qui em { font-style: normal; color: var(--or); }
 .tro-titre { margin: var(--esp-4) 0 var(--esp-2); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-2); }
 
 /* ---- Le niveau de la ligue : trois tuiles par mesure, puis le tableau ---- */
@@ -5172,6 +5188,24 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 .eq-carte-fiche b { flex: none; font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--or); }
 .eq-carte-fiche span { flex: 1 0 100%; white-space: nowrap; font-size: var(--t-1); color: var(--encre-3); }
 .eq-carte-pied { padding: 0 var(--esp-3) var(--esp-2); font-size: var(--t-1); color: var(--encre-3); }
+/* Au téléphone, une rangée par club (JP, 30 déc. 2026, sur maquette) : dix à l'écran au lieu de six. */
+@media (max-width: 679.98px), (orientation: landscape) and (max-height: 500px) {
+  .eq-grille { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: var(--esp-1); }
+  .eq-carte { grid-template: "band nom fiche" "band pied buts" / 92px minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding-right: 10px; }
+  .eq-carte-band { grid-area: band; align-self: stretch; display: grid; grid-template-columns: 30px 1fr; align-content: center; gap: 1px 6px; min-height: 52px; padding: 0 6px; border-bottom: 0; }
+  .eq-carte-band > :first-child { grid-row: 1 / 3; }
+  .eq-carte-tag:last-child { grid-row: 1 / 3; align-self: center; }
+  .eq-carte-an { margin: 0; }
+  .eq-carte-nom { grid-area: nom; align-self: end; padding: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .eq-carte-pied { grid-area: pied; align-self: start; padding: 0; white-space: nowrap; }
+  .eq-carte-fiche { display: contents; }
+  .eq-carte-fiche b { grid-area: fiche; place-self: end; }
+  .eq-carte-fiche span { grid-area: buts; place-self: start end; }
+}
+@media (max-width: 385px) {
+  .eq-carte { grid-template-columns: 82px minmax(0, 1fr) auto; column-gap: 7px; padding-right: 7px; }
+  .eq-carte-band { column-gap: 3px; padding: 0 2px; }
+}
 /* Un club : le bandeau et les trois onglets sont ancrés, le tableau défile sous eux, son en-tête collé. */
 .eq-tete { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--eq-band); color: var(--eq-ink); border-bottom: 2px solid var(--eq-stripe); }
 .eq-tete-band { display: flex; align-items: center; gap: var(--esp-2); font: 800 var(--t-3)/1 var(--display); }
