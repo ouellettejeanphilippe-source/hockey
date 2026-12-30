@@ -1852,6 +1852,35 @@ if (enabled) {
     await page.click('#hubModal .hub-suite');
     await page.waitForSelector('#playoffsSection .bk-serie', { timeout: 10000 });
     const series = await page.$$eval('#playoffsSection .bk-serie', l => l.length);
+    /*
+     * L'ÉCRAN DU CHAMPION (30 déc. 2026). Gagner la Coupe dépend du tirage : on rouvre les séries qu'on vient de jouer dans la peau
+     * du club qui l'a gagnée, tout révélé. Seize victoires, une case par ronde, trois pointeurs et un gardien, rien de coupé,
+     * et le bouton à l'écran du téléphone à l'ordinateur.
+     */
+    {
+      const ecran = page.viewportSize();
+      await page.evaluate(async () => {
+        const [{ ouvrirSeries }, { G, headshotHtml }, { teamLabel, teamShort, tagCourt }, { getTeamLogoHtml, getTeamBand }] = await Promise.all(['saison', 'game', 'bilan', 'logos'].map(m => import(new URL(`js/${m}.js`, document.baseURI).href)));
+        const nRondes = Math.max(...G.series.map(s => s.ronde)) + 1, you = G.series.find(s => s.ronde === nRondes - 1).winner, revele = [];
+        for (const s of G.series) revele[s.i] = s.feuilles.length;
+        ouvrirSeries({ series: G.series, nRondes, rondes: ['Premier tour', 'Deuxième tour', 'Demi-finales', 'Finale de la Coupe Stanley'], you, depuis: { ronde: nRondes - 1, revele }, onTermine: () => {},
+          ctx: { esc: t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), teamLabel, teamShort, tagCourt, logo: getTeamLogoHtml, band: getTeamBand, mug: headshotHtml } });
+      });
+      for (const [w, h] of [[390, 844], [844, 390], [768, 1024], [1366, 768]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(250);
+        const c = await page.evaluate(() => {
+          const e = document.querySelector('#hubModal .coupe'), b = document.querySelector('#hubModal .hub-suite').getBoundingClientRect();
+          return e ? { fiche: e.querySelector('.coupe-tete span').textContent, route: e.querySelectorAll('.coupe-route > div').length, gars: e.querySelectorAll('.coupe-gars > div').length,
+            coupes: [...e.querySelectorAll('b, span, small')].filter(x => x.scrollWidth > x.clientWidth + 1 && x.clientWidth).map(x => x.textContent.trim()), bouton: b.top >= 0 && b.bottom <= innerHeight + 1, large: e.scrollWidth <= e.clientWidth + 1 } : null;
+        });
+        if (!c || !/^16-\d+ en séries$/.test(c.fiche) || c.route !== 4 || c.gars !== 4 || c.coupes.length || !c.bouton || !c.large) errors.push(`l'écran du champion à ${w} px : ${JSON.stringify(c)}`);
+        else if (w === 1366) console.log(`   l'écran du champion : ${c.fiche}, quatre séries, quatre joueurs, le bouton à l'écran à quatre tailles`);
+      }
+      await page.setViewportSize(ecran);
+      await page.click('#hubModal .hub-suite');
+      await page.waitForTimeout(200);
+    }
     console.log(`   séries : ${noeuds} nœuds au tableau en cours, ${xe}, ${series} séries au tableau final`);
     if (!series) errors.push('séries : aucun tableau final');
     // Les rondes pas encore nées (S79) s'y dessinent « à venir » : le tableau en cours a ses quinze places.
