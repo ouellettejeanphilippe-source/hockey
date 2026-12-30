@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Le Bureau du 82-0 avant la saison (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Pendant le repêchage, le Bureau n'avait qu'une phrase et un bouton, et rien ne disait où le club était faible avant de lancer la saison. Les forces sont la moyenne des cotes qu'on lit déjà sur les fiches, sans les réservistes : ce n'est pas une prédiction.
+
 ### La Loto en cartes, l'exhibition en face-à-face (30 déc. 2026)
 
 JP, sur maquette : *Oui, les deux*. Au téléphone, la main de la Loto tenait en trois rangées de liste et l'exhibition s'arrêtait aux boutons : dans les deux cas, le bas de l'écran restait vide. La Loto avait pris la liste du vestiaire en même temps que lui, alors qu'elle n'a que trois joueurs à montrer : elle reprend ses cartes.

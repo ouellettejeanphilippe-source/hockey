@@ -7,13 +7,14 @@
 import { TRAITS, getTraits } from './traits.js';
 import { MT } from './charge-table.js';
 import { esc, estD as isD, glyphe, money, nomCourt } from './util.js';
-import { badgesDe, SLOTS, CASES_DE_BASE, fits, getUnitSynergy, identiteUnite, origineUnite, getPositionPenalty, ADAPT_MATCHS, partDesDeparts, lienDePaire, accordsDeLigne, PALIERS, AGRESSIVITES, agressiviteDeLigne } from './sim.js';
+import { badgesDe, SLOTS, CASES_DE_BASE, casesDuMode, fits, getUnitSynergy, identiteUnite, origineUnite, getPositionPenalty, ADAPT_MATCHS, partDesDeparts, lienDePaire, accordsDeLigne, PALIERS, AGRESSIVITES, agressiviteDeLigne } from './sim.js';
 import { alignementAuMieux, penaliteAffichee } from './impact.js';
+import { cote20 } from './niveaux.js';
 import { glisserDeposer } from './deposer.js';
 import { motDuBadge } from './gerant.js';
 import { couleurVive, fondEquipe, getTeamBand, getTeamLogoHtml } from './logos.js';
-import { $, G, MODE, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, capLeft, capUsed, chiffreCle, displayStats, estRenfort, formatName, headshotHtml, positionClass, positionLabel, render, roleTag, saveGame, saveOpts, setOption, setView, slotsLeft, toast, totalCases, zoneEcart, zoneTag } from './game.js';
-import { EN_LISTE, ajusterCartes, lesCotes, pastilleNiveau, rareteJoueur, slotShort } from './repechage.js';
+import { $, G, MODE, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, capLeft, capUsed, chiffreCle, displayStats, estRenfort, formatName, headshotHtml, positionClass, positionLabel, render, roleTag, saveGame, saveOpts, setOption, setView, signes, slotsLeft, toast, totalCases, zoneEcart, zoneTag } from './game.js';
+import { EN_LISTE, ajusterCartes, carteMiniHtml, lesCotes, pastilleNiveau, rareteJoueur, slotShort, uniteNom } from './repechage.js';
 import { ouvrirFiche, porteeRevele, showPlayerModal } from './fiche.js';
 
 /* La carte d'un joueur de l'alignement : sa fiche de saison une fois la ligue lancée, sa carte sinon. */
@@ -711,3 +712,42 @@ export function renderMain() {
     : `${total - reste} / ${total} · encore ${reste}`;
 }
 
+/*
+ * LE BUREAU AVANT LA SAISON (JP, 30 déc. 2026, sur maquette ; il n'avait qu'une phrase et un bouton) : les cases qui manquent
+ * par unité (toucher la vise au vestiaire), les forces de ceux qui s'habillent, en moyenne, et tes trois meilleurs signés.
+ */
+const moyenne = xs => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : null);
+const joueursDe = p => (G.shards.get(p.s) || {}).players;
+function forcesDuClub() {
+  const habilles = SLOTS.filter(s => !s.scratch && G.roster[s.i]).map(s => G.roster[s.i]);
+  const pat = habilles.filter(p => p.p !== 'G'), gard = habilles.filter(p => p.p === 'G');
+  if (surTable()) {
+    const de = (l, k) => moyenne(l.map(p => tableStats(p)[k]));
+    return { sur: 6, lignes: [...AXES_PATINEUR.map(k => [k, de(pat, k)]), ['AR', de(gard, 'AR')]].map(([k, v]) => [MT.AXE_MOT[k].split(' : ')[0], v]) };
+  }
+  const parMot = new Map();
+  for (const p of pat) for (const c of lesCotes(p) || []) parMot.set(c.mot, [...(parMot.get(c.mot) || []), c.v]);
+  return { sur: 20, lignes: [...[...parMot].map(([mot, l]) => [mot, moyenne(l)]), ['Gardiens', moyenne(gard.map(p => cote20(p, joueursDe(p))).filter(x => x != null))]] };
+}
+const vedettes = () => signes().map(p => [p, cote20(p, joueursDe(p)) ?? 0]).sort((a, b) => b[1] - a[1] || b[0].$ - a[0].$).slice(0, 3).map(([p]) => p);
+export function avantSaisonHtml() {
+  const unites = new Map();
+  for (const s of casesDuMode(G.mode)) if (!G.roster[s.i]) unites.set(uniteNom(s), [...(unites.get(uniteNom(s)) || []), s]);
+  const { sur, lignes } = forcesDuClub(), connues = lignes.filter(([, v]) => v != null), top = vedettes();
+  const role = s => (s.group === 'G' ? s.role : s.role.replace(uniteNom(s), '').trim());
+  const ton = v => (v / sur >= 0.65 ? 'bon' : v / sur >= 0.45 ? 'moyen' : 'bas');
+  return (unites.size ? `<section class="avs-bloc"><h3>Il te manque</h3><div class="avs-cases">${[...unites].map(([u, l]) =>
+      `<button type="button" data-avs-case="${l[0].i}" aria-label="Combler : ${esc(u)}, ${l[0].scratch ? l.length : l.map(role).join(', ')}">${esc(u)}<b>${l[0].scratch ? l.length : l.map(role).map(esc).join(' · ')}</b></button>`).join('')}</div></section>` : '')
+    + (connues.length ? `<section class="avs-bloc"><h3>Tes forces<span>moyenne sur ${sur}</span></h3><ul>${connues.map(([mot, v]) =>
+      `<li class="${ton(v)}"><span>${esc(mot)}</span><i style="--part:${Math.round(100 * v / sur)}%"></i><b>${sur === 6 ? v.toFixed(1).replace('.', ',') : Math.round(v)}</b></li>`).join('')}</ul></section>` : '')
+    + (top.length ? `<section class="avs-bloc"><h3>Tes vedettes</h3><div class="avs-vedettes">${top.map((p, k) => `<button type="button" data-avs-vedette="${k}" aria-label="Sa carte : ${esc(p.n)}">${carteMiniHtml(p)}</button>`).join('')}</div></section>` : '');
+}
+export function brancherAvantSaison(host) {
+  host.querySelectorAll('[data-avs-case]').forEach(b => { b.onclick = () => {
+    const s = SLOTS.find(x => x.i === Number(b.dataset.avsCase));
+    G.selectedSlot = null;
+    if (G.target === s.i) setView('pool'); else toucherLaCase(s, null)();
+  }; });
+  const top = vedettes();
+  host.querySelectorAll('[data-avs-vedette]').forEach(b => { b.onclick = () => ouvrirCarteDe(top[Number(b.dataset.avsVedette)]); });
+}
