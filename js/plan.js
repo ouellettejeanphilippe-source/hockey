@@ -24,7 +24,7 @@ function enBref(o, cle) {
   const qui = o.porteur ? nomCourt(o.porteur) : '', cible = o.vise && o.vise.sorte === 'joueur' ? o.vise.nom : qui, avec = qui ? `${qui} · ` : '';
   const e = (o.effets || []).filter(x => Math.round(Math.abs(x.k - 1) * 100) > 0)[0];
   if (o.but) return { dit: qui && cible !== qui ? `${qui} sert ${cible}` : `${cible} tire`, fx: surN(o.but) };
-  if (e) return { dit: `${avec}${e.qui === 'toi' ? 'tes tirs' : 'leurs tirs'}, ${duree(e.min)}`, fx: ecart(e.k) };
+  if (e) return { dit: `${avec}${e.qui === 'toi' ? 'tes tirs' : o.vise && o.vise.leur ? o.vise.nom : 'leurs tirs'}, ${duree(e.min)}`, fx: ecart(e.k) };
   if (o.gagnee) return { dit: `${avec}leurs tirs, s'il gagne`, fx: ecart(o.gagnee.k) };
   if (o.bulle) return { dit: `Leur 1er but arrêté, ${duree(o.bulle)}`, fx: o.sauve ? fois(o.sauve) : '' };
   if (o.mineure) return { dit: `${avec}une punition à eux`, fx: o.mesure ? fois(1 - o.mesure) : '' };

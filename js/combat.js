@@ -34,9 +34,9 @@ export const REGLE = {
   PRESENCE_F: [55, 50, 45, 40], PRESENCE_D: [70, 60, 50], PRESENCE_A_BOUT: 0.75, PRESENCE_RETARD: 1.15, RESTE: 15 / 60, SEGMENT_MIN: 2 / 60,
   P_ENFERME: 1 / 3, ENFERME: 15 / 60, ENFERME_VU: 12 / 60, K_PRIS: 2, APPARIE_DETTE: 0.6,
   DUREE_PRESENCE: 50 / 60, COUT_F: 2.3, COUT_D: 1.6, SEUIL_A_BOUT: 30, P_GEL: 0.12,
-  Q_BASE: 1.3, Q_MISE: 1.3, Q_ECRAN_SEUL: 1.15, K_FERME: 0.7, K_FERME_EUX: 0.7, K_DN_MEILLEURS: 0.8, K_BLOC: 0.7, K_OMBRE: 0.8, K_DUR: 1.6, K_DUR_EUX: 0.85, K_POLICIER: 0.85, POLICIER_ELAN: 0.5,
+  Q_BASE: 1.3, Q_MISE: 1.3, Q_ECRAN_SEUL: 1.15, K_FERME: 0.7, K_FERME_EUX: 0.7, K_DN_MEILLEURS: 0.8, K_BLOC: 0.7, K_OMBRE: 0.65, K_DUR: 1.6, K_DUR_EUX: 0.85, K_POLICIER: 0.85, POLICIER_ELAN: 0.5,
   K_ETOUFFE: 0.5, K_SERRE: 0.8, K_OUVERT: 1.05, K_SIX: 1.6, K_ARBITRES: 1.35,
-  PRESSION_MAX: 3, PHASE_FORTE: 1.5, PHASE_CONTRE: 0.75, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.5, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
+  PRESSION_MAX: 3, PHASE_FORTE: 1.5, PHASE_CONTRE: 0.75, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.7, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
   // La qualité d'une chance (le facteur de `jouerCote` sur la finition) et son plafond ; calées par robots.
   Q_CQ: 1.6, Q_FORTE: 1.2, P_MAX_CQ: 0.55, Q_ECHAPPEE: 2.2, Q_ECHAPPEE_FORTE: 2.6, P_MAX_ECHAPPEE: 0.6,   JAMBES_A_BOUT: 1, JAMBES_CARTE_A_BOUT: 6, JAMBES_BLOC: 4, JAMBES_PHYSIO: 6,
   SEUIL_BLESSURE: 70, SEUIL_FIN: 60, P_BLOC: 0.15, COIN_ECOPE: 0.25, COIN_ECOPE_FORT: 0.125,
@@ -115,11 +115,11 @@ export const CARTES = {
   tir: { famille: 'att', etage: 'club', usage: 'paquet', moments: ['avantage'], nom: 'Sur réception', ico: '🎯', cout: 1, badges: ['sniper'], vise: 'un joueur', duree: 'un tir', texte: 'Chance ×1,6, part 65 %', fort: 'Chance ×1,9, part 65 % (★)' },
   passe: { famille: 'att', etage: 'club', usage: 'paquet', moments: ['zone'], nom: 'L\'enclave', ico: '🅰', cout: 1, badges: ['passeur', 'offensif'], cible: 'coequipier', vise: 'un joueur', duree: 'un tir', texte: 'Passe : ×1,6, part 65 %', fort: 'Passe : ×1,9, part 65 % (★)' },
   coin: { famille: 'rob', etage: 'club', usage: 'paquet', moments: ['ouverture'], nom: 'Dans le coin', ico: '🪠', cout: 1, badges: ['energie', 'power', 'physique'], vise: 'ton unité', duree: 'une présence', texte: 'Mineure à eux : sifflet 20 à 60 %', fort: 'Mineure à eux : sifflet 20 à 60 % (★)' },
-  ombre: { famille: 'def', etage: 'club', usage: 'paquet', moments: ['grostrio'], nom: 'L\'ombre', ico: '🔧', cout: 1, badges: ['checker', 'deuxsens'], vise: 'ton unité', duree: '5 min', texte: `Leurs tirs ${plage(REGLE.K_OMBRE)}` },
+  ombre: { famille: 'def', etage: 'club', usage: 'paquet', moments: ['grostrio'], nom: 'L\'ombre', ico: '🔧', cout: 1, badges: ['checker', 'deuxsens'], vise: 'leur gros trio', duree: '5 min', texte: `Leurs tirs ${plage(REGLE.K_OMBRE)}` },
   bloc: { famille: 'def', etage: 'club', usage: 'paquet', moments: ['desavantage'], nom: 'Bloquer', ico: '🛑', cout: 1, badges: ['defensif', 'physique'], vise: 'tout ton club', duree: 'la punition', texte: `Leurs tirs ${plage(REGLE.K_BLOC)}`, fort: `Leurs tirs ${plage(REGLE.K_BLOC)}, sans risque ★` },
   mise: { famille: 'jeu', etage: null, usage: 'paquet', moments: ['mi'], nom: 'S\'installer', ico: '🧩', cout: 1, badges: null, qui: 'ton club', vise: 'un joueur', duree: 'un tir', texte: 'Chance ×1,3, part 65 %' },
   ecran: { famille: 'rob', etage: 'club', usage: 'paquet', moments: ['avantage'], nom: 'L\'écran', ico: '🦍', cout: 1, badges: ['power', 'physique'], vise: 'un joueur', duree: 'un tir', texte: 'Chance ×1,8, part 65 %', fort: 'Chance ×2,2, part 65 % (★)' },
-  echappee: { famille: 'att', etage: 'club', usage: 'unefois', moments: ['tenir'], nom: 'L\'échappée', ico: '🏒', cout: 2, badges: ['manieur'], etoile: true, vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,2, part 50 %', fort: 'Seul : ×2,6, part 50 % (★)' },
+  echappee: { famille: 'att', etage: 'club', usage: 'unefois', moments: ['tenir'], nom: 'L\'échappée', ico: '🏒', cout: 1, badges: ['manieur'], etoile: true, vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,2, part 70 %', fort: 'Seul : ×2,6, part 70 % (★)' },
   policier: { famille: 'rob', etage: 'club', usage: 'paquet', moments: ['ouverture', 'coup'], nom: 'Le policier', ico: '👊', cout: 1, badges: ['bagarreur', 'physique', 'power'], vise: 'tout ton club', duree: '3 min', texte: `Gagnée : +4 jambes, eux ${plage(REGLE.K_POLICIER)}` },
   vol: { famille: 'def', etage: null, usage: 'unefois', moments: ['desavantage'], nom: 'Le vol', ico: '🧤', cout: 0, badges: null, gardien: true, qui: 'ton gardien', vise: 'tout ton club', duree: '2 min', texte: 'Leur 1er but : volé 30 à 70 %' },
   reservoir: { famille: 'att', etage: null, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'Le réservoir', ico: '🔥', cout: 0, badges: null, qui: 'ton meilleur trio', vise: 'un joueur', duree: 'deux présences', texte: '2 chances ×1,6, part 65 %' },
@@ -132,7 +132,7 @@ export const CARTES = {
   relais: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'Le relais', ico: '🔗', cout: 0, badges: null, metier: ['passeur'], vise: 'tout ton club', duree: '3 min', texte: `Tes tirs ${plage(1.18)}` },
   echecavant: { sorte: 'jeu', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'L\'échec avant', ico: '🐺', cout: 0, badges: null, metier: ['energie'], vise: 'ton unité', duree: '3 min', texte: `Leurs tirs ${plage(0.82)}` },
   contre: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi', 'ouverture'], nom: 'Contre-attaque', ico: '⚡', cout: 1, badges: null, metier: ['energie'], vise: 'un joueur', duree: 'un tir', texte: 'À trois : chance ×1,7, part 70 %' },
-  plombier: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'ton 3e ou ton 4e trio saute', siCourt: '3e ou 4e trio', nom: 'Le plombier', ico: '🪠', cout: 1, badges: null, qui: 'ton 3e ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: `3e ou 4e trio : tes tirs ${plage(1.18)}` },
+  plombier: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'ton 3e ou ton 4e trio saute', siCourt: '3e ou 4e trio', nom: 'Le plombier', ico: '🪠', cout: 0, badges: null, qui: 'ton 3e ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: `3e ou 4e trio : tes tirs ${plage(1.18)}` },
   quatretrios: { sorte: 'cond', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['mi', 'ouverture'], si: 'tes quatre trios à 60 de jambes ou plus', siCourt: 'Quatre trios à 60', nom: 'Quatre trios', ico: '🔄', cout: 0, badges: null, qui: 'tes quatre trios', vise: 'tout ton club', duree: '4 min', texte: 'Tes tirs ×1,16 (×1,30 en 3e)' },
   /* ---------- l'ouverture d'une période ---------- */
   premiere: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['ouverture'], nom: 'Le tableau', ico: '📝', cout: 0, badges: null, metier: ['passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Jeu dessiné : ×1,8, part 80 %' },
@@ -158,14 +158,14 @@ export const CARTES = {
   bousculer: { sorte: 'jeu', famille: 'rob', etage: 'club', niveau: 2, usage: 'paquet', moments: ['zone'], nom: 'Bousculer', ico: '💥', cout: 0, badges: null, metier: ['power'], vise: 'tout ton club', duree: 'la période', texte: `Tes tirs ${plage(1.2)} · vu 45 %` },
   butgarage: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 2, usage: 'paquet', moments: ['zone'], si: 'un joueur sans badge Or de ton 3e ou 4e trio saute', siCourt: 'Un ouvrier saute', nom: 'But de garage', ico: '🧹', cout: 1, badges: null, qui: 'un ouvrier de ton 3e ou 4e trio', vise: 'un joueur', duree: 'un tir', texte: 'Rebond : chance ×2,1, part 65 %' },
   /* ---------- la mise en jeu dans ta zone ---------- */
-  couvrir: { sorte: 'jeu', famille: 'def', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['tenir'], nom: 'Couvrir', ico: '🛡', cout: 0, badges: null, metier: ['defensif'], vise: 'ton unité', duree: '3 min', texte: 'Leurs tirs ×0,72 à ×0,95' },
-  hommeconfiance: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 2, usage: 'paquet', moments: ['grostrio'], si: 'un Two-way sur la glace', siCourt: 'Un Two-way', nom: 'Le Two-way', ico: '🔧', cout: 1, badges: null, qui: 'un Two-way', vise: 'ton unité', duree: '2 min', texte: `Leurs tirs ${plage(0.76)}` },
+  couvrir: { sorte: 'jeu', famille: 'def', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['tenir'], nom: 'Couvrir', ico: '🛡', cout: 0, badges: null, metier: ['defensif'], vise: 'leur gros trio', duree: '5 min', texte: 'Leurs tirs ×0,72 à ×0,95' },
+  hommeconfiance: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 2, usage: 'paquet', moments: ['grostrio'], si: 'un Two-way sur la glace', siCourt: 'Un Two-way', nom: 'Le Two-way', ico: '🔧', cout: 1, badges: null, qui: 'un Two-way', vise: 'leur gros trio', duree: '5 min', texte: `Leurs tirs ${plage(0.76)}` },
   /* ---------- l'avantage numérique ---------- */
   quartarriere: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['avantage'], si: 'un défenseur Offensif sur la glace', siCourt: 'Un D Offensif', nom: 'Quart-arrière', ico: '📍', cout: 0, badges: null, qui: 'un défenseur Offensif', vise: 'tout ton club', duree: '2 min', texte: `Tes tirs ${plage(1.3)}` },
   deviation: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['avantage'], nom: 'La déviation', ico: '🏹', cout: 0, badges: null, metier: ['power'], vise: 'un joueur', duree: 'un tir', texte: 'Déviation : ×2,0, part 40 %' },
   /* ---------- le désavantage numérique ---------- */
   degagement: { sorte: 'jeu', famille: 'def', etage: 'generale', niveau: 1, usage: 'paquet', moments: ['desavantage'], nom: 'Le dégagement', ico: '🧹', cout: 0, badges: null, metier: ['defensif'], vise: 'tout ton club', duree: '2 min', texte: `Leurs tirs ${plage(0.9)}` },
-  butdesav: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['desavantage'], si: 'un Checker ou un Two-way sur la glace', siCourt: 'Checker ou Two-way', nom: 'But en DN', ico: '⬇', cout: 1, badges: null, qui: 'un Checker ou un Two-way', vise: 'un joueur', duree: 'un tir', texte: 'Échappée : ×2,1, part 70 %' },
+  butdesav: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['desavantage'], si: 'un Checker ou un Two-way sur la glace', siCourt: 'Checker ou Two-way', nom: 'But en DN', ico: '⬇', cout: 0, badges: null, qui: 'un Checker ou un Two-way', vise: 'un joueur', duree: 'un tir', texte: 'Échappée : ×2,1, part 70 %' },
   /* ---------- le coup ---------- */
   coudetete: { sorte: 'jeu', famille: 'rob', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['coup'], nom: 'Le coude', ico: '🫨', cout: 0, badges: ['bagarreur', 'physique'], vise: 'tout ton club', duree: '5 min', texte: 'Leurs tirs ×0,60 · vu 45 %' },
   echecderriere: { sorte: 'jeu', famille: 'rob', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['coup'], nom: 'Par-derrière', ico: '🔙', cout: 0, badges: null, metier: ['physique'], vise: 'eux', duree: '3 min', texte: 'Leur meilleur D sort · vu 50 %' },
@@ -539,9 +539,19 @@ export function momentsMaudits(graine, cles) {
   const libres = melanger(Object.keys(MOMENTS_DU_PLAN), generateur(`${graine}:maudites`));
   return Object.fromEntries(cles.slice(0, libres.length).map((cle, i) => [libres[i], cle]));
 }
-/* CE QU'UNE CARTE VAUT, en buts : une chance vaut sa chance d'entrer ; un effet sur les lancers, ce qu'il ajoute ou enlève d'un match ordinaire (`BUTS_MIN` par minute). */
-const BUTS_MIN = 3 / 60;
-export const valeurDe = op => (op.but || 0) + (op.effets || []).reduce((n, e) => n + (e.qui === 'eux' ? 1 - e.k : e.k - 1) * e.min * BUTS_MIN, 0) + (op.mineure ? 0.2 : 0) + (op.bulle ? op.bulle * BUTS_MIN : 0);
+/*
+ * CE QU'UNE CARTE VAUT, en buts, pour l'ordre des cartes et le plan d'office (mesuré le 30 déc. 2026, chaque carte contre le même moment vide ;
+ * scripts/mesure_plan.mjs). Une chance vaut sa chance d'entrer, moins les lancers qu'elle remplace si elle part ; un effet, ce qu'il ajoute ou enlève
+ * d'un match ordinaire (`BUTS_MIN` par minute), sur la glace qu'il reste (`GLACE` : celle d'un trio, celle d'un club à forces égales) ; une carte qui peut
+ * être vue, ce qui reste une fois payé ; un cran de jambes pris au trio coûte `CRAN`, autant qu'une petite carte rapporte. `VAUT` : celles qui ne donnent ni chance ni lancers.
+ */
+const BUTS_MIN = 3 / 60, MINEURE = 0.15, GLACE = { unite: 12, club: 45 }, VAUT = { arret: 0.13, policier: 0.07, coin: 0.06, oxygene: 0.05 }, CRAN = 0.035;
+export const valeurDe = op => {
+  const glace = GLACE[op.vise && op.vise.sorte === 'unite' ? 'unite' : 'club'], vu = op.mesure || 0;
+  const gain = (VAUT[op.carte && op.carte.cle] || 0) + (op.but ? op.but - (op.part || 0) * (1 - REGLE.K_JEU) * REGLE.FENETRE_JEU * BUTS_MIN : 0)
+    + (op.effets || []).reduce((n, e) => n + (e.qui === 'eux' ? 1 - e.k : e.k - 1) * Math.min(e.min, glace) * BUTS_MIN, 0) + (op.mineure ? MINEURE : 0) + (op.bulle ? op.bulle * BUTS_MIN * (op.sauve || 1) : 0);
+  return gain * (1 - vu) - MINEURE * vu - CRAN * Math.max(0, op.carte ? CARTES[op.carte.cle].cout : 0);
+};
 /*
  * QUI PEUT JOUER CETTE CARTE (JP, 28 déc. 2026 : *un moyen de privilégier un joueur*), le meilleur d'abord : chaque patineur habillé
  * dont la carte prend le nom, avec ce qu'elle vaut sur lui. Lu sur le match, sans rien poser ni tirer ; vide pour une carte que
@@ -565,6 +575,7 @@ function planDOffice(M, c, cles, deja = {}) {
     if (deja[k]) continue;
     let mieux = null;
     for (const cle of new Set([...cles, CARTE_DU_MOMENT[k]])) {
+      if (cle === 'pacte') continue;   // son prix dure toute la run : il se pose à la main
       const base = cle === CARTE_DU_MOMENT[k] && !(reste[cle] > 0);
       if (!vaAuMoment(cle, k) || (!base && !(reste[cle] > 0))) continue;
       const choix = porteurs(cle).map(x => ({ ...x, v: x.v * (1 - REGLE.PLAN_PARTAGE * (pris[`${x.g}${x.u}`] || 0)) })).sort((a, b) => b.v - a.v)[0] || null;
@@ -807,6 +818,9 @@ function ouvrirLeMatch(M) {
 /* ---------- la rotation du coach ---------- */
 const forceTrio = (S, u) => (attaqueDe(S.U.F[u] || []) ?? 0) + 0.5 * (defenseDe(S.U.F[u] || []) ?? 0);
 const meilleursTrios = S => [0, 1, 2, 3].filter(u => S.U.F[u].length).sort((a, b) => forceTrio(S, b) - forceTrio(S, a));
+/* LE TRIO DE CELUI QU'ON SUIT (JP, 30 déc. 2026 : *leur gros trio*) : L'ombre, Couvrir et Le Two-way pèsent sur le trio de leur vedette, chaque fois
+   qu'il est sur la glace. Avant, ils pesaient quand TON unité y était, contre n'importe qui : mesurés à zéro but sur 1 400 cartes jouées. */
+const trioVise = (O, p) => { const u = Math.max(0, O.U.F.findIndex(l => l.includes(p))); return { unite: { cote: O.c, g: 'F', u }, vise: { sorte: 'unite', nom: `le trio ${deNom(nomCourt(p))}`, leur: true } }; };
 const dispo = (S, g, limite) => S.U[g].map((u, i) => u.length > 0 && (!limite || limite.includes(i)));
 /* Le prochain d'une rotation : le plus en retard sur sa part de glace (PART_UNITE), un trio frais d'abord ; jamais celui qui sort. Pur. */
 function prochain(S, g, sauf = null, limite = null) {
@@ -1315,6 +1329,8 @@ function jouerLaPose(M, it, t, P, U) {
     S.avortees = (S.avortees || 0) + 1;
     return null;
   }
+  // Le jeu dessiné remplace une part des lancers de sa fenêtre : seulement s'il part, une fois par carte.
+  if (it.origine === 'carte' && REGLE.K_JEU < 1 && S.jeuA !== it.arret) { S.jeuA = it.arret; effet(M, c, REGLE.K_JEU, REGLE.FENETRE_JEU, 'Le jeu dessiné'); }
   if (x.passeur && !surGlace.includes(x.passeur)) x.passeur = null;
   const nt = nomCourt(x.tireur), act = { acteurs: [x.tireur, ...(x.passeur ? [x.passeur] : [])] };
   const devant = x.devant && surGlace.includes(x.devant) && x.devant !== x.tireur ? x.devant : null;
@@ -1482,9 +1498,9 @@ function optionDeCarte(M, S, carte, genres, x) {
     case 'bloc': lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], ['leur attaque', attaqueDe(O.U.F[0])]];
       vise = viseUnite; dit = { effets: [{ qui: 'eux', k: selon(REGLE.K_BLOC, lecture[0][1], lecture[1][1], -5), min: m ? Math.max(1, m.entree.fin - t) : 3 }] };
       fx = () => { if (sonUnite) partir(); effet(M, o, dit.effets[0].k, dit.effets[0].min, def.nom, sonUnite); perdreJambes(por, forte ? 2 : REGLE.JAMBES_BLOC); M.cours.dire(t, c, `${nomCourt(por)} se jette devant leurs lancers`, { carte: def.nom, acteurs: [por] }); if (!forte && !(M.paire && M.paire[o].includes('att'))) deDeBlessure(M, S, por, { bloc: true }, t, pb); }; break;
-    case 'ombre': { const vedette = meilleursFinisseurs(O.U.F.flat())[0]; lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], [`${nomCourt(vedette)} · Tir`, axeDe(vedette, 'tir')]]; texte = `${nomCourt(por)} suit ${nomCourt(vedette)} partout pendant cinq minutes : ils lancent moins.`;
-      vise = viseUnite; dit = { effets: [{ qui: 'eux', k: selon(REGLE.K_OMBRE, lecture[0][1], lecture[1][1], 2), min: 5 }] };
-      fx = () => { if (sonUnite) partir(); effet(M, o, dit.effets[0].k, 5, def.nom, sonUnite); M.cours.dire(t, c, `${nomCourt(por)} ne lâche plus ${nomCourt(vedette)}`, { carte: def.nom, acteurs: [por], acteursEux: [vedette] }); }; break; }
+    case 'ombre': { const vedette = meilleursFinisseurs(O.U.F.flat())[0]; lecture = [[`${nomCourt(por)} · Défense`, axeDe(por, 'defense')], [`${nomCourt(vedette)} · Tir`, axeDe(vedette, 'tir')]]; texte = `${nomCourt(por)} suit ${nomCourt(vedette)} partout : son trio lance moins, cinq minutes de sa glace.`;
+      vise = m ? viseClub : trioVise(O, vedette).vise; dit = { effets: [{ qui: 'eux', k: selon(REGLE.K_OMBRE, lecture[0][1], lecture[1][1], 2), min: 5 }] };
+      fx = () => { if (sonUnite) partir(); effet(M, o, dit.effets[0].k, 5, def.nom, m ? null : trioVise(O, vedette).unite); M.cours.dire(t, c, `${nomCourt(por)} ne lâche plus ${nomCourt(vedette)}`, { carte: def.nom, acteurs: [por], acteursEux: [vedette] }); }; break; }
     case 'vol': vise = viseClub; lecture = [[`${nomCourt(S.G)} · Arrêts`, axeDe(S.G, 'arrets') ?? cote20(S.G)], ['leur attaque', attaqueDe(O.U.F[0])]]; dit = { bulle: 2, sauve: borner(chanceDe(lecture[0][1] + 6, lecture[1][1], REGLE.VOL_P), 0.3, 0.7) }; fx = () => { S.vol = { jusqu: t + 2, p: dit.sauve }; M.cours.dire(t, c, `${nomCourt(S.G)} est dans sa bulle le temps de la punition`, { carte: def.nom }); }; break;
     case 'arret': vise = viseClub; dit = { jambes: REGLE.JAMBES_CRAN, elan: 'coupe' }; lecture = [['tes jambes les plus basses', Math.min(...jb(S, 'F'))], ['les leurs', (e => (e >= 75 ? 'fraîches' : e >= 50 ? 'bonnes' : e >= REGLE.SEUIL_A_BOUT ? 'fatiguées' : 'à bout'))(Math.min(...jb(O, 'F')))]]; fx = () => { for (const gg of ['F', 'D']) S.U[gg].forEach((_, k) => payer(M, S, gg, k, 1, 'Le temps d\'arrêt')); S.echanges = Math.max(S.echanges, 1); if (c !== M.humain) brasserAuto(M, S); }; break;
     case 'reservoir': { const T = meilleursTrios(S), u1 = T[0], tireurs = meilleursFinisseurs(S.U.F[u1].filter(p => !estAssis(M, p, t + EPS)), 2); if (!tireurs.length) return { raison: 'aucun tireur libre' };
@@ -1579,9 +1595,9 @@ const JEUX = {
     if (!p) return nonOfferte('se joue quand un joueur sans badge Or de ton 3e ou 4e trio saute');
     return [{ nom: '', condition: { dit: `${X.n(p)}, sans badge Or, au ${ORD[X.u]} trio`, ok: true }, texte: `${X.n(p)} pousse le rebond du bout du bâton : laid, mais dangereux.`, porteur: p, lecture: X.vsG(p), part: 0.65, classe: 'att', go: X.chance(p, 2.1, 0.65, { dit: `Le but de garage : ${X.n(p)} pousse le rebond` }) }]; },
   /* ---------- la mise en jeu dans ta zone ---------- */
-  couvrir: X => [{ nom: `Couvrir ${X.n(X.vedette)}`, texte: `${X.n(X.DD)} ne lâche pas ${X.n(X.vedette)} : ils lancent moins, trois minutes.`, porteur: X.DD, lecture: [[`${X.n(X.DD)} · Défense`, X.dfs(X.DD)], [`${X.n(X.vedette)} · Tir`, X.tir(X.vedette)]], classe: 'ombre', go: X.moins(borner(0.9 - 0.02 * ((X.dfs(X.DD) ?? 10) - (X.tir(X.vedette) ?? 10)), 0.72, 0.95), 3) }],
+  couvrir: X => [{ nom: `Couvrir ${X.n(X.vedette)}`, texte: `${X.n(X.DD)} ne lâche pas ${X.n(X.vedette)} : son trio lance moins, cinq minutes de sa glace.`, porteur: X.DD, suit: X.vedette, lecture: [[`${X.n(X.DD)} · Défense`, X.dfs(X.DD)], [`${X.n(X.vedette)} · Tir`, X.tir(X.vedette)]], classe: 'ombre', go: X.moins(borner(0.9 - 0.02 * ((X.dfs(X.DD) ?? 10) - (X.tir(X.vedette) ?? 10)), 0.72, 0.95), 5) }],
   hommeconfiance: X => { const p = [...X.F, ...X.D].find(q => porteBadge(q, 'deuxsens')) || null; if (!p) return nonOfferte('se joue avec un Two-way sur la glace');
-    return [{ nom: '', condition: { dit: `${X.n(p)}, Two-way, sur la glace`, ok: true }, texte: `C'est ${X.n(p)} que le coach envoie : ils lancent beaucoup moins deux minutes.`, porteur: p, lecture: [[`${X.n(p)} · Défense`, X.dfs(p)], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(selon(0.76, X.dfs(p), X.attEux, 2), 2) }]; },
+    return [{ nom: '', condition: { dit: `${X.n(p)}, Two-way, sur la glace`, ok: true }, texte: `C'est ${X.n(p)} que le coach envoie contre ${X.n(X.vedette)} : son trio lance beaucoup moins, cinq minutes de sa glace.`, porteur: p, suit: X.vedette, lecture: [[`${X.n(p)} · Défense`, X.dfs(p)], ['leur attaque', X.attEux]], classe: 'ferme', go: X.moins(selon(0.76, X.dfs(p), X.attEux, 2), 5) }]; },
   /* ---------- l'avantage numérique ---------- */
   quartarriere: X => { const p = X.D.find(q => porteBadge(q, 'offensif')) || null; if (!p) return nonOfferte('se joue avec un défenseur Offensif sur la glace');
     return [{ nom: '', condition: { dit: `${X.n(p)}, défenseur Offensif, sur la glace`, ok: true }, texte: `${X.n(p)} dirige l'avantage de la ligne bleue : tu lances nettement plus deux minutes.`, porteur: p, lecture: [[`${X.n(p)} · Jeu`, X.jeu(p)], ['leur défense', X.defEux]], classe: 'jeu', vise: 'club', go: X.plus(selon(1.3, X.jeu(p), X.defEux, 4), 2) }]; },
@@ -1667,7 +1683,7 @@ function optionsDeJeu(M, S, carte, genres) {
     // Chaque geste dit aussi ce qu'il joue, pour le dos de la carte (V36) : `effets` (qui lance plus ou moins, de combien, combien de minutes), `q` (le danger d'une chance), `bulle`.
     vers: null, moins: (k, min) => Object.assign(() => effet(M, o, fortM(k), min, nom, X.vers), { tirs: true, effets: [{ qui: 'eux', k: fortM(k), min }] }), plus: (k, min) => Object.assign(() => effet(M, c, fortM(k), min, nom, X.vers), { tirs: true, effets: [{ qui: 'toi', k: fortM(k), min }] }),
     envoyer: trio => () => envoi(S, [{ trio, nom }]), bulle: min => Object.assign(() => { S.vol = { jusqu: t + min }; M.cours.dire(t, c, `${nomCourt(S.G)} est dans sa bulle pour ${min} minutes`, { carte: nom }); }, { bulle: min }),
-    suite: (...l) => { const m = l.find(f => f.mesure != null); return Object.assign(() => { for (const f of l) f(); }, { v: l.find(f => f.v != null)?.v, q: l.find(f => f.q != null)?.q, tirs: l.some(f => f.tirs), effets: l.flatMap(f => f.effets || []), bulle: l.find(f => f.bulle)?.bulle, joueur: l.find(f => f.joueur)?.joueur || null, ...(m ? { mesure: m.mesure, prix: m.prix } : {}) }); } };
+    suite: (...l) => { const m = l.find(f => f.mesure != null); return Object.assign(() => { for (const f of l) f(); }, { v: l.find(f => f.v != null)?.v, q: l.find(f => f.q != null)?.q, tirs: l.some(f => f.tirs), effets: l.flatMap(f => f.effets || []), lancer: l.find(f => f.lancer)?.lancer, bulle: l.find(f => f.bulle)?.bulle, joueur: l.find(f => f.joueur)?.joueur || null, ...(m ? { mesure: m.mesure, prix: m.prix } : {}) }); } };
   // LA MESURE (V35, mécanique neuve 1) : un gain que le moteur joue, et une chance d'être vu, dite en % sur la carte et tirée
   // pour vrai. Vu, le gain tombe et le prix se paie (par défaut, une mineure à toi). Des arbitres sévères voient plus.
   // L'ÉPOQUE (V35, mécanique neuve 4) : la saison d'un joueur (`p.s`, celle de sa carte ; sinon celle de son club), celle de ton
@@ -1718,12 +1734,13 @@ function optionsDeJeu(M, S, carte, genres) {
     // Ce qu'elle vise : un patineur la porte, c'est son unité ; sinon (la foule, l'arbitre, ton gardien, ton coach), tout le club ;
     // `vise` de l'option tranche les exceptions. Pendant une punition, les trios ne sautent pas : tout le club.
     const surUnite = !!y.go.tirs && !m && (y.vise ? y.vise === 'unite' : !!y.porteur && y.porteur !== S.G);
-    const vise = y.go.tirs ? (surUnite ? { sorte: 'unite', nom: `ton ${nomUnite('F', cu)}` } : { sorte: 'club', nom: 'tout ton club' }) : y.go.joueur ? { sorte: 'joueur', nom: nomCourt(y.go.joueur) } : { sorte: 'club', nom: 'tout ton club' };
+    const leur = surUnite && y.suit ? trioVise(O, y.suit) : null;
+    const vise = leur ? leur.vise : y.go.tirs ? (surUnite ? { sorte: 'unite', nom: `ton ${nomUnite('F', cu)}` } : { sorte: 'club', nom: 'tout ton club' }) : y.go.joueur ? { sorte: 'joueur', nom: nomCourt(y.go.joueur) } : { sorte: 'club', nom: 'tout ton club' };
     return { cle: `carte:${carte.id}:${k}`, sorte: 'carte', carte, nom, ico: def.ico, texte: y.texte, bref: y.bref || null, forte: !!tenant, metier: tenant ? { joueur: tenant, badge: def.metier.find(b => badgesDe(tenant).some(x => x.cle === b)) } : null, porteur: y.porteur || null, cible: y.cible || null, risque: null, lecture: y.lecture, aBout, unite: { g: 'F', u: cu }, part: y.part || null, vise, classe: y.classe, condition: y.condition || null, niveau: def.niveau, mesure: y.go.mesure ?? null, vuDit: y.vuDit || null, sanction: y.go.mesure ? (y.prix || y.go.prix) : null,
       danger: y.go.q ?? null, but: c === M.humain && y.go.lancer && y.part ? butDeLaChance(M, c, y.go.lancer, F, y.part) : null, effets: y.go.effets || [], bulle: y.go.bulle ?? null, mineure: !!y.go.mineure,
       cout: cout ? `${cout > 0 ? '−' : '+'}${Math.abs(cout) * REGLE.JAMBES_CRAN} de jambes au ${nomUnite('F', cu)}${aBout ? ' · à bout' : ''}` : 'sans coût',
       // Ce que la carte a payé suit la pose qui la porte : si le jeu n'a pas lieu, `rembourser` rend les jambes (ou les reprend, d'une carte qui en donnait).
-      fx: () => { if (cout) payer(M, S, 'F', cu, -cout, nom); if (aBout) for (const p of S.U.F[cu]) perdreJambes(p, REGLE.JAMBES_CARTE_A_BOUT); if ((y.classe === 'att' || surUnite) && !y.unite && !m) envoi(S, [{ trio: u, paire: pd, nom }]); X.vers = surUnite ? { cote: c, g: 'F', u: cu } : null;
+      fx: () => { if (cout) payer(M, S, 'F', cu, -cout, nom); if (aBout) for (const p of S.U.F[cu]) perdreJambes(p, REGLE.JAMBES_CARTE_A_BOUT); if ((y.classe === 'att' || surUnite) && !y.unite && !m) envoi(S, [{ trio: u, paire: pd, nom }]); X.vers = leur ? leur.unite : surUnite ? { cote: c, g: 'F', u: cu } : null;
         if (invite && y.porteur === nomme) (m.cote === c ? m.plus : (m.plusDN ||= [])).push(nomme);
         const avant = S.poses.length; y.go();
         const neuves = S.poses.slice(avant), porte = neuves.find(it => it.carte) || neuves[0];
@@ -1854,7 +1871,7 @@ function construire(M, x, c) {
   // La carte que ce club a posée à ce moment ; elle part, ou elle dit pourquoi elle reste.
   const main = [], carte = x.moment ? carteDuMoment(S, x.moment[c]) : null;
   if (carte) {
-    const op = optionDeCarte(M, S, carte, SITUATIONS.includes(genre) ? CARTES[carte.cle].moments : genres), usage = usageDe(carte.cle), bout = y => y.aBout || (y.risque && y.risque.blessure > 0.2);
+    const op = optionDeCarte(M, S, carte, SITUATIONS.includes(genre) || (MOMENTS_DU_PLAN[x.moment[c]].aussi || []).includes(carte.cle) ? CARTES[carte.cle].moments : genres), usage = usageDe(carte.cle), bout = y => y.aBout || (y.risque && y.risque.blessure > 0.2);
     const y = op.raison ? null : op.liste ? op.liste[0] : { ...op, classe: CLASSE[carte.cle] };
     if (/^se joue à :/.test(op.raison || '')) main.length = 0;   // l'autre filet, l'autre pointage : son moment n'est pas là, elle attend
     else if (!y || (y.condition && !y.condition.ok) || bout(y)) main.push({ carte, raison: op.raison || (y && bout(y) ? 'ses joueurs sont à bout de jambes' : `il fallait ${y && y.condition ? y.condition.dit : 'autre chose'}`) });
@@ -1869,7 +1886,7 @@ function construire(M, x, c) {
   // La phase : chaque carte dit si l'arrêt se joue dans la sienne, et sa chance de partir affichée (sa chance de but avec elle) est celle qui sera tirée.
   const phase = x.phase ? x.phase[c] : null;
   for (const y of options) if (y.sorte === 'carte') { const k = forceDePhase(y.carte.cle, phase); y.phase = { sienne: phaseDeCarte(y.carte.cle), k }; if (y.part && k !== 1) { const part = Math.min(0.95, y.part * k); if (y.but) y.but *= part / y.part; y.part = part; } }
-  for (const y of options) if (y.sorte === 'carte' && (!y.condition || y.condition.ok)) { if (CARTES[y.carte.cle].elan) y.elan = ELAN.CARTE; else if (y.carte.cle === 'arret' && signe(c) * elanDe(M, t) < 0) y.elan = 'coupe'; }
+  for (const y of options) if (y.sorte === 'carte' && (!y.condition || y.condition.ok)) { if (CARTES[y.carte.cle].elan) y.elan = ELAN.CARTE; else if (['arret', 'presenceenergie'].includes(y.carte.cle) && signe(c) * elanDe(M, t) < 0) y.elan = 'coupe'; }
   return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, phase, etat: etatDuChoix(M), options, main };
 }
 /* Leur intention a pesé sa période : ses effets se lèvent, et le profil du moteur se refait sans elle. */
@@ -1955,7 +1972,6 @@ function appliquerLaPaire(M, x, cles) {
     S.deSuite = ops[c].some(o => o.sorte === 'carte') ? S.deSuite + 1 : 0;
     if (S.deSuite >= 2 && retirerUneMaudite(S, 'crampe')) { S.deSuite = 0; C.dire(t, c, 'Deux cartes de suite : la crampe passe, elle quitte le match', { carte: 'La crampe' }); }
     neuves[c] = S.poses.filter(it => !avant.has(it));
-    if (REGLE.K_JEU < 1 && neuves[c].some(it => it.sorte === 'chance' && it.origine === 'carte')) effet(M, c, REGLE.K_JEU, REGLE.FENETRE_JEU, 'Le jeu dessiné');
     for (const it of neuves[c]) it.arret = M.arrets.length;
   }
   M.paire = null;

@@ -13,6 +13,7 @@
  *   LEUR PLAN     se lit seulement si quelqu'un l'a vu : chaque éclaireur montre ses moments, et rien d'autre ;
  *   LE LOCAL      répond à ce qu'il a vu : son banc ferme ou envoie son monde contre une attaque plus souvent que le visiteur ;
  *   LE SOIR       a les mêmes moments et les mêmes lancées, simulé ou aux cartes ; un dos-à-dos est éreintant, un gros match jamais ;
+ *   LES DOUZE     moments voient tous partir des cartes ; une carte qui suit quelqu'un pèse sur SON trio (30 déc. 2026) ;
  *   L'ÉLAN        perd la moitié à chaque demi-vie, reste entre −100 et 100, et un but le pousse vers celui qui marque ;
  *   À L'ÉCRAN     douze rangées et chaque feuille de choix sans trou, la plus forte en premier.
  *
@@ -42,6 +43,7 @@ for (const g of GRAINES) soirs.push(...await soirsDuMalin(g, SOIRS), ...await so
 /* ---------- les soirs joués ---------- */
 const mal = { vide: [], place: [], fois: [], muette: [], pareil: [], lire: [], run: [], maudites: [], ecran: [], soir: [], dos: [], elan: [], but: [], situation: [], cotes: [] };
 const SITUATIONS = ['mene', 'traine', 'egal', 'coupdur', 'domine', 'sanstir', 'grostrio'], situations = {}, heures = [];
+const departs = Object.fromEntries(MOMENTS.map(k => [k, 0])), suivis = { bon: 0, mal: [] }, SUIVEURS = ['ombre', 'couvrir', 'hommeconfiance'].map(k => CARTES[k].nom);
 let forces = 0;
 let parties = 0, retenues = 0, uneFois = 0, duels = 0, dos = 0, buts = 0;
 const banc = { local: [0, 0], visiteur: [0, 0] }, REPONSES = ['ombre', 'bloc', 'ferme', 'unite'];
@@ -64,7 +66,7 @@ soirs.forEach((R0, n) => {
       if (!posee || posee.cle !== x.cle) mal.place.push(`${x.cle} à ${x.moment}`);
       if (x.raison !== undefined && !x.raison) mal.muette.push(x.cle);
       if (x.raison) { retenues++; continue; }
-      parties++;
+      parties++; departs[x.moment]++;
       if (!x.rendue && usageDe(x.cle) === 'unefois') { uneFois++; jouees[x.carte.id] = (jouees[x.carte.id] || 0) + 1; if (jouees[x.carte.id] > 1 && !(M[c].jouees.polissage > 0)) mal.fois.push(`soir ${n} : ${x.cle} ${jouees[x.carte.id]} fois`); }
     }
   }
@@ -87,6 +89,8 @@ soirs.forEach((R0, n) => {
   }
   // L'effet selon les cotes : du même plan, celui qui défend le mieux pèse au moins autant avec L'ombre.
   { const L = porteursAuPlan(P, h, 'ombre').map(x => [x.op.lecture[0][1], x.op.effets[0].k]).sort((a, b) => a[0] - b[0]); L.forEach((x, i) => { if (i && x[1] > L[i - 1][1]) mal.cotes.push(`soir ${n}`); if (i && x[0] > L[i - 1][0] && x[1] < L[i - 1][1]) forces++; }); }
+  // Celui qu'on suit : ces cartes pèsent sur le trio de leur vedette, pas sur le tien.
+  for (const e of M.effets) if (e.unite && SUIVEURS.includes(e.nom)) { if (e.unite.cote === e.cible && e.unite.g === 'F') suivis.bon++; else suivis.mal.push(`soir ${n} : ${e.nom}`); }
   for (const e of M.elans) if (!(Math.abs(e.v) <= 100)) mal.elan.push(`soir ${n} : ${e.v}`);
   for (const b of M.journal.buts) { const i = M.elans.findIndex(e => e.t === b.instant); if (i < 0) continue; buts++; const d = M.elans[i].v - (i ? M.elans[i - 1].v * 0.5 ** ((M.elans[i].t - M.elans[i - 1].t) / ELAN.DEMI_VIE) : 0); if ((b.cote === 'A' ? d : -d) < -1e-9) mal.but.push(`soir ${n}`); }
   // Le même soir, simulé.
@@ -97,6 +101,8 @@ soirs.forEach((R0, n) => {
 });
 exiger('avant chaque match, les deux clubs ont une carte à chacun des douze moments', !mal.vide.length, dire(mal.vide, `${soirs.length} soirs`));
 exiger('chaque carte qui part est celle posée à son moment', !mal.place.length && parties > 0, dire(mal.place, `${parties} cartes parties, ${(parties / soirs.length / 2).toFixed(1)} par club et par match`));
+exiger('chacun des douze moments voit partir des cartes', MOMENTS.every(k => departs[k] > 0), MOMENTS.map(k => `${k} ${(departs[k] / soirs.length / 2).toFixed(1)}`).join(' · '));
+exiger('L\'ombre, Couvrir et Le Two-way pèsent sur le trio de celui qu\'ils suivent', suivis.bon > 20 && !suivis.mal.length, dire(suivis.mal, `${suivis.bon} posées`));
 exiger('une carte « une fois » ne part qu\'une fois par match', !mal.fois.length && uneFois > 0, dire(mal.fois, `${uneFois} parties`));
 exiger('chaque situation est vraie quand sa carte part, une fois par période, jamais à la mise en jeu', !mal.situation.length && SITUATIONS.every(g => situations[g] > 0), dire(mal.situation, SITUATIONS.map(g => `${g} ${(situations[g] / soirs.length / 2).toFixed(1)}`).join(' · ')));
 exiger('l\'heure du pointage n\'est jamais la même : étalée sur cinq minutes au moins', Math.max(...heures) - Math.min(...heures) >= 5, `de ${Math.min(...heures).toFixed(1)} à ${Math.max(...heures).toFixed(1)} min`);
