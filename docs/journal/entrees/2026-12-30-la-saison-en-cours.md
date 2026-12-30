@@ -4,7 +4,7 @@ JP : *amener la saison en cours dans tous les modes de jeu […] on la considèr
 
 L'Action du lundi relit la saison et tout ce qui en dépend ; jamais essayée sur GitHub, seulement ici, étape par étape. Réparés en route : `scripts/coachs.mjs` (l'API rend au plus 1 000 lignes à la fois, il perdait 829 clubs), `scripts/portraits.mjs` (`--ids` ajoute à la liste), `scripts/numeros.mjs` (une saison à la fois).
 
-**En attente de JP** : `check_run`, graine 7, « Ranger au mieux » : 2 joueurs hors position pour une borne de 1. Le tirage a changé avec la saison ajoutée, et ces 18 joueurs-là ne peuvent pas faire mieux que 2. Sur 64 graines, aucun hors position 47 fois avant et 47 fois après ; deux ou plus, 1 fois avant et 6 après.
+**Tranché par JP, sur carte** (« Oui, le mieux possible ») : `check_run`, graine 7, « Ranger au mieux », trouvait 2 joueurs hors position pour une borne de 1 ; il en accepte plus d'un seulement si ces joueurs-là ne peuvent pas faire mieux. Le tirage a changé avec la saison ajoutée, et ces 18 joueurs-là ne peuvent pas faire mieux que 2. Sur 64 graines, aucun hors position 47 fois avant et 47 fois après ; deux ou plus, 1 fois avant et 6 après.
 
 **Reste** : les photos d'action de 2026-27, une série de cartes à elle (l'Aurore de 2025-26 pour l'instant).
 
