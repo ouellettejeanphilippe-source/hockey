@@ -723,7 +723,9 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     // carte du joueur en vignette — son visage, le métal de sa variante (S78,
     // js/rarete.js : la carte que la saison a posée sur lui).
     const rar = (p._carte && p._carte.rar) || 'commune';
-    return `<div class="rrow">
+    // Un nom de onze lettres et plus se plie sur deux lignes au lieu de se couper.
+    const long = p.n.split(' ').slice(1).join(' ').length > 10;
+    return `<div class="rrow${long ? ' nom-long' : ''}">
       <span class="rr-carte cj-mini tc-${rar}" style="--team-band:${getTeamBand(p.t, p).bg}" title="${esc(sensRarete(rar))}">${headshotHtml(p)}</span>
       <div class="rn">${getTeamLogoHtml(p.t, 15, p)} ${lienJoueur(p, you, 'saison', `<span>${formatName(p.n)}</span>`)}</div>
       <div class="rs">${stats}</div>

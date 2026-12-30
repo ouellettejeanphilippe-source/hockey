@@ -4929,8 +4929,14 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .bl-sauts .aln-saut[aria-current="true"] { color: var(--encre); border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 18%, var(--fond-2)); }
 [data-bl] { scroll-margin-top: 60px; }
 @media (min-width: 1000px) { [data-bl] { scroll-margin-top: 76px; } }   /* sa barre est plus haute : le titre du chapitre passait dessous */
+/* À l'ordinateur, le bilan sur deux colonnes : le rythme à côté des forces, l'année du vestiaire à côté de l'infirmerie (30 déc. 2026). */
+@media (min-width: 1100px) {
+  .result-pane[data-volet="bilan"]:not([hidden]), .result-pane [data-bl="vestiaire"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--esp-5); align-items: start; }
+  .result-pane[data-volet="bilan"] > :not([data-bl="rythme"], [data-bl="forces"]) { grid-column: 1 / -1; min-width: 0; }
+}
 .bl-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-2); }
 @media (min-width: 600px) { .bl-tuiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .bl-tuiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .bl-tuile { display: grid; gap: 2px; min-width: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-1); }
 .bl-tuile .k { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-3); }
 .bl-tuile b { font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; }
@@ -4995,9 +5001,16 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .rrow { position: relative; display: grid; grid-template: "face nom cle" auto "face ba pm" auto "face plus inj" auto / 48px minmax(0, 1fr) auto; align-items: center; gap: 3px 10px; padding: var(--esp-2) 10px; border-radius: var(--r-1); background: var(--noir-pur); }
 .rrow .rr-carte { grid-area: face; width: 48px; height: 48px; aspect-ratio: auto; border: 0; border-radius: 50%; }
 .rrow .rn { grid-area: nom; display: flex; align-items: center; min-height: 20px; font: 800 var(--t-3)/1.2 var(--display); }
-/* Le nom est le bouton, et le bouton est la tuile : le rembourrage le pose à côté de l'écusson, avant ses points. */
-.rrow .lien-joueur { position: absolute; inset: 0; align-items: flex-start; padding: 9px 58px 0 88px; }
-.rr-droite .rrow:not(:has(.rr-pm)) .lien-joueur { padding-right: 74px; }
+/* Le nom est le bouton, et le bouton est la tuile : le rembourrage le pose à côté du visage, avant ses points. */
+.rrow .lien-joueur { position: absolute; inset: 0; align-items: flex-start; padding: 9px 66px 0 68px; }
+/* L'écusson sur le coin du visage : à côté du nom, il coupait les plus longs. */
+.rrow .rn > :first-child:not(.lien-joueur) { position: absolute; left: 42px; bottom: 10px; z-index: 1; width: 18px; height: 18px; object-fit: contain; pointer-events: none; }
+/* Un gardien : sa fiche est plus large que des points. */
+.rrow:not(:has(.rr-pm)) .lien-joueur { padding-right: 76px; }
+.rrow:not(:has(.rr-pm)) .rr-cle { font-size: var(--t-4); }
+.rrow.nom-long:not(:has(.rr-pm)) .lien-joueur > span { font-size: var(--t-1); }
+.rrow.nom-long .rn { min-height: 26px; }
+.rrow.nom-long .lien-joueur > span { white-space: normal; font-size: var(--t-2); line-height: 1; }
 .rrow .fname { display: none; }
 .rrow .sub { color: var(--encre-3); }
 .rrow .rs { display: contents; font-variant-numeric: tabular-nums; }
@@ -5007,10 +5020,19 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .rrow .rr-ba { grid-area: ba; color: var(--encre-2); }
 .rrow .rr-ba b { font-weight: inherit; }
 .rrow .rr-plus { grid-area: plus; overflow: hidden; text-overflow: ellipsis; color: var(--encre-3); }
+.rrow:not(:has(.inj)) .rr-plus { grid-column-end: -1; }
 .rrow .rr-pm { grid-area: pm; justify-self: end; }
 .rrow .inj { grid-area: inj; justify-self: end; color: var(--mauvais); }
+@media (min-width: 680px) and (max-width: 899.98px) {
+  .rrow { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 6px; padding-inline: 6px; }
+  .rrow .rr-carte { width: 40px; height: 40px; }
+  .rrow:has(.rr-pm) .lien-joueur { padding: 9px 62px 0 52px; }
+  .rrow:not(:has(.rr-pm)) .lien-joueur { padding-left: 52px; }
+  .rrow .rn > :first-child:not(.lien-joueur) { left: 30px; }
+  .rrow.nom-long .lien-joueur > span { font-size: var(--t-1); }
+}
 /* À l'ordinateur, les trios à gauche, les paires et les gardiens à droite, la réserve dessous. */
-@media (min-width: 1100px) {
+@media (min-width: 1300px) {
   .result-section:has(> .rr-unite) { grid-template-columns: 3fr 2fr; grid-auto-flow: dense; }
   .result-section > .rr-unite:not(.rr-large) { grid-column: 1; }
   .result-section > .rr-unite.rr-droite { grid-column: 2; }
@@ -5024,6 +5046,9 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
   .rrow { grid-template: "face cle cle" 34px "nom nom inj" 18px "ba ba pm" auto / 34px minmax(0, 1fr) auto; gap: 3px var(--esp-1); padding: 6px; }
   .rrow .rr-carte { width: 34px; height: 34px; }
   .rr-unite .rrow .lien-joueur { padding: 43px 6px 0; }
+  .rr-unite .rrow.nom-long .lien-joueur > span { white-space: nowrap; font-size: var(--t-1); line-height: 1.4; }
+  .rr-unite .rrow.nom-long .rn { min-height: 0; }
+  .rr-unite .rrow .rr-cle { font-size: var(--t-5); }
   .rr-unite .rrow:has(.inj) .lien-joueur { padding-right: 38px; }
   .rrow :is(.rn > :first-child:not(.lien-joueur), .sub, .rr-plus) { display: none; }
   .rrow :is(.rr-ba, .rr-pm, .inj) { font-size: var(--t-1); }
