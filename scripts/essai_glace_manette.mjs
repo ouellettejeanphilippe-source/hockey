@@ -71,7 +71,7 @@ exiger('le B tenu sort de Sur glace, d\'un cran seulement', await p.evaluate(() 
 /* ---------- le match ---------- */
 async function auMatch() {
   await clic('[data-menu="glace"]'); await p.waitForSelector('.sg-accueil', { timeout: 30000 }); await dormir(500);
-  for (let i = 0; i < 8 && !(await p.evaluate(() => !!globalThis.__sg?.())); i++) { if (await p.$('[data-sg="jouer-premier"]')) await clic('[data-sg="jouer-premier"]'); else await clic((await p.$('.sg-bas-menu .go')) ? '.sg-bas-menu .go' : '[data-sg="clubs"]'); await dormir(900); }
+  for (let i = 0; i < 8 && !(await p.evaluate(() => !!globalThis.__sg?.())); i++) { if (await p.$('[data-sg="jouer-premier"]')) await clic('[data-sg="jouer-premier"]'); else await clic((await p.$('.cd-pied .go')) ? '.cd-pied .go' : '[data-sg="clubs"]'); await dormir(900); }
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
   await clic('.sg-rideau [data-rideau]'); await dormir(500);
 }

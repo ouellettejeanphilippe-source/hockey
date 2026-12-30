@@ -63,7 +63,8 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Le Calendrier s'ouvre sur tes 82 matchs** (JP, 30 déc. 2026, *Oui, les deux* ; `mesMatchsHtml`, js/bilan.js) : une case par match, l'écusson de l'autre, le pointage, un trait vert, rouge ou gris (une défaite en prolongation) ; la toucher ouvre le sommaire. « La ligue, jour par jour » est à côté — `smoke`.
 - **Ton impact se lit en barres**, à la même échelle dans les trois listes ; le mot gris dit si la cause a fait marquer, empêché, fait rater ou accordé — `smoke`.
 - **La Loto offre trois cartes de front** au téléphone debout, sous leurs trois clubs, le salaire dans « Signer » ; couché, la liste en deux colonnes (JP, 30 déc. 2026, *Oui, les deux*) — `smoke`.
-- **L'exhibition compare avant de jouer** (`faceAFace`, js/exhibition.js) : quatre chiffres de la vraie saison en miroir, puis trois pointeurs et le gardien par club ; ses trois boutons restent au-dessus — `essai_exhibition`.
+- **Un seul cadre de menu pour tous les modes** (js/cadre.js, `.cd` ; JP, 30 déc. 2026, sur maquette : « Oui, l'hybride » ; docs/refonte-v46-un-match.md) : ‹ à gauche revient d'un écran, le titre et le mode, ? à droite ; l'image du mode, coupée net ; un seul bouton plein au bas, abricot ; le choisi est souligné. À plat : ni dégradé, ni ombre, ni relief. Un menu neuf ou refait se bâtit de ces morceaux, jamais d'une tête, d'une flèche ou d'un choix de clubs à lui. Fait : Un match (Simulé, À cartes, Sur glace) ; à venir : le 82-0, Sur table, le Rogue — `essai_exhibition`, `essai_glace_saison`.
+- **L'exhibition compare avant de jouer** (`faceAFace`, js/exhibition.js) : quatre chiffres de la vraie saison en miroir, puis trois pointeurs et le gardien par club, sous le menu, leur titre à l'écran — `essai_exhibition`.
 - **Le Bureau avant la saison** (JP, 30 déc. 2026, *Oui, comme sur l'image* ; `avantSaisonHtml`, js/alignement.js) dit ce qui manque par unité (toucher vise la case), les forces de ceux qui s'habillent en moyenne sur 20 (sur 6 à Sur table) et tes trois meilleurs signés — `smoke`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
@@ -76,7 +77,7 @@ JP : *améliorer les animations encore et sprites, joueurs, environnements, tout
 
 - **Un mouvement ne retient rien** : l'écran d'après est déjà dessous et se touche ; ce qui vole passe par-dessus sans prendre le doigt (`pointer-events: none`), dure une seconde au plus, et n'existe pas en mouvement réduit (js/mouvement.js, js/menu.js `envoler`).
 - **Un écran refait ne rejoue rien** : l'entrée se joue à une page neuve seulement (`entrerEnScene`, appelée par `montrer`).
-- **Le face-à-face** (`faceAFaceHtml`, js/actions.js) : le meilleur pointeur de chaque club, en photo, à Ce soir, à l'exhibition et au match à cartes. À Ce soir il prend la place que le soir laisse libre, jamais plus : rien ne défile pour lui — `check_scene`.
+- **Le face-à-face** (`faceAFaceHtml`, js/actions.js) : le meilleur pointeur de chaque club, en photo, à Ce soir ; aux menus d'« Un match », les mêmes photos côte à côte, coupées net (`imageDesClubs`, js/cadre.js). À Ce soir il prend la place que le soir laisse libre, jamais plus : rien ne défile pour lui — `check_scene`.
 - **Un écusson se voit partout** : sur la couleur de son propre club, il est sur un rond blanc (le coup d'envoi, le direct, les buts, la feuille du match, la roulette, le bandeau d'un club) ; sur le fond noir, un filet blanc l'entoure (`.team-logo-img`, style.css). Une surface neuve à la couleur d'un club s'ajoute à la règle du rond blanc.
 
 ## Le Rogue : le bureau en tableaux, le match en scènes

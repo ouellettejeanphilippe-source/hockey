@@ -9,6 +9,9 @@
  * ou cent matchs pour lire les chances. Un match se regarde aussi en direct
  * (`diffuserMatch`, js/direct.js), comme ceux de la saison.
  *
+ * TROIS ÉCRANS (JP, 30 déc. 2026, sur maquette : « Oui, l'hybride » ; docs/refonte-v46-un-match.md), sur le cadre des menus
+ * (js/cadre.js) : les deux clubs et ce qu'on joue ; tous les clubs d'une année ; le résultat. ‹ revient d'un écran.
+ *
  * RIEN NE TOUCHE À LA PARTIE. Les joueurs sont des copies (`copieDeJoueur`),
  * le hasard a sa propre graine et le moteur rend intact le fil de la saison
  * en cours. Seule l'affiche se retient (localStorage), pour la rejouer.
@@ -18,47 +21,64 @@
  */
 import { autoRoster, jouerExhibition, copieDeJoueur, nouvelleGraine, periodeDe, tirsTotal } from './sim.js';
 import { diffuserMatch } from './direct.js';
-import { actionsDisponibles, faceAFaceHtml } from './actions.js';
+import { actionsDisponibles } from './actions.js';
+import { cadre, eq, imageDesClubs, page, peindre } from './cadre.js';
+import { clubsGarnis, lireLeClub, motDesCotes } from './cotes-sur-100.js';
+import { codeDuClub } from './franchises.js';
 import { couleurVive } from './logos.js';
 import { coupDEnvoi } from './mouvement.js';
 import { NOM_PERIODE } from './recit.js';
-import { estD, pct3 as pct, varsEquipe, auHasard, points as pts, pluriel, nomCourt, cap, phraseDeClubs } from './util.js';
+import { pct3 as pct, varsEquipe, auHasard, points as pts, pluriel, nomCourt, cap, phraseDeClubs } from './util.js';
 
 const CLE = 'cap82_exhibition';
-/* Les visiteurs à gauche, les locaux à droite, comme sur un tableau. Les locaux sont A : ils reçoivent. */
-const COTES = { vis: { titre: 'Les visiteurs' }, loc: { titre: 'Les locaux' } };
+const C = cadre('exh');
+/* Toi d'abord, comme partout : tu reçois (A, au moteur). Eux visitent. */
+const QUI = { loc: 'Toi', vis: 'Eux' }, enFace = k => (k === 'loc' ? 'vis' : 'loc');
+/* Ce qu'on joue : son mot au choix, et ce que le bouton du résultat dit pour le refaire. */
+const JEUX = { match: ['Un match', 'Rejouer le match'], serie: ['Série 4 de 7', 'Rejouer la série'], fois: ['100 fois', 'Encore 100 fois'] };
 const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { return null; } };
 const ecrire = v => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch { /* stockage fermé : rien à retenir */ } };
 
 let ctx = null, el = null;
 let choix = { vis: null, loc: null };   // { saison, club }
-let ouvert = null;                        // le côté dont le sélecteur est ouvert
-let saisonVue = { vis: null, loc: null }; // la saison affichée dans le sélecteur de chaque côté
+let pas = 'clubs';                        // l'écran : 'clubs', 'choix', 'resultat'
+let coteVu = 'loc';                       // au choix d'un club, lequel des deux
+let quoi = 'match';                       // ce que « Au jeu » joue
 let resultat = null;
 let occupe = false;
-const CLUBS = new Map();                  // saison -> [codes], les clubs assez garnis pour s'aligner
+const CLUBS = new Map(), LUS = new Map();   // saison -> [codes] assez garnis pour s'aligner ; « saison|code » -> ses cotes sur 100
 
 /* Un club s'aligne s'il a de quoi remplir l'alignement : douze avants, six défenseurs, deux gardiens (comme la ligue). */
 async function clubsDe(saison) {
-  if (CLUBS.has(saison)) return CLUBS.get(saison);
-  const e = await ctx.shard(saison);
-  const codes = Object.entries(e.byTeam)
-    .filter(([, pool]) => pool.filter(p => p.p === 'F').length >= 12 && pool.filter(estD).length >= 6 && pool.filter(p => p.p === 'G').length >= 2)
-    .map(([t]) => t)
-    .sort((a, b) => ctx.nom(a).localeCompare(ctx.nom(b), 'fr'));
-  CLUBS.set(saison, codes);
-  return codes;
+  if (!CLUBS.has(saison)) CLUBS.set(saison, clubsGarnis(await ctx.shard(saison), ctx.nom, [12, 6, 2]));
+  return CLUBS.get(saison);
 }
+async function cotesDe({ saison, club }) {
+  const cle = `${saison}|${club}`;
+  if (!LUS.has(cle)) LUS.set(cle, lireLeClub(await ctx.shard(saison), club).cotes);
+  return LUS.get(cle);
+}
+const pareil = (a, b) => !!(a && b && a.saison === b.saison && a.club === b.club);
 
 /* LE HASARD D'UN CÔTÉ : une saison, puis un de ses clubs — jamais la même affiche des deux côtés. */
 async function tirer(cote) {
-  const autre = choix[cote === 'vis' ? 'loc' : 'vis'];
   for (let k = 0; k < 8; k++) {
-    const saison = auHasard(ctx.saisons);
-    const codes = await clubsDe(saison);
-    const club = auHasard(codes);
-    if (club && !(autre && autre.saison === saison && autre.club === club)) { choix[cote] = { saison, club }; saisonVue[cote] = saison; return; }
+    const saison = auHasard(ctx.saisons), club = auHasard(await clubsDe(saison)), c = { saison, club };
+    if (club && !pareil(c, choix[enFace(cote)])) { choix[cote] = c; return; }
   }
+}
+/* Le club voisin, dans la même année ; il saute celui d'en face. */
+async function voisin(cote, sens) {
+  const { saison, club } = choix[cote], codes = await clubsDe(saison);
+  let j = codes.indexOf(club);
+  do j = (j + sens + codes.length) % codes.length; while (codes.length > 1 && pareil({ saison, club: codes[j] }, choix[enFace(cote)]));
+  choix[cote] = { saison, club: codes[j] };
+}
+/* Une autre année : la même franchise, sous le nom qu'elle portait ; sinon le premier club de l'année. */
+async function allerA(cote, saison) {
+  const codes = await clubsDe(saison), sien = codeDuClub(choix[cote].club, saison);
+  choix[cote] = { saison, club: codes.includes(sien) ? sien : codes[0] };
+  if (pareil(choix.vis, choix.loc)) await voisin(cote, 1);
 }
 
 /*
@@ -87,9 +107,9 @@ function faceAFace(camps) {
   const barre = (x, y, bas) => { const max = bas ? 0.95 : Math.max(x, y); return `<i class="${x > y ? 'mene' : ''}" style="--part:${max > bas ? Math.round(100 * Math.min(1, Math.max(0, x - bas) / (max - bas))) : 0}%"></i>`; };
   const joueur = (p, c) => (p ? `<div class="exh-vedette" style="--ton:${c.vif}"><span class="exh-visage">${ctx.mug(p)}</span><span><b>${esc(nomCourt(p.n))}</b><small>${p.p === 'G' ? `${pct(p.sv)} en ${pluriel(p.gp, 'match')}` : `${p.g} B, ${p.a} A, ${pts(p)} pts`}</small></span></div>` : '<div></div>');
   return `<section class="exh-duel" aria-label="Le face-à-face">
-    <h3 class="exh-cote-t">Leur vraie saison</h3>
+    <h3>Leur vraie saison</h3>
     <ul>${LIGNES.map(([mot, dire, bas], k) => { const x = v.chiffres[k], y = l.chiffres[k]; return `<li><b>${dire(x)}</b>${barre(x, y, bas)}<span>${mot}</span>${barre(y, x, bas)}<b>${dire(y)}</b></li>`; }).join('')}</ul>
-    <h3 class="exh-cote-t">À surveiller</h3>
+    <h3>À surveiller</h3>
     <div class="exh-vedettes">${[0, 1, 2, 3].map(k => joueur(v.vedettes[k], camps[0]) + joueur(l.vedettes[k], camps[1])).join('')}</div>
   </section>`;
 }
@@ -112,21 +132,20 @@ export async function ouvrirExhibition(c) {
   const memo = lire();
   const valide = x => x && ctx.saisons.includes(x.saison) && typeof x.club === 'string';
   choix = { vis: valide(memo && memo.vis) ? memo.vis : null, loc: valide(memo && memo.loc) ? memo.loc : null };
-  resultat = null; ouvert = null;
+  resultat = null; pas = 'clubs'; quoi = 'match';
   if (!el) {
     el = document.createElement('div');
     el.id = 'exhibitionModal';
-    el.className = 'exh';
+    el.className = 'exh cd';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', 'Exhibition');
+    el.setAttribute('aria-label', 'Un match simulé');
     document.body.appendChild(el);
   }
   document.body.classList.add('exh-ouverte');
   // Une première visite part d'une affiche tirée au hasard : on joue tout de suite.
   if (!choix.vis) await tirer('vis');
   if (!choix.loc) await tirer('loc');
-  for (const k of ['vis', 'loc']) saisonVue[k] = choix[k] ? choix[k].saison : ctx.saisons[ctx.saisons.length - 1];
   await dessiner();
 }
 
@@ -138,124 +157,91 @@ function fermer() {
 /* ------------------------------------------------------------------ */
 /* L'écran                                                              */
 /* ------------------------------------------------------------------ */
-function bandeau(cote) {
-  const c = choix[cote];
-  const esc = ctx.esc;
-  if (!c) return `<div class="exh-bandeau vide">Choisis un club</div>`;
-  const b = ctx.band(c.club, c.saison);
-  return `<button type="button" class="exh-bandeau" data-exh="ouvrir" data-cote="${cote}" aria-expanded="${ouvert === cote}"
-      style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-    <span class="exh-logo">${ctx.logo(c.club, 44, c.saison)}</span>
-    <span class="exh-qui"><b>${esc(ctx.nom(c.club))}</b><small>${esc(c.saison)}</small></span>
-    <span class="exh-changer" aria-hidden="true">${ouvert === cote ? '▲' : 'Changer'}</span>
-  </button>`;
+const court = t => ctx.nom(t).split(/ (?:de |des |du |d')/)[0];
+
+/* Les deux clubs, ce qu'on joue, et dessous leur vraie saison. */
+async function ecranDesClubs() {
+  await actionsDisponibles();
+  const camp = async k => ({ joueurs: (await ctx.shard(choix[k].saison)).byTeam[choix[k].club] || [], vif: couleurVive(choix[k].club, choix[k].saison) });
+  const camps = [await camp('loc'), await camp('vis')];
+  const cotes = await Promise.all(['loc', 'vis'].map(async k => {
+    const { club, saison } = choix[k], c = await cotesDe(choix[k]);
+    return { k, qui: QUI[k], nom: court(club), ecu: ctx.logo(club, 38, saison), ov: c.ov, dit: `${QUI[k]}, ${motDesCotes(c)}`, band: ctx.band(club, saison), saison };
+  }));
+  return C.tete({ retour: 'fermer', dit: 'Retour au menu', titre: 'Un match', sous: 'Simulé', aide: { geste: 'regles', dit: 'Les règles' } })
+    + `<div class="cd-corps">${page(imageDesClubs(camps), C.clubs(cotes, ctx.saisons) + C.rangee(Object.entries(JEUX).map(([v, [mot]]) => ['quoi', v, mot, v === quoi]), 'Ce qu\'on joue'), faceAFace(camps))}</div>`
+    + C.pied(C.bouton('hasard', 'Au hasard'), C.bouton('jouer', 'Au jeu', { plein: true }));
 }
 
-async function selecteur(cote) {
-  const esc = ctx.esc;
-  const s = saisonVue[cote];
-  const codes = await clubsDe(s);
-  const c = choix[cote];
-  return `<div class="exh-choix">
-    <div class="exh-choix-tete">
-      <select class="opt-select exh-saison" data-cote="${cote}" aria-label="La saison">
-        ${ctx.saisons.slice().reverse().map(x => `<option value="${x}"${x === s ? ' selected' : ''}>${x}</option>`).join('')}
-      </select>
-      <button type="button" class="btn small exh-des" data-exh="hasard" data-cote="${cote}">🎲 Au hasard</button>
-    </div>
-    <div class="exh-grille">
-      ${codes.map(t => `<button type="button" class="exh-club${c && c.saison === s && c.club === t ? ' on' : ''}" data-exh="club" data-cote="${cote}" data-club="${t}" title="${esc(ctx.nom(t))}">
-        ${ctx.logo(t, 30, s)}<span>${esc(ctx.nom(t).split(/ (?:de |des |du |d')/)[0])}</span></button>`).join('')}
-    </div>
-  </div>`;
+/* Tous les clubs d'une année, chacun sa cote ; un toucher prend et revient. */
+async function ecranDuChoix() {
+  const { club, saison } = choix[coteVu];
+  const L = await Promise.all((await clubsDe(saison)).map(async t => ({ v: t, nom: court(t), ov: (await cotesDe({ saison, club: t })).ov, ecu: ctx.logo(t, 40, saison), ici: t === club, pris: pareil({ saison, club: t }, choix[enFace(coteVu)]) })));
+  return C.tete({ retour: 'recule', dit: 'Revenir', titre: QUI[coteVu] === 'Toi' ? 'Ton club' : 'Leur club', sous: 'Simulé' })
+    + `<div class="cd-corps" style="${eq(ctx.band(club, saison))}"><div class="cd-lecture">${C.epoque(coteVu, QUI[coteVu], saison, ctx.saisons)}${C.grille(coteVu, L, `Les clubs de ${saison}`)}</div></div>`
+    + C.pied(C.bouton('de', 'Un club au hasard'));
+}
+
+function ecranDuResultat() {
+  const encore = C.bouton('jouer', JEUX[quoi][1], { plein: quoi !== 'match' || !resultat.feuille });
+  return C.tete({ retour: 'recule', dit: 'Changer de clubs', titre: JEUX[quoi][0], sous: 'Simulé' })
+    + `<div class="cd-corps"><div class="cd-lecture exh-resultat" aria-live="polite">${rendreResultat()}</div></div>`
+    + C.pied(encore, quoi === 'match' && resultat.feuille ? C.bouton('regarder', 'Regarder le match', { plein: true }) : '');
 }
 
 async function dessiner() {
   if (!el) return;
-  const esc = ctx.esc;
-  const cote = async k => `<section class="exh-cote" data-cote="${k}">
-      <div class="exh-cote-t">${COTES[k].titre}</div>
-      ${bandeau(k)}
-      ${ouvert === k ? await selecteur(k) : ''}
-    </section>`;
-  const pret = choix.vis && choix.loc;
-  await actionsDisponibles();
-  const camp = async k => ({ joueurs: (await ctx.shard(choix[k].saison)).byTeam[choix[k].club] || [], vif: couleurVive(choix[k].club, choix[k].saison) });
-  const camps = pret ? [await camp('vis'), await camp('loc')] : null;
-  el.innerHTML = `<div class="exh-feuille">
-    <header class="exh-tete">
-      ${camps ? faceAFaceHtml(camps) : ''}
-      <div>
-        <h2 class="exh-titre">🏟 Exhibition</h2>
-        <p class="exh-sous">N'importe quels clubs, toutes les époques. Le vrai moteur, pour le fun : rien ne compte pour ta partie.</p>
-      </div>
-      <button type="button" class="close-btn exh-fermer" data-exh="fermer" aria-label="Fermer l'exhibition">✕</button>
-    </header>
-    <div class="exh-affiche">
-      ${await cote('vis')}
-      <div class="exh-at" aria-hidden="true">@</div>
-      ${await cote('loc')}
-    </div>
-    <div class="exh-actions">
-      <button type="button" class="btn go exh-jouer" data-exh="match"${pret ? '' : ' disabled'}>▶ Jouer le match</button>
-      <button type="button" class="btn" data-exh="serie"${pret ? '' : ' disabled'}>Série 4 de 7</button>
-      <button type="button" class="btn" data-exh="fois"${pret ? '' : ' disabled'} title="Cent matchs joués par le moteur : les chances de chaque club">100 fois</button>
-    </div>
-    <div class="exh-resultat" aria-live="polite">${resultat ? rendreResultat() : ''}</div>
-    ${camps ? faceAFace(camps) : ''}
-  </div>`;
-  brancher();
+  const html = await ({ clubs: ecranDesClubs, choix: ecranDuChoix, resultat: ecranDuResultat })[pas]();
+  if (!el) return;
+  peindre(el, pas, html);
+  el.querySelectorAll('[data-exh]').forEach(b => { b.onclick = () => toucher(b.dataset); });
+  el.querySelectorAll('[data-saison]').forEach(s => { s.onchange = () => toucher({ exh: 'saut', cote: s.dataset.saison, v: s.value }); });
 }
 
-function brancher() {
-  el.querySelectorAll('[data-exh]').forEach(b => {
-    b.onclick = async () => {
-      if (occupe) return;
-      const quoi = b.dataset.exh, cote = b.dataset.cote;
-      if (quoi === 'fermer') { fermer(); return; }
-      if (quoi === 'ouvrir') { ouvert = ouvert === cote ? null : cote; if (ouvert) saisonVue[cote] = choix[cote] ? choix[cote].saison : saisonVue[cote]; await dessiner(); return; }
-      if (quoi === 'hasard') { await tirer(cote); ouvert = null; memoriser(); resultat = null; await dessiner(); return; }
-      if (quoi === 'club') { choix[cote] = { saison: saisonVue[cote], club: b.dataset.club }; ouvert = null; memoriser(); resultat = null; await dessiner(); return; }
-      if (quoi === 'regarder') { regarder(); return; }
-      if (quoi === 'boite') { resultat.ouverte = resultat.ouverte === Number(b.dataset.n) ? null : Number(b.dataset.n); await dessiner(); return; }
-      if (quoi === 'match' || quoi === 'serie' || quoi === 'fois') await jouer(quoi);
-    };
-  });
-  el.querySelectorAll('.exh-saison').forEach(s => {
-    s.onchange = async () => { saisonVue[s.dataset.cote] = s.value; await dessiner(); };
-  });
-}
-
-const memoriser = () => ecrire({ vis: choix.vis, loc: choix.loc });
-
-async function jouer(quoi) {
-  if (!choix.vis || !choix.loc) return;
+/* Un geste à la fois : une saison peut se charger entre deux touchers. */
+async function toucher({ exh: g, cote: k, v, n }) {
+  if (occupe) return;
+  if (g === 'fermer') { fermer(); return; }
+  if (g === 'regles') { ctx.regles(); return; }
+  if (g === 'regarder') { regarder(); return; }
   occupe = true;
   el.classList.add('occupe');
   try {
-    const [loc, vis] = await Promise.all([club('loc'), club('vis')]);
-    // Un souffle avant les cent matchs : la page montre qu'elle travaille.
-    if (quoi === 'fois') { el.querySelector('.exh-resultat').innerHTML = '<div class="exh-attente">Le moteur joue cent matchs…</div>'; await new Promise(r => setTimeout(r, 30)); }
-    const graine = nouvelleGraine();
-    const r = jouerExhibition([loc, vis], graine, quoi, 100);
-    resultat = { quoi, graine, ...r, ouverte: quoi === 'serie' ? null : undefined };
-  } catch (e) {
-    resultat = { quoi: 'erreur', mot: 'Impossible de charger une de ces saisons. Réessaie.' };
-    void e;
+    if (g === 'recule') pas = 'clubs';
+    else if (g === 'choisir') { coteVu = k; pas = 'choix'; }
+    else if (g === 'prendre') { choix[k] = { saison: choix[k].saison, club: v }; pas = 'clubs'; }
+    else if (g === 'voisin') await voisin(k, Number(v));
+    else if (g === 'annee') { const S = ctx.saisons, i = S.indexOf(choix[k].saison) + Number(v); if (S[i]) await allerA(k, S[i]); }
+    else if (g === 'saut') await allerA(k, v);
+    else if (g === 'hasard') { await tirer('loc'); await tirer('vis'); }
+    else if (g === 'de') { await tirer(coteVu); pas = 'clubs'; }
+    else if (g === 'quoi') quoi = v;
+    else if (g === 'boite') resultat.ouverte = resultat.ouverte === Number(n) ? null : Number(n);
+    else if (g === 'jouer') await jouer();
+    ecrire({ vis: choix.vis, loc: choix.loc });
+    await dessiner();
   } finally {
     occupe = false;
-    el.classList.remove('occupe');
+    if (el) el.classList.remove('occupe');
   }
-  await dessiner();
-  const r = el.querySelector('.exh-resultat');
-  if (r && r.scrollIntoView) r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function jouer() {
+  try {
+    const [loc, vis] = await Promise.all([club('loc'), club('vis')]);
+    await new Promise(r => setTimeout(r, 30));   // un souffle : la page montre qu'elle travaille
+    const graine = nouvelleGraine();
+    resultat = { quoi, graine, ...jouerExhibition([loc, vis], graine, quoi, 100), ouverte: null };
+  } catch {
+    resultat = { quoi: 'erreur', mot: 'Impossible de charger une de ces saisons. Réessaie.' };
+  }
+  pas = 'resultat';
 }
 
 /* ------------------------------------------------------------------ */
 /* Le résultat                                                          */
 /* ------------------------------------------------------------------ */
-const court = t => ctx.nom(t.tag).split(/ (?:de |des |du |d')/)[0];
-const nomEq = t => `${court(t)} ${t.season.slice(2, 4)}-${t.season.slice(5, 7)}`;
+const nomEq = t => `${court(t.tag)} ${t.season.slice(2, 4)}-${t.season.slice(5, 7)}`;
 const temps = instant => {
   const per = periodeDe(instant);
   const t = instant - (per - 1) * 20;
@@ -288,7 +274,7 @@ function tableau(f, A, B) {
 /* Les buts, période par période, avec le pointage qui monte. */
 function buts(f, A, B) {
   const esc = ctx.esc;
-  const tb = f.fusillade, barrage = !tb ? '' : `<div class="exh-per">Tirs de barrage</div><p class="exh-aide">${esc(cap(phraseDeClubs("{le V} l'{V:emporte|emportent}", { V: court(tb.gagnant === 'A' ? A : B) })))} ${tb[tb.gagnant]} à ${tb[tb.gagnant === 'A' ? 'B' : 'A']}.</p>`;
+  const tb = f.fusillade, barrage = !tb ? '' : `<div class="exh-per">Tirs de barrage</div><p class="exh-aide">${esc(cap(phraseDeClubs("{le V} l'{V:emporte|emportent}", { V: court((tb.gagnant === 'A' ? A : B).tag) })))} ${tb[tb.gagnant]} à ${tb[tb.gagnant === 'A' ? 'B' : 'A']}.</p>`;
   if (!f.buts.length) return '<p class="exh-vide">Aucun but. Les deux gardiens ont tout arrêté.</p>' + barrage;
   let a = 0, b = 0;
   const lignes = f.buts.slice().sort((x, y) => x.instant - y.instant).map(g => {
@@ -345,14 +331,13 @@ function etoiles(f, A, B) {
     <span class="exh-qui"><b>${esc(c.p.n)}</b><small>${ctx.logo(c.t.tag, 14, c.t)} ${esc(nomEq(c.t))} · ${c.sv ? `${pluriel(c.sv.contre - c.sv.acc, 'arrêt')}${c.sv.acc === 0 ? ', blanchissage' : ''}` : `${c.g} B, ${c.a} A`}</small></span></li>`).join('')}</ol>`;
 }
 
-function boite(f, A, B, { regarder = false } = {}) {
+function boite(f, A, B) {
   const gagnant = f.gfA > f.gfB ? A : B;
   const esc = ctx.esc;
   return `<div class="exh-boite">
     <div class="exh-final"><span>${esc(nomEq(B))} <b>${f.gfB}</b></span><span class="exh-tiret">–</span><span><b>${f.gfA}</b> ${esc(nomEq(A))}</span></div>
-    <div class="exh-mot">Final${commentFini(f)} · ${esc(phraseDeClubs('{le V} {V:gagne|gagnent}', { V: court(gagnant) }))}</div>
+    <div class="exh-mot">Final${commentFini(f)} · ${esc(phraseDeClubs('{le V} {V:gagne|gagnent}', { V: court(gagnant.tag) }))}</div>
     ${tableau(f, A, B)}
-    ${regarder ? '<button type="button" class="btn go exh-regarder" data-exh="regarder">📺 Regarder le match en direct</button>' : ''}
     <h4 class="exh-h">Les trois étoiles</h4>${etoiles(f, A, B)}
     <h4 class="exh-h">Les buts</h4>${buts(f, A, B)}
     <h4 class="exh-h">Les gardiens</h4>${gardiens(f, A, B)}
@@ -364,10 +349,7 @@ function rendreResultat() {
   const esc = ctx.esc;
   if (r.quoi === 'erreur') return `<p class="exh-vide">${esc(r.mot)}</p>`;
   const { A, B } = r;
-  if (r.quoi === 'match') {
-    return `${boite(r.feuille, A, B, { regarder: true })}
-      <div class="exh-actions exh-encore"><button type="button" class="btn" data-exh="match">↻ Rejouer</button></div>`;
-  }
+  if (r.quoi === 'match') return boite(r.feuille, A, B);
   if (r.quoi === 'serie') {
     const gagnant = r.winner;
     const wG = gagnant === A ? r.wA : r.wB, wP = gagnant === A ? r.wB : r.wA;
@@ -377,7 +359,7 @@ function rendreResultat() {
     const matchs = r.feuilles.map((f, i) => {
       const gA = f.gfA > f.gfB;
       if (gA) wA++; else wB++;
-      const etat = wA === wB ? `Égalité ${wA}-${wB}` : wA > wB ? `${court(A)} ${wA}-${wB}` : `${court(B)} ${wB}-${wA}`;
+      const etat = wA === wB ? `Égalité ${wA}-${wB}` : wA > wB ? `${court(A.tag)} ${wA}-${wB}` : `${court(B.tag)} ${wB}-${wA}`;
       return `<li class="${r.ouverte === i ? 'ouverte' : ''}">
         <button type="button" class="exh-match" data-exh="boite" data-n="${i}" aria-expanded="${r.ouverte === i}">
           <span class="exh-no">Match ${i + 1}</span>
@@ -388,18 +370,17 @@ function rendreResultat() {
       </li>`;
     }).join('');
     return `<div class="exh-serie" style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
-        <div class="exh-serie-tete">${ctx.logo(gagnant.tag, 40, gagnant)}<div><b>${esc(nomEq(gagnant))}</b><span>${phraseDeClubs('{V:gagne|gagnent}', { V: court(gagnant) })} la série ${wG}-${wP}</span></div></div>
+        <div class="exh-serie-tete">${ctx.logo(gagnant.tag, 40, gagnant)}<div><b>${esc(nomEq(gagnant))}</b><span>${phraseDeClubs('{V:gagne|gagnent}', { V: court(gagnant.tag) })} la série ${wG}-${wP}</span></div></div>
       </div>
       <p class="exh-aide">Touche un match pour sa feuille.</p>
-      <ol class="exh-matchs">${matchs}</ol>
-      <div class="exh-actions exh-encore"><button type="button" class="btn go" data-exh="serie">↻ Rejouer la série</button></div>`;
+      <ol class="exh-matchs">${matchs}</ol>`;
   }
   if (r.quoi === 'fois') {
     const pA = Math.round(100 * r.wA / r.n), pB = 100 - pA;
     const bA = ctx.band(A.tag, A), bB = ctx.band(B.tag, B);
     const moy = x => (x / r.n).toFixed(1).replace('.', ',');
     return `<div class="exh-fois">
-      <div class="exh-fois-t">Sur ${r.n} matchs · à domicile : ${esc(court(A))}</div>
+      <div class="exh-fois-t">Sur ${r.n} matchs · à domicile : ${esc(court(A.tag))}</div>
       <div class="exh-barre" role="img" aria-label="${esc(nomEq(B))} ${pB} %, ${esc(nomEq(A))} ${pA} %">
         <span style="flex:${Math.max(pB, 1)};background:${bB.bg};color:${bB.ink}">${pB} %</span>
         <span style="flex:${Math.max(pA, 1)};background:${bA.bg};color:${bA.ink}">${pA} %</span>
@@ -409,8 +390,7 @@ function rendreResultat() {
         <span><b>${esc(nomEq(A))} ${ctx.logo(A.tag, 18, A)}</b><small>${pluriel(r.wA, 'victoire')}</small></span>
       </div>
       <p class="exh-aide">Pointage moyen ${moy(r.gfB)} – ${moy(r.gfA)} · ${r.prolongations} en prolongation. Chaque match repart d'équipes reposées : c'est le moteur de la saison, sans la fatigue ni les blessures d'un calendrier.</p>
-    </div>
-    <div class="exh-actions exh-encore"><button type="button" class="btn go" data-exh="fois">↻ Encore 100 fois</button></div>`;
+    </div>`;
   }
   return '';
 }
@@ -422,7 +402,7 @@ function regarder() {
   el.style.display = 'none';
   diffuserMatch({
     feuille: r.feuille, A: r.A, B: r.B,
-    titre: 'Exhibition',
+    titre: 'Un match, simulé',
     etat: 'Pour le fun : rien ne compte', graine: Number.parseInt(String(r.graine), 36) || 1,
     ctx: ctx.direct,
     onTermine: () => { if (el) el.style.display = ''; },
