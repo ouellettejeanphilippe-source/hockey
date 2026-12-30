@@ -57,7 +57,7 @@ import { ajusterCartes, carteMiniHtml, clesDesMods, compteSignables, getShard, n
 import { ballottageVu, connaitreBallottages, personneDeCle, reprendreSeries, runSeason, sousVoile } from './banc.js';
 import { lienEquipe, lienJoueur, ouvrirFiche, porteeRevele, showPlayerModal, statsSim } from './fiche.js';
 import { actionDuBouton, choisirIdentite, majPiedPartie, oublierBrouillon, ouvrirNouvellePartie, poserBrouillon, resoudreHasard, semerBrouillon, syncOptionsUI } from './partie.js';
-import { renderMain, renderRoster, renderTeamSummary } from './alignement.js';
+import { avantSaisonHtml, brancherAvantSaison, renderMain, renderRoster, renderTeamSummary } from './alignement.js';
 import { remplirJoueurs } from './joueurs.js';
 
 /* Une icône du sprite de `index.html` : trait de 2, couleur du texte. */
@@ -1983,8 +1983,8 @@ function remplirVide(cle) {
   if (enRepechage()) {
     if (cle === 'match') {
       msg = manque > 0
-        ? `Encore <b>${manque}</b> case${manque > 1 ? 's' : ''} à combler.`
-        : 'Ta formation est complète.';
+        ? `Encore ${manque} case${manque > 1 ? 's' : ''} à combler<small>${money(capLeft() / manque)} par case</small>`
+        : `Ta formation est complète<small>${money(capLeft())} non dépensés</small>`;
       btns = manque > 0
         ? (auVestiaire() ? bouton('repechage', MODE().loto ? 'Au loto' : 'Au vestiaire', true) : bouton('alignement', 'Aux lignes', true))
         : bouton('lancer', G.bonus === 'TABLE' ? 'Lancer le tournoi' : 'Lancer la saison', true);
@@ -2002,7 +2002,14 @@ function remplirVide(cle) {
     msg = 'Rien à lire ici pour l\'instant.';
     btns = bouton('match', 'Au bureau', true);
   }
-  corps.innerHTML = `<div class="vide"><p class="vide-mot">${msg}</p><div class="vide-btns">${btns}</div></div>`;
+  const avant = enRepechage() && cle === 'match';
+  corps.innerHTML = `<div class="${avant ? 'avs' : 'vide'}"><p class="vide-mot">${msg}</p><div class="vide-btns">${btns}</div>${avant ? avantSaisonHtml() : ''}</div>`;
+  if (avant) {
+    brancherAvantSaison(corps);
+    // Une partie reprise n'a pas encore les saisons de ses signés : leurs cotes arrivent, et la page se complète.
+    const saisons = [...new Set(signes().map(p => p.s))].filter(s => !G.shards.has(s));
+    if (saisons.length) Promise.all(saisons.map(getShard)).then(() => { if (enRepechage() && corps.querySelector('.avs')) remplirVide('match'); }, () => {});
+  }
   corps.querySelectorAll('[data-vide]').forEach(b => {
     b.onclick = () => {
       const quoi = b.dataset.vide;

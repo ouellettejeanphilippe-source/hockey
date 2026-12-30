@@ -64,6 +64,7 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Ton impact se lit en barres**, à la même échelle dans les trois listes ; le mot gris dit si la cause a fait marquer, empêché, fait rater ou accordé — `smoke`.
 - **La Loto offre trois cartes de front** au téléphone debout, sous leurs trois clubs, le salaire dans « Signer » ; couché, la liste en deux colonnes (JP, 30 déc. 2026, *Oui, les deux*) — `smoke`.
 - **L'exhibition compare avant de jouer** (`faceAFace`, js/exhibition.js) : quatre chiffres de la vraie saison en miroir, puis trois pointeurs et le gardien par club ; ses trois boutons restent au-dessus — `essai_exhibition`.
+- **Le Bureau avant la saison** (JP, 30 déc. 2026, *Oui, comme sur l'image* ; `avantSaisonHtml`, js/alignement.js) dit ce qui manque par unité (toucher vise la case), les forces de ceux qui s'habillent en moyenne sur 20 (sur 6 à Sur table) et tes trois meilleurs signés — `smoke`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
 
