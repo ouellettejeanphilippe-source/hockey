@@ -59,7 +59,7 @@ async function auBut({ ecran = DEBOUT, eq = 'B', deja = 0, qui = '', inconnu = f
     await p.waitForTimeout(300);
   };
   await ouvrir();
-  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
+  for (const pas of ['clubs']) { await p.evaluate(() => document.querySelector('[data-sg="clubs"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
   await p.evaluate(() => document.querySelector('[data-rideau]').click());

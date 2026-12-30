@@ -60,7 +60,7 @@ async function ouvrir({ couche = false, lisse = false, uneMain = false, nouveau 
   await p.evaluate(o => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ ...JSON.parse(localStorage.getItem('cap82_glace') || '{}'), periode: 300, nouveau:o.nouveau, lisse: o.lisse, lisseDOffice: true, nouveauDOffice: true, mains: o.uneMain ? 'une' : 'boutons' })); document.querySelector('[data-menu="glace"]').click(); }, { lisse, uneMain, nouveau });
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await p.waitForTimeout(300);
-  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
+  for (const pas of ['clubs']) { await p.evaluate(() => document.querySelector('[data-sg="clubs"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   await p.waitForSelector('[data-sg="jouer-premier"], .sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
   await p.evaluate(() => { const j = document.querySelector('[data-sg="jouer-premier"]'); if (j) j.click(); });

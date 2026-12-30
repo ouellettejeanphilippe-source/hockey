@@ -30,6 +30,8 @@ import { ATTRAPE_DE_LA_DROITE } from '../data/mitaines.js';
 import { seReplacer, cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
+import { SERIES, jouerLeSoir, nouvelleSaison, prochain, relireLaSaison } from './glace-saison.js';
+import { ecranDeLaSaison, ecranDesClubs, ecranDuChoix, ecranDuMenu, motDeLaSaison, poserLesSaisons } from './glace-menus.js';
 import { LIEUX, flocons, lieuDuMatch } from './glace-lieux.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
 import { jauge } from './glace-engagement.js';
@@ -62,7 +64,7 @@ import { nouvelleGraine, copieDeJoueur } from './sim.js';
 import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, traitsDeGlace, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue } from './sons-glace.js';
 import { chargerLaBanque } from './sons-banque.js';
-import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration, nomCourt } from './util.js';
+import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration, nomCourt, ord } from './util.js';
 import { VERSION } from './version.js';
 import { alluresDuClub } from './glace-allures.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';
@@ -288,7 +290,7 @@ const ecrire = v => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catc
  */
 const CLE_MATCH = 'cap82_glace_match';
 let sifflet = null;      // l'arrêt de jeu déjà gardé
-const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux', 'difficulte', 'strategie', 'strategieB', 'lignes', 'domicile', 'lieu'];
+const REGLAGES = ['A', 'B', 'periode', 'horsjeu', 'degagement', 'series', 'deux', 'difficulte', 'strategie', 'strategieB', 'lignes', 'domicile', 'lieu', 'soir'];
 export function lireLeMatch() {
   try { const g = JSON.parse(localStorage.getItem(CLE_MATCH) || 'null'); return g && g.version === VERSION && g.etat ? g : null; } catch { return null; }
 }
@@ -314,12 +316,14 @@ export function ouvrirSurGlace(ctx) {
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', 'Sur glace');
   document.body.appendChild(el);
+  window.addEventListener('resize', surTailleDuMenu);
   document.body.classList.add('sur-glace');
   el.addEventListener('keydown', surToucheDuMenu);
   choix = choixDeLAffiche(lire(), ctx.saisons, unMatchGarde());
   if (choix.nouveau) import('./glace-nouveau.js').then(m => m.ouvrirNouveau()).catch(() => { /* `attendreLesJoueurs` le redemandera */ });
   if (choix.lisse) moduleLisse().then(m => m.chargerLesPlanches()).catch(() => { /* `chargerLeDessin` le redemandera au match */ });
-  pas = 'clubs'; vuTrios = 'A'; tenuTrio = null; motTrios = '';
+  pas = 'menu'; chemin = []; vuTrios = 'A'; tenuTrio = null; motTrios = ''; fond = { cle: '', n: null }; poserLesSaisons(ctx.saisons);
+  quitterLaSaison();   // l'affiche d'avant la saison revient, même après une page fermée en plein match
   // Sans réseau, une saison qui ne vient pas (la revue du 21 déc. 2026 : l'écran restait noir) : Sur glace se retire sans
   // rien rappeler, et l'échec remonte à `ouvrirLeMode` (js/game.js), qui dit le réseau et offre « Réessayer » et « Menu ».
   return accueil().catch(e => {
@@ -349,6 +353,7 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     ...dessinGarde(m), nouveauDOffice: true,
     vite: !!m.vite,   // 120 images par seconde, si l'écran les donne
     encadres: m.encadres !== false, rythme: RYTHMES[m.rythme] ? m.rythme : 'pose',
+    soir: null, longueur: SERIES[m.longueur] ? m.longueur : 'vraies', avantSaison: m.avantSaison || null,   // LA SAISON (js/glace-saison.js) : le soir que ce match joue, et l'affiche mise de côté
     domicile: m.domicile === 'eux' ? 'eux' : 'toi', lieu: m.lieu === 'dehors' ? 'dehors' : 'arena',
     // LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js) : debout et couché ; abîmée, la disposition d'origine
     boutons: { debout: lireDisposition(m.boutons && m.boutons.debout), couche: lireDisposition(m.boutons && m.boutons.couche) },
@@ -369,6 +374,7 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
 function fermerSurGlace() {
   if (!el) return;
   arreterLaBoucle();
+  window.removeEventListener('resize', surTailleDuMenu);
   el.remove(); el = null;
   document.body.classList.remove('sur-glace');
   if (ctxJeu && ctxJeu.onFerme) ctxJeu.onFerme();
@@ -387,17 +393,15 @@ function arreterLaBoucle() {
   doigt = null; second = null; droit = null; elan = null; boutons = { passe: false, tir: false, echec: false, changer: false }; appuis = {}; pressions.clear();
 }
 
-/* ---------- l'avant-match : les clubs, les trios, le match ---------- */
+/* ---------- les menus ---------- */
 /*
- * L'AVANT-MATCH EN TROIS PAS (19 déc. 2026 ; JP : *faire sélection d'équipe et cie plus comme NHL, avec OV, ATT, DEF* ; *un
- * vrai menu avant, pendant et après match* ; la maquette : docs/maquettes/glace-menus.html). Le feel de NHL 94, jamais sa
- * mise en page ; un bouton en bas avance, ‹ en haut recule (B, Échap) :
- *   les clubs   les deux face à face, leurs huit cotes sur 100 (js/cotes-sur-100.js) en papillon, la meilleure allumée ;
- *               gauche-droite change de club (‹ › au doigt), la saison dessous ; chaque club arrive avec la stratégie de
- *               son vrai jeu (`styleDuClub`), la tienne se change (et celle d'Eux, à deux)
- *   les trios   tes trois trios, tes deux paires et ton gardien, chacun son OV et les trois cotes de son poste ; deux
- *               touchers échangent deux joueurs, aussi avec le banc ; leur alignement se lit
- *   le match    la durée, la difficulté, les règles, tes commandes ; « Mise au jeu »
+ * LES MENUS DANS L'ARÉNA (JP, 29 déc. 2026, sur maquettes ; docs/refonte-v45-sur-glace-menus.md ; le HTML : js/glace-menus.js). Le menu est
+ * posé sur la vraie glace (`peindreLeFond`). Un écran s'ouvre par-dessus un autre (`aller`), ‹, B et Échap reviennent d'un cran (`reculer`) :
+ *   menu      un match, une saison, l'entraînement ; un match gardé passe devant
+ *   clubs     les deux clubs, leur saison, « Au jeu » ; toucher un club ouvre `choix` : ses voisins de l'année, le dé et ses verrous
+ *   trios     tes quatre trios, tes trois paires, tes gardiens, les unités ; deux touchers échangent deux joueurs
+ *   regles    la durée, la difficulté, le lieu, les stratégies, les règles
+ *   saison    ton prochain match, tes soirs, le classement, les séries (js/glace-saison.js)
  */
 const CLUBS = new Map();
 async function clubsDe(saison) {
@@ -530,14 +534,18 @@ function reordonner(base, ids) {
   const pris = ids.map(i => par.get(i)), reste = tous.filter(p => !pris.includes(p));
   return { trios: Array.from({ length: NB_TRIOS }, (_, l) => pris.slice(l * 3, l * 3 + 3)), paires: Array.from({ length: NB_PAIRES }, (_, l) => pris.slice(DEBUT_D + l * 2, DEBUT_D + l * 2 + 2)), gardien: pris[DEBUT_G], auxiliaire: pris[DEBUT_G + 1], banc: { F: reste.filter(p => sorteDuJoueur(p) === 'F'), D: reste.filter(p => sorteDuJoueur(p) === 'D'), G: reste.filter(p => sorteDuJoueur(p) === 'G') } };
 }
-async function alignementDuCote(k) {
-  const { saison, club: code } = choix[k], cle = `${saison}|${code}`;
+/* Un club-saison, lu une fois : son meilleur alignement, son style, ses cotes sur 100. */
+async function alignementDe(saison, code) {
+  const cle = `${saison}|${code}`;
   if (!ALIGNES.has(cle)) {
     const e = await ctxJeu.shard(saison), tous = e.players || Object.values(e.byTeam).flat();
     const base = alignementDeGlace((e.byTeam[code] || []).map(copieDeJoueur));
     ALIGNES.set(cle, { base, tous, an: e.an || null, style: styleDuClub(code, tous), cotes: clubSur100(lireLAlignement(base, tous), tous, code, e.an || null) });
   }
-  const A = ALIGNES.get(cle), l = choix.lignes && choix.lignes[k];
+  return ALIGNES.get(cle);
+}
+async function alignementDuCote(k) {
+  const { saison, club: code } = choix[k], cle = `${saison}|${code}`, A = await alignementDe(saison, code), l = choix.lignes && choix.lignes[k];
   const al = (l && l.cle === cle && reordonner(A.base, l.ids)) || A.base;
   // LES UNITÉS : les tiennes si chacun y est habillé, sinon celles des cotes (`unitesParDefaut`)
   const habilles = new Map([...al.trios.flat(), ...al.paires.flat()].filter(Boolean).map(p => [cleJ(p), p]));
@@ -550,13 +558,19 @@ const strategieDuCote = (k, style) => choix[CLE_STRATEGIE[k]] || style.strategie
 const quiJoue = k => (k === 'A' ? 'Toi' : choix.deux ? 'Joueur 2' : 'Eux');
 const peutChanger = k => k === 'A' || !!choix.deux;
 
-let pas = 'clubs';        // le pas de l'avant-match : 'clubs', 'trios', 'match'
+let pas = 'menu', chemin = [];   // l'écran du menu, et ceux d'où l'on vient
+let coteChoisi = 'A';     // au choix d'un club, lequel des deux
+let entier = false;       // à la saison, le classement au complet
 let vuTrios = 'A';        // l'alignement qu'on lit aux trios
 let tenuTrio = null;      // aux trios, le premier joueur touché : { k, place } (une place de 0 à 13, ou 'b:' et sa clé au banc)
 let avertirLeGarde = false;   // « Mise au jeu » touchée une fois avec un match gardé : le mot qui le dit, avant d'effacer
 let motTrios = '';        // aux trios, ce que le dernier toucher a fait (ou pourquoi il n'a rien fait)
-const PAS = ['clubs', 'trios', 'match'];
-const MOTS_DES_PAS = { clubs: 'Clubs', trios: 'Trios', match: 'Match' };
+const aller = p => { if (p !== pas) chemin.push(pas); pas = p; };
+function reculer() {
+  pas = chemin.pop() || 'menu';
+  if (pas === 'menu' && choix.avantSaison) quitterLaSaison(); tenuTrio = tenuUnite = ficheTrios = null; motTrios = ''; avertirLeGarde = false;
+}
+const TITRES = { choix: 'Le club', trios: 'Tes trios', regles: 'Règles', commandes: 'Commandes', image: 'Caméra et image', lecons: 'L\'entraînement' };
 
 async function accueil() {
   if (!el) return;
@@ -565,41 +579,124 @@ async function accueil() {
   if (!el) return;
   const cotes = { A: await alignementDuCote('A'), B: await alignementDuCote('B') };
   if (!el) return;
-  const corps = pas === 'trios' ? pasDesTrios(cotes) : pas === 'match' ? pasDuMatch() : pas === 'lecons' ? pasDesLecons() : pas === 'premier' ? pasDuPremier() : pas === 'lecon-fin' ? pasDeLaFin() : await pasDesClubs(cotes);
+  const corps = await ({ menu: pasDuMenu, clubs: () => pasDesClubs(cotes), choix: pasDuChoix, trios: () => pasDesTrios(cotes), regles: () => pasDesRegles(cotes), commandes: pasDesCommandes, image: pasDeLImage, saison: pasDeLaSaison, lecons: pasDesLecons, premier: pasDuPremier, 'lecon-fin': pasDeLaFin })[pas]();
   if (!el || etat) return;
-  const i = PAS.indexOf(pas);
   const focus = document.activeElement && el.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
-  // les barres du papillon à la couleur vive de chaque club (`bouton` : celle qui se voit sur le noir)
-  const vif = k => ctxJeu.band(choix[k].club, choix[k].saison).bouton;
-  el.innerHTML = `<div class="sg-accueil" data-pas="${pas}" style="--club-a:${vif('A')};--club-b:${vif('B')}">
-    <header class="sg-tete">
-      ${ficheTrios ? '<button type="button" class="sg-btn" data-sg="fiche-fermer" aria-label="Fermer la fiche" data-focus="recule">‹</button>' : `<button type="button" class="sg-btn" data-sg="${i ? 'recule' : 'fermer'}" aria-label="${i ? 'Le pas d\'avant' : 'Retour au menu'}" data-focus="recule">${i ? '‹' : '✕'}</button>`}
-      ${pas === 'clubs' ? '<button type="button" class="btn small sg-entrainement" data-sg="entrainement" data-focus="entrainement">Entraînement</button>' : ''}
-      <ol class="sg-pas" aria-label="L'avant-match"${PAS.includes(pas) ? '' : ' hidden'}>${PAS.map(p => `<li${p === pas ? ' aria-current="step"' : ''}>${MOTS_DES_PAS[p]}</li>`).join('')}</ol>
+  const b = ctxJeu.band(choix.A.club, choix.A.saison), n = document.createElement('div'), haut = el.querySelector('.sg-milieu'), defile = haut?.parentNode.dataset.pas === pas ? haut.scrollTop : 0;
+  n.className = 'sg-accueil'; n.dataset.pas = pas; n.style.setProperty('--eq-bg', b.bg); n.style.setProperty('--eq-ink', b.ink);
+  n.innerHTML = `<header class="sg-tete">
+      <button type="button" class="sg-btn" data-sg="${ficheTrios ? 'fiche-fermer' : pas === 'menu' ? 'fermer' : 'recule'}" aria-label="${ficheTrios ? 'Fermer la fiche' : pas === 'menu' ? 'Quitter Sur glace' : 'Revenir'}" data-focus="recule">‹</button>
+      ${TITRES[pas] ? `<h2>${TITRES[pas]}</h2>` : ''}
     </header>
     <div class="sg-milieu">${corps}</div>
-    <div class="sg-bas-menu">${basDuPas()}</div>
-  </div>`;
+    <div class="sg-bas-menu">${basDuPas()}</div>`;
+  fond.n ||= Object.assign(document.createElement('div'), { className: 'sg-fond', innerHTML: '<canvas></canvas><canvas></canvas>' });
+  if (fond.n.parentNode === el) { for (const x of [...el.children]) if (x !== fond.n) x.remove(); el.append(n); } else el.replaceChildren(fond.n, n);
+  n.querySelector('.sg-milieu').scrollTop = defile;
+  peindreLeFond();
   brancherLAccueil(cotes);
   // le focus revient où il était (le même geste) ; au clavier ou à la manette, sinon au premier
   const f = (focus && el.querySelector(`[data-focus="${focus}"]`)) || (document.body.classList.contains('nav-clavier') && el.querySelector('[data-focus-premier]'));
   if (f) f.focus({ preventScroll: true });
   lireLeMenu();
 }
+/*
+ * L'ARÉNA DERRIÈRE LE MENU : le plan d'ensemble du match (js/glace-arene.js), ses deux clubs à la mise au jeu, peint une fois dans le fil à
+ * part, puis plus rien ne bouge (la pile). Le club changé, l'ancienne reste jusqu'à ce que la neuve soit prête ; on attend que les flèches se taisent.
+ */
+let fond = { cle: '', n: null };
+async function peindreLeFond() {
+  const r = el.getBoundingClientRect(), cle = [choix.A.club, choix.A.saison, choix.B.club, choix.B.saison, choix.domicile, choix.lieu, Math.round(r.width), Math.round(r.height)].join('|');
+  if (fond.cle === cle || !r.width) return;
+  const F = fond, tot = !F.cle, bon = () => el && !etat && fond === F && F.cle === cle;
+  F.cle = cle;
+  if (!tot) await new Promise(ok => { setTimeout(ok, 220); });
+  if (!bon()) return;
+  const A = await club('A'), B = await club('B');
+  if (!bon() || !await habillerLesClubs() || !bon()) return;
+  if (!nouveau && !lisse) await chargerLeDessin();
+  if (!bon()) return;
+  taille = { ...taille, w: r.width, h: r.height, dpr: Math.min(2, window.devicePixelRatio || 1), large: r.width > r.height };
+  G = geometrie(r.width > r.height ? 'couchee' : 'debout', 1); relief = null;
+  const e = nouveauMatch({ graine: 'menu', A, B, periode: 60, humains: ['A'], ia: null }), C = plan(Math.round(r.width), Math.round(r.height), G.axe === 'debout', (a, l) => auSol(G, a, l)), gens = lesOfficiels(choix[locaux].saison);
+  peindreUnPlan(C, im => {
+    if (!bon()) return;
+    const [glace, monde] = F.n.children;
+    glace.width = im.width; glace.height = im.height; glace.getContext('2d').putImageData(im, 0, 0);
+    etat = e; officiels = gens;   // le temps de dessiner : le menu n'a pas de match
+    try { peupler(C, monde, performance.now()); } finally { etat = officiels = null; }
+    F.n.classList.add('sg-peint');
+  });
+}
+const surTailleDuMenu = () => { if (el && !etat && fond.n?.isConnected) peindreLeFond(); };
+
 function basDuPas() {
-  if (pas === 'lecons') return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Clubs</button><button type="button" class="btn go" data-sg="lecon" data-v="0" data-serie="1" data-focus="avance">Les cinq ›</button>';
-  if (pas === 'premier') return '<button type="button" class="btn" data-sg="jouer-premier" data-focus="jouer">Jouer</button><button type="button" class="btn go" data-sg="lecon" data-v="0" data-serie="1" data-focus="avance">Apprendre d\'abord</button>';
+  const go = (sg, mot, plus = '') => `<button type="button" class="btn go" data-sg="${sg}" data-focus="avance"${plus}>${mot}</button>`;
+  if (pas === 'lecons') return go('lecon', 'Les cinq leçons', ' data-v="0" data-serie="1"');
+  if (pas === 'premier') return `<button type="button" class="btn" data-sg="jouer-premier" data-focus="jouer">Jouer</button>${go('lecon', 'Apprendre d\'abord', ' data-v="0" data-serie="1"')}`;
   if (pas === 'lecon-fin') return finDeLecon && finDeLecon.toutes
-    ? '<button type="button" class="btn" data-sg="lecons" data-focus="recule-bas">Les leçons</button><button type="button" class="btn go" data-sg="match" data-focus="avance">Jouer le match</button>'
-    : `<button type="button" class="btn" data-sg="lecons" data-focus="recule-bas">Les leçons</button>${finDeLecon && finDeLecon.i + 1 < LECONS.length ? `<button type="button" class="btn" data-sg="lecon" data-v="${finDeLecon.i + 1}" data-serie="${finDeLecon.serie ? 1 : ''}" data-focus="suivante">La suivante</button>` : ''}<button type="button" class="btn go" data-sg="lecon" data-v="${finDeLecon ? finDeLecon.i : 0}" data-serie="${finDeLecon && finDeLecon.serie ? 1 : ''}" data-focus="avance">Encore</button>`;
-  const garde = pas === 'clubs' ? lireLeMatch() : null;
-  if (pas === 'clubs') return `${garde ? `<button type="button" class="btn sg-reprendre" data-sg="reprendre" data-focus="reprendre"><b>▶ Reprendre</b><small>${esc(motDuMatch(garde.resume))}</small></button>` : ''}
-    <button type="button" class="btn go" data-sg="avance" data-focus="avance">Les trios ›</button>`;
-  if (pas === 'trios') return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Clubs</button><button type="button" class="btn go" data-sg="avance" data-focus="avance">Le match ›</button>';
-  // Un match gardé que la mise au jeu effacerait : on le dit d'abord, et « Le garder » ramène aux clubs, où « Reprendre » attend.
+    ? `<button type="button" class="btn" data-sg="lecons" data-focus="recule-bas">Les leçons</button>${go('match', 'Jouer le match')}`
+    : `<button type="button" class="btn" data-sg="lecons" data-focus="recule-bas">Les leçons</button>${finDeLecon && finDeLecon.i + 1 < LECONS.length ? `<button type="button" class="btn" data-sg="lecon" data-v="${finDeLecon.i + 1}" data-serie="${finDeLecon.serie ? 1 : ''}" data-focus="suivante">La suivante</button>` : ''}${go('lecon', 'Encore', ` data-v="${finDeLecon ? finDeLecon.i : 0}" data-serie="${finDeLecon && finDeLecon.serie ? 1 : ''}"`)}`;
+  // Un match gardé que la mise au jeu effacerait : on le dit d'abord, et « Le garder » ramène au menu, où « Reprendre » attend.
   const efface = avertirLeGarde && lireLeMatch();
-  if (efface) return `<p class="sg-avertir" role="alert">La mise au jeu efface ton match gardé : <b>${esc(motDuMatch(efface.resume))}</b>.</p><button type="button" class="btn" data-sg="garder" data-focus="recule-bas">Le garder</button><button type="button" class="btn go" data-sg="match" data-v="efface" data-focus="avance">Effacer et jouer</button>`;
-  return '<button type="button" class="btn" data-sg="recule" data-focus="recule-bas">‹ Trios</button><button type="button" class="btn go" data-sg="match" data-focus="avance">Mise au jeu</button>';
+  if (efface) return `<p class="sg-avertir" role="alert">La mise au jeu efface ton match gardé : <b>${esc(motDuMatch(efface.resume))}</b>.</p><button type="button" class="btn" data-sg="garder" data-focus="recule-bas">Le garder</button>${go('match', 'Effacer et jouer', ' data-v="efface"')}`;
+  if (pas === 'clubs') return go('match', 'Au jeu');
+  if (pas === 'choix') return !pourLaSaison() ? go('recule', 'C\'est lui') : go('commencer-saison', saison ? 'Effacer l\'ancienne et commencer' : 'Commencer la saison');
+  if (pas === 'saison') return saison.fin ? go('nouvelle-saison', 'Une autre saison') : go('match', 'Jouer ce match');
+  return pas === 'trios' || pas === 'regles' ? go('recule', 'C\'est bon') : '';
+}
+/* « Bruins », de « Bruins de Boston ». */
+const surnom = code => ctxJeu.nom(code).split(/ (?:de|du|des) | d'/)[0];
+function pasDuMenu() {
+  const g = lireLeMatch(), n = LECONS.filter(({ cle }) => choix.lecons[cle]).length;
+  return ecranDuMenu({ affiche: `${surnom(choix.A.club)} ${choix.A.saison} contre ${surnom(choix.B.club)} ${choix.B.saison}`, band: ctxJeu.band(choix.A.club, choix.A.saison), garde: g && motDuMatch(g.resume), saison: motDeLaSaison(saison), lecons: n ? `${n} leçons réussies sur ${LECONS.length}` : 'Cinq leçons, puis la glace libre' });
+}
+
+/* ---------- la saison courte ---------- */
+/*
+ * L'affiche du joueur se met de côté (`choix.avantSaison`) le temps d'une saison et revient quand il en sort : les deux clubs, le lieu et les
+ * règles du soir viennent du calendrier. `choix.soir` nomme le soir que le match joue ; il se garde avec le match, et le pointage ne compte
+ * qu'une fois, pour ce soir-là.
+ */
+const CLE_SAISON = 'cap82_glace_saison', PRETES = ['A', 'B', 'domicile', 'lieu', 'series', 'strategie', 'strategieB', 'lignes', 'deux'];
+let saison = null;
+const lireLaSaison = () => { try { return relireLaSaison(localStorage.getItem(CLE_SAISON)); } catch { return null; } };
+const garderLaSaison = () => { try { localStorage.setItem(CLE_SAISON, JSON.stringify(saison)); } catch { /* elle vit jusqu'à la fermeture */ } };
+const pourLaSaison = () => chemin.includes('saison') || (pas === 'choix' && !chemin.includes('clubs'));
+const cleDuSoir = S => `${S.graine}|${S.tiens.length}`;
+function quitterLaSaison() {
+  saison = lireLaSaison();
+  if (choix.avantSaison) { Object.assign(choix, choix.avantSaison); choix.avantSaison = null; }
+  choix.soir = null;
+  ecrire(choix);
+}
+function mettreDeCote() { if (!choix.avantSaison) { choix.avantSaison = Object.fromEntries(PRETES.map(k => [k, choix[k]])); choix.strategie = choix.strategieB = null; choix.deux = false; } }
+/* Le prochain soir devient l'affiche ; tes trios et ta stratégie de la saison restent. */
+function poserLeSoir() {
+  const p = prochain(saison);
+  mettreDeCote();
+  const change = choix.A?.club !== saison.toi || choix.A.saison !== saison.annee, al = saison.lignes;
+  choix.A = { saison: saison.annee, club: saison.toi };
+  if (change) choix.strategie = saison.strategie || null;
+  if (p) { choix.B = { saison: saison.annee, club: p.contre }; choix.domicile = p.chez ? 'toi' : 'eux'; choix.lieu = p.lieu; choix.series = !!p.ronde; choix.soir = cleDuSoir(saison); }
+  choix.lignes = al ? { A: al } : {}; choix.strategieB = null;
+}
+async function commencerLaSaison() {
+  const { saison: annee, club: toi } = choix.A, codes = await clubsDe(annee), clubs = [];
+  for (const code of codes) clubs.push({ code, ov: (await alignementDe(annee, code)).cotes.ov });
+  saison = nouvelleSaison({ graine: nouvelleGraine(), annee, toi, clubs, series: choix.longueur });
+  garderLaSaison(); poserLeSoir();
+  pas = 'saison'; chemin = ['menu']; entier = false;
+}
+const pasDeLaSaison = () => ecranDeLaSaison(saison, surnom, entier);
+/* Le match fini : s'il jouait ce soir-ci, son pointage entre dans la saison. Rend le mot du sommaire, null hors de la saison. */
+function compterLeSoir(M) {
+  if (!choix.soir || !saison || choix.soir !== cleDuSoir(saison)) return null;
+  const { avant, apres } = jouerLeSoir(saison, { pour: M.pointage.A, contre: M.pointage.B, dp: !!(M.prolongation || M.fusillade) });
+  garderLaSaison(); choix.soir = null; ecrire(choix);
+  if (saison.fin) return saison.fin.coupe === saison.toi ? 'La Coupe est à toi' : 'Ta saison est finie';
+  if (saison.series) return saison.series.passes.length || saison.tiens.at(-1).ronde ? 'Les séries continuent' : `${ord(apres)} : tu vas en séries`;
+  return apres === avant ? `Toujours ${ord(apres)}` : apres < avant ? `Tu montes au ${ord(apres).replace('1er', 'premier')} rang` : `Tu descends au ${ord(apres)} rang`;
 }
 /*
  * L'ENTRAÎNEMENT, CINQ LEÇONS (JP, 21 déc. 2026 : *leçons à l'entraînement + rappel* ; js/glace-lecons.js). La liste : chaque
@@ -624,50 +721,23 @@ function pasDeLaFin() {
   const mot = F.toutes ? 'Les cinq leçons sont réussies.' : F.reussie ? `${x.titre} : réussie.` : `${x.titre} : pas encore. ${x.but}${F.ms != null ? ` (ton appui : ${Math.abs(F.ms)} ms ${F.ms < 0 ? 'trop tôt' : 'trop tard'})` : ''}.`;
   return `<h3 class="sg-titre-u">L'entraînement</h3><div class="sg-reglages"><p class="sg-premier" data-focus-premier tabindex="-1">${esc(mot)}</p></div>`;
 }
-/* LES CLUBS : face à face, leurs cotes en papillon, leur stratégie. */
-const DE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>';
-const CADENAS_SVG = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect x="3" y="7" width="10" height="8" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const eteint = k => deEteint(k);
-async function pasDesClubs(cotes) {
-  const plaque = k => {
-    const c = choix[k], b = ctxJeu.band(c.club, c.saison);
-    return `<section class="sg-plaque" style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe || b.ink}" tabindex="0" data-gd="club" data-cote="${k}" data-focus="club-${k}"${k === 'A' ? ' data-focus-premier' : ''} aria-label="${esc(quiJoue(k))} : ${esc(ctxJeu.nom(c.club))} ${esc(c.saison)}, OV ${cotes[k].cotes.ov}">
-      <span class="sg-plaque-qui">${esc(quiJoue(k))} · ${LOCAUX(choix) === k ? 'domicile' : 'visiteur'}</span>
-      <button type="button" class="sg-fleche g" data-sg="club" data-cote="${k}" data-v="-1" tabindex="-1" aria-label="Le club d'avant">‹</button>
-      <button type="button" class="sg-fleche d" data-sg="club" data-cote="${k}" data-v="1" tabindex="-1" aria-label="Le club suivant">›</button>
-      <span class="sg-ecu">${ctxJeu.logo(c.club, 56, c.saison)}</span>
-      <button type="button" class="sg-de-club" data-sg="de" data-cote="${k}" data-focus="de-${k}" aria-label="${esc(eteint(k) ? `Le dé de ${quiJoue(k)} est éteint : l'année et le club sont tenus` : `Un autre club pour ${quiJoue(k)}`)}"${eteint(k) ? ' disabled' : ''}>${DE_SVG}</button>
-      <b class="sg-plaque-nom">${esc(ctxJeu.nom(c.club))}</b>
-      <span class="sg-ov"><b>${cotes[k].cotes.ov}</b><small>OV</small></span>
-    </section>`;
-  };
-  const saison = k => `<div class="sg-saison">
-      <button type="button" class="sg-fleche" data-sg="saison" data-cote="${k}" data-v="-1" tabindex="-1" aria-label="La saison d'avant">‹</button>
-      <select class="sg-saison-choix" data-saison="${k}" data-gd="saison" data-cote="${k}" data-focus="saison-${k}" aria-label="La saison de ${esc(quiJoue(k))}">${ctxJeu.saisons.map(x => `<option value="${x}"${x === choix[k].saison ? ' selected' : ''}>${x}</option>`).join('')}</select>
-      <button type="button" class="sg-fleche" data-sg="saison" data-cote="${k}" data-v="1" tabindex="-1" aria-label="La saison suivante">›</button>
-    </div>`;
-  const verrous = k => `<div class="sg-verrous" role="group" aria-label="Ce que le dé de ${esc(quiJoue(k))} garde">${VERROUS.map(([v, mot]) => {
-    const tenu = !!verrousDe(k)[v];
-    return `<button type="button" class="sg-verrou${tenu ? ' sg-clos' : ''}" data-sg="verrou" data-cote="${k}" data-v="${v}" data-focus="verrou-${k}-${v}" aria-pressed="${tenu}">${tenu ? CADENAS_SVG : ''}<span>${mot}</span></button>`;
-  }).join('')}</div>`;
-  const lesDeux = `<div class="sg-des">
-      <button type="button" class="sg-de-rangee" data-sg="cote" data-focus="cote" aria-label="Changer de côté : Toi passe à l'autre club">⇄ <span>Côté</span></button>
-      <button type="button" class="sg-de-rangee" data-sg="hasard" data-focus="hasard" aria-label="Tirer les deux clubs"${eteint('A') && eteint('B') ? ' disabled' : ''}>${DE_SVG}<span>Les deux</span></button>
-      <button type="button" class="sg-de-rangee${choix.memeAnnee ? ' sg-clos' : ''}" data-sg="meme-annee" data-focus="meme-annee" aria-pressed="${choix.memeAnnee}">${choix.memeAnnee ? CADENAS_SVG : ''}<span>Même année</span></button>
-    </div>`;
-  const MOTS = { att: 'ATT', def: 'DEF', gar: 'GAR', pp: 'PP', pk: 'PK', vit: 'VIT', rob: 'ROB' };
-  const a = cotes.A.cotes, b = cotes.B.cotes;
-  const lignes = Object.entries(MOTS).map(([x, mot]) => `<div class="sg-duel-ligne"><span class="sg-n${a[x] > b[x] ? ' sg-mieux' : ''}">${a[x]}</span><span class="sg-barre g"><i style="--v:${a[x]}"${a[x] < b[x] ? ' class="sg-pale"' : ''}></i></span><span class="sg-mot">${mot}</span><span class="sg-barre d"><i style="--v:${b[x]}"${b[x] < a[x] ? ' class="sg-pale"' : ''}></i></span><span class="sg-n${b[x] > a[x] ? ' sg-mieux' : ''}">${b[x]}</span></div>`).join('');
-  const strat = k => {
-    const st = cotes[k].style, s = strategieDuCote(k, st), sienne = s === st.strategie;
-    const dit = sienne ? `son jeu de ${choix[k].saison}${st.mots.length ? ` : ${st.mots.join(', ')}` : ''}` : `son jeu : ${STRATEGIE_MOTS[st.strategie][0].toLowerCase()}`;
-    return peutChanger(k)
-      ? `<div class="sg-strat" tabindex="0" data-gd="strat" data-cote="${k}" data-focus="strat-${k}"><span class="sg-strat-t">${k === 'A' ? 'Ta stratégie' : 'Sa stratégie'}</span><span class="sg-strat-v"><button type="button" class="sg-fleche" data-sg="strat" data-cote="${k}" data-v="-1" tabindex="-1" aria-label="La stratégie d'avant">‹</button><b>${STRATEGIE_MOTS[s][0]}</b><button type="button" class="sg-fleche" data-sg="strat" data-cote="${k}" data-v="1" tabindex="-1" aria-label="La stratégie suivante">›</button></span><small>${esc(dit)}</small></div>`
-      : `<div class="sg-strat"><span class="sg-strat-t">Leur stratégie</span><span class="sg-strat-v"><b>${STRATEGIE_MOTS[s][0]}</b></span><small>${esc(dit)}</small></div>`;
-  };
-  return `<div class="sg-face">${plaque('A')}${plaque('B')}${saison('A')}${saison('B')}${verrous('A')}${verrous('B')}</div>${lesDeux}
-    <div class="sg-duel" role="table" aria-label="Les cotes sur 100">${lignes}</div>
-    <div class="sg-strats">${strat('A')}${strat('B')}</div>`;
+function pasDesClubs(cotes) {
+  return ecranDesClubs(['A', 'B'].map(k => {
+    const { club, saison } = choix[k], c = cotes[k].cotes;
+    return { k, qui: quiJoue(k), nom: surnom(club), ecu: ctxJeu.logo(club, 52, saison), ov: c.ov, cotes: `attaque ${c.att}, défense ${c.def}, filet ${c.gar}`, band: ctxJeu.band(club, saison), saison };
+  }));
+}
+async function pasDuChoix() {
+  const k = coteChoisi, { club, saison: an } = choix[k];
+  return ecranDuChoix({ k, qui: quiJoue(k), band: ctxJeu.band(club, an), saison: an, clubs: (await clubsDe(an)).map(code => ({ code, nom: surnom(code), ecu: ctxJeu.logo(code, 40, an), ici: code === club })),
+    verrous: VERROUS.map(([v, mot]) => [v, mot, !!verrousDe(k)[v]]), eteint: eteint(k), memeAnnee: choix.memeAnnee, series: pourLaSaison() ? choix.longueur : null });
+}
+/* La stratégie d'un côté : celle du vrai jeu de son club, ou celle qu'on lui donne ; « Eux » gardent la leur, sauf à deux. */
+function tourneStrategie(k, { style: st }) {
+  const s = strategieDuCote(k, st), dit = s === st.strategie ? `son jeu de ${choix[k].saison}${st.mots.length ? ` : ${st.mots.join(', ')}` : ''}` : `son jeu : ${STRATEGIE_MOTS[st.strategie][0].toLowerCase()}`;
+  const fl = (v, mot, sens) => (peutChanger(k) ? `<button type="button" class="sg-fleche" data-sg="strat" data-cote="${k}" data-v="${v}" tabindex="-1" aria-label="La stratégie ${mot}">${sens}</button>` : '');
+  return `<div class="sg-strat"${peutChanger(k) ? ` tabindex="0" data-gd="strat" data-cote="${k}" data-focus="strat-${k}"` : ''}><span>${esc(surnom(choix[k].club))}<small>${esc(dit)}</small></span><span class="sg-strat-v">${fl(-1, 'd\'avant', '‹')}<b>${STRATEGIE_MOTS[s][0]}</b>${fl(1, 'suivante', '›')}</span></div>`;
 }
 /*
  * LES TRIOS, EN TROIS ONGLETS (20 déc. 2026 ; JP, sur carte : *4 trios, 3 paires, 2 gardiens* et *unités spéciales*) :
@@ -819,32 +889,41 @@ async function toucherUneUnite(quoi, v) {
 /* Le réglage Vibration et son bouton « Essayer », la réponse dessous : à l'accueil (`data-sg`) et dans la pause (`data-pause`). */
 const avecEssayer = (reglage, attr) => `<div class="sg-vibration">${reglage}<button type="button" class="sg-seg sg-essayer" ${attr}="essayer" data-focus="essayer" aria-label="Essayer la vibration">Essayer</button><p class="sg-essai-dit" role="status"></p></div>`;
 const direLEssai = b => { const p = b.parentNode.querySelector('.sg-essai-dit'); p.textContent = essayerLaVibration(); p.scrollIntoView({ block: 'center' }); };
-/* LE MATCH : la durée, la difficulté, les règles, tes commandes. */
-function pasDuMatch() {
-  const pas_ = (cle, valeurs, mot) => `<span class="sg-pas-choix" role="group">${valeurs.map(([v, m]) => `<button type="button" class="sg-seg${choix[cle] === v ? ' sg-ici' : ''}" data-sg="reglage" data-cle="${cle}" data-v="${v}" data-focus="${cle}-${v}" aria-pressed="${choix[cle] === v}" aria-label="${esc(mot)} : ${esc(m)}">${esc(m)}</button>`).join('')}</span>`;
+/* Un réglage à plusieurs valeurs, et une bascule : les deux gestes des écrans de réglages. */
+const parmi = (cle, valeurs, mot) => `<div class="sg-reglage-l"><span>${esc(mot)}</span><span class="sg-pas-choix" role="group">${valeurs.map(([v, m]) => `<button type="button" class="sg-seg${choix[cle] === v ? ' sg-ici' : ''}" data-sg="reglage" data-cle="${cle}" data-v="${v}" data-focus="${cle}-${v}" aria-pressed="${choix[cle] === v}" aria-label="${esc(mot)} : ${esc(m)}">${esc(m)}</button>`).join('')}</span></div>`;
 const bascule = (cle, mot, sous = '') => `<button type="button" class="sg-reglage" role="switch" aria-checked="${!!choix[cle]}" data-sg="bascule" data-cle="${cle}" data-focus="${cle}"><span>${esc(mot)}${sous ? `<small>${esc(sous)}</small>` : ''}</span><i class="sg-bascule" aria-hidden="true"></i></button>`;
+/* LES RÈGLES du match, et les stratégies. */
+function pasDesRegles(cotes) {
   return `<div class="sg-reglage-cols"><section><h3 class="sg-titre-u">Le match</h3>
     <div class="sg-reglages">
-      <div class="sg-reglage-l"><span>Toi</span>${pas_('domicile', [['toi', 'Domicile'], ['eux', 'Visiteur']], 'Toi')}</div>
-      <div class="sg-reglage-l"><span>Lieu</span>${pas_('lieu', [['arena', 'Aréna'], ['dehors', 'Dehors']], 'Lieu')}</div>
-      <div class="sg-reglage-l"><span>Périodes</span>${pas_('periode', [60, 120, 180, 300].map(s => [s, `${s / 60}`]), 'Périodes de minutes')}</div>
-      <div class="sg-reglage-l"><span>Difficulté</span>${pas_('difficulte', Object.keys(DIFFICULTES).map(d => [d, DIFFICULTE_MOTS[d]]), 'Difficulté')}</div>
-      <div class="sg-reglage-l"><span>Rythme</span>${pas_('rythme', Object.entries(RYTHMES).map(([k, r]) => [k, r.mot]), 'Rythme')}</div>
+      ${parmi('periode', [60, 120, 180, 300].map(s => [s, `${s / 60}`]), 'Périodes, en minutes')}
+      ${parmi('difficulte', Object.keys(DIFFICULTES).map(d => [d, DIFFICULTE_MOTS[d]]), 'Difficulté')}
+      ${parmi('rythme', Object.entries(RYTHMES).map(([k, r]) => [k, r.mot]), 'Rythme')}
+      ${parmi('lieu', [['arena', 'Aréna'], ['dehors', 'Dehors']], 'Lieu')}
+      ${parmi('domicile', [['toi', 'Chez toi'], ['eux', 'Chez eux']], 'Où')}
+      <button type="button" class="sg-reglage" data-sg="cote" data-focus="cote"><span>Changer de côté<small>tu prends l'autre club</small></span><i aria-hidden="true">⇄</i></button>
       ${bascule('deux', 'Deux joueurs', 'la deuxième manette joue Eux')}
     </div>
-    </section><section><h3 class="sg-titre-u">Les règles</h3>
+    </section><section><h3 class="sg-titre-u">Les stratégies</h3>
+    <div class="sg-reglages">${tourneStrategie('A', cotes.A)}${tourneStrategie('B', cotes.B)}</div>
+    <h3 class="sg-titre-u">Les règles</h3>
     <div class="sg-reglages">
       ${bascule('horsjeu', 'Hors-jeu')}${bascule('degagement', 'Dégagement refusé')}${bascule('series', 'Séries', 'la prolongation à cinq, autant qu\'il en faut')}
-      <button type="button" class="sg-reglage" data-sg="regles-accueil" data-focus="regles" aria-expanded="false"><span>Ce que la glace fait</span><i aria-hidden="true">›</i></button>
-    </div>
-    <aside class="sg-regles sg-regles-accueil" hidden><ul>${reglesDeLaGlace(auDoigtSeul() ? TOUCHES_DU_DOIGT : undefined).map(r => `<li>${esc(r)}</li>`).join('')}</ul></aside>
-    </section><section><h3 class="sg-titre-u">Tes commandes</h3>
-    <div class="sg-reglages">
-      <div class="sg-reglage-l"><span>Au doigt</span>${pas_('mains', [['deux', 'Deux doigts'], ['une', 'Une main'], ['boutons', 'Boutons']], 'Au doigt')}</div>
-      ${TACTILE ? '<button type="button" class="sg-reglage" data-sg="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
-      ${avecEssayer(bascule('vibration', 'Vibration', 'la manette ou le téléphone'), 'data-sg')}
     </div></section></div>`;
 }
+function pasDesCommandes() {
+  return `${lesCommandes()}<div class="sg-reglages">
+      ${parmi('mains', [['deux', 'Deux doigts'], ['une', 'Une main'], ['boutons', 'Boutons']], 'Au doigt')}
+      ${TACTILE ? '<button type="button" class="sg-reglage" data-sg="placer" data-focus="placer"><span>Placer les boutons<small>leur place, leur taille, leur action</small></span><i aria-hidden="true">›</i></button>' : ''}
+      ${avecEssayer(bascule('vibration', 'Vibration', 'la manette ou le téléphone'), 'data-sg')}
+    </div>`;
+}
+function pasDeLImage() {
+  const o = Object.keys(CAMERAS).filter(k => cameraPour(k, vueDuMenu()) === k);
+  return `<div class="sg-reglages">${o.map(k => `<button type="button" class="sg-reglage" data-sg="reglage" data-cle="camera" data-v="${k}" data-focus="camera-${k}" aria-pressed="${choix.camera === k}"><span>${esc(CAMERAS[k].nom)}<small>${esc(MOTS_CAMERA[k])}</small></span><i aria-hidden="true">${choix.camera === k ? '✓' : ''}</i></button>`).join('')}</div>
+    <div class="sg-reglages">${bascule('versLeHaut', 'Vers le haut', 'ton club attaque toujours vers le haut de l\'écran')}${bascule('vite', '120 images par seconde', 'si ton écran le permet ; use plus la pile')}${bascule('encadres', 'Encadrés', 'les trios et les stats, comme à la télé')}</div>`;
+}
+const vueDuMenu = () => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, relief: (choix.lisse || choix.nouveau) && sceneOfferte() }; };
 function brancherLAccueil() {
   el.querySelectorAll('[data-sg]').forEach(b => {
     b.onclick = async () => {
@@ -856,26 +935,31 @@ function brancherLAccueil() {
       // LE TOUT PREMIER MATCH : les leçons offertes d'abord (« Apprendre d'abord » / « Jouer ») ; un match gardé dit qu'on a
       // déjà joué : pas d'offre, l'avertissement tout de suite
       if (q === 'match' && !choix.dejaJoue && unMatchGarde()) { choix.dejaJoue = true; ecrire(choix); }
-      if (q === 'match' && !choix.dejaJoue) { pas = 'premier'; accueil(); return; }
+      if (q === 'match' && !choix.dejaJoue) { aller('premier'); accueil(); return; }
       if (q === 'match' && v !== 'efface' && lireLeMatch()) { avertirLeGarde = true; accueil(); return; }
       if (q === 'match') { avertirLeGarde = false; ecrire(choix); await commencerLeMatch(); return; }
-      if (q === 'garder') { avertirLeGarde = false; pas = 'clubs'; accueil(); return; }
+      if (q === 'garder') { quitterLaSaison(); avertirLeGarde = false; pas = 'menu'; chemin = []; accueil(); return; }
       if (q === 'jouer-premier') { choix.dejaJoue = true; ecrire(choix); await commencerLeMatch(); return; }
       if (q === 'lecon') { choix.dejaJoue = true; ecrire(choix); await lancerLaLecon(Number(v), !!b.dataset.serie); return; }
       if (q === 'glace-libre') { commencerLEntrainement(); return; }
-      if (q === 'lecons') { pas = 'lecons'; finDeLecon = null; accueil(); return; }
       if (q === 'reprendre') { await reprendreLeMatch(); return; }
-      if (q === 'entrainement') { pas = 'lecons'; accueil(); return; }
-      if (q === 'regles-accueil') { const a = el.querySelector('.sg-regles-accueil'); a.hidden = !a.hidden; b.setAttribute('aria-expanded', String(!a.hidden)); return; }
       avertirLeGarde = false;
-      if ((q === 'avance' || q === 'recule') && !PAS.includes(pas)) pas = 'clubs';
-      else if (q === 'avance' || q === 'recule') { pas = PAS[Math.max(0, Math.min(PAS.length - 1, PAS.indexOf(pas) + (q === 'avance' ? 1 : -1)))]; tenuTrio = null; ficheTrios = null; motTrios = ''; }
+      if (q === 'recule') reculer();
+      else if (['clubs', 'trios', 'regles', 'commandes', 'image'].includes(q)) aller(q);
+      else if (q === 'entrainement' || q === 'lecons') { chemin = ['menu']; pas = 'lecons'; finDeLecon = null; }
+      else if (q === 'choisir') { coteChoisi = k; aller('choix'); }
+      else if (q === 'prendre') { if (v !== choix[k].club) { changerDeClub(k, { saison: choix[k].saison, club: v }); if (pareil(choix.A, choix.B)) await tirer(enFace(k)); } }
+      else if (q === 'saison' && saison) { poserLeSoir(); entier = false; aller('saison'); }
+      else if (q === 'saison' || q === 'nouvelle-saison') { mettreDeCote(); coteChoisi = 'A'; chemin = ['menu']; pas = 'choix'; }
+      else if (q === 'commencer-saison') await commencerLaSaison();
+      else if (q === 'longueur') choix.longueur = v;
+      else if (q === 'classement') entier = !entier;
       else if (q === 'hasard') await tirerLesDeux();
       else if (q === 'de') await tirer(k);
       else if (q === 'cote') changerDeCote();
       else if (q === 'verrou') poserUnVerrou(k, v);
       else if (q === 'meme-annee') { choix.memeAnnee = !choix.memeAnnee; if (choix.memeAnnee && choix.B.saison !== choix.A.saison) await allerALaSaison('B', choix.A.saison, false); }
-      else if (q === 'club' || q === 'saison' || q === 'strat') await tourner(q, k, Number(v));
+      else if (q === 'annee' || q === 'strat') await tourner(q, k, Number(v));
       else if (q === 'vu') { vuTrios = v; tenuTrio = null; tenuUnite = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'place') await toucherUnePlace(v);
       else if (q === 'fiche-echange') { tenuTrio = ficheTrios; ficheTrios = null; }
@@ -884,6 +968,7 @@ function brancherLAccueil() {
       else if (q === 'ongletT') { ongletDesTrios = v; tenuTrio = null; tenuUnite = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'reglage') choix[b.dataset.cle] = b.dataset.cle === 'periode' ? Number(v) : v;
       else if (q === 'bascule') choix[b.dataset.cle] = !choix[b.dataset.cle];
+      if (saison && choix.avantSaison && pas !== 'choix') { saison.lignes = choix.lignes?.A || null; saison.strategie = choix.strategie; garderLaSaison(); }
       ecrire(choix);
       accueil();
     };
@@ -905,7 +990,7 @@ async function tourner(quoi, k, sens) {
     const autre = choix[k === 'A' ? 'B' : 'A'];
     if (autre.saison === choix[k].saison && codes[j] === autre.club && codes.length > 1) j = (j + sens + codes.length) % codes.length;
     changerDeClub(k, { saison: choix[k].saison, club: codes[j] });
-  } else if (quoi === 'saison') {
+  } else if (quoi === 'annee') {
     const S = ctxJeu.saisons, i = S.indexOf(choix[k].saison);
     await allerALaSaison(k, S[Math.max(0, Math.min(S.length - 1, i + sens))]);
   } else if (quoi === 'strat' && peutChanger(k)) {
@@ -950,17 +1035,11 @@ function geste(k) {
   const clic = s => { const b = el.querySelector(s); if (b) b.click(); };
   if (k === 'a') { if (ici && ici.matches('button')) ici.click(); else if (!ici) voisin('bas'); }
   else if (k === 'b') clic('.sg-tete [data-sg]');
-  else if (k === 'y') { if (pas === 'trios' && ici && ici.dataset.sg === 'place') ouvrirLaFiche(ici.dataset.v); else if (pas === 'clubs') deDuMenu(ici); }
-  else if (k === 'x' && pas === 'clubs') clic('[data-sg="cote"]');
+  else if (k === 'y') { if (pas === 'trios' && ici && ici.dataset.sg === 'place') ouvrirLaFiche(ici.dataset.v); else if (pas === 'clubs' && ici?.dataset.cote) tirer(ici.dataset.cote).then(() => { ecrire(choix); accueil(); }); else if (pas === 'clubs' || pas === 'choix') clic(pas === 'choix' ? '[data-sg="de"]' : '[data-sg="hasard"]'); }
+  else if (k === 'x' && pas === 'clubs') { changerDeCote(); ecrire(choix); accueil(); }
   else if (k === 'start') clic('.sg-bas-menu .go');
   else if ((k === 'gauche' || k === 'droite') && ici && ici.dataset.gd) tourner(ici.dataset.gd, ici.dataset.cote, k === 'gauche' ? -1 : 1).then(() => { ecrire(choix); accueil(); });
-  else voisin(k);
-}
-/* Y (D au clavier) aux clubs : le dé du club où l'on est (sa plaque, sa saison, ses verrous), sinon celui des deux. */
-function deDuMenu(ici) {
-  const k = ici && ici.dataset.cote;
-  const b = el.querySelector(k ? `[data-sg="de"][data-cote="${k}"]` : '[data-sg="hasard"]');
-  if (b && !b.disabled) b.click();
+  else if (['haut', 'bas', 'gauche', 'droite'].includes(k)) voisin(k);
 }
 /* Le voisin dans la direction : le plus près dans l'axe, trois fois l'écart dans l'autre (on reste dans sa rangée). */
 function voisin(dir, racine = el) {
@@ -992,7 +1071,7 @@ function surToucheDuMenu(ev) {
   const ici = el.contains(document.activeElement) ? document.activeElement : null;
   if (/^(Arrow|Tab$|Escape$)/.test(ev.key)) document.body.classList.add('nav-clavier');
   if (ev.key === 'Escape') { ev.preventDefault(); geste('b'); return; }
-  if (pas === 'clubs' && !(ici && ici.matches('select')) && /^[dDxX]$/.test(ev.key)) { ev.preventDefault(); geste(/[dD]/.test(ev.key) ? 'y' : 'x'); return; }
+  if ((pas === 'clubs' || pas === 'choix') && !(ici && ici.matches('select')) && /^[dDxX]$/.test(ev.key)) { ev.preventDefault(); geste(/[dD]/.test(ev.key) ? 'y' : 'x'); return; }
   if ((ev.key === 'f' || ev.key === 'F') && pas === 'trios' && ici && ici.dataset.sg === 'place') { ev.preventDefault(); ouvrirLaFiche(ici.dataset.v); return; }
   const dir = { ArrowLeft: 'gauche', ArrowRight: 'droite', ArrowUp: 'haut', ArrowDown: 'bas' }[ev.key];
   if (dir && !(ici && ici.matches('select'))) { ev.preventDefault(); geste(dir); }
@@ -1097,6 +1176,7 @@ async function commencerLeMatch() {
 async function reprendreLeMatch() {
   const g = lireLeMatch();
   if (!g) { accueil(); return; }
+  if (g.reglages.soir) mettreDeCote();   // un soir de la saison : l'affiche d'avant attend, comme si on l'avait commencé d'ici
   Object.assign(choix, g.reglages);
   ecrire(choix);
   if (!await habillerLesClubs()) return;
@@ -1147,7 +1227,7 @@ async function sortirDeLaLecon() {
     finDeLecon = { i: Lc.i, reussie: false, serie: Lc.serie, toutes: false, ms: Lc.L.ms };
   } else if (reussie && Lc.serie && !derniere) { lecon = { A: Lc.A, B: Lc.B }; await lancerLaLecon(Lc.i + 1, true); return; }
   else finDeLecon = { i: Lc.i, reussie, serie: Lc.serie, toutes: reussie && Lc.serie && derniere && LECONS.every(({ cle }) => choix.lecons[cle]), ms: Lc.L.ms };
-  lecon = null; pas = 'lecon-fin';
+  lecon = null; pas = 'lecon-fin'; chemin = ['menu', 'lecons'];
   await accueil();
 }
 function commencerLEntrainement() {
@@ -1366,9 +1446,10 @@ function apercuTenue(b) {
     nouveau.peindre(g,96,{x,y:160},club,14,1.4,1.4,0,nouveau.angle(96,dir));
   }
 }
+const lesCommandes = (a = appareil()) => `<section class="sg-commandes" aria-label="Les commandes"><h4>${MOTS_APPAREIL[a]}</h4><dl>${COMMANDES[a].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>`;
 function ongletCommandes() {
-  const c = nomDeCamera(), a = appareil();
-  return `<section class="sg-commandes" aria-label="Les commandes"><h4>${MOTS_APPAREIL[a]}</h4><dl>${COMMANDES[a].map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></section>
+  const c = nomDeCamera();
+  return `${lesCommandes()}
     <div class="sg-reglages">
       <button type="button" class="sg-reglage" data-pause="rythme" data-focus="rythme"><span>Rythme : ${RYTHMES[choix.rythme].mot}<small>${RYTHMES[choix.rythme].dit}</small></span><i aria-hidden="true">⇄</i></button>
       <button type="button" class="sg-reglage" data-pause="camera" data-focus="camera"><span>Caméra : ${esc(CAMERAS[c].nom)}<small>${esc(MOTS_CAMERA[c])}</small></span><i aria-hidden="true">⇄</i></button>
@@ -4735,6 +4816,7 @@ function leSommaire() {
   enfin = true;
   const M = etat.match, F = el.querySelector('.sg-fin');
   onglet = 'sommaire';
+  const soir = compterLeSoir(M);
   const mot = `Final${M.fusillade ? ' · tirs de barrage' : M.prolongation ? ' · prolongation' : ''}`;
   const ecu = eq => `<span class="sg-ecu" aria-hidden="true">${ctxJeu.logo(choix[eq].club, 52, choix[eq].saison)}</span>`;
   const anButs = new Set((suivi && suivi.anButs) || []);
@@ -4754,9 +4836,9 @@ function leSommaire() {
       ${panneau('buts', buts ? `<ul class="sg-buts">${buts}</ul>` : '<p class="sg-dit">Aucun but.</p>')}
     </div>
     <div class="sg-fin-bas">
-      <button type="button" class="btn go" data-fin="rejouer">Rejouer<small>les mêmes clubs</small></button>
+      ${soir ? `<button type="button" class="btn go" data-fin="saison">${soir}<small>la suite de ta saison</small></button>` : `<button type="button" class="btn go" data-fin="rejouer">Rejouer<small>les mêmes clubs</small></button>
       <button type="button" class="btn" data-fin="revanche">Revanche<small>tu prends le leur</small></button>
-      <button type="button" class="btn" data-fin="accueil">Autres clubs</button>
+      <button type="button" class="btn" data-fin="accueil">Autres clubs</button>`}
       <button type="button" class="btn" data-fin="menu">Menu</button>
     </div>
   </div>`;
@@ -4785,7 +4867,8 @@ function leSommaire() {
       choix.lignes = { A: (choix.lignes || {}).B, B: (choix.lignes || {}).A };
       ecrire(choix);
     }
-    if (q === 'rejouer' || q === 'revanche') await commencerLeMatch(); else { pas = 'clubs'; accueil(); }
+    if (q === 'rejouer' || q === 'revanche') await commencerLeMatch();
+    else { chemin = ['menu']; pas = q === 'saison' ? 'saison' : 'clubs'; if (q === 'saison') poserLeSoir(); accueil(); }
   };
   const go = F.querySelector('.go');
   if (go && document.body.classList.contains('nav-clavier')) go.focus({ preventScroll: true });

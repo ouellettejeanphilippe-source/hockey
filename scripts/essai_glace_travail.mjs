@@ -53,7 +53,7 @@ async function compter(couche, lisse) {
   }, { couche, lisse });
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await p.waitForTimeout(300);
-  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
+  for (const pas of ['clubs']) { await p.evaluate(() => document.querySelector('[data-sg="clubs"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
   await p.evaluate(() => globalThis.__travail.passer(240));   // le rideau, quatre secondes : le temps de lire les alignements

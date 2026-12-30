@@ -15,7 +15,7 @@
  *                    ne peut pas être s'écarte vers la place libre la plus proche, ou revient d'où il partait.
  */
 const ACTIONS = ['passe', 'tir', 'echec', 'changer'];
-export const MOTS = { passe: 'Passe', tir: 'Tir', echec: 'Échec', changer: 'Changer' };
+const MOTS = { passe: 'Passe', tir: 'Tir', echec: 'Échec', changer: 'Changer' };
 const PAIRES = { passe: 'Passe ; à la mise au jeu, la mise', tir: 'Tir avec la rondelle ; Harpon sans elle', echec: 'Échec sans la rondelle', changer: 'Changer de joueur ; Feinte avec la rondelle ; Trio à l\'arrêt' };
 const BOUTON = { min: 44, max: 120, pas: 4, ecart: 4 };
 const MANCHE = 48;   // le rayon de l'anneau du manche, px (js/sur-glace.js, le bâton au repos)
