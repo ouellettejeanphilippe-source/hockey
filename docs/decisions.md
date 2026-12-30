@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Le match en direct resserré au téléphone (30 déc. 2026)
+
+JP, sur maquette : *Oui, resserrer*. La bannière d'un but cachait la ligne du but qu'elle annonçait, le fil laissait 85 px à gauche de son texte, les commandes prenaient deux rangées et « X contre Y » répétait le tableau. Tout ce qui se lisait reste, sauf cette ligne quand les points de la série la disent.
+
+Trouvé en codant, réparé : couché, la bannière couvrait les vitesses et la pause, et les onglets de la fin tombaient sous « Continuer ». Écarté : ne corriger que la bannière. Pas touché : l'arrêt du match à cartes et les tirs au but, qui ont leur mise en page.
+
 ### 82-0 : les séries en sept cases (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. À 390 × 844, le compte de la série se disait quatre fois (chiffres, points, phrase, barres de vie), le nom de l'adversaire trois fois, « + 5 accords » et « 1••• » ne se lisaient pas, et la liste des matchs passait sous les boutons.

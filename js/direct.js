@@ -322,7 +322,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       const b = ctx.band(t.tag, t);
       return `<div class="live-eq ${pos}" style="--eq-ink:${b.duelInk}">
         <div class="live-eq-band">${ctx.logo(t.tag, 22, t)}<span>${ctx.esc(ctx.tagCourt(t))}</span></div>
-        <div class="live-eq-nom"><span class="rang-long">${ctx.esc(ctx.teamLabel(t))}</span><span class="rang-court">${ctx.esc(ctx.teamShort(t))}</span></div>
+        <div class="live-eq-nom"><span class="rang-long">${ctx.esc(ctx.teamLabel(t))}</span><span class="rang-court">${ctx.esc(ctx.teamShort(t)).replace(/\d{4}-\d\d/, '<span class="d-un-bloc">$&</span>')}</span></div>
         <div class="live-eq-buts" data-cote="${pos === 'a' ? 'A' : 'B'}"><b>${buts}</b></div>
       </div>`;
     };
@@ -712,7 +712,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   function controlesDuDirect() {
     boutons(`<div class="seg live-vitesse" title="Minutes de jeu par seconde">${VITESSES.map(v => `<button data-v="${v}" class="${v === vitesse ? 'on' : ''}" aria-pressed="${v === vitesse}" aria-label="Vitesse ${ETIQ_VITESSE[v]}">${ETIQ_VITESSE[v]}</button>`).join('')}</div>
       <button class="btn live-pause" aria-pressed="false" title="Arrêter l'horloge et lire les statistiques du match (barre d'espace)">${COMMANDE('i-pause', 'Pause')}</button>
-      <button class="btn live-fin">${COMMANDE('i-skip', 'Passer à la fin')}</button>`);
+      <button class="btn live-fin" aria-label="Passer à la fin">${COMMANDE('i-skip', '<span class="fin-longue">Passer à la fin</span><span class="fin-courte">La fin</span>')}</button>`);
     controls.querySelector('.live-pause').onclick = () => pauser(!enPause);
     controls.querySelectorAll('.live-vitesse button').forEach(b => {
       b.onclick = () => {
