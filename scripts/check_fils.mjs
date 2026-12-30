@@ -8,7 +8,8 @@
  *   3. chaque preuve est un match de ton club où le joueur était habillé ;
  *   4. chaque chiffre dit se RECOMPTE à partir des seules preuves, et la
  *      phrase dit ce chiffre-là ;
- *   5. le jeu voit des histoires : au moins cinq sortes sur la ligue.
+ *   5. le jeu voit des histoires : au moins cinq sortes sur la ligue ;
+ *   6. au bilan, un fil dit toute la saison, pas le compte du jour où il est né.
  * Le bilan du 82-0 les montre (js/bilan.js). La voix d'un fil dans la boîte et sa prime en jetons sont parties avec
  * l'ancien Rogue (V28, tranche 4), leurs trois vérifications aussi.
  */
@@ -57,7 +58,8 @@ jouerJusqua(L, Infinity);
 const cal = L.calendrier;
 
 const sortes = {};
-let fautes = [], arcs = 0, prefixe = 0, deterministe = 0, unes = 0, unesFausses = 0;
+let fautes = [], arcs = 0, prefixe = 0, deterministe = 0, unes = 0, unesFausses = 0, finals = 0;
+const perimes = [];
 const exemples = new Map();
 const faute = (a, quoi) => { if (fautes.length < 12) fautes.push(`${a.sorte} « ${a.texte} » : ${quoi}`); else fautes.push(''); };
 
@@ -70,6 +72,13 @@ for (const you of teams) {
   const mi = Math.floor(cal.length / 2);
   const moitie = filsDeSaison(cal, you, mi);
   if (lire(moitie) === lire({ journal: tout.journal.filter(e => e.j < mi) })) prefixe++;
+  // 6. L'état final parle de toute la saison : tous les matchs et tous les buts du joueur, une seule fois.
+  for (const a of tout.fils.filter(x => ['feu', 'course', 'recrue', 'duo'].includes(x.sorte))) {
+    const siens = cal.flat().filter(m => (m.A === you || m.B === you) && (m.feuille.alignes[m.A === you ? 'A' : 'B'] || []).includes(a.joueur));
+    const buts = siens.reduce((n, m) => n + m.feuille.buts.filter(b => b.cote === (m.A === you ? 'A' : 'B') && b.marqueur === a.joueur).length, 0);
+    finals++;
+    if ((a.sorte !== 'duo' && a.n !== siens.length) || (a.g != null && a.g !== buts) || (a.sorte === 'course' && a.g != null && tout.fils.some(x => x.sorte === 'feu' && x.joueur === a.joueur))) perimes.push(a.texte);
+  }
   // La une d'un soir (le premier fil de ce soir-là) est son plus lourd.
   for (const e of tout.journal) {
     unes++;
@@ -151,5 +160,6 @@ exiger('le même calendrier redonne les mêmes fils', deterministe === teams.len
 exiger('aucun fil ne lit l\'avenir (le journal à mi-saison est le début du journal complet)', prefixe === teams.length, `${prefixe} / ${teams.length}`);
 exiger('la une d\'un soir est son fil le plus lourd', unesFausses === 0, `${unes - unesFausses} / ${unes}`);
 exiger('chaque fil cite des feuilles réelles et se recompte sur elles', fautes.length === 0, fautes.length ? fautes.filter(Boolean).join(' ; ') : `${arcs} fils`);
+exiger('au bilan, chaque fil dit le compte de toute la saison, et une seule fois', finals > 0 && !perimes.length, perimes.slice(0, 3).join(' ; ') || `${finals} fils`);
 exiger('le jeu voit des histoires : au moins cinq sortes sur la ligue', Object.keys(sortes).length >= 5, Object.keys(sortes).join(', '));
 verdict();

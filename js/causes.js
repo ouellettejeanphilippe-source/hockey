@@ -189,6 +189,6 @@ export function causesDeSaison(calendrier, club, { duJeu = false } = {}) {
     }
   }
   if (!n) return null;
-  const lignes = [...tas.values()].map(x => ({ aide: x.aide, n: x.n, texte: phrase(x.sujet, x.mot, x.n) })).sort((a, b) => b.n - a.n);
+  const lignes = [...tas.values()].map(x => ({ aide: x.aide, n: x.n, sujet: x.sujet, mot: x.mot, texte: phrase(x.sujet, x.mot, x.n) })).sort((a, b) => b.n - a.n);
   return { n, groupes: groupes.filter(x => x.ecart || x.tournes || x.perdus), pour: lignes.filter(x => x.aide), contre: lignes.filter(x => !x.aide) };
 }
