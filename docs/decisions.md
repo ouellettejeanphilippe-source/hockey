@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Les Équipes en rangées, les trophées avec un visage (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. Six clubs sur trente-deux tenaient à l'écran du téléphone, et les gagnants des trophées n'étaient que des noms. L'équipe d'étoiles était un tableau de six lignes ; elle tient en deux rangées de trois, sur tous les appareils.
+
+En chemin : « 1 de tes joueurs y sont » s'accorde, et un joueur qui gagne deux trophées ne compte plus pour deux.
+
 ### Le Bureau du 82-0 avant la saison (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Pendant le repêchage, le Bureau n'avait qu'une phrase et un bouton, et rien ne disait où le club était faible avant de lancer la saison. Les forces sont la moyenne des cotes qu'on lit déjà sur les fiches, sans les réservistes : ce n'est pas une prédiction.
