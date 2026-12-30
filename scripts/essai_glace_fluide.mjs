@@ -156,6 +156,33 @@ for (const vite of [false, true]) {
   cadences[vite] = await p.evaluate(() => __cadence.images / __cadence.rappels * 120);
   await ctx.close();
 }
+// Un vrai match en Nouveau, dix patineurs (JP, 29 déc. 2026 : *moins de lag sur tablette ou cell*) : les canevas fabriqués par image, et la
+// part des images où l'on raie une surface plus grande que l'écran, qu'une carte graphique recopie alors au complet
+const match = await (async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  await ctx.addInitScript(() => {
+    const M = window.__neufs = { canevas: 0, images: 0, rayees: 0 }; let raye = false, faits = 0, joue = false;
+    window.__sgMesure = { length: 0, push: m => { joue = !/arrêt|mise en jeu|pause|rideau/.test(m.horloge) && !m.reprise; } };   // on ne compte que les images où ça joue
+    const creer = Document.prototype.createElement, trait = CanvasRenderingContext2D.prototype.stroke, raf = window.requestAnimationFrame.bind(window);
+    Document.prototype.createElement = function (n, ...a) { if (String(n).toLowerCase() === 'canvas') faits++; return creer.call(this, n, ...a); };
+    CanvasRenderingContext2D.prototype.stroke = function (...a) { if (!this.canvas.isConnected && this.canvas.width > 600) raye = true; return trait.apply(this, a); };
+    window.requestAnimationFrame = fn => raf(t => { raye = joue = false; faits = 0; fn(t); if (joue) { M.images++; M.canevas += faits; if (raye) M.rayees++; } });
+  });
+  const p = await ctx.newPage(); await p.goto(BASE);
+  await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
+  await p.evaluate(() => { localStorage.setItem('cap82_glace', JSON.stringify({ camera: '94', lisse: false, nouveau: true, lisseDOffice: true, nouveauDOffice: true, A: { saison: '1984-85', club: 'EDM' }, B: { saison: '1985-86', club: 'MTL' } })); document.querySelector('[data-menu="glace"]').click(); });
+  await p.waitForSelector('.sg-accueil', { timeout: 30000 });
+  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
+  await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
+  await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
+  await p.evaluate(() => document.querySelector('[data-rideau]').click());
+  // une demi-seconde de jeu pour les premiers dessins, puis quatre secondes de jeu, en une minute au plus
+  const joue = n => p.waitForFunction(n => window.__neufs.images >= n, n, { timeout: 60000 });
+  await joue(30); await p.evaluate(() => Object.assign(window.__neufs, { canevas: 0, images: 0, rayees: 0 })); await joue(240);
+  const m = await p.evaluate(() => window.__neufs); await ctx.close(); return m;
+})();
+borne('en match, les canevas fabriqués par image (9 à 10 avant le 29 déc. 2026)', match.canevas / match.images, 0, 1);
+borne('… et la part des images où l\'on raie la glace au complet (70 à 90 % avant)', match.rayees / match.images, 0, 0.1);
 borne('à 120 Hz, les images dessinées par seconde (JP, 29 déc. 2026 : « 60, avec 120 au choix »)', cadences.false, 55, 65);
 borne('… et 120 quand on les demande', cadences.true, 110, 120);
 // La borne : au processeur d'un ordinateur, ton joueur à sa pointe avance d'une image à l'autre d'un pas régulier, à un pixel

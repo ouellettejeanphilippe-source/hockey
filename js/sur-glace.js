@@ -2346,13 +2346,15 @@ function animer(v, now) {
   }
 }
 
+const PIXELS_AU_DOIGT = 2.2e6;   // un cellulaire en peint 1,4 à 1,6 million à deux pixels par point
 function mesurer() {
   if (!canvas) return;
   const r = el.getBoundingClientRect();
   // OLD SCHOOL (JP : *feel plus old school*) : des sprites en pixels entiers. Les lignes de balayage sont parties (JP, 17 déc. 2026 :
   // *enlever effet scanline*) : au téléphone, elles rayaient la glace de gris.
   // La glace est DEBOUT partout (JP : *jeu vertical*), comme à la console.
-  const dpr = Math.min(2, window.devicePixelRatio || 1);   // en pixels de l'appareil (deux au plus : la vitesse) : l'échelle de la glace peut être exacte, les sprites restent nets
+  // une tablette a presque trois fois les pixels d'un cellulaire : au-delà de `PIXELS_AU_DOIGT`, l'image s'agrandit au lieu de se peindre plus fine (JP, 29 déc. 2026 : *moins de lag sur tablette ou cell*)
+  const dpr = Math.min(2, window.devicePixelRatio || 1, TACTILE ? Math.max(1, Math.sqrt(PIXELS_AU_DOIGT / (r.width * r.height || 1))) : 2);   // en pixels de l'appareil (deux au plus : la vitesse) : l'échelle de la glace peut être exacte, les sprites restent nets
   taille = { w: r.width, h: r.height, dpr, large: r.width > r.height };
   const barre=el.querySelector('.sg-haut'), bas=el.querySelector('.sg-bas');
   const b=barre?.getBoundingClientRect();
@@ -2871,42 +2873,57 @@ function glaceALEchelle(pose) {
 }
 /*
  * LA FOULE QUI NE TIENT PAS EN PLACE (`agite`, js/glace-foule.js) : par-dessus les gradins déjà peints, la tête et les épaules de ceux qui
- * bougent, dans leur autre dessin (`autreTemps`). Quelques petites copies par image, seulement ceux qu'on voit.
+ * bougent, dans leur autre dessin (`autreTemps`). Quelques petites copies par image, seulement ceux qu'on voit. Qui bouge se
+ * retire dix fois par seconde, pas à chaque image : le tirage, spectateur par spectateur, coûtait plus que les copies.
  */
+let agites = { t: -1, f: null, l: [] };
 function animerLaFoule(f, x0, y0, now) {
   const autre = autreTemps(f.pose), arret = !!(etat.arret || etat.mej);
   if (!autre || calme) return;
   dessinerDavance(f.decor);
   cx.imageSmoothingEnabled = false;
-  for (const q of f.places) {
-    if (!q.vif) continue;
+  const t = Math.floor(now / 100);
+  if (agites.t !== t || agites.f !== f.places) agites = { t, f: f.places, l: f.places.filter(q => q.vif && agite(q, now, arret)) };
+  for (const q of agites.l) {
     const x = x0 + q.px * f.r, y = y0 + q.py * f.r;
-    if (x + PARTISAN.l * f.r < 0 || y + PARTISAN.h * f.r < 0 || x > canvas.width || y > canvas.height || !agite(q, now, arret)) continue;
+    if (x + PARTISAN.l * f.r < 0 || y + PARTISAN.h * f.r < 0 || x > canvas.width || y > canvas.height) continue;
     asseoir(cx, f.decor, q, autre, f.r, x0, y0, 24);
   }
 }
 /*
  * L'USURE DE LA GLACE (js/glace-lumiere.js) : une couche transparente au grain de la surface, où chaque lame laisse son trait ;
- * remise à neuf à chaque période. Chaque trait va aussi droit sur la glace déjà mise à l'échelle (`fondEcran`) : une couche de
- * plus à copier à chaque image coûtait 40 % de fil principal sans carte graphique. En reprise, rien ne se marque.
+ * remise à neuf à chaque période. Une couche de plus à copier à chaque image coûtait 40 % de fil principal sans carte graphique : les
+ * traits vont donc aussi droit sur la glace déjà mise à l'échelle (`fondEcran`), mais PAR LOTS, toutes les `LOT` images. Écrire
+ * dans un canevas grand comme l'écran juste après l'avoir montré le fait recopier au complet par la carte graphique (JP, 29 déc. 2026 :
+ * *moins de lag sur tablette ou cell*) ; en attendant leur lot, les traits frais se peignent à l'écran. En reprise, rien ne se marque.
  */
-let usure = null;   // { c, g, cle, periode, ou: joueur → où était sa dernière marque }
+const LOT = 30;
+let usure = null;   // { c, g, cle, periode, ou: joueur → où était sa dernière marque, frais: ses traits pas encore posés, age: en images }
 function userLaGlace() {
   const P = etat.match ? etat.match.periode : 0;
-  if (!usure || usure.cle !== G.cle) { const c = document.createElement('canvas'); c.width = Math.round(2 * G.demiTravers * FIN); c.height = Math.round((G.pMax - G.pMin) * FIN); usure = { c, g: c.getContext('2d'), cle: G.cle, periode: P, ou: new Map() }; }
+  if (!usure || usure.cle !== G.cle) { const c = document.createElement('canvas'); c.width = Math.round(2 * G.demiTravers * FIN); c.height = Math.round((G.pMax - G.pMin) * FIN); usure = { c, g: c.getContext('2d'), cle: G.cle, periode: P, ou: new Map(), frais: [], age: 0 }; }
   const { c, g, ou } = usure;
-  if (usure.periode !== P) { g.clearRect(0, 0, c.width, c.height); usure.periode = P; ou.clear(); fondEcran = null; }
-  const toiles = [{ g, k: 1 }, ...(fondEcran ? [...fondEcran.prets.values()].map(t => ({ g: t.getContext('2d'), k: t.width / c.width })) : [])];
-  const px = (x, y, k) => [(travers(G, x, y) * FIN + c.width / 2) * k, (G.pMax - enLong(G, x, y) * G.cos) * FIN * k];
+  if (usure.periode !== P) { g.clearRect(0, 0, c.width, c.height); usure.periode = P; ou.clear(); usure.frais = []; fondEcran = null; }
   for (const s of etat.patineurs) {
     if (!s.surGlace) { ou.delete(s.id); continue; }
     const t = tracer(s, ou.get(s.id)); ou.set(s.id, t.ici);
-    if (!t.traits.length) continue;
-    for (const { g, k } of toiles) {
-      g.strokeStyle = t.frein ? USURE.frein : USURE.creux; g.lineWidth = k; g.beginPath();
-      for (const [a, b, d, e] of t.traits) { g.moveTo(...px(a, b, k)); g.lineTo(...px(d, e, k)); }
-      g.stroke();
-    }
+    if (t.traits.length) usure.frais.push(t);
+  }
+  if (++usure.age < LOT) return;
+  usure.age = 0;
+  if (!usure.frais.length) return;
+  rayer(g, 1, 0, 0);
+  if (fondEcran) for (const t of fondEcran.prets.values()) rayer(t.getContext('2d'), t.width / c.width, 0, 0);
+  usure.frais = [];
+}
+/* Les traits frais sur `g`, `k` pixels par pixel de la couche, le coin de la glace en (x0, y0). */
+function rayer(g, k, x0, y0) {
+  const { c, frais } = usure, px = (x, y) => [x0 + (travers(G, x, y) * FIN + c.width / 2) * k, y0 + (G.pMax - enLong(G, x, y) * G.cos) * FIN * k];
+  g.lineWidth = k;
+  for (const frein of [false, true]) {
+    g.strokeStyle = frein ? USURE.frein : USURE.creux; g.beginPath();
+    for (const t of frais) if (!!t.frein === frein) for (const [a, b, d, e] of t.traits) { g.moveTo(...px(a, b)); g.lineTo(...px(d, e)); }
+    g.stroke();
   }
 }
 /*
@@ -2952,6 +2969,7 @@ function patinoire() {
   cx.setTransform(1, 0, 0, 1, 0, 0);
   const x0 = Math.round(o.e * dpr - f.w / 2), y0 = Math.round((o.f - G.pMax * cam.k) * dpr);
   cx.drawImage(f.im, x0, y0);
+  if (usure?.frais.length && usure.cle === G.cle) rayer(cx, f.w / usure.c.width, x0, y0);
   animerLaFoule(f, x0, y0, now);
   gradinsDePres(x0, y0 + f.h);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
