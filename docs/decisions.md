@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### 82-0 : les séries en sept cases (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. À 390 × 844, le compte de la série se disait quatre fois (chiffres, points, phrase, barres de vie), le nom de l'adversaire trois fois, « + 5 accords » et « 1••• » ne se lisaient pas, et la liste des matchs passait sous les boutons.
+
+La liste devient sept cases dans la carte de la série (score et sommaire gardés), le rapport d'éclaireur un tableau, et la chimie reprend ses mots. Partis : les barres de vie, le titre répété et la liste. Le compte après chaque match (« 2-0 ») ne s'écrit plus : il se lit dans les cases. Ta série finie, l'écran presque vide montre les autres séries de la ronde. Écarté : ne changer que la liste.
+
 ### 82-0 : le classement sur tout l'écran, au téléphone (29 déc. 2026)
 
 **Décidé.** JP, sur maquette : « Oui, tout l'écran ». Le classement défilait dans une fenêtre de 340 px au milieu de la page : huit clubs sur 32, et le pouce ne savait plus ce qu'il faisait défiler. Il coule maintenant dans la page ; « Le niveau de ta ligue » suit dessous.

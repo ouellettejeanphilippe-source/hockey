@@ -15,7 +15,7 @@
 import {
   badgesDe, PALIERS,
   getPlayerKey,
-  physiqueDe, accordsDeLigne, EDITIONS_REGLEMENT,
+  physiqueDe, EDITIONS_REGLEMENT,
 } from './sim.js';
 import { MOTS_DU_JOUEUR } from './effets.js';
 import { carteHtml } from './cartes.js';
@@ -413,16 +413,5 @@ export function courbeJambesHtml(v, { large = false } = {}) {
   return `<span class="courbe-jambes${large ? ' large' : ''} jambes-${niveauJambes(fin).cle}" title="Ses jambes au matin de chaque journée : ${fin} ce matin, ${bas} au plus bas. Le pointillé : la ligne ordinaire, ${ENERGIE_REF}."><svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><path class="courbe-ref" d="M0 ${y(ENERGIE_REF)}H100"/><path class="courbe-trait" d="${d}"/></svg></span>`;
 }
 
-/* ======================================================================
-   TES LIGNES SUR L'AFFICHE
-   ====================================================================== */
-const NOMS_LIGNE = ['1re ligne', '2e ligne', '3e ligne', '4e ligne'];
 // Sous le pivot (CHIMIE_PIVOT), une chimie coûte au lieu de rapporter : le mot le dit (V2.2, les coûts cachés).
-const motChimie = c => (c >= 70 ? 'excellente' : c >= 45 ? 'bonne' : c >= CHIMIE_PIVOT ? 'correcte' : 'naissante, elle coûte');
-/* Le résumé d'une ligne pour l'affiche du match (V18) : ses accords et sa chimie, en mots. */
-export function resumeLignes(lineup, chimie) {
-  return [0, 1, 2, 3].map(u => {
-    const a = accordsDeLigne(lineup, u), c = chimie[u] || 0;
-    return `<span class="gl-resume" title="${esc(NOMS_LIGNE[u])} : ${a.length ? esc(a.map(x => x.aff.nom).join(', ')) : 'aucun accord'} ; chimie ${motChimie(c)}">${u + 1}<small>${'•'.repeat(c >= 70 ? 3 : c >= 35 ? 2 : 1)}</small></span>`;
-  }).join('');
-}
+export const motChimie = c => (c >= 70 ? 'excellente' : c >= 45 ? 'bonne' : c >= CHIMIE_PIVOT ? 'correcte' : 'naissante, elle coûte');
