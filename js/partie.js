@@ -241,7 +241,7 @@ const commentOnJoue = () => ouvrirChoix({
  * identités tirées au hasard, ou « Pas de préférence ». Il se prend AVANT la
  * première roulette, pour que le tout premier tour la porte déjà.
  */
-function choisirIdentite() {
+export function choisirIdentite() {
   return new Promise(resolve => {
     ouvrirChoix({
       ico: '🧬', titre: 'Ton identité', cartes: true, genre: 'identite', fermable: true, motFermer: 'Pas de préférence',
