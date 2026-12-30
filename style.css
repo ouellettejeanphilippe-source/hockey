@@ -5080,47 +5080,49 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .bl-impact .prix { --ton: var(--mauvais); }
 .bl-impact i { grid-column: 1 / -1; height: 6px; border-radius: var(--r-1); background: linear-gradient(var(--ton), var(--ton)) 0 / var(--part) 100% no-repeat var(--noir); }
 
-/* ---- La feuille de match des NHL Stars : la vignette, le nom, la ligne de chiffres ---- */
-.rrow { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--esp-3); row-gap: 2px; align-items: center; min-height: 44px; padding: var(--esp-2) 0; border-bottom: 1px solid var(--filet-2); font-size: var(--t-2); }
-.rrow .rr-carte { grid-row: 1 / span 2; }
-.rrow .rn { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; font: 800 var(--t-3)/1.2 var(--display); }
-.rrow .rn .sub { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); }
-.rrow .rs { min-width: 0; color: var(--encre-2); font-variant-numeric: tabular-nums; }
-.rrow .rs b { color: var(--encre); }
-.rrow .inj { color: var(--mauvais); font-weight: 700; }
-.rrow .rs > * + *::before { content: " · "; font-weight: 400; color: var(--encre-2); }
-.rrow .rs small { font-size: inherit; }
-.rr-unite > h4 { display: none; }
+/* ---- La feuille de la saison : une tuile par joueur, son unité et ses points au-dessus ; toute la tuile ouvre sa fiche ---- */
+.result-section:has(> .rr-unite) { display: grid; gap: var(--esp-2); }
+.result-section:has(> .rr-unite) > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.result-section:has(> .rr-unite) > h3 { display: none; }
+.rr-unite { padding: var(--esp-2); border-radius: var(--r-1); background: var(--panneau); }
+.rr-unite > h4 { display: flex; justify-content: space-between; margin: 0; padding: 0 4px 6px; font: 700 var(--t-2)/1.1 var(--display); color: var(--encre-2); }
+.rr-unite > h4 b { color: var(--encre); }
+.rr-rang { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--esp-1); }
+.rrow { position: relative; display: grid; grid-template: "face nom cle" auto "face ba pm" auto "face plus inj" auto / 48px minmax(0, 1fr) auto; align-items: center; gap: 3px 10px; padding: var(--esp-2) 10px; border-radius: var(--r-1); background: var(--noir-pur); }
+.rrow .rr-carte { grid-area: face; width: 48px; height: 48px; aspect-ratio: auto; border: 0; border-radius: 50%; }
+.rrow .rn { grid-area: nom; display: flex; align-items: center; min-height: 20px; font: 800 var(--t-3)/1.2 var(--display); }
+/* Le nom est le bouton, et le bouton est la tuile : le rembourrage le pose à côté de l'écusson, avant ses points. */
+.rrow .lien-joueur { position: absolute; inset: 0; align-items: flex-start; padding: 9px 58px 0 88px; }
+.rr-droite .rrow:not(:has(.rr-pm)) .lien-joueur { padding-right: 74px; }
+.rrow .fname { display: none; }
+.rrow .sub { color: var(--encre-3); }
+.rrow .rs { display: contents; font-variant-numeric: tabular-nums; }
+.rrow .rr-cle { grid-area: cle; justify-self: end; font: 800 var(--t-5)/1 var(--display); white-space: nowrap; }
+.rrow .rr-cle small { font: 600 var(--t-1)/1 var(--display); color: var(--encre-3); text-transform: lowercase; }
+.rrow :is(.rr-ba, .rr-plus, .rr-pm, .inj) { font: 600 var(--t-2)/1.2 var(--display); white-space: nowrap; }
+.rrow .rr-ba { grid-area: ba; color: var(--encre-2); }
+.rrow .rr-ba b { font-weight: inherit; }
+.rrow .rr-plus { grid-area: plus; overflow: hidden; text-overflow: ellipsis; color: var(--encre-3); }
+.rrow .rr-pm { grid-area: pm; justify-self: end; }
+.rrow .inj { grid-area: inj; justify-self: end; color: var(--mauvais); }
+/* À l'ordinateur, les trios à gauche, les paires et les gardiens à droite, la réserve dessous. */
+@media (min-width: 1100px) {
+  .result-section:has(> .rr-unite) { grid-template-columns: 3fr 2fr; grid-auto-flow: dense; }
+  .result-section > .rr-unite:not(.rr-large) { grid-column: 1; }
+  .result-section > .rr-unite.rr-droite { grid-column: 2; }
+}
 .inj-list { margin: 0; padding-left: var(--esp-4); font-size: var(--t-2); line-height: 1.6; color: var(--encre-2); }
 .inj-list strong { color: var(--encre); }
 .inj-list .lien-joueur { display: inline; }
-@media (min-width: 800px) {
-  .rrow { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }
-  .rrow .rr-carte { grid-row: auto; }
-}
-
-/* Au téléphone, une tuile par joueur : son visage et ses points, son nom, ses buts et ses passes ; toute la tuile ouvre sa fiche. */
+/* Au téléphone, la tuile se serre : ses points à côté du visage, son nom et ses buts dessous. */
 @media (max-width: 679.98px), (orientation: landscape) and (max-height: 500px) {
-  .result-section:has(> .rr-unite) > h3 { display: none; }
-  .rr-unite { margin-bottom: var(--esp-2); padding: 6px; border-radius: var(--r-1); background: var(--panneau); }
-  .rr-unite > h4 { display: flex; justify-content: space-between; margin: 0; padding: 2px 4px 6px; font: 700 var(--t-2)/1.1 var(--display); color: var(--encre-2); }
-  .rr-unite > h4 b { color: var(--encre); }
-  .rr-rang { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--esp-1); }
-  .rr-rang .rrow { position: relative; grid-template: "face cle cle" 34px "nom nom inj" 18px "ba ba pm" auto / 34px minmax(0, 1fr) auto; gap: 3px var(--esp-1); padding: 6px; border: 0; border-radius: var(--r-1); background: var(--noir-pur); }
-  .rr-rang .rrow .rr-carte { grid-area: face; width: 34px; height: 34px; aspect-ratio: auto; border: 0; border-radius: 50%; }
-  .rr-rang :is(.rn > :first-child:not(.lien-joueur), .fname, .sub, .rr-plus, .rr-mot) { display: none; }
-  .rr-rang .rn { position: absolute; inset: 0; }
-  .rr-rang .lien-joueur { align-items: flex-start; width: 100%; height: 100%; padding: 43px 6px 0; }
-  .rr-rang .rrow:has(.inj) .lien-joueur { padding-right: 38px; }
-  .rr-rang .rs { display: contents; font-variant-numeric: tabular-nums; }
-  .rr-rang .rs > * + *::before { content: none; }
-  .rr-rang .rr-cle { grid-area: cle; justify-self: end; font: 800 var(--t-5)/1 var(--display); color: var(--encre); white-space: nowrap; }
-  .rr-rang .rr-cle small { font: 600 var(--t-1)/1 var(--display); color: var(--encre-3); text-transform: lowercase; }
-  .rr-rang :is(.rr-ba, .rr-pm, .inj) { font: 600 var(--t-1)/1.2 var(--display); white-space: nowrap; }
-  .rr-rang .rr-ba { grid-area: ba; }
-  .rr-rang .rr-ba b { font-weight: inherit; color: inherit; }
-  .rr-rang .rr-pm { grid-area: pm; justify-self: end; }
-  .rr-rang .inj { grid-area: inj; justify-self: end; }
+  .rr-unite { padding: 6px; }
+  .rrow { grid-template: "face cle cle" 34px "nom nom inj" 18px "ba ba pm" auto / 34px minmax(0, 1fr) auto; gap: 3px var(--esp-1); padding: 6px; }
+  .rrow .rr-carte { width: 34px; height: 34px; }
+  .rr-unite .rrow .lien-joueur { padding: 43px 6px 0; }
+  .rr-unite .rrow:has(.inj) .lien-joueur { padding-right: 38px; }
+  .rrow :is(.rn > :first-child:not(.lien-joueur), .sub, .rr-plus) { display: none; }
+  .rrow :is(.rr-ba, .rr-pm, .inj) { font-size: var(--t-1); }
 }
 
 /* ---- Les tableaux du bilan : les palmarès en onglets, la colonne vedette seule au téléphone ---- */
@@ -5286,17 +5288,18 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .rs-cell b { font-siz
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions { margin-top: var(--esp-3); }
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions .btn { display: none; }
 body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #playoffsBtn { display: inline-flex; flex: 0 1 auto; min-height: 44px; padding: 0 var(--esp-4); font-size: var(--t-2); }
-/* La Ligue au téléphone debout (lot 41) : les cinq onglets entrent, « Jouer les séries » est à côté de la fiche, et le classement
-   coule dans la page au lieu de défiler dans sa petite fenêtre ; ses colonnes de droite se glissent toujours de côté. */
+/* Aux Lignes et à la Ligue, sur tous les écrans (lots 41 et 52) : « Jouer les séries » est à côté de la fiche, et le classement coule dans la
+   page au lieu de défiler dans sa petite fenêtre ; ses colonnes de droite se glissent toujours de côté. */
+body[data-zone="jeu"]:is([data-section="ligue"], [data-section="lignes"]) #game.bilan .result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+body[data-zone="jeu"]:is([data-section="ligue"], [data-section="lignes"]) #game.bilan .result > .result-pane { grid-column: 1 / -1; min-width: 0; }
+body[data-zone="jeu"]:is([data-section="ligue"], [data-section="lignes"]) #game.bilan .result-hero { padding: 0; border: 0; }
+body[data-zone="jeu"]:is([data-section="ligue"], [data-section="lignes"]) #game.bilan .result-actions { margin: 0; }
+body[data-section="ligue"] .classement-general { max-height: none; overflow-y: hidden; }
+body[data-section="ligue"] .classement-general table.data td { padding-block: 6px; }
+/* La Ligue au téléphone debout : les cinq onglets entrent. */
 @media (max-width: 639.98px) {
   body[data-section="ligue"] .sousnav { gap: 0; margin-top: 0; }
   body[data-section="ligue"] .soustab { flex: 1 0 auto; padding-inline: var(--esp-1); font-size: var(--t-3); letter-spacing: 0; text-transform: none; }
-  body[data-zone="jeu"]:is([data-section="ligue"], [data-section="lignes"]) #game.bilan .result { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  body[data-zone="jeu"]:is([data-section="ligue"], [data-section="lignes"]) #game.bilan .result > .result-pane { grid-column: 1 / -1; min-width: 0; }
-  body[data-zone="jeu"]:is([data-section="ligue"], [data-section="lignes"]) #game.bilan .result-hero { padding: 0; border: 0; }
-  body[data-zone="jeu"]:is([data-section="ligue"], [data-section="lignes"]) #game.bilan .result-actions { margin: 0; }
-  body[data-section="ligue"] .classement-general { max-height: none; overflow-y: hidden; }
-  body[data-section="ligue"] .classement-general table.data td { padding-block: 6px; }
 }
 
 /* ---- L'écran des équipes (#pageEquipes) : la barre d'outils et le bandeau du club sont ancrés, seul .eq-scroll défile ---- */

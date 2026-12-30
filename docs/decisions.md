@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Les Lignes et le Classement après la saison, à l'ordinateur (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. À l'ordinateur, les Lignes montraient neuf joueurs sur 23, en longue liste, et le classement neuf clubs dans une petite fenêtre qui défilait. Le téléphone avait déjà ses tuiles par trio : elles deviennent le seul dessin, et la liste est partie. L'ordinateur garde ce que la tuile du téléphone n'écrit pas (les matchs joués, les lancers, le poste, l'écusson).
+
 ### Un club ouvert dans les Équipes (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Au téléphone, le retour, la source, la saison et la recherche prenaient chacun leur rangée, et le tableau commençait à mi-écran, ses chiffres posés sur la photo du fond. Tout tient sur une rangée, la recherche derrière une loupe comme au vestiaire, et chaque joueur a son visage. La barre n'avait plus de mise en page à elle, sur aucun écran : à l'ordinateur aussi, elle revient sur une rangée.
