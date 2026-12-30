@@ -169,13 +169,13 @@ export function essayerLaVibration() {
 export const poser = (n, mot) => { if (n.textContent !== String(mot)) n.textContent = mot; };
 export const zIndex = el => Number(getComputedStyle(el).zIndex) || 0;
 
-/** Une colonne de stats par match joué (`gp` absent ou nul compte pour un match). */
 /*
  * LES MATCHS D'UN JOUEUR, SA SAISON COMPTÉE COMPLÈTE (JP, 30 déc. 2026 : *on la considère comme complète par équipe selon
  * le nombre de matchs joués de l'équipe*). Dans la saison en cours, `ge` ramène ses matchs à un calendrier entier (20 sur
  * les 40 de son club : 42 sur 84) ; partout ailleurs, ses matchs. Un seuil de matchs (« 20 matchs et plus ») se lit ici.
  */
 export const matchsPleins = p => p.ge ?? p.gp ?? 0;
+/** Une colonne de stats par match joué (`gp` absent ou nul compte pour un match). */
 export const parMatch = (p, k) => (p[k] || 0) / Math.max(1, p.gp || 0);
 
 /** Les points d'une ligne de stats : `pt` s'il est écrit, sinon buts et passes. */

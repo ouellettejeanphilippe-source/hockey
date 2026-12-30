@@ -59,7 +59,7 @@ import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJo
   apresLeBilan, aMonter, editionDe, signesDe, allerAuMatchDeSerie, ouvrirLeRenfort, renfortDu,
   acheterLaPochette, masseApres, sortantsPour, gesteDeSignature, prixDeLaRelance } from '../js/run.js';
 import { CASES_DU_BANC, PIECES, poserLaPiece, compteDe, marcheDe, forceDeLaPiece } from '../js/pieces.js';
-import { lignesDeLaPiece } from '../js/impact.js';
+import { lignesDeLaPiece, poserClubLu } from '../js/impact.js';
 import { EDITIONS, NOM_VARIANTE } from '../js/rarete.js';
 import { SLOTS, getPlayerKey, getPersonKey } from '../js/sim.js';
 import { estD } from '../js/util.js';
@@ -1194,6 +1194,7 @@ async function verifierMarche(source) {
     const banc = poserLaPiece(run.R.banc, cle, sort), candidats = aMonter({ ...run, R: { ...run.R, banc } });
     const vues = await page.locator('.mq-liste button').evaluateAll(l => l.map(b => [b.dataset.v, b.innerText]));
     const n = x => String(x).replace('.', ',');
+    poserClubLu(() => ({ team: run.toi }));   // la page lit les gains sur ton club (« +1,3 pt d'arrêts par match ») : le juge aussi
     return vues.length === candidats.length && candidats.every(({ p, gains }, i) => {
       const [k, texte] = vues[i], ed = editionDe(p);
       return k === getPlayerKey(p) && texte.includes(p.n) && texte.includes(`${NOM_VARIANTE[ed]} → ${NOM_VARIANTE[EDITIONS[EDITIONS.indexOf(ed) + 1]]}`)
