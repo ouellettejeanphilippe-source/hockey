@@ -5300,7 +5300,11 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 }
 
 /* ---- L'écran des équipes (#pageEquipes) : la barre d'outils et le bandeau du club sont ancrés, seul .eq-scroll défile ---- */
+.eq-barre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-2); }
 .eq-retour { display: inline-flex; align-items: center; gap: var(--esp-1); min-height: 44px; padding: 0 var(--esp-3) 0 var(--esp-2); border: 1px solid color-mix(in srgb, var(--encre) 14%, var(--fond-3)); border-radius: var(--r-1); background: var(--fond-3); color: var(--encre); font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.01em; }
+.eq-loupe { display: none; width: 44px; height: 44px; place-items: center; border: 0; border-radius: var(--r-1); background: var(--fond-2); color: var(--encre-3); cursor: pointer; }
+.eq-loupe.on { background: var(--choisi); color: var(--sur-choisi); }
+.eq-loupe .ico { width: 18px; height: 18px; }
 .eq-retour:hover { color: var(--or); border-color: var(--or); }
 .eq-retour .ico { width: 16px; height: 16px; }
 .eq-source { flex: 0 0 auto; }
@@ -5346,6 +5350,8 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 @media (max-width: 385px) {
   .eq-carte { grid-template-columns: 82px minmax(0, 1fr) auto; column-gap: 7px; padding-right: 7px; }
   .eq-carte-band { column-gap: 3px; padding: 0 2px; }
+  .eq-barre .eq-source button { padding-inline: 6px; }
+  .eq-barre .eq-annee { flex-basis: 84px; }
 }
 /* Un club : le bandeau et les trois onglets sont ancrés, le tableau défile sous eux, son en-tête collé. */
 .eq-tete { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--eq-band); color: var(--eq-ink); border-bottom: 2px solid var(--eq-stripe); }
@@ -5372,6 +5378,8 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 .eq-table td.heros, .eq-table th.heros { color: var(--or); }
 .eq-table td.sub-cell { color: var(--encre-3); font: 700 var(--t-1)/1 var(--display); }
 .eq-joueur { position: relative; padding: 0; border: 0; background: none; color: var(--encre); font: inherit; text-align: left; cursor: pointer; }
+.eq-joueur .rond-visage { display: inline-block; width: 28px; height: 28px; margin-right: var(--esp-2); vertical-align: middle; }
+.eq-qui > small { display: none; }
 .eq-joueur:hover { color: var(--or); }
 /* Ma ligue : le simulé en tête, la vraie saison sous lui dans la même cellule. */
 .eq-table.eq-double td.stat { line-height: 1.1; }
@@ -5381,6 +5389,35 @@ body[data-zone="jeu"]:not([data-page="match"]) #game.bilan .result-actions #play
 .eq-table.eq-double tr.eq-absent td { opacity: 0.45; }
 /* La vraie saison d'un club sur sa fiche (js/fiche.js) : le mot d'attente et la réserve prennent toute la grille. */
 .stat-grid .eq-vraie-attente, .stat-grid .eq-vraie-mot { grid-column: 1 / -1; margin: 0; }
+
+/* Un club ouvert, au téléphone (JP, 30 déc. 2026, sur maquette) : la barre sur une rangée, le bandeau en deux ou trois lignes, le tableau sur un fond uni. */
+@media (max-width: 679.98px), (orientation: landscape) and (max-height: 500px) {
+  .eq-barre { gap: 6px; margin-bottom: 6px; }
+  .eq-retour { justify-content: center; width: 44px; padding: 0; }
+  .eq-retour .ico { width: 20px; height: 20px; }
+  .eq-retour span, .eq-lbl, .eq-barre:not(.cherche) .eq-cherche { display: none; }
+  .eq-source button { padding-inline: 9px; }
+  .eq-annee { flex: 0 1 100px; min-width: 0; }
+  .eq-select { width: 100%; min-width: 0; min-height: 44px; }
+  .eq-loupe { display: grid; margin-left: auto; }
+  .eq-cherche { flex: 1 1 100%; min-height: 44px; }
+  .eq-tete { display: grid; grid-template: "logo nom ext" "logo fiche ext" / 34px minmax(0, 1fr) 28px; gap: 2px 10px; padding: 7px var(--esp-3); }
+  .eq-tete-band { grid-area: logo; }
+  .eq-tete-band > span:last-child { display: none; }
+  .eq-tete-nom { grid-area: nom; font-size: var(--t-3); }
+  .eq-tete .eq-tete-fiche { grid-area: fiche; text-align: left; }
+  .eq-tete-ext { grid-area: ext; justify-self: end; }
+  .eq-scroll:has(> .eq-table) { padding-top: 0; background: var(--fond-1); }
+  .eq-scroll > .eq-table ~ .eq-note { padding: 0 10px; }
+  .eq-table :is(th, td) { padding-inline: 5px; }
+  .eq-pos { display: none; }   /* le poste se lit sous le nom : ses 30 px vont aux colonnes, assez larges pour le pouce */
+  .eq-joueur { display: flex; align-items: center; }
+  .eq-qui { overflow: hidden; max-width: 140px; text-overflow: ellipsis; }
+  .eq-qui > small { display: block; font: 600 var(--t-1)/1.2 var(--display); color: var(--encre-3); }
+  .eq-table tbody tr { height: 44px; }
+  .eq-table .left { padding-left: var(--esp-2); font: 700 var(--t-3)/1.2 var(--display); }
+  .eq-table th.left { font-size: var(--t-1); }
+}
 
 /* ---- Les points de rupture ---- */
 @media (min-width: 640px) {
