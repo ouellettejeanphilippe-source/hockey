@@ -6434,6 +6434,19 @@ Le frappé à deux doigts se perdait quand l'image tardait de plus que `DOIGT.fe
 ## Sur glace : attaquer en nombre (24 déc. 2026, 4.388.0)
 
 JP, au téléphone, après la 4.383.0 : *pas pire, mais les occasions de bon jeux sont quand même rares ; ya pas de foncer au filet ; les rebonds sont pas pris ; les déf souvent loins ; changements mal timés*. La cause la plus forte était la dernière : un trio fatigué partait au banc dès que la rondelle était à nous dans leur moitié, donc pendant la montée (38 départs par match), et 42 % du temps en zone il manquait quelqu'un. Mesuré avec la main qui bâtit, 12 à 24 matchs : occasions (un coéquipier libre à moins de 10 m du filet, la passe ouverte) 10 → 20 par match, personne de libre en zone 40 → 26 % du temps, retours repris 26 → 40 %, le défenseur le plus près 14 → 11 m, buts 2,6 contre 0,8 → 5,0 contre 1,3. Les retours ne bougeaient ni avec `FONCE` ni avec la lame plus longue (29 %) : c'est la demi-seconde où leurs défenseurs figent (`AIDE.retour`, rien à Difficile) qui les donne. Écarté : `MONTEE` dès notre zone (rien de plus) ; l'homme de devant quand un défenseur porte (l'écran devant le gardien disparaissait, `check_physique`).
+## Sur glace : du vrai hockey dans les sons (29 déc. 2026)
+
+JP : *Meilleur son*. Le tir, la passe, la bande étaient des bruits de bois et de métal ; ils viennent maintenant de cinq
+enregistrements CC0 de matchs et d'une pratique (31 prises ; `propre`, scripts/sons_glace.py, retire le bruit de l'aréna mesuré
+juste avant chaque coup). Ces prises n'ont presque rien sous 300 Hz : les anciens coups restent dessous, plus bas, pour le corps.
+Le sifflet synthétisé est parti. La foule et l'orgue ont leur bus, qu'un gros coup creuse (`CREUX`). La sortie passait la pleine
+échelle (crête 0,97 à 1,09 sur la même séquence de 33 s) : un plafond doux la garde sous 0,98 (0,90 et 0,94 mesurés). 
+Un klaxon par club a été essayé et retiré avant de partir (JP, à l'écoute : *Les horns, c'est cave car ça ressemble pas aux
+vrais*, puis *garde s'en un*) : le klaxon d'avant reste, le même pour tous, et la corne synthétisée de la fin de période laisse sa
+place au sifflet. *Garder juste orgues qui font hockey* : Alouette, la Petite musique de nuit, La donna è mobile, les Walkyries,
+la Cinquième et l'Hymne à la joie sont partis ; douze airs restent, et la fanfare chez Hartford.
+La foule et l'orgue se décodent à 32 kHz : 60 → 42 Mo de mémoire (calculé). Pas vérifié : à l'oreille, sur un vrai téléphone.
+
 ## Sur glace : l'organiste (24 déc. 2026, 4.385.0)
 
 JP : *Plus de tounes d'orgue* (lu comme « davantage », dit à JP). Avant : deux airs, à l'ouverture et au but des locaux. Maintenant dix-neuf, chacun à son moment (`MOMENTS`, js/orgue.js) : l'ouverture, l'arrêt de jeu, la fin d'un match serré, la punition aux visiteurs, le but des locaux, l'entracte, la victoire des locaux.

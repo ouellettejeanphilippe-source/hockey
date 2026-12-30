@@ -1,7 +1,8 @@
 /**
  * LES SONS DE SUR GLACE. JP (1er nov. 2026) : *bruits de foule, plus de sons, meilleurs sons* ; (24 déc. 2026) : *Faut vraiment
- * améliorer le son*. Les coups et la foule sont de vrais enregistrements libres (js/sons-banque.js, sons/SOURCES.txt) ; la
- * sirène, le sifflet et le frein restent synthétisés, l'orgue l'est d'avance (js/orgue.js).
+ * améliorer le son* ; (29 déc.) : *Meilleur son*. Les coups et la foule sont de vrais enregistrements libres (js/sons-banque.js,
+ * sons/SOURCES.txt), la rondelle, le tir, la bande, le sifflet et la grosse mise en échec pris dans du vrai hockey ; le klaxon
+ * et le frein restent synthétisés, l'orgue l'est d'avance (js/orgue.js).
  *
  *   l'aréna       chaque coup part de l'endroit où il arrive (`x`, de -1 à 1, la gauche et la droite de l'écran) et résonne
  *                 dans l'aréna (`ARENA`) : un écho calculé d'avance, pas un fichier ; la rondelle dans la bande résonne plus
@@ -11,24 +12,25 @@
  *                 des locaux en danger, l'aréna monte ; chaude, elle tape des mains et crie d'une voix (`chant`), et elle embarque
  *                 dans les airs de l'organiste (`embarquer`)
  *   les voix      le « ohhh » et les huées : la même foule réelle dans les formants d'une voyelle, qui glissent
- *   les coups     73 prises en quatorze groupes, jamais la même deux fois de suite, à ±8 % de hauteur ; la force (un tir, un
+ *   le mélange    un gros coup creuse la foule et l'orgue le temps qu'il sonne (`CREUX`)
+ *   les coups     104 prises en dix-neuf groupes, jamais la même deux fois de suite, à ±8 % de hauteur ; la force (un tir, un
  *                 choc) change les couches, pas seulement le volume
  *   la vie        entre les jeux, un partisan : une cloche, un sifflet entre les doigts, des mains (`partisan`) ; quand les
  *                 locaux entrent en zone, la foule monte parfois (`foule-montee`)
- *   le but        la sirène est préparée d'avance pendant le jeu (`PIECES`)
+ *   le but        un seul klaxon, le même pour tous (JP, 29 déc. : *garde s'en un*), préparé d'avance pendant le jeu (`PIECES`)
  *   au téléphone  chaque coup porte au-dessus de 300 Hz (19 déc. 2026, `essai_sons_glace`)
  *   les patins    le frein seulement (JP, 19 déc. : « Le frein seulement »)
  *
  * Tout passe par un compresseur de sortie. Le hasard d'ici ne touche pas au moteur.
  */
-import { contexte, souffle, filtre, enveloppe, sonsActifs, bruit as bruitVers, note as noteVers } from './sons.js';
+import { contexte, filtre, enveloppe, sonsActifs, bruit as bruitVers, note as noteVers } from './sons.js';
 import { coupReel, fouleReelle, prochaineClameur } from './sons-banque.js';
 import { AIRS, MESURE, REPONSE, prochainAir } from './orgue.js';
 
 const al = (p = 0.08) => 1 + (Math.random() * 2 - 1) * p;   // ±p autour de 1 : chaque coup un peu différent
 /* L'écho d'un aréna : `duree` s, un court retard avant (la bande est loin), les aigus qui meurent avant les graves. */
 const ARENA = { duree: 1.9, avant: 0.022, retour: 0.55 };
-let maitre = null;        // { c, comp, gain, echo }
+let maitre = null;        // { c, comp, gain, gradins, echo }
 let prise = null;         // la sortie du coup en cours : placée à gauche ou à droite, avec sa part d'écho
 let foule = null;         // le graphe de la foule
 let voixEnCours = null;   // le « ohhh » ou les huées du moment
@@ -52,18 +54,30 @@ function reponse(c) {
 function laConsole(c) {
   if (maitre && maitre.c === c) return maitre;
   const comp = c.createDynamicsCompressor(), gain = c.createGain(), echo = c.createConvolver(), retour = c.createGain(), coupe = filtre(c, 'highpass', 180);
-  comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+  comp.threshold.value = -12; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.18;
   gain.gain.value = 0.9; retour.gain.value = ARENA.retour;
   echo.buffer = reponse(c);
-  gain.connect(comp); comp.connect(c.destination);
+  // LE PLAFOND : au-dessus de 0,7, la crête s'arrondit et ne dépasse jamais 0,98 ; un but et un gros choc ensemble craquaient au téléphone
+  const demi = c.createGain(), plafond = c.createWaveShaper(), n = 2048, courbe = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const y = (i / (n - 1) * 2 - 1) * 2, m = Math.abs(y); courbe[i] = m < 0.7 ? y : Math.sign(y) * (0.7 + 0.28 * Math.tanh((m - 0.7) / 0.28)); }
+  demi.gain.value = 0.5; plafond.curve = courbe;
+  gain.connect(comp); comp.connect(demi); demi.connect(plafond); plafond.connect(c.destination);
   echo.connect(coupe); coupe.connect(retour); retour.connect(gain);
-  return (maitre = { c, comp, gain, echo });
+  const gradins = c.createGain(); gradins.connect(gain);   // la foule et l'orgue : ce qui s'efface sous un gros coup (`CREUX`)
+  return (maitre = { c, comp, gain, gradins, echo });
 }
-/* Une prise : à `x` (-1 à gauche, 1 à droite), `loin` la part qui part dans l'écho. */
-function ouvrirUnePrise(c, x, loin) {
+/* LE CREUX : un gros coup creuse la foule et l'orgue le temps qu'il sonne, à cette part de leur volume ; sinon l'aréna le noie. */
+const CREUX = { tir: 0.6, arret: 0.65, poteau: 0.4, echec: 0.45, bande: 0.7, vitre: 0.6, sifflet: 0.6, sirene: 0.7 };
+function creuser(M, t, part) {
+  const g = M.gradins.gain;
+  g.cancelScheduledValues(t); g.setTargetAtTime(part, t, 0.012); g.setTargetAtTime(1, t + 0.14, 0.16);
+}
+const DES_GRADINS = new Set(['partisan', 'montee', 'bravo', 'chant', 'clameur', 'ovation', 'ohhh', 'huees', 'orgue']);
+/* Une prise : à `x` (-1 à gauche, 1 à droite), `loin` la part qui part dans l'écho, `ou` son bus. */
+function ouvrirUnePrise(c, x, loin, ou = 'gain') {
   const M = laConsole(c), g = c.createGain(), envoi = c.createGain(), pan = c.createStereoPanner();
   pan.pan.value = Math.max(-1, Math.min(1, x)) * 0.6; envoi.gain.value = loin;
-  g.connect(pan); pan.connect(M.gain); pan.connect(envoi); envoi.connect(M.echo);
+  g.connect(pan); pan.connect(M[ou]); pan.connect(envoi); envoi.connect(M.echo);
   return g;
 }
 function sortie(c) {
@@ -94,7 +108,7 @@ function demarrerFoule(c) {
   const t = c.currentTime, murmureS = fouleReelle(c, 'foule-murmure', t, { vitesse: 0.92 }), rumeurS = fouleReelle(c, 'foule-clameur', t, { vitesse: 0.86 }), clameurS = fouleReelle(c, 'foule-clameur', t);
   if (!murmureS || !rumeurS || !clameurS) return null;   // pas encore décodée
   const g = c.createGain(), M = laConsole(c), envoi = c.createGain(); g.gain.value = 0.0001; envoi.gain.value = 0.35;
-  g.connect(M.gain); g.connect(envoi); envoi.connect(M.echo);
+  g.connect(M.gradins); g.connect(envoi); envoi.connect(M.echo);
   const couche = (src, f) => { const gg = c.createGain(); gg.gain.value = 0.0001; src.connect(f); f.connect(gg); gg.connect(g); return gg; };
   const fRumeur = filtre(c, 'lowpass', 900, 0.5);
   const murmure = couche(murmureS, filtre(c, 'lowpass', 2600, 0.5)), rumeur = couche(rumeurS, fRumeur), clameur = couche(clameurS, filtre(c, 'highpass', 250, 0.5));
@@ -253,14 +267,14 @@ function piece(c, nom, t) {
 
 /* ---------- les coups ---------- */
 const COUPS = {
-  tir(c, t, { v = 25 } = {}) {   // le frappé : le bâton fend l'air, la lame, puis son corps ; le poignet : la lame et un souffle
+  tir(c, t, { v = 25 } = {}) {   // le frappé : le bâton fend l'air, la vraie claque, son corps dessous ; le poignet : la lame et un souffle
     const frappe = v > 22, k = Math.min(1.3, 0.5 + v / 40);
-    reel(c, Math.max(c.currentTime, t - (frappe ? 0.09 : 0.03)), 'fouet', { gain: (frappe ? 0.5 : 0.22) * k, vitesse: frappe ? 1.1 : 1.5 });
-    if (frappe) { reel(c, t, 'bois', { gain: 0.95 * k, vitesse: 0.92 }); reel(c, t, 'mat', { gain: 0.6 * k, vitesse: 0.85 }); note(c, t, { freq: 120 * al(), vers: 45, gain: 0.35 * k, att: 0.002, dec: 0.12 }); }
-    else { reel(c, t, 'lame', { gain: 0.7 * k, vitesse: 1.05 }); reel(c, t, 'mat', { gain: 0.35 * k }); }
+    reel(c, Math.max(c.currentTime, t - (frappe ? 0.09 : 0.03)), 'fouet', { gain: (frappe ? 0.4 : 0.18) * k, vitesse: frappe ? 1.1 : 1.5 });
+    if (frappe) { reel(c, t, 'claque', { gain: 1.35 * k, vitesse: 0.92 }); reel(c, t, 'bois', { gain: 0.4 * k, vitesse: 0.85 }); note(c, t, { freq: 120 * al(), vers: 45, gain: 0.4 * k, att: 0.002, dec: 0.12 }); }
+    else { reel(c, t, 'palet', { gain: 1 * k, vitesse: 0.95 }); reel(c, t, 'mat', { gain: 0.25 * k }); }
   },
-  passe(c, t) { reel(c, t, 'lame', { gain: 0.42, passeBas: 6000 }); },
-  reception(c, t) { reel(c, t, 'mat', { gain: 0.38, vitesse: 0.95, passeBas: 4500 }); },
+  passe(c, t) { reel(c, t, 'palet', { gain: 0.5 }); reel(c, t, 'mat', { gain: 0.12, passeBas: 2000 }); },
+  reception(c, t) { reel(c, t, 'palet', { gain: 0.36, vitesse: 0.85, passeBas: 5000 }); reel(c, t, 'mat', { gain: 0.16, vitesse: 0.95, passeBas: 2500 }); },
   arret(c, t, { mitaine = false } = {}) {   // la jambière, mate et creuse ; la mitaine, le cuir qui claque
     if (mitaine) { reel(c, t, 'cuir', { gain: 0.85, vitesse: 1.3 }); reel(c, t, 'mat', { gain: 0.25, vitesse: 1.2 }); }
     else { reel(c, t, 'sourd', { gain: 0.85, vitesse: 1.12 }); reel(c, t, 'mat', { gain: 0.35, vitesse: 0.75 }); }
@@ -268,51 +282,34 @@ const COUPS = {
   filet(c, t) { reel(c, t, 'fouet', { gain: 0.5, vitesse: 0.75 }); reel(c, t, 'mat', { gain: 0.4, vitesse: 0.7, passeBas: 1800 }); },   // la rondelle dans les mailles
   bande(c, t, { v = 8 } = {}) {   // un frôlement, un coup, puis la bande qui tonne et la baie qui tremble
     const k = Math.min(1, 0.3 + v / 20);
-    reel(c, t, 'mat', { gain: 0.45 * k });
-    if (v > 5) reel(c, t, 'bande', { gain: 0.9 * k, vitesse: v > 14 ? 0.95 : 1.15 });
-    if (v > 14) reel(c, t + 0.012, 'baie', { gain: 0.32 * k, vitesse: 0.8 });
+    if (v <= 5) { reel(c, t, 'palet', { gain: 0.5 * k, vitesse: 0.8 }); return; }
+    reel(c, t, 'rampe', { gain: 1.05 * k, vitesse: v > 14 ? 0.92 : 1.08 }); reel(c, t, 'bande', { gain: 0.3 * k, vitesse: 0.9 });
+    if (v > 14) reel(c, t + 0.012, 'baie', { gain: 0.16 * k, vitesse: 0.8 });
   },
   vitre(c, t) {
-    reel(c, t, 'baie', { gain: 0.7 }); reel(c, t, 'verre', { gain: 0.3, vitesse: 0.6 }); reel(c, t, 'bande', { gain: 0.4, vitesse: 1.2 });
+    reel(c, t, 'baie', { gain: 0.7 }); reel(c, t, 'verre', { gain: 0.3, vitesse: 0.6 }); reel(c, t, 'rampe', { gain: 0.6, vitesse: 1.15 });
   },
   poteau(c, t) {   // le fer qui sonne, et qui traîne dans l'aréna
-    reel(c, t, 'fer', { gain: 0.85, vitesse: 1.12 }); reel(c, t, 'fer', { gain: 0.35, vitesse: 1.5 });
+    reel(c, t, 'fer', { gain: 1.25, vitesse: 1.12 }); reel(c, t, 'palet', { gain: 0.6 }); reel(c, t, 'fer', { gain: 0.5, vitesse: 1.5 });
     mode(c, t, 3000, 0.1, 0.6); mode(c, t, 3012, 0.1, 0.6);
   },
   echec(c, t, { poids = 700, bande = false } = {}) {   // le corps, l'épaulière ; un gros choc couche l'autre sur la glace ; dans la bande, elle tonne et la baie tremble
     const k = Math.max(0.5, Math.min(1.15, poids / 750));
     reel(c, t, 'corps', { gain: 0.95 * k }); reel(c, t + 0.006, 'sourd', { gain: 0.5 * k, vitesse: 0.95 });
     if (k > 0.85) { reel(c, t + 0.03, 'fouet', { gain: 0.25, vitesse: 0.7 }); reel(c, t + 0.38, 'corps', { gain: 0.35, vitesse: 0.85 }); }
-    if (bande) { reel(c, t + 0.02, 'bande', { gain: 0.95 * k, vitesse: 0.85 }); reel(c, t + 0.035, 'baie', { gain: 0.5 * k, vitesse: 0.75 }); }
+    if (bande) { reel(c, t + 0.01, k > 0.85 ? 'choc' : 'rampe', { gain: 1.1 * k, vitesse: 0.92 }); reel(c, t + 0.02, 'bande', { gain: 0.45 * k, vitesse: 0.85 }); reel(c, t + 0.035, 'baie', { gain: 0.25 * k, vitesse: 0.75 }); }
   },
-  sifflet(c, t, { duree = 0.35, coups = 1 } = {}) {
-    for (let k = 0; k < coups; k++) {
-      const t0 = t + k * (duree + 0.12);
-      const ws = doux(c, 4), ph = filtre(c, 'highpass', 1200), g = c.createGain();
-      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.18, t0 + 0.015); g.gain.setValueAtTime(0.18, t0 + duree); g.gain.exponentialRampToValueAtTime(0.0001, t0 + duree + 0.06);
-      ws.connect(ph); ph.connect(g); g.connect(sortie(c));
-      for (const [f, a] of [[2080, 1], [2165, 1], [2550, 0.6]]) {
-        const o = c.createOscillator(), ga = c.createGain(); ga.gain.value = a * 0.35; o.frequency.value = f;
-        const lfo = c.createOscillator(); lfo.frequency.value = 6; const prof = c.createGain(); prof.gain.value = f * 0.005; lfo.connect(prof); prof.connect(o.frequency);
-        o.connect(ga); ga.connect(ws); o.start(t0); lfo.start(t0); o.stop(t0 + duree + 0.1); lfo.stop(t0 + duree + 0.1);
-      }
-      const r = souffle(c), fr = filtre(c, 'bandpass', 2300, 6), gr = enveloppe(c, t0, 0.1, 0.015, duree + 0.05); r.connect(fr); fr.connect(gr); gr.connect(ws); r.start(t0); r.stop(t0 + duree + 0.15);
-    }
+  sifflet(c, t, { duree = 0.35, coups = 1 } = {}) {   // un vrai arbitre ; court ou long selon ce qu'il siffle
+    for (let k = 0; k < coups; k++) reel(c, t + k * (duree + 0.14), 'sifflet', { gain: 0.75, duree });
   },
   sirene(c, t) { piece(c, 'sirene', t); },
-  // LA FIN D'UNE PÉRIODE : la corne de la table, plus haute, plus sèche que la sirène d'un but
-  corne(c, t) {
-    const g = enveloppe(c, t, 0.2, 0.02, 1.7), lp = filtre(c, 'lowpass', 2400), ws = doux(c, 3);
-    ws.connect(lp); lp.connect(g); g.connect(sortie(c));
-    for (const f of [440, 443, 587]) { const o = c.createOscillator(), a = c.createGain(); o.type = 'square'; o.frequency.value = f; a.gain.value = 0.2; o.connect(a); a.connect(ws); o.start(t); o.stop(t + 1.75); }
-  },
   miseEnJeu(c, t) {   // la rondelle sur la glace, puis deux ou trois coups de bâtons qui se croisent
     reel(c, t, 'mat', { gain: 0.5, vitesse: 0.9 });
     const n = Math.random() < 0.5 ? 2 : 3;
-    for (let k = 0; k < n; k++) reel(c, t + 0.06 + k * 0.06 * al(0.3), 'lame', { gain: 0.48, vitesse: 1.12 });
+    for (let k = 0; k < n; k++) reel(c, t + 0.06 + k * 0.06 * al(0.3), k % 2 ? 'lame' : 'palet', { gain: 0.5, vitesse: 1.05 });
   },
   poing(c, t) { reel(c, t, 'cuir', { gain: 0.8 }); reel(c, t, 'sourd', { gain: 0.3, vitesse: 1.25 }); },
-  feinte(c, t) { reel(c, t, 'lame', { gain: 0.22, vitesse: 1.3 }); reel(c, t + 0.09, 'lame', { gain: 0.26, vitesse: 1.2 }); },   // la rondelle d'un côté, de l'autre
+  feinte(c, t) { reel(c, t, 'palet', { gain: 0.24, vitesse: 1.15 }); reel(c, t + 0.09, 'palet', { gain: 0.3 }); },   // la rondelle d'un côté, de l'autre
   elan(c, t) { reel(c, t, 'fouet', { gain: 0.3, vitesse: 0.8 }); },
   plonge(c, t) { reel(c, t, 'corps', { gain: 0.45, vitesse: 1.1 }); reel(c, t + 0.05, 'neige', { gain: 0.5, vitesse: 1.2 }); },   // couché sur la glace, qui glisse
   porte(c, t) { reel(c, t, 'porte', { gain: 0.3 }); },
@@ -333,7 +330,7 @@ const COUPS = {
     bruit(c, t, { gain: 0.12 * k, att: 0.005, dec: 0.12, type: 'highpass', freq: 5000 });
   },
   refus(c, t) {   // ton geste n'est pas permis à cet instant : un toc de bois mat, deux fois, court (jamais un bip d'interface)
-    for (const d of [0, 0.08]) note(c, t + d, { forme: 'triangle', freq: 260, vers: 190, gain: 0.45, att: 0.002, dec: 0.05, passeBas: 1200 }), bruit(c, t + d, { gain: 0.4, att: 0.001, dec: 0.025, freq: 650, q: 1.5 });
+    for (const d of [0, 0.08]) note(c, t + d, { forme: 'triangle', freq: 260, vers: 190, gain: 0.55, att: 0.002, dec: 0.05, passeBas: 1200 }), bruit(c, t + d, { gain: 0.5, att: 0.001, dec: 0.025, freq: 650, q: 1.5 });
   },
   harpon(c, t, { discret = false } = {}) {   // discret : le petit harpon (`PETIT_HARPON`), le bâton qui frôle
     reel(c, t, 'lame', { gain: discret ? 0.2 : 0.55, vitesse: 1.25 });
@@ -375,15 +372,17 @@ const COUPS = {
   },
 };
 /* La part de chaque coup qui part dans l'écho de l'aréna : ce qui se passe loin ou fort résonne ; le reste, 0,22. */
-const LOIN = { partisan: 1, corne: 0.7, filet: 0.15, porte: 0.4, montee: 0.5, bande: 0.5, vitre: 0.5, poteau: 0.65, echec: 0.4, tir: 0.35, sifflet: 0.6, sirene: 0.7, orgue: 0.6, bravo: 0.45, chant: 0.5, ohhh: 0.4, huees: 0.4, clameur: 0.4, ovation: 0.5, refus: 0 };
+const LOIN = { partisan: 1, filet: 0.15, porte: 0.4, montee: 0.5, bande: 0.5, vitre: 0.5, poteau: 0.65, echec: 0.4, tir: 0.35, sifflet: 0.6, sirene: 0.7, orgue: 0.6, bravo: 0.45, chant: 0.5, ohhh: 0.4, huees: 0.4, clameur: 0.4, ovation: 0.5, refus: 0 };
 /** Un coup : `nom` de COUPS, `delai` secondes plus tard, avec ses options (`x` : où il arrive, de -1 à 1). Silence si coupé. */
 export function coupDeGlace(nom, delai = 0, opts = {}) {
   if (!sonsActifs() || !COUPS[nom]) return;
   try {
     const c = contexte();
     if (!c || c.state !== 'running') return;
-    prise = ouvrirUnePrise(c, opts.x || 0, LOIN[nom] ?? 0.22);
-    COUPS[nom](c, c.currentTime + Math.max(0, delai), opts);
+    const t = c.currentTime + Math.max(0, delai);
+    prise = ouvrirUnePrise(c, opts.x || 0, LOIN[nom] ?? 0.22, DES_GRADINS.has(nom) ? 'gradins' : 'gain');
+    COUPS[nom](c, t, opts);
+    if (CREUX[nom]) creuser(maitre, t, nom === 'bande' && !(opts.v > 10) ? 0.9 : CREUX[nom]);
   } catch { /* un son qui casse ne casse pas le match */ } finally { prise = null; }
 }
 /* Ce que le match fait à la foule : une bosse d'intensité qui retombe. */

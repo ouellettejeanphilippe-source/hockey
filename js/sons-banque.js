@@ -21,6 +21,12 @@ const PRISES = {
   neige: [[31.017, 0.3], [31.437, 0.3], [31.857, 0.3], [32.277, 0.3], [32.697, 0.3]],
   porte: [[33.117, 0.3], [33.537, 0.3], [33.957, 0.3]],
   cloche: [[34.377, 0.4], [34.897, 0.242]],
+  // le vrai hockey, pris dans des matchs et une pratique : la rondelle sur la lame, le tir, la bande, le sifflet, une grosse mise en échec
+  palet: [[35.259, 0.16], [35.539, 0.16], [35.819, 0.16], [36.099, 0.16], [36.379, 0.16], [36.659, 0.16], [36.939, 0.16], [37.219, 0.16], [37.499, 0.16]],
+  claque: [[37.779, 0.3], [38.199, 0.3], [38.619, 0.3], [39.039, 0.3], [39.459, 0.3], [39.879, 0.3]],
+  rampe: [[40.299, 0.7], [41.119, 0.7], [41.939, 0.7], [42.759, 0.7], [43.579, 0.7], [44.399, 0.7], [45.219, 0.7], [46.039, 0.7], [46.859, 0.7], [47.679, 0.7], [48.499, 0.7]],
+  sifflet: [[49.319, 1], [50.439, 1], [51.559, 1], [52.679, 0.7]],
+  choc: [[53.499, 0.9]],
 };
 /* Les clameurs de `foule-but.mp3`, 7 s chacune : où commence chacune, s. */
 const CLAMEURS = [0, 7, 14];
@@ -32,10 +38,11 @@ let demande = null;
 /** Charge et décode la banque, une fois. */
 export function chargerLaBanque() {
   demande ||= (async () => {
-    const h = new OfflineAudioContext(2, 1, 44100);
+    // décodé, un son pèse sa durée, pas son mp3 : l'orgue et la foule n'ont rien d'utile si haut, et un téléphone manque vite de mémoire
+    const h = new OfflineAudioContext(1, 1, 44100), leger = new OfflineAudioContext(2, 1, 32000);
     await Promise.all(FICHIERS.map(async nom => {
       const r = await fetch(new URL(`../sons/${nom}.mp3`, import.meta.url));
-      if (r.ok) tampons.set(nom, await h.decodeAudioData(await r.arrayBuffer()));
+      if (r.ok) tampons.set(nom, await (nom === 'coups' ? h : leger).decodeAudioData(await r.arrayBuffer()));
     }));
   })().catch(() => { demande = null; });   // hors ligne sans la coquille, ou un navigateur sans décodeur : le match se joue sans elle
   return demande;
@@ -43,7 +50,7 @@ export function chargerLaBanque() {
 /* Les deux dernières prises de chaque groupe : le même coup ne revient jamais deux fois de suite, ni un coup sur deux. */
 const dernieres = new Map();
 /** Un coup du groupe `nom`, une de ses prises au hasard, à `t`, vers `ou`. */
-export function coupReel(c, ou, t, nom, { gain = 1, vitesse = 1, passeBas = null } = {}) {
+export function coupReel(c, ou, t, nom, { gain = 1, vitesse = 1, passeBas = null, duree = null } = {}) {
   const b = tampons.get('coups');
   if (!b) return;
   const vues = dernieres.get(nom) || [], choix = PRISES[nom].filter(q => !vues.includes(q)), prise = choix[Math.floor(Math.random() * choix.length)];
@@ -52,6 +59,7 @@ export function coupReel(c, ou, t, nom, { gain = 1, vitesse = 1, passeBas = null
   s.buffer = b; s.playbackRate.value = vitesse; g.gain.value = gain;
   if (passeBas) { const f = filtre(c, 'lowpass', passeBas); s.connect(f); f.connect(g); } else s.connect(g);
   g.connect(ou);
+  if (duree) { g.gain.setValueAtTime(gain, t + duree); g.gain.exponentialRampToValueAtTime(0.0001, t + duree + 0.12); }   // coupé avant sa fin
   s.start(t, ...prise);
 }
 /** Où commence la prochaine clameur, jamais celle d'avant. */
