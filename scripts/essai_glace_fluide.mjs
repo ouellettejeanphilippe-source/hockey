@@ -172,7 +172,7 @@ const match = await (async () => {
   await p.waitForSelector('[data-menu="glace"]', { state: 'attached', timeout: 30000 });
   await p.evaluate(() => { localStorage.setItem('cap82_glace', JSON.stringify({ camera: '94', lisse: false, nouveau: true, lisseDOffice: true, nouveauDOffice: true, A: { saison: '1984-85', club: 'EDM' }, B: { saison: '1985-86', club: 'MTL' } })); document.querySelector('[data-menu="glace"]').click(); });
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
-  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
+  await p.evaluate(() => document.querySelector('[data-sg="clubs"]').click()); await p.waitForSelector('.sg-accueil[data-pas="clubs"]');   // les menus dans l'aréna (29 déc. 2026) : le menu, les deux clubs, « Au jeu »
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
   await p.evaluate(() => document.querySelector('[data-rideau]').click());
