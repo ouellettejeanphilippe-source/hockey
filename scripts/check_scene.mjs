@@ -1718,7 +1718,7 @@ if (duelCible) {
   }
   await page.close();
 } else exiger('un rival a visé un joueur dans les saisons de l’essai', false);
-if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
+async function jugerLEcran(ecran) {
   const cle = `${ecran[0]} × ${ecran[1]}`, page = await ouvrir(saves.resultat, null, null, ecran), complet = ECRANS.includes(ecran);
   E[cle] = {};
   await mesurer(page, 'le résultat', { garde: false });
@@ -1904,6 +1904,12 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     }
     await p2.close();
   }
+}
+// Deux tailles à la fois, chacune dans sa page : une à la fois, ce juge frôlait les 25 minutes que le CI lui donne.
+if (saves.resultat) {
+  const reste = [...ECRANS, ...ECRANS_DU_SOIR];
+  const file = async () => { while (reste.length) await jugerLEcran(reste.shift()); };
+  await Promise.all([file(), file()]);
 }
 /* LE PLUS ÉTROIT DES TÉLÉPHONES (320 × 568) : l'en-tête seul, au résultat et à Ce soir — il dit où tu en es sans le couper. */
 const etroit = { vu: 0, coupe: [] };
