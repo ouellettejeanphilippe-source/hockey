@@ -2,6 +2,10 @@
 
 Chaque PNG contient le décor et une ouverture alpha pour une seule photo. Les noms et les logos restent à ajouter par le jeu. La carte Chrome se lit à l’horizontale.
 
+## Essai avec le même joueur fictif et le logo de Montréal
+
+![Alex Beaulieu, de 1970 à 2020](essai.png)
+
 ## 1970 · Fanion
 
 ![Fanion](1970.png)
