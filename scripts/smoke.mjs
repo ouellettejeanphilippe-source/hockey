@@ -1265,6 +1265,28 @@ if (enabled) {
     await cibles44('Joueurs après la saison');
     console.log(`   la saison par trio : ${tu.vus} avants à l'écran, les totaux font la somme`);
     await touche('ligue');
+    /* TES 82 MATCHS, ET TON IMPACT EN BARRES (lot 46) : la fiche se recompte aux cases, une case ouvre son sommaire, la ligue est à côté ; une barre par cause. */
+    await aller('calendrier');
+    const cal = await page.evaluate(() => {
+      const c = [...document.querySelectorAll('#resultHost .cal-toi button')], n = k => c.filter(b => b.classList.contains(k)).length, bas = document.querySelector('#navbar').getBoundingClientRect().top;
+      const justes = c.every(b => { const [p, q] = b.querySelector('b').textContent.split('-').map(Number); return b.classList.contains('W') ? p > q : p < q; });
+      return { cases: c.length, fiche: `${n('W')}-${n('L')}-${n('OTL')}`, justes, vues: c.filter(b => b.getBoundingClientRect().bottom <= bas).length };
+    });
+    const fiche82 = (await page.textContent('#resultHost .score')).trim();
+    if (cal.cases !== 82 || cal.fiche !== fiche82 || !cal.justes || cal.vues < 70) errors.push(`le calendrier : ${JSON.stringify(cal)} pour une fiche de ${fiche82}`);
+    await page.waitForTimeout(500); // le bouton choisi grossit en arrivant
+    await cibles44('tes 82 matchs');
+    await page.locator('#resultHost .cal-toi button').nth(3).click();
+    if (!await page.waitForSelector('#gameModal', { state: 'visible', timeout: 5000 }).then(() => true, () => false)) errors.push('une case du calendrier n\'ouvre pas le sommaire du match');
+    await page.keyboard.press('Escape');
+    await page.click('#resultHost [data-cal="ligue"]');
+    if (!await page.isVisible('#calHost') || await page.isVisible('#resultHost .cal-toi')) errors.push('« La ligue, jour par jour » ne remplace pas tes matchs');
+    await page.click('#resultHost [data-cal="toi"]');
+    const imp = await page.$$eval('#resultHost .bl-impact li', l => l.map(x => ({ n: parseInt(x.querySelector('b').textContent.replace('−', '-'), 10), part: parseFloat(getComputedStyle(x.querySelector('i')).getPropertyValue('--part')), rouge: x.classList.contains('prix') })));
+    const gros = Math.max(...imp.map(x => Math.abs(x.n)));
+    if (imp.length < 5 || imp.some(x => x.rouge !== x.n < 0 || Math.abs(x.part - 100 * Math.abs(x.n) / gros) > 1)) errors.push(`ton impact : ${JSON.stringify(imp)}`);
+    console.log(`   tes matchs : ${cal.vues} cases sur ${cal.cases} à l'écran, ${cal.fiche} ; ton impact : ${imp.length} barres`);
+    await aller('classement');
     /*
      * LES MENEURS S'OUVRENT VITE, ET PERSONNE N'Y MANQUE (25 déc. 2026) : sept cents rangées d'un coup figeaient un
      * téléphone lent neuf secondes. Le tableau n'en pose que les premières ; au défilement, il les a toutes, dans l'ordre.

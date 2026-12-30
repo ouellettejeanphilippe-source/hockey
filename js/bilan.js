@@ -570,16 +570,20 @@ function suivreLesChapitres(nav) {
   document.addEventListener('scroll', lire, { capture: true, passive: true });
 }
 
+/* Une barre d'impact : ce que c'est, son mot en gris, son chiffre signé, et sa longueur sur le plus gros des trois listes. */
+const EN_BUTS = { but: 'buts marqués', arret: 'buts empêchés', rate: 'buts ratés', passe: 'buts accordés' };
 function impactHtml(you, calendrier) {
   const r = causesDeSaison(calendrier, you);
   if (!r) return '';
-  const signeBut = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)} but${Math.abs(n) > 1 ? 's' : ''}`;
-  const groupes = r.groupes.map(x => `<li class="${x.ecart >= 0 ? 'bon' : 'prix'}"><b>${esc(cap(x.mot))}</b> : ${signeBut(x.ecart)} d'écart${x.tournes ? ` · ${x.tournes} résultat${x.tournes > 1 ? 's' : ''} tourné${x.tournes > 1 ? 's' : ''} pour toi` : ''}${x.perdus ? ` · ${x.perdus} contre toi` : ''}.</li>`).join('');
-  const liste = (xs, cls) => xs.slice(0, 5).map(x => `<li class="${cls}">${esc(cap(x.texte))}.</li>`).join('');
-  return `<div class="result-section som-difference" data-bl="impact"><h3>Ton impact · ${r.n} matchs</h3>
-    ${groupes ? `<ul>${groupes}</ul>` : ''}
-    ${r.pour.length ? `<h4>Ce qui a décidé pour toi</h4><ul>${liste(r.pour, 'bon')}</ul>` : ''}
-    ${r.contre.length ? `<h4>Ce qui a décidé contre toi</h4><ul>${liste(r.contre, 'prix')}</ul>` : ''}</div>`;
+  const pour = r.pour.slice(0, 5), contre = r.contre.slice(0, 5);
+  const max = Math.max(1, ...r.groupes.map(x => Math.abs(x.ecart)), ...pour.map(x => x.n), ...contre.map(x => x.n));
+  const barre = (mot, petit, n) => `<li class="${n < 0 ? 'prix' : 'bon'}"><span>${esc(cap(mot))}${petit ? ` <small>${petit}</small>` : ''}</span><b>${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}</b><i style="--part:${Math.round(100 * Math.abs(n) / max)}%"></i></li>`;
+  const bloc = (titre, unite, lignes) => (lignes.length ? `<div><h4><span>${titre}</span><span>${unite}</span></h4><ul>${lignes.join('')}</ul></div>` : '');
+  const tournes = x => [x.tournes ? `${pluriel(x.tournes, 'résultat')} pour toi` : '', x.perdus ? `${x.perdus} contre toi` : ''].filter(Boolean).join(' · ');
+  return `<div class="result-section" data-bl="impact"><h3>Ton impact · ${r.n} matchs</h3><div class="bl-impact">
+    ${bloc('Tes choix', "buts d'écart", r.groupes.map(x => barre(x.mot, tournes(x), x.ecart)))}
+    ${bloc('Ce qui a décidé pour toi', 'buts', pour.map(x => barre(x.sujet, EN_BUTS[x.mot], x.n)))}
+    ${bloc('Ce qui a décidé contre toi', 'buts', contre.map(x => barre(x.sujet, EN_BUTS[x.mot], -x.n)))}</div></div>`;
 }
 const pctEntier = (a, b) => (b ? `${Math.round((100 * a) / b)} %` : '—');
 const fiche3 = f => `${f.W}-${f.L}-${f.OTL}`;
@@ -600,6 +604,9 @@ function tesMatchs(you, calendrier) {
   }));
   return out;
 }
+/* TES MATCHS D'UN COUP D'ŒIL (JP, 30 déc. 2026, sur maquette) : une case par match, dans l'ordre ; la toucher ouvre son sommaire. */
+const MOT_ISSUE = { W: 'gagné', L: 'perdu', OTL: 'perdu en prolongation' };
+const mesMatchsHtml = M => `<div class="cal-toi">${M.map((x, n) => `<button type="button" class="${x.issue}"${x.f ? ` data-sommaire="saison|${x.j}|${x.k}"` : ' disabled'} aria-label="Match ${n + 1}, ${x.dom ? 'contre' : 'chez'} ${esc(teamLabel(x.adv))}, ${MOT_ISSUE[x.issue]} ${x.pour}-${x.contre}">${getTeamLogoHtml(x.adv.tag, 18, x.adv)}<b>${x.pour}-${x.contre}</b></button>`).join('')}</div>`;
 const vide = () => ({ W: 0, L: 0, OTL: 0 });
 function chiffresHtml(you, calendrier) {
   const M = tesMatchs(you, calendrier);
@@ -831,6 +838,7 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     impact: impactHtml(you, calendrier),
     vestiaire: `<div data-bl="vestiaire">${vestiaire}<div class="result-section"><h3>Infirmerie</h3>${injuries}</div></div>`,
   };
+  const mesMatchs = tesMatchs(you, calendrier);
   const volets = {
     bilan: `<div class="bl-sauts-fond"><nav class="aln-sauts bl-sauts" aria-label="Le bilan">${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k, mot]) => `<button type="button" class="aln-saut" data-bl-saut="${k}">${mot}</button>`).join('')}</nav></div>
       ${BILAN_SAUTS.filter(([k]) => sections[k]).map(([k]) => sections[k]).join('')}`,
@@ -842,14 +850,17 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
         </table></div>
       </div>`,
     calendrier: calendrier.length ? `<div class="result-section" id="calendrierSection">
-        <h3>Calendrier · ${calendrier.length} journées</h3>
-        <div class="cal-barre">
-          <button class="btn small" id="calPrev" title="Journée précédente" aria-label="Journée précédente">‹</button>
-          <input type="range" id="calJour" min="1" max="${calendrier.length}" value="${calendrier.length}" aria-label="Journée">
-          <span class="cal-titre" id="calTitre">Journée ${calendrier.length}</span>
-          <button class="btn small" id="calNext" title="Journée suivante" aria-label="Journée suivante">›</button>
+        <div class="seg cal-vues">${[['toi', `Tes ${mesMatchs.length} matchs`], ['ligue', 'La ligue, jour par jour']].map(([k, t], n) => `<button type="button" data-cal="${k}" class="${n ? '' : 'on'}" aria-pressed="${!n}">${t}</button>`).join('')}</div>
+        <div data-cal-vue="toi">${mesMatchsHtml(mesMatchs)}</div>
+        <div data-cal-vue="ligue" hidden>
+          <div class="cal-barre">
+            <button class="btn small" id="calPrev" title="Journée précédente" aria-label="Journée précédente">‹</button>
+            <input type="range" id="calJour" min="1" max="${calendrier.length}" value="${calendrier.length}" aria-label="Journée">
+            <span class="cal-titre" id="calTitre">Journée ${calendrier.length}</span>
+            <button class="btn small" id="calNext" title="Journée suivante" aria-label="Journée suivante">›</button>
+          </div>
+          <div id="calHost">${calendrierHtml(calendrier, calendrier.length - 1)}</div>
         </div>
-        <div id="calHost">${calendrierHtml(calendrier, calendrier.length - 1)}</div>
       </div>` : '',
     stats: stats ? `${tropheesHtml(stats, teams)}
       <div class="result-section">
@@ -926,6 +937,11 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
   if (stats) brancherPalmares($('palm-saison'), stats, 'saison');
 
   if (calendrier.length) {
+    const vues = $('calendrierSection');
+    vues.querySelectorAll('[data-cal]').forEach(b => { b.onclick = () => {
+      vues.querySelectorAll('[data-cal]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+      vues.querySelectorAll('[data-cal-vue]').forEach(v => { v.hidden = v.dataset.calVue !== b.dataset.cal; });
+    }; });
     const range = $('calJour');
     const montrerJour = j => {
       j = Math.max(1, Math.min(calendrier.length, j));
