@@ -5773,7 +5773,8 @@ body.sur-glace { overflow: hidden; }
 .sg-duels li { min-height: 48px; display: grid; grid-template-columns: minmax(0, 1fr) 24px auto 24px minmax(0, 1fr); align-items: center; text-align: center; padding: 0 var(--esp-2); }
 .sg-strat { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: 6px var(--esp-3); border-top: 1px solid var(--filet); font: 700 var(--t-3)/1.2 var(--corps); }
 .sg-strat small { display: block; font-size: var(--t-1); font-weight: 500; color: var(--encre-2); }
-.sg-strat-v { flex: none; display: flex; align-items: center; }
+.sg-strat-v { min-width: 0; display: flex; align-items: center; text-align: center; }
+.sg-strat-v button { flex: none; }
 /* Une mise au jeu qui effacerait le match gardé : le mot au-dessus des deux boutons. */
 .cd-pied:has(.sg-avertir) { flex-wrap: wrap; }
 .sg-avertir { flex: 1 0 100%; margin: 0; font: 500 var(--t-2)/1.35 var(--corps); text-align: center; }
