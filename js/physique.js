@@ -281,6 +281,9 @@ export const GARDIEN = {
   // des arrêts que chacun garde. La mitaine l'attrape (0,25 du 18 au 26 déc.) ; le bouclier la renvoie toujours au coin ; la jambière, dans l'enclave, que
   // le grand gardien étouffe plus souvent (`etouffe` : ce que son rebond garde encore). `centre` : à moins de ça de son axe, m, c'est le tronc.
   gele: { mitaine: 0.6, bouclier: 0.02, jambiere: 0.06, corps: 0.25 }, centre: 0.25, enclave: 0.6, etouffe: 0.45, repousse: 0.25,   // `repousse` : ce que l'arrêt la déplace, m, au plus
+  // SANS PERSONNE SUR LUI, IL RELANCE (JP, 30 déc. 2026, sur carte : « Oui, il relance vers un coéquipier » ; 14 des 32 arrêts d'un match venaient de lui) :
+  // ce qu'il garderait, aucun adversaire à `pres` m, il le tient `tient` s, puis le donne à un coéquipier ouvert (le couloir refermé entre-temps, il passe à `serre` m d'un adversaire, sinon le long de la bande) ; pressé, ou personne d'ouvert, il gèle.
+  relance: { pres: 3, tient: 0.3, haut: 1, serre: 0.8 },
   coin: [0.75, 1.3], // le rebond du bouclier, et celui que le tronc contrôle, part de côté, vers le coin, à cet angle de l'axe du filet, rad ; l'autre sort devant
   demiCercle: 1.8,   // le demi-cercle : une rondelle libre plus lente que `lente` dedans, il va la couvrir, s'il y est le premier
   // L'ÉCRAN (2 nov. 2026) : un patineur, de l'une ou l'autre équipe, sur la ligne de la rondelle au gardien (à `ecranLarge`
@@ -2668,6 +2671,13 @@ function gardien(etat, Gd, ev) {
       return;
     }
   }
+  if (Gd.tient > 0) {   // elle est dans sa mitaine : hors de portée des lames
+    if (etat.arret || R.porteur) { Gd.tient = 0; return; }
+    Gd.tient -= PAS;
+    Object.assign(R, { x: Gd.x - s * (GARDIEN.profondeur + RONDELLE.rayon), y: Gd.y, z: GARDIEN.relance.haut, vx: 0, vy: 0, vz: 0 });
+    if (Gd.tient <= 0) { R.z = 0; donnerAuLibre(etat, Gd, ouvertAuGardien(etat, Gd) || ouvertAuGardien(etat, Gd, GARDIEN.relance.serre), ev); }
+    return;
+  }
   if (R.porteur && !etat.arret) { harponDuGardien(etat, Gd, ev); return; }
   if (R.porteur || etat.arret) return;
   if (Gd.joue && R.z < 0.3 && hyp(R.x - Gd.x, R.y - Gd.y) < GARDIEN.jouer.portee) { jouerLaRondelle(etat, Gd, ev); return; }
@@ -2698,7 +2708,11 @@ function gardien(etat, Gd, ev) {
   const pousse = dT && dT.tir && etat.t - dT.t < 1.5 * PAS ? 0 : GARDIEN.repousse;
   R.x += clamp(Gd.x - s * (GARDIEN.profondeur + RONDELLE.rayon + 0.02) - R.x, -pousse, pousse);
   const part = partTouchee(Gd, R);
-  if (!tendu && etat.de() < GARDIEN.gele[part]) { geler(etat, Gd, ev, part); }
+  if (!tendu && etat.de() < GARDIEN.gele[part]) {
+    const M = etat.match;
+    if (!M || M.ronde || M.enAttente || presseLeGardien(etat, Gd) || !ouvertAuGardien(etat, Gd)) geler(etat, Gd, ev, part);
+    else { Gd.tient = GARDIEN.relance.tient; R.passeDe = null; R.passeVers = null; ev.push({ type: 'arret', gele: false, equipe: Gd.equipe, part }); }
+  }
   else {
     // LE REBOND, selon ce qui l'arrête : le bouclier le pousse au coin, de son côté ; la jambière le rend dans l'enclave ; le tronc et la mitaine
     // qui l'échappe, au coin s'il contrôle (sa cote Arrêts), devant sinon.
@@ -2761,14 +2775,27 @@ function jouerLaRondelle(etat, Gd, ev) {
     if (etat.match && !etat.match.ronde) punirLeGardien(etat, Gd, ev);
     return;
   }
+  donnerAuLibre(etat, Gd, ouvertAuGardien(etat, Gd), ev);
+}
+/* Un adversaire debout à moins de `GARDIEN.relance.pres` m de lui. */
+const presseLeGardien = (etat, Gd) => etat.patineurs.some(o => o.surGlace && !(o.auSol > 0) && o.equipe !== Gd.equipe && hyp(o.x - Gd.x, o.y - Gd.y) < GARDIEN.relance.pres);
+/* Le coéquipier à qui il peut la donner : le couloir libre, un défenseur d'abord. */
+function ouvertAuGardien(etat, Gd, couloir = GARDIEN.jouer.couloir) {
+  const R = etat.rondelle;
   let vers = null, mieux = Infinity;
   for (const m of etat.patineurs) {
     if (!m.surGlace || m.auSol > 0 || m.equipe !== Gd.equipe) continue;
     const d = hyp(m.x - R.x, m.y - R.y);
-    if (d < 4 || d > 25 || etat.patineurs.some(o => o.surGlace && o.equipe !== Gd.equipe && auSegment(o, R, m) < J.couloir)) continue;
+    if (d < 4 || d > 25 || etat.patineurs.some(o => o.surGlace && o.equipe !== Gd.equipe && auSegment(o, R, m) < couloir)) continue;
     const note = d + (m.poste === 'D' ? 0 : 6);
     if (note < mieux) { mieux = note; vers = m; }
   }
+  return vers;
+}
+/* La rondelle du gardien à `vers`, menée là où il patine ; sans lui, le long de la bande. */
+function donnerAuLibre(etat, Gd, vers, ev) {
+  const R = etat.rondelle, s = Gd.sens, J = GARDIEN.jouer;
+  R.dernier = { equipe: Gd.equipe, id: `G:${Gd.equipe}`, t: etat.t, x: R.x, lance: false };
   if (vers) {
     const d = hyp(vers.x - R.x, vers.y - R.y), v = Math.min(BATON.passeMax, BATON.passe + BATON.passeLoin * d), t = d / v;
     const tx = vers.x + vers.vx * t, ty = vers.y + vers.vy * t, dd = hyp(tx - R.x, ty - R.y) || 1e-9;
@@ -3756,6 +3783,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `La passe par la bande : le bâton pointé vers la bande droite, là où la rondelle rebondie trouvera un coéquipier ; elle vise son reflet, la bande ne rendant que ${Math.round(RONDELLE.bande * 100)} % de la vitesse en travers. Celui que le bâton pointe droit la reçoit d'abord.`,
     `Pousser la rondelle du patin : libre dans tes patins (à ${dec(BOTTE.portee, 2)} m de ton corps, pas devant ta lame, à moins de ${kmh(BOTTE.max)} km/h de toi), ${T.changer} sans elle la ramène sur ta lame ; le bâton poussé, elle part de ton patin à ${kmh(BOTTE.vitesse)} km/h de plus que toi, vers un coéquipier. Poussée du patin dans le filet sans qu'un bâton l'ait touchée depuis : le but est refusé.`,
     `Le tir instantané : ${T.tir} touché d'un coup, du coup droit, moins de ${dec(SNAP.fenetre)} s après avoir pris la rondelle, part sans armer à ${kmh(BATON.tirMax * SNAP.vitesse)} km/h (le poignet : ${kmh(BATON.tirMax * POIGNET.vitesse)}), un peu moins juste ; plus tard, le même appui est un tir du poignet. Le sniper (son Tir et sa Précision ensemble au haut de l'échelle, au plein à 20) le prend jusqu'à ${dec(SNIPER.fenetre, 2)} s plus tard, vise jusqu'à ${Math.round(SNIPER.coin * 100)} cm plus près du poteau et ${Math.round(SNIPER.haut * 100)} cm plus près de la barre : là où un tireur ordinaire, plus étalé, sortirait du cadre.`,
+    `Le gardien qui garde un tir gèle la rondelle s'il a un adversaire à moins de ${dec(GARDIEN.relance.pres)} m ou personne à qui la donner ; sinon, il la passe à un coéquipier et le jeu continue.`,
     `Le gardien joue la rondelle libre derrière son filet, plus lente que ${kmh(GARDIEN.jouer.lente)} km/h, s'il y est le premier : une remise au coéquipier ouvert, sinon le long de la bande, puis il revient. Derrière sa ligne, il ne la joue que dans le trapèze (${dec(2 * GARDIEN.jouer.trapeze[0] / PIED, 0)} pieds de large à la ligne des buts, ${dec(2 * GARDIEN.jouer.trapeze[1] / PIED, 0)} à la bande) : dehors, deux minutes. Un tir au but est un arrêt ou un but, comme la LNH les compte ; un but, et les coéquipiers du buteur se regroupent ${dec(CELEBRATION.duree)} s.`,
   ];
 }

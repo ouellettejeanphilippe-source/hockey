@@ -118,6 +118,12 @@ for (const w of [320, 354]) {
   // l'accueil, puis chaque écran où on s'en va d'un toucher ; `recule` ramène
   for (const [nom, vers] of [['menu', 'clubs'], ['clubs', 'trios'], ['trios', 'recule'], ['clubs', 'regles'], ['regles', 'recule'], ['clubs', 'choisir'], ['choix', 'recule'], ['clubs', 'recule'], ['menu', 'saison'], ['choix', '']]) {
     pas[`${nom}, vers ${vers || 'la saison'}`] = await debord(p);
+    // les deux clubs sont tirés au sort : le nom et le jeu les plus longs, à chaque passage (30 déc. 2026 : rouge une fois au CI, selon le tirage)
+    if (nom === 'regles') {
+      await p.evaluate(() => { for (const s of document.querySelectorAll('#glaceModal .sg-strat')) { s.querySelector('span').firstChild.data = 'Hurricanes'; s.querySelector('.sg-strat-v b').textContent = 'Échec avant agressif'; } });
+      await photo(p, `glace-regles-long-${w}`);
+      pas['regles, les mots les plus longs'] = await debord(p);
+    }
     await photo(p, `glace-${nom}-${vers}-${w}`);
     if (vers) { await p.click(`#glaceModal [data-sg="${vers}"] >> nth=0`); await p.waitForTimeout(700); }
   }
