@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### 82-0 : tes 82 matchs et ton impact en barres (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. Le Calendrier s'ouvrait sur la dernière journée de la ligue : tes matchs étaient dispersés dans 186 journées, à chercher au curseur. Ton impact était une liste de quatorze phrases qui finissaient toutes par un chiffre. Les deux écrans sont les mêmes sur tous les appareils.
+
+La ligue jour par jour reste, à un toucher. Les verbes des phrases (« a fait entrer », « a laissé passer ») deviennent un mot gris à côté de la cause : rien ne se perd.
+
 ### 82-0 : la saison par trio, au téléphone (30 déc. 2026)
 
 JP, sur maquette : *Oui, les deux*. Une fois la saison jouée, Lignes redisait en phrases la même liste que Joueurs, et personne ne voyait quel trio avait produit. Chaque unité est maintenant une rangée de tuiles sous son total de points. Dans Joueurs, les boutons prenaient deux rangées et la photo du fond passait sous les chiffres : une rangée, un fond uni.

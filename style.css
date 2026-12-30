@@ -4575,11 +4575,6 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .som-saillants li.bon { color: var(--bon); }
 .som-saillants li.prix { color: var(--live-texte); }
 .som-detail { margin-top: var(--esp-3); }
-.som-difference :is(p, ul) { margin: var(--esp-2) 0 0; font-size: var(--t-2); line-height: 1.45; color: var(--encre-2); }
-.som-difference ul { padding-left: var(--esp-4); }
-.som-difference h4 { margin: var(--esp-3) 0 0; font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-3); }
-.som-difference li.bon { color: var(--bon); }
-.som-difference li.prix { color: var(--live-texte); }
 .som-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--esp-3); align-items: center; min-height: 48px; padding: var(--esp-1) 0; border-bottom: 1px solid var(--filet-2); }
 /* Le pointage en couleurs d'équipe : chaque ligne prend l'aplat et la seconde couleur de son club. */
 .som-ligne-eq { padding-inline: var(--esp-3); background: var(--eq-band); color: var(--eq-ink); box-shadow: inset 4px 0 0 var(--eq-stripe); }
@@ -5014,6 +5009,17 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
 .bar .bm { flex-basis: 100%; font: 400 var(--t-1)/1.3 var(--corps); letter-spacing: 0; text-transform: none; color: var(--encre-3); }
 .bar .bv { flex: none; width: 36px; text-align: right; font: 800 var(--t-3)/1 var(--display); font-variant-numeric: tabular-nums; }
 
+/* ---- Ton impact : une barre par cause, verte ou rouge, à la même échelle dans les trois listes ---- */
+.bl-impact { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--esp-3) var(--esp-6); }
+.bl-impact h4 { display: flex; justify-content: space-between; margin: 0 0 6px; font: 700 var(--t-1)/1.2 var(--display); color: var(--encre-3); }
+.bl-impact ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.bl-impact li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px var(--esp-2); align-items: baseline; font: 600 var(--t-2)/1.2 var(--display); }
+.bl-impact small { font-size: var(--t-1); color: var(--encre-2); }
+.bl-impact b { font: 800 var(--t-3)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--ton); }
+.bl-impact .bon { --ton: var(--bon); }
+.bl-impact .prix { --ton: var(--mauvais); }
+.bl-impact i { grid-column: 1 / -1; height: 6px; border-radius: var(--r-1); background: linear-gradient(var(--ton), var(--ton)) 0 / var(--part) 100% no-repeat var(--noir); }
+
 /* ---- La feuille de match des NHL Stars : la vignette, le nom, la ligne de chiffres ---- */
 .rrow { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--esp-3); row-gap: 2px; align-items: center; min-height: 44px; padding: var(--esp-2) 0; border-bottom: 1px solid var(--filet-2); font-size: var(--t-2); }
 .rrow .rr-carte { grid-row: 1 / span 2; }
@@ -5101,6 +5107,14 @@ table.niv-table { width: 100%; min-width: 520px; border-collapse: collapse; font
 .cal-barre input[type="range"] { flex: 1; min-width: 0; }
 #calPrev, #calNext { min-width: 44px; min-height: 44px; padding: 0; font-size: var(--t-4); }
 .cal-titre { min-width: 110px; text-align: center; font: 800 var(--t-4)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.cal-vues { display: flex; margin-bottom: var(--esp-2); }
+.seg.cal-vues button { flex: 1; min-height: 44px; }
+.cal-toi { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 3px; }
+.cal-toi button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid var(--bon); border-radius: var(--r-1); background: var(--noir-pur); color: var(--encre); cursor: pointer; }
+.cal-toi b { font: 800 var(--t-2)/1 var(--display); font-variant-numeric: tabular-nums; }
+.cal-toi .L { border-color: var(--mauvais); }
+.cal-toi .L b { color: var(--mauvais); }
+.cal-toi .OTL { border-color: var(--encre-3); }
 .cal-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--esp-2); }
 .cal-match { position: relative; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: var(--fond-2); transition: box-shadow var(--t-vite); }
 .cal-match.toi { box-shadow: inset 0 0 0 1px var(--or); }

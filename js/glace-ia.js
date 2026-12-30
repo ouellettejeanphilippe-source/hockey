@@ -57,11 +57,24 @@ import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLE
 const hyp = Math.hypot;
 
 /*
+ * LE FILET EST DANS LE CHEMIN (30 déc. 2026) : derrière lui, visant droit au travers, il poussait dedans sans avancer (7,7 s mesurées,
+ * et le hors-jeu avec). Il passe par le poteau le plus court.
+ */
+const DETOUR_FILET = { large: FILET.large / 2 + 0.7, fond: 0.3 };
+function parLeFilet(s, tx, ty) {
+  const g = Math.sign(s.x), x = s.x * g, dos = LIGNE_BUT + FILET.profond;
+  if (x < dos + DETOUR_FILET.fond || tx * g > LIGNE_BUT || Math.abs(s.y) >= DETOUR_FILET.large) return null;
+  const y = s.y + (ty - s.y) * (x - dos) / (x - tx * g);
+  return Math.abs(y) < DETOUR_FILET.large ? { x: g * (dos + DETOUR_FILET.fond), y: (Math.sign(s.y + ty) || 1) * (DETOUR_FILET.large + 0.3) } : null;
+}
+/*
  * Aller vers un point : à fond loin, en douceur près. AVEC L'ERRE (18 déc. 2026, la glisse de NHL 94) : lâcher le bâton
  * ne ralentit plus guère ; lancé vers le point (sa vitesse vers lui, moins celle du point `cv` s'il bouge), il freine
  * — le bâton à l'envers, comme toi — dès que l'arrêt (`distanceDArret`) prendrait ce qui reste avant d'y être.
  */
 function vers(s, tx, ty, arrivee = 1.5, cv = null) {
+  const coin = parLeFilet(s, tx, ty);
+  if (coin) { const x = coin.x - s.x, y = coin.y - s.y, n = hyp(x, y) || 1; return { x: x / n, y: y / n }; }
   const dx = tx - s.x, dy = ty - s.y, d = hyp(dx, dy);
   const v = hyp(s.vx, s.vy), vr = ((s.vx - (cv ? cv.vx : 0)) * dx + (s.vy - (cv ? cv.vy : 0)) * dy) / (d || 1);
   const stop = distanceDArret(vr) * ARRET_IA + arrivee * 0.3;
@@ -839,6 +852,35 @@ function placeDuJeu(J, s, porteur, a) {
   if (s.id !== J.avec) return J.genre === 'filet' && s.poste !== 'D' ? au(6.5, J.cote * 2.5) : null;
   return J.genre === 'laissee' ? { x: porteur.x - a * 4, y: porteur.y * 0.7 } : J.genre === 'frein' ? au(7.5, -J.cote * 1.5) : J.genre === 'filet' ? au(4, -J.cote * 2) : null;
 }
+/*
+ * TES COÉQUIPIERS JOUENT AVEC TOI (30 déc. 2026). Les jeux dessinés ne se choisissaient que quand l'ordinateur portait la rondelle : avec toi,
+ * personne n'en jouait un. Ici c'est toi qui le choisis, en patinant ; les deux avants lisent ce que tu fais et y vont :
+ *   la descente   tu fonces : un avant file au poteau éloigné, l'autre arrive en retard dans le haut de l'enclave
+ *   le frein      tu ralentis à la bande : un devant le filet, l'autre entre dans l'enclave
+ *   le filet      tu passes derrière le but ou au coin : deux se présentent devant, un par poteau
+ * `tient` s : le même jeu tant que tu n'as pas vraiment changé d'idée ; `bouge` m : ils se démarquent autour de leur place au lieu d'y attendre.
+ */
+const AVEC_TOI = { lent: 5, large: 5.5, bas: 4, tient: 0.5, bouge: 3, places: { descente: [[2.8, -2.6], [9, -1]], frein: [[3, -1], [7.5, -2]], filet: [[4, -2.2], [6.5, 2.5]] } };
+function placeAvecToi(etat, s, porteur, a, u, miens, adv) {
+  const E = etat.equipes[s.equipe], av = miens.filter(m => m !== porteur && m.poste !== 'D' && m.auSol <= 0 && !(m.memo && m.memo.banc));
+  if (av.length !== 2 || !av.includes(s) || miens.length !== adv.length || porteur.poste === 'D') return null;
+  // tu remontes la bande : le relais au coin (`CYCLE`) passe devant
+  const C = u(porteur.x) < LIGNE_BUT && Math.abs(porteur.y) > AVEC_TOI.large && cycleDe(etat, porteur, a);
+  if (C && C.sens < 0) return null;
+  let J = E.avecToi;
+  if (!J || J.t !== etat.t) {
+    const genre = u(porteur.x) > LIGNE_BUT - AVEC_TOI.bas ? 'filet' : Math.abs(porteur.y) > AVEC_TOI.large && hyp(porteur.vx, porteur.vy) < AVEC_TOI.lent ? 'frein' : 'descente';
+    const garde = J && J.qui === porteur.id && etat.t - J.t < 0.1;
+    J = garde && (J.genre === genre || etat.t - J.t0 < AVEC_TOI.tient) ? { ...J, t: etat.t } : { genre, qui: porteur.id, cote: Math.sign(porteur.y || 1), t0: etat.t, t: etat.t };
+    const place = ([loin, y]) => ({ x: a * (LIGNE_BUT - loin), y: y * J.cote }), [p, q] = AVEC_TOI.places[J.genre].map(place), d = (m, c) => hyp(m.x - c.x, m.y - c.y);
+    const [m, n] = av, droit = d(m, p) + d(n, q) - (J.pris && J.pris[m.id] === 0 ? 3 : 0), croise = d(m, q) + d(n, p) - (J.pris && J.pris[m.id] === 1 ? 3 : 0);
+    J.pris = droit <= croise ? { [m.id]: 0, [n.id]: 1 } : { [m.id]: 1, [n.id]: 0 };
+    J.places = [p, q]; E.avecToi = J;
+  }
+  // sauf au filet, un seul joue la place dangereuse : l'autre reste ton appui, près de toi (`APPUI`)
+  if (J.genre !== 'filet' && J.pris[s.id] === 1) return null;
+  return souvrir(etat, s, J.places[J.pris[s.id]], {}, porteur, adv, AVEC_TOI.bouge, 8);
+}
 function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const R = etat.rondelle;
   const dBut = hyp(but.x - s.x, but.y - s.y);
@@ -1594,7 +1636,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   const memo = s.memo || (s.memo = {});
   let cible, ecran = null;
   const A = !(enZone && miens.length > adv.length && miens.length >= 5) ? appuisDe(etat, porteur, a, u, miens, adv) : {}, dispo = m => m !== porteur && !A[m.id] && !(m.memo && m.memo.banc);
-  const J = enZone && leJeu(etat, s.equipe), duJeu = J && placeDuJeu(J, s, porteur, a);
+  const J = enZone && leJeu(etat, s.equipe), duJeu = J ? placeDuJeu(J, s, porteur, a) : enZone && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === porteur.id ? placeAvecToi(etat, s, porteur, a, u, miens, adv) : null;
   // L'AVANTAGE NUMÉRIQUE, en zone : le 1-3-1 (`TOUR`).
   if (enZone && miens.length > adv.length && miens.length >= 5) {
     const p = posteDuTour(s, a, miens, porteur);
