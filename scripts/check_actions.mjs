@@ -270,5 +270,19 @@ const controle = await page.evaluate(() => {
 exiger('même collection en match et en portrait, portrait si le match manque', controle, '390 px');
 
 
+// Une miniature de l’album ou du banc ouvre un dos lisible et se retrouve au même endroit.
+await page.evaluate(async () => {
+  const { carteHtml, brancherInclinaison } = await import('./js/cartes.js');
+  brancherInclinaison();
+  document.body.innerHTML = '<link rel="stylesheet" href="style.css"><div class="rn-piece-ligne"><div style="width:62px">' +
+    carteHtml({ cle: 'video', lecture: true, nomHtml: 'Le vidéo', texteHtml: 'Conteste leur dernier but' }) + '</div></div>';
+});
+await page.click('.rn-piece-ligne button.tc-face');
+const lecture = await page.locator('dialog[open] .tc-verso').evaluate(el => {
+  const b = el.getBoundingClientRect();
+  return b.width >= 300 && b.left >= 0 && b.right <= innerWidth && el.innerText.toLowerCase().includes('conteste') && getComputedStyle(el).visibility === 'visible';
+});
+await page.click('dialog[open] .btn');
+exiger('le dos du personnel s’agrandit et revient au recto', lecture && await page.locator('dialog[open], .rn-piece-ligne .au-verso').count() === 0, '390 px');
 await navigateur.close();
 verdict('Les photos d\'action');

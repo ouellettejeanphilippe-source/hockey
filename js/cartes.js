@@ -525,6 +525,36 @@ const INCLINE_MAX = 12;
 const TOUR = [200, 340];
 const GYRO_MAX = 6;
 const PROPS = ['--mx', '--my', '--rx', '--ry', '--lueur'];
+// Dans l’album et sur le banc, le texte ne tient pas dans la miniature.
+// Lire le dos au-dessus de la liste, sans déplacer les autres cartes ni les choisir.
+function lireLeDos(f) {
+  const doc = f.ownerDocument;
+  const fenetre = doc.createElement('dialog');
+  if (!fenetre.showModal) return false;
+  fenetre.className = 'lecture-du-dos';
+  fenetre.setAttribute('aria-label', 'Verso de la carte');
+  const copie = f.closest('.tc').cloneNode(true);
+  copie.classList.remove('incline', 'relache', 'gyro');
+  const face = copie.querySelector('button.tc-face');
+  face.classList.add('au-verso');
+  face.setAttribute('aria-pressed', 'true');
+  face.title = 'Revenir au recto';
+  const fermer = doc.createElement('button');
+  fermer.type = 'button';
+  fermer.className = 'btn';
+  fermer.textContent = '↻ Recto';
+  fenetre.append(copie, fermer);
+  fenetre.addEventListener('click', ev => {
+    ev.stopPropagation();
+    fenetre.close();
+  });
+  fenetre.addEventListener('keydown', ev => ev.stopPropagation());
+  fenetre.addEventListener('close', () => fenetre.remove(), { once: true });
+  doc.body.append(fenetre);
+  fenetre.showModal();
+  return true;
+}
+
 export function brancherInclinaison(doc = document) {
   if (!doc || doc.__inclinaison) return;
   doc.__inclinaison = true;
@@ -534,6 +564,7 @@ export function brancherInclinaison(doc = document) {
   doc.addEventListener('click', ev => {
     const f = ev.target.closest && ev.target.closest('button.tc-face');
     if (!f || f.matches('.tourne-1, .tourne-2')) return;
+    if (f.closest('.cj-table, .rn-piece-ligne, .ct-carte, .rn-detail-plan') && f.closest('.tc.lecture') && lireLeDos(f)) return;
     const changer = () => { const v = !f.classList.contains('au-verso'); f.classList.toggle('au-verso', v); f.setAttribute('aria-pressed', String(v)); };
     if (calme.matches) { changer(); return; }
     f.classList.add('tourne-1');

@@ -4798,6 +4798,13 @@ table.tbl tbody tr:last-child td { border-bottom: 0; }
  */
 .tc-face { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 4.5% / 3.2%; background: none; color: inherit; font: inherit; text-align: inherit; }
 button.tc-face { cursor: pointer; }
+.lecture-du-dos {
+  width: min(86vw, 56dvh, 340px); margin: auto; padding: 0; border: 0;
+  background: transparent; color: var(--blanc); text-align: center; overflow: visible;
+}
+.lecture-du-dos::backdrop { background: color-mix(in srgb, var(--noir-pur) 80%, transparent); }
+.lecture-du-dos > .btn { margin-top: var(--esp-2); min-width: 50%; }
+.lecture-du-dos .tc-texte { flex: none; font-size: var(--t-3); overflow-wrap: anywhere; }
 button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset: 2px; }
 .tc-face.tourne-1 { animation: cj-tourne-1 0.2s ease-in forwards; }
 .tc-face.tourne-2 { animation: cj-tourne-2 0.34s var(--e-ressort); }
