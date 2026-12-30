@@ -172,7 +172,7 @@ exiger('chaque chiffre est celui du moteur', !fautes.verite.some(x => !/promis/.
 const tableau = { x0: 60, y0: 8, x1: 220, y1: 56 };
 for (const [w, h] of [[390, 844], [320, 568]]) { const P = placeDe({ w, h, tableau }); exiger(`${w} × ${h} : la ligne, collée sous le tableau, à sa largeur`, P.sous && P.x === tableau.x0 && P.max === 160 && P.y === tableau.y1 && P.h === 35, JSON.stringify(P)); }
 { const P = placeDe({ w: 390, h: 844, tableau, radar: { x0: 180, y0: 60, x1: 380, y1: 150 } }); exiger('la ligne s\'arrête avant le radar', P.x === 60 && P.x + P.max <= 176 && P.max > 0, JSON.stringify(P)); }
-{ const P = placeDe({ w: 844, h: 390, tableau }); exiger('couché, à droite du tableau', !P.dedans && P.x > tableau.x1 && P.y === tableau.y0 && P.x + P.max <= 844); }
+{ const P = placeDe({ w: 844, h: 390, tableau }); exiger('couché, à droite du tableau', !P.sous && P.x > tableau.x1 && P.y === tableau.y0 && P.x + P.max <= 844); }
 const piege = '<img src=x>', d = { bg: () => 'red', ink: () => 'white', ecusson: () => '', nom: () => `A ${piege}`, an: () => piege, saison: () => ({ an: piege, dit: piege }) };
 exiger('un nom ne s\'écrit jamais en HTML', ![ligne({ eq: 'A', titre: piege, dit: piege }, d), plateau({ genre: 'trio', eq: 'A', ids: ['a', 'b', 'c'] }, d), plateau({ genre: 'vedette', eq: 'A', ids: ['a'], chiffres: [['But', 1]] }, d), plateau({ genre: 'clubs', mot: piege, a: 1, b: 0 }, d)].some(x => x.includes(piege)));
 exiger('le prénom en petit, le nom en gros, composé ou non', (P => P[0].petit === 'Wayne' && P[0].gros === 'Gretzky' && P[1].gros === 'van Riemsdyk' && P[2].gros === 'Moog' && !P[2].petit)(['Wayne Gretzky', 'James van Riemsdyk', 'Moog'].map(parNom)));
