@@ -9,6 +9,7 @@ import { MODES, modeDe, casesDuMode, REROLLS } from './sim.js';
 import { ouvrirChoix } from './gerant.js';
 import { identitesOffertes, IDENTITES } from './identites.js';
 import { esc, auHasard as rnd } from './util.js';
+import { rangeeInstaller, installer, surInvite } from './garde.js';
 import { pleinEcranPossible, installeEnPleinEcran } from './plein-ecran.js';
 import { $, G, normRepechage, openModal, signes } from './game.js';
 
@@ -174,7 +175,19 @@ export function choisirIdentite() {
   });
 }
 
+/* « Installer le jeu » (js/garde.js) : le bouton, ou le geste à faire ; cachée dans le jeu installé. */
+function majInstaller() {
+  const r = rangeeInstaller(), rangee = $('installerRow'), b = $('installerBtn');
+  rangee.hidden = !r;
+  if (!r) return;
+  rangee.querySelector('span').textContent = r.texte;
+  b.hidden = !r.bouton;
+  b.onclick = installer;
+}
+surInvite(majInstaller);
+
 export function syncOptionsUI() {
+  majInstaller();
   // Le BROUILLON gagne tant qu'il existe : l'écran montre ce qu'on est en
   // train de composer, pas la partie en cours. `G` porte les mêmes noms de
   // champs, donc une seule ligne suffit.

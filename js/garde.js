@@ -10,16 +10,24 @@
  *     l'invite du navigateur (`beforeinstallprompt`), seulement s'il l'offre. Fermée, elle ne revient plus (`CLE`, à
  *     l'appareil : elle ne suit pas d'un appareil à l'autre).
  *
+ * Fermée ou pas, « Installer le jeu » reste dans les Options (`rangeeInstaller` ; JP, 30 déc. 2026).
+ *
  * Ce module ne lit pas les parties : js/menu.js lui dit s'il y a quelque chose à protéger.
  */
+import { installeEnPleinEcran } from './plein-ecran.js';
+
 const CLE = 'cap82_consigne';
 
-let invite = null, demandee = false, quandInvite = null;
+let invite = null, demandee = false, installe = false;
+const quandInvite = [];
+const direLInvite = () => { for (const fn of quandInvite) fn(); };
 if (typeof window !== 'undefined') {
   // Le navigateur offre l'installation : on garde son invite pour le bouton du titre, plutôt que sa bande à lui.
-  window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); invite = ev; if (quandInvite) quandInvite(); });
-  window.addEventListener('appinstalled', () => { invite = null; });
+  window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); invite = ev; direLInvite(); });
+  window.addEventListener('appinstalled', () => { invite = null; installe = true; direLInvite(); });
 }
+
+const estIos = (ua, tactile) => /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tactile > 1);
 
 /*
  * LA CONSIGNE À MONTRER, ou rien : 'ios' (le geste de Safari), 'invite' (le bouton qui installe) ou null. Rien sans partie à
@@ -28,7 +36,7 @@ if (typeof window !== 'undefined') {
  */
 export function consigneAMontrer({ ua = '', tactile = 0, autonome = false, invite = false, fermee = false, aProteger = false }) {
   if (!aProteger || autonome || fermee) return null;
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tactile > 1)) return 'ios';
+  if (estIos(ua, tactile)) return 'ios';
   return invite ? 'invite' : null;
 }
 
@@ -36,7 +44,7 @@ export function consigneAMontrer({ ua = '', tactile = 0, autonome = false, invit
 function ici(aProteger) {
   let fermee = false;
   try { fermee = localStorage.getItem(CLE) === '1'; } catch { /* stockage indisponible */ }
-  const autonome = navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches);
+  const autonome = navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) || installeEnPleinEcran();
   return { ua: navigator.userAgent || '', tactile: navigator.maxTouchPoints || 0, autonome, invite: !!invite, fermee, aProteger };
 }
 
@@ -50,6 +58,19 @@ export function consigneHtml(aProteger) {
     : `<p class="menu-consigne">Installé, le jeu garde mieux ta partie.<button type="button" class="btn small" data-menu="installer">Installer</button>${fermer}</p>`;
 }
 
+/*
+ * « INSTALLER LE JEU », DANS LES OPTIONS (JP, 30 déc. 2026, sur carte, au lieu d'un APK : même moteur, même vitesse). Toujours
+ * là, avec ou sans partie : le bouton quand le navigateur offre son invite, sinon le geste à faire. Rend null dans le jeu
+ * déjà installé, où il n'y a rien à dire.
+ */
+export function rangeeInstaller({ ua, tactile, autonome, invite: offerte, installe: posee } = { ...ici(false), installe }) {
+  if (autonome) return null;
+  if (posee) return { bouton: false, texte: 'C\'est installé. Ouvre le jeu de ton écran d\'accueil.' };
+  if (offerte) return { bouton: true, texte: 'Comme une application, en plein écran. Tes parties restent.' };
+  return { bouton: false, texte: estIos(ua, tactile) ? 'Dans Safari : Partager, puis « Sur l\'écran d\'accueil ».'
+    : 'Dans le menu du navigateur : « Installer » ou « Ajouter à l\'écran d\'accueil ».' };
+}
+
 /* Fermée pour de bon, sur cet appareil. */
 export function fermerLaConsigne() {
   try { localStorage.setItem(CLE, '1'); } catch { /* stockage indisponible : elle reviendra */ }
@@ -61,11 +82,13 @@ export async function installer() {
   const i = invite;
   invite = null;
   i.prompt();
-  await i.userChoice.catch(() => null);
+  const choix = await i.userChoice.catch(() => null);
+  if (choix && choix.outcome === 'accepted') installe = true;
+  direLInvite();
 }
 
-/* Le titre se redessine quand l'invite arrive après lui (le navigateur l'offre quand il veut). */
-export function surInvite(fn) { quandInvite = fn; }
+/* Le titre et les Options se redessinent quand l'invite arrive après eux (le navigateur l'offre quand il veut), ou part. */
+export function surInvite(fn) { quandInvite.push(fn); }
 
 /*
  * LE STOCKAGE PERSISTANT, demandé une fois par page s'il ne l'est pas déjà. Rend 'absent' (le navigateur ne le connaît

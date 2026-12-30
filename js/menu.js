@@ -322,7 +322,10 @@ export function afficherMenu(ctx) {
 /* L'invite d'installation arrive quand le navigateur veut : au titre, sa ligne se pose sous les points, le rail ne bouge pas. */
 surInvite(() => {
   const m = document.getElementById('menuDepart'), points = m && !m.classList.contains('en-jeu') && m.querySelector('.placards-points');
-  if (points && !m.querySelector('.menu-consigne')) points.insertAdjacentHTML('afterend', consigneHtml(aProteger()));
+  if (!points) return;
+  const c = m.querySelector('.menu-consigne');
+  if (c) c.remove();
+  points.insertAdjacentHTML('afterend', consigneHtml(aProteger()));
 });
 
 /* Les parties, rangées par mode, l'import, puis la sauvegarde qui suit : sous les affiches au titre, sous le pied à la pause. */
