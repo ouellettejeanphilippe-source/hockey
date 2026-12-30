@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { BATTU, cibleDuTir, nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { BATTU, bleueFermee, cibleDuTir, nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -2113,6 +2113,21 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
 /* ---------- le lot 4 (2 nov. 2026) : le jeu physique et les fautes ---------- */
 /* Une glace de match où personne ne bouge : chacun reçoit un bâton au neutre (`immobiles`), sauf ceux qu'on joue. */
 const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).map(s => [s.id, { x: 0, y: 0 }]));
+{
+  // LEUR BLEUE FERMÉE (JP, 30 déc. 2026) : ce que la ligne dit, c'est ce que l'arbitre siffle.
+  const e = enScene('bleue', 'A', 18), a = e.equipes.A.attaque, [p, m] = surGlace(e, 'A');
+  const essai = (dedans, x = 5, tenu = p.id) => {
+    e.controles.A = tenu; e.arret = null; e.match.horsJeuDiffere = null;
+    for (const s of surGlace(e, 'A')) s.x = -a * 4;
+    m.x = a * (BLEUE + dedans); m.y = 9; Object.assign(p, { x: a * x, y: 0, cap: a > 0 ? 0 : Math.PI, vx: a * 8, vy: 0 });
+    const lm = lame(p); Object.assign(e.rondelle, { x: lm.x, y: lm.y, z: 0, vx: p.vx, vy: 0, porteur: p.id, passeDe: null, passeVers: null, dernier: { equipe: 'A', id: p.id, t: e.t, x: lm.x, lance: false } });
+    return bleueFermee(e);
+  };
+  const ferme = essai(2), ouvert = essai(-1), chezNous = essai(2, -6), ordi = essai(2, 5, m.id);
+  exiger('leur bleue est fermée quand tu portes la rondelle et qu\'un des tiens est dedans ; pas autrement', ferme === a && !ouvert && !chezNous && !ordi, `${ferme}, ${ouvert}, ${chezNous}, ${ordi}`);
+  const siffle = d => { essai(d, BLEUE - 1.6); return jouer(e, { ...immobilesDe(e), [p.id]: { x: a, y: 0 } }, 0.5).some(x => x.type === 'horsjeu'); };
+  exiger('… et y entrer fermée se siffle, ouverte non', siffle(2) && !siffle(-1));
+}
 {
   // SANS PERSONNE SUR LUI, IL RELANCE (`GARDIEN.relance`, JP, 30 déc. 2026) : le même tir à la mitaine, l'adversaire à 9 m ou à 2 m.
   const mitaine = pres => {

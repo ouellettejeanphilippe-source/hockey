@@ -30,7 +30,7 @@
  *   A, X, Start, le bouton à l'écran       passer la reprise d'un but ; fermer les alignements, l'entracte
  */
 import { ATTRAPE_DE_LA_DROITE } from '../data/mitaines.js';
-import { seReplacer, cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
+import { bleueFermee, seReplacer, cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
 import { SERIES, jouerLeSoir, nouvelleSaison, prochain, relireLaSaison } from './glace-saison.js';
@@ -4385,6 +4385,19 @@ function dessinerLAir(now) {
   for (const f of flocons(t, w, h, o.e, o.f)) { cx.globalAlpha = f.a; cx.fillRect(Math.round(f.x), Math.round(f.y), f.c * S, f.c * S); }
   cx.globalAlpha = 1;
 }
+/* LEUR BLEUE FERMÉE (`bleueFermee`) : rouge vif et plus large, d'un bord à l'autre, sous les joueurs ; elle vient et part en une dizaine d'images. */
+const FERMEE = { large: 0.28, pas: 0.12 };
+let fermee = { cote: 0, a: 0 };
+function dessinerLaBleueFermee() {
+  const cote = enReprise() ? 0 : bleueFermee(etat);
+  fermee = { cote: cote || fermee.cote, a: clampN(fermee.a + (cote ? FERMEE.pas : -FERMEE.pas), 0, 1) };
+  if (!fermee.a) return;
+  const x = fermee.cote * BLEUE, y = W / 2 - (relief ? 1.2 : 0.05), coins = [[x - FERMEE.large, -y], [x + FERMEE.large, -y], [x + FERMEE.large, y], [x - FERMEE.large, y]];
+  if (relief && coins.some(([a, b]) => surLePlan(relief, a, b).k <= 0)) return;
+  cx.beginPath();
+  for (const [a, b] of coins) { const p = ecran(a, b); cx.lineTo(p.x, p.y); }
+  cx.closePath(); cx.globalAlpha = 0.9 * fermee.a; cx.fillStyle = COULEURS.lumiere; cx.fill(); cx.globalAlpha = 1;
+}
 let calme = false;   // le téléphone demande moins de mouvement : lu une fois par image, pas à chaque corps
 function dessiner(now) {
   calme = mouvementReduit();
@@ -4404,6 +4417,7 @@ function dessiner(now) {
   const R = rondelleVue(etat.rondelle, now);
   if (voirPlacement && !relief) placement();
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dessinerLaBleueFermee();
   receveur();
   ciblesDeLaLecon(now);
   const flocon = imageAccessoire('flocon', FLOCON, { b: '#ffffff', a: '#b1d5f1' }), pasNeige = echelle();

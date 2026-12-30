@@ -2157,6 +2157,13 @@ function degagement(etat, avantX, ev) {
  * LE HORS-JEU : la rondelle entre dans la zone adverse (la ligne bleue), poussée par l'équipe qui attaque, et un de
  * ses patineurs y est déjà : mise en jeu au point de la zone neutre, de ce côté. Lu à l'entrée seulement.
  */
+/* LA BLEUE FERMÉE (JP, 30 déc. 2026, sur carte : « Oui, la ligne change de couleur ») : le joueur que tu tiens porte la rondelle entre la rouge et leur bleue, un des siens est encore dedans : y entrer, c'est le hors-jeu. Rend le côté de la ligne (1 ou -1), ou 0. */
+export function bleueFermee(etat) {
+  const p = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null;
+  if (!p || !etat.match || !etat.regles.horsjeu || etat.arret || !tienne(etat, p)) return 0;
+  const s = etat.equipes[p.equipe].attaque, x = etat.rondelle.x * s;
+  return x > 0 && x <= BLEUE && etat.patineurs.some(q => q.surGlace && q.equipe === p.equipe && q.id !== p.id && q.x * s > BLEUE + 0.25) ? s : 0;
+}
 /*
  * LE HORS-JEU, DIFFÉRÉ (1er nov. 2026 ; JP : *trop de hors-jeu*). Un attaquant déjà dans la zone quand la rondelle y
  * entre : porté dedans, c'est le sifflet ; lancé ou passé dedans, le bras se lève (`M.horsJeuDiffere`) et le jeu
