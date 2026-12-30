@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Un club ouvert dans les Équipes (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Au téléphone, le retour, la source, la saison et la recherche prenaient chacun leur rangée, et le tableau commençait à mi-écran, ses chiffres posés sur la photo du fond. Tout tient sur une rangée, la recherche derrière une loupe comme au vestiaire, et chaque joueur a son visage. La barre n'avait plus de mise en page à elle, sur aucun écran : à l'ordinateur aussi, elle revient sur une rangée.
+
 ### La fiche d'un joueur commence par ses chiffres, au téléphone (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. La carte prenait tout l'écran : ses chiffres commençaient sous le pli, et ses cotes deux écrans plus bas (1 764 px de haut, 1 028 sur la maquette). L'hexagone ne tenait pas à côté de la carte (des mots à 7 px) : ses mêmes cotes y sont en barres, le trait à 10 pour le régulier typique. Il reste sur un écran plus large.

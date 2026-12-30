@@ -2030,7 +2030,7 @@ function montrerPage(cle) {
     if (document.body.dataset.zone === 'ref') {
       if (cle === 'equipes') ouvrirEquipes({
         ctx: {
-          esc, ico, logo: getTeamLogoHtml, band: getTeamBand, teamSeasonUrl,
+          esc, ico, logo: getTeamLogoHtml, band: getTeamBand, teamSeasonUrl, visage: headshotHtml,
           teamFull: t => TEAMFULL[t] || t,
           // La fiche d'un joueur de la ligue en cours ouvre ses statistiques
           // SIMULÉES, la vraie saison dessous. Hors ligue, la vraie seule.

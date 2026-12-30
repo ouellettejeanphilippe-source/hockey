@@ -194,6 +194,7 @@ export function motDeClub(f) {
 let hote = null, barre = null, corps = null;
 let C = null, chargerShard = null, SAISONS = [];
 let annee = null;
+let cherche = false;   // au téléphone, la recherche attend derrière sa loupe
 let club = null;            // le code du club ouvert, ou null pour la ligue
 /*
  * LA SOURCE : « Ma ligue » ou « Les saisons ».
@@ -267,8 +268,9 @@ function dessinerBarre() {
   const { esc, ico } = C;
   const aLaLigue = !!(ligueDe && ligueDe());
   const enL = source === 'ligue';
+  barre.classList.toggle('cherche', cherche);
   barre.innerHTML = `
-    ${club ? `<button type="button" class="eq-retour" title="${enL ? 'Revenir aux clubs de ma ligue' : 'Revenir à la ligue'}">${ico('i-swap')}<span>${enL ? 'Les clubs' : 'La ligue'}</span></button>` : ''}
+    ${club ? `<button type="button" class="eq-retour" title="${enL ? 'Revenir aux clubs de ma ligue' : 'Revenir à la ligue'}">${ico('i-retour')}<span>${enL ? 'Les clubs' : 'La ligue'}</span></button>` : ''}
     ${aLaLigue ? `<div class="eq-source seg" role="tablist" aria-label="Quelles équipes">
       <button type="button" role="tab" data-source="ligue" class="${enL ? 'on' : ''}" aria-selected="${enL}">Ma ligue</button>
       <button type="button" role="tab" data-source="saisons" class="${enL ? '' : 'on'}" aria-selected="${!enL}">Les saisons</button>
@@ -277,6 +279,7 @@ function dessinerBarre() {
       <select class="select eq-select" aria-label="La saison à consulter">
         ${SAISONS.map(s => `<option value="${esc(s)}"${s === annee ? ' selected' : ''}>${esc(s)}</option>`).join('')}
       </select></label>`}
+    <button type="button" class="eq-loupe${cherche ? ' on' : ''}" aria-expanded="${cherche}" aria-label="Chercher ${club ? 'un joueur' : 'un club'}">${ico('i-search')}</button>
     <label class="eq-cherche">${ico('i-search')}
       <input type="search" class="eq-input" placeholder="${club ? 'Un joueur…' : 'Un club…'}" value="${esc(filtre)}" aria-label="Filtrer">
     </label>`;
@@ -355,12 +358,12 @@ function voletClub() {
         `<button type="button" role="tab" data-poste="${c}" class="${c === onglet ? 'on' : ''}" aria-selected="${c === onglet}">${nom} <span>${dePoste(tout, c).length}</span></button>`).join('')}
     </div>
     <div class="eq-scroll"><table class="eq-table">
-      <thead><tr><th class="left">Joueur</th><th>Pos</th>
+      <thead><tr><th class="left">Joueur</th><th class="eq-pos">Pos</th>
         ${CO.map(c => `<th class="eq-th${c.heros ? ' heros' : ''}${c.cle === tri.cle ? ' trie' : ''}" data-tri="${esc(c.cle)}" role="button" tabindex="0" title="${esc(c.titre)}">${c.t}${c.cle === tri.cle ? (tri.sens < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}
       </tr></thead>
       <tbody>${rangs.map(p => `<tr>
-        <td class="left"><button type="button" class="eq-joueur" data-joueur="${esc(String(p.id))}">${esc(p.n)}${p.x ? '<i class="eq-echange" title="Échangé en cours de saison : ces totaux sont ceux de sa SAISON ENTIÈRE, pas de son passage ici">⇄</i>' : ''}</button></td>
-        <td class="sub-cell">${esc(POSTE(p))}</td>
+        <td class="left"><button type="button" class="eq-joueur" data-joueur="${esc(String(p.id))}"><span class="rond-visage" aria-hidden="true">${C.visage(p)}</span><span class="eq-qui">${esc(p.n)}<small>${esc(POSTE(p))}</small></span>${p.x ? '<i class="eq-echange" title="Échangé en cours de saison : ces totaux sont ceux de sa SAISON ENTIÈRE, pas de son passage ici">⇄</i>' : ''}</button></td>
+        <td class="sub-cell eq-pos">${esc(POSTE(p))}</td>
         ${CO.map(c => `<td class="stat${c.heros ? ' heros' : ''}">${esc(String(c.fmt ? c.fmt(c.v(p), p) : c.v(p)))}</td>`).join('')}
       </tr>`).join('') || `<tr><td colspan="${CO.length + 2}" class="eq-vide">Personne.</td></tr>`}</tbody>
     </table>
@@ -388,7 +391,7 @@ function voletMonClub() {
       <span class="eq-tete-band">${logo(t.tag, 30, t)}<span>${esc(t.tag)}</span></span>
       <span class="eq-tete-nom">${esc(t.isPlayer ? t.name : (teamFull(t.tag) || t.tag))}${t.season ? ` <em>${esc(t.season)}</em>` : ''}</span>
       <span class="eq-tete-fiche">${t.W}-${t.L}-${t.OTL} · ${t.GF} BP · ${t.GA} BC
-        ${reelle ? `<i class="eq-tete-reel"${motDeClub(reelle) ? ` title="${esc(motDeClub(reelle))}"` : ''}>vraie saison : ${ligneDeClub(reelle)} · ${reelle.BP} BP${reelle.BC == null ? '' : ` · ${reelle.BC} BC`}</i>` : ''}</span>
+        ${reelle ? `<i class="eq-tete-reel"${motDeClub(reelle) ? ` title="${esc(motDeClub(reelle))}"` : ''}>en vrai ${ligneDeClub(reelle)} · ${reelle.BP} BP${reelle.BC == null ? '' : ` · ${reelle.BC} BC`}</i>` : ''}</span>
       ${url ? `<a class="eq-tete-ext" href="${url}" target="_blank" rel="noopener" title="La saison ${esc(t.season)} de ce club sur Hockey-Reference">${ico('i-ext')}</a>` : ''}
     </div>
     <div class="eq-onglets" role="tablist">
@@ -396,14 +399,14 @@ function voletMonClub() {
         `<button type="button" role="tab" data-poste="${c}" class="${c === onglet ? 'on' : ''}" aria-selected="${c === onglet}">${nom} <span>${dePoste(tout, c).length}</span></button>`).join('')}
     </div>
     <div class="eq-scroll"><table class="eq-table eq-double">
-      <thead><tr><th class="left">Joueur</th><th>Pos</th>
+      <thead><tr><th class="left">Joueur</th><th class="eq-pos">Pos</th>
         ${CO.filter(c => SIM[c.cle]).map(c => `<th class="eq-th${c.heros ? ' heros' : ''}${c.cle === tri.cle ? ' trie' : ''}" data-tri="${esc(c.cle)}" role="button" tabindex="0" title="${esc(c.titre)} — en haut ta saison, en dessous la vraie">${c.t}${c.cle === tri.cle ? (tri.sens < 0 ? ' ▾' : ' ▴') : ''}</th>`).join('')}
       </tr></thead>
       <tbody>${rangs.map(p => {
         const S = statsSim(p) || {};
         return `<tr${(p.simGP || 0) ? '' : ' class="eq-absent"'}>
-        <td class="left"><button type="button" class="eq-joueur" data-joueur="${esc(String(p.id))}">${esc(p.n)}</button></td>
-        <td class="sub-cell">${esc(POSTE(p))}</td>
+        <td class="left"><button type="button" class="eq-joueur" data-joueur="${esc(String(p.id))}"><span class="rond-visage" aria-hidden="true">${C.visage(p)}</span><span class="eq-qui">${esc(p.n)}<small>${esc(POSTE(p))}</small></span></button></td>
+        <td class="sub-cell eq-pos">${esc(POSTE(p))}</td>
         ${CO.filter(c => SIM[c.cle]).map(c => {
           const sv = SIM[c.cle](S) || 0, rv = c.v(p) || 0;
           const f = x => esc(String(c.fmt ? c.fmt(x) : Math.round(x)));
@@ -444,12 +447,18 @@ async function charge() {
 /* ---------- les gestionnaires, branchés une seule fois ---------- */
 function clic(ev) {
   const t = ev.target;
-  if (t.closest('.eq-retour')) { club = null; filtre = ''; dessiner(); return; }
+  if (t.closest('.eq-retour')) { club = null; filtre = ''; cherche = false; dessiner(); return; }
+  if (t.closest('.eq-loupe')) {
+    cherche = !cherche; filtre = '';   // la refermer rend la liste entière
+    dessiner();
+    barre.querySelector(cherche ? '.eq-input' : '.eq-loupe').focus();
+    return;
+  }
   const src = t.closest('[data-source]');
   if (src) {
     source = src.dataset.source;
     sourceChoisie = true;
-    club = null; filtre = '';
+    club = null; filtre = ''; cherche = false;
     tri = { cle: 'pt', sens: -1 }; onglet = 'F';
     if (source === 'ligue') { dessiner(); precharger(); }
     else if (pool) dessiner();
@@ -458,7 +467,7 @@ function clic(ev) {
   }
   const carte = t.closest('[data-club]');
   if (carte) {
-    club = carte.dataset.club; onglet = 'F'; tri = { cle: 'pt', sens: -1 }; filtre = '';
+    club = carte.dataset.club; onglet = 'F'; tri = { cle: 'pt', sens: -1 }; filtre = ''; cherche = false;
     dessiner();
     // La fiche RÉELLE du club se reconstitue depuis son shard, et le shard
     // n'est peut-être pas chargé : on dessine d'abord, on complète ensuite.
