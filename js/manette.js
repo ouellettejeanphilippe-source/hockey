@@ -13,7 +13,7 @@
  * fiche, le Menu — sinon la page. Son anneau lumineux (l'accent du club) ne
  * se montre qu'en mode clavier ou manette (`body.nav-clavier`) : un doigt ou
  * une souris le retire. La manette n'est lue, à chaque image, que tant
- * qu'elle est branchée ; les invites du bas du rail disent ses boutons
+ * qu'elle est branchée ; le bâton droit fait défiler ; les invites du bas du rail disent ses boutons
  * (`body.manette`) ou les touches du clavier.
  */
 import { retour } from './pile.js';
@@ -21,6 +21,7 @@ import { zIndex as z } from './util.js';
 import { jouerSon } from './sons.js';
 
 export const FOCALISABLE = 'button:not([disabled]), a[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+const DIRS = ['haut', 'bas', 'gauche', 'droite'];
 const DIRECTIONS = { ArrowUp: 'haut', ArrowDown: 'bas', ArrowLeft: 'gauche', ArrowRight: 'droite' };
 
 export const visible = el => (el.checkVisibility ? el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) : el.getClientRects().length > 0);
@@ -96,40 +97,74 @@ function majInvites() {
 }
 
 /* ---------- la manette : l'API Gamepad, lue à chaque image tant qu'elle est branchée ---------- */
-const etat = {};
-let boucle = null;
+/*
+ * LA MANETTE QUI JOUE, pas la première de la liste (29 déc. 2026) : Android range dans `getGamepads()` des appareils qui n'en sont pas
+ * (js/sur-glace.js, la vibration), et le premier prenait la place de la vraie. Une manette joue quand on y touche ; c'est aussi ce
+ * geste, pas sa présence, qui montre ses boutons (`body.manette`) ; un doigt ou une touche les retire.
+ */
+const jouees = new Set();
+let derniere = null;
+const appuie = (p, i) => !!(p.buttons[i] && p.buttons[i].pressed);
+const branchees = () => [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+/* Les manettes de `n` joueurs, dans l'ordre : pour un, la dernière touchée ; pour deux, celles qu'on a touchées. */
+export function lesManettes(n = 1) {
+  const L = branchees();
+  for (const p of L) if (p.buttons.some(b => b.pressed) || p.axes.slice(0, 4).some(v => Math.abs(v) > 0.5)) {
+    jouees.add(p.index); derniere = p.index;
+    if (!document.body.classList.contains('manette')) { document.body.classList.add('manette'); majInvites(); }
+  }
+  if (n > 1) { const J = L.filter(p => jouees.has(p.index)); return J.length >= n ? J : L; }
+  const p = L.find(q => q.index === derniere) || L[0];
+  return p ? [p] : [];
+}
+function sansManette() { if (document.body.classList.contains('manette')) { document.body.classList.remove('manette'); majInvites(); } }
+
+/*
+ * UN SEUL LECTEUR POUR TOUS LES MENUS (29 déc. 2026). Sur glace avait le sien, sans répétition, et chacun croyait neuf un bouton déjà
+ * tenu : le A qui ouvrait un écran y appuyait encore, le B qui en sortait sortait deux fois. Sur glace dit où vont les gestes
+ * (`dirigerLaManette`) : 'haut', 'bas', 'gauche', 'droite', 'a', 'b', 'x', 'y', 'lb', 'rb', 'start', et 'debranchee'.
+ */
+const BOUTONS = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, start: 9 };
+const tenus = {};
+let boucle = null, ailleurs = null, avant = 0;
+export function dirigerLaManette(f) { ailleurs = f; }
 function confirmer() {
   const el = document.activeElement;
   if (el && el !== document.body && coucheDuDessus().contains(el)) { jouerSon('valide'); el.click(); }
   else deplacer('bas');
 }
-function lireManette() {
+const ICI = { a: confirmer, b: retour, start: () => (document.querySelector('#runModal [data-a="pause"]') || document.getElementById('menuBtn'))?.click() };
+/* Le bâton droit fait défiler ce qu'on lit : la boîte du bouton tenu, sinon la première qui défile. */
+const defile = el => el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY);
+export function defiler(racine, v, dt) {
+  if (Math.abs(v) < 0.2) return;
+  let b = racine.contains(document.activeElement) ? document.activeElement : null;
+  while (b && b !== racine.parentElement && !defile(b)) b = b.parentElement;
+  if (!b || b === racine.parentElement) b = [...racine.querySelectorAll('*')].find(el => defile(el) && visible(el)) || document.scrollingElement;
+  b.scrollTop += v * Math.abs(v) * 1400 * dt;
+}
+function lireManette(maintenant = performance.now()) {
   boucle = null;
-  // Sur glace (js/sur-glace.js) lit la manette elle-même : le bâton patine, A passe, X tire ; rien ne navigue.
-  if (document.body.classList.contains('sur-glace')) { boucle = requestAnimationFrame(lireManette); return; }
-  const pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
-  if (!pads.length) return;
-  const p = pads[0];
-  const appui = i => !!(p.buttons[i] && p.buttons[i].pressed);
-  const ax = p.axes[0] || 0, ay = p.axes[1] || 0;
-  const maintenant = performance.now();
-  const dirs = { haut: appui(12) || ay < -0.6, bas: appui(13) || ay > 0.6, gauche: appui(14) || ax < -0.6, droite: appui(15) || ax > 0.6 };
-  for (const [d, on] of Object.entries(dirs)) {
-    const k = `d:${d}`;
-    // Une direction tenue se répète : une première fois après 380 ms, puis toutes les 110 ms.
-    if (!on) etat[k] = 0;
-    else if (!etat[k] || maintenant >= etat[k]) { modeClavier(); deplacer(d); etat[k] = maintenant + (etat[k] ? 110 : 380); }
-  }
-  for (const [i, action] of [[0, confirmer], [1, retour], [9, () => (document.querySelector('#runModal [data-a="pause"]') || document.getElementById('menuBtn'))?.click()]]) {
-    const k = `b:${i}`, on = appui(i);
-    if (on && !etat[k]) { modeClavier(); action(); }
-    etat[k] = on;
-  }
+  const [p] = lesManettes();
+  if (!p) return;
   boucle = requestAnimationFrame(lireManette);
+  const dt = Math.min(0.05, (maintenant - avant) / 1000), ax = p.axes[0] || 0, ay = p.axes[1] || 0; avant = maintenant;
+  const etat = { haut: appuie(p, 12) || ay < -0.6, bas: appuie(p, 13) || ay > 0.6, gauche: appuie(p, 14) || ax < -0.6, droite: appuie(p, 15) || ax > 0.6 };
+  for (const [k, i] of Object.entries(BOUTONS)) etat[k] = appuie(p, i);
+  for (const [k, on] of Object.entries(etat)) {
+    const dir = DIRS.includes(k), neuf = !tenus[k];
+    if (!on) { tenus[k] = 0; continue; }
+    // Une direction tenue se répète : une première fois après 380 ms, puis toutes les 110 ms.
+    if (!neuf && !(dir && maintenant >= tenus[k])) continue;
+    tenus[k] = maintenant + (neuf ? 380 : 110);
+    if (ailleurs) ailleurs(k); else if (dir || ICI[k]) { modeClavier(); if (dir) deplacer(k); else ICI[k](); }
+  }
+  if (!ailleurs) defiler(coucheDuDessus(), p.axes[3] || 0, dt); else ailleurs('defile', p.axes[3] || 0, dt);
 }
 
 export function brancherManette() {
   window.addEventListener('keydown', ev => {
+    sansManette();
     const dir = DIRECTIONS[ev.key];
     if (dir || ev.key === 'Tab' || ev.key === 'Enter') modeClavier();
     // « Entrée » sans rien de tenu : on prend le bouton qui avance (le suivant le jouera), plutôt que de ne rien faire.
@@ -142,17 +177,16 @@ export function brancherManette() {
   // Au clavier, un bouton à moitié sorti d'une rangée qui défile se montre au complet (le navigateur le croit déjà visible).
   document.addEventListener('focusin', ev => { if (document.body.classList.contains('nav-clavier')) ev.target.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   // Un doigt ou une souris : l'anneau du focus s'éteint.
-  document.addEventListener('pointerdown', () => document.body.classList.remove('nav-clavier'), true);
-  window.addEventListener('gamepadconnected', () => {
-    document.body.classList.add('manette');
-    majInvites();
-    if (!boucle) boucle = requestAnimationFrame(lireManette);
+  document.addEventListener('pointerdown', () => { document.body.classList.remove('nav-clavier'); sansManette(); }, true);
+  const lire = () => { if (!boucle) boucle = requestAnimationFrame(lireManette); };
+  window.addEventListener('gamepadconnected', lire);
+  window.addEventListener('gamepaddisconnected', ev => {
+    const i = ev.gamepad ? ev.gamepad.index : derniere;
+    if (jouees.delete(i) && ailleurs) ailleurs('debranchee');
+    if (i === derniere) { derniere = null; sansManette(); }
   });
-  window.addEventListener('gamepaddisconnected', () => {
-    if ([...(navigator.getGamepads ? navigator.getGamepads() : [])].some(Boolean)) return;
-    document.body.classList.remove('manette');
-    majInvites();
-    if (boucle) { cancelAnimationFrame(boucle); boucle = null; }
-  });
+  // DÉJÀ BRANCHÉE (29 déc. 2026) : au titre, c'est la manette qui fait charger le jeu (js/titre.js) ; son `gamepadconnected` était passé
+  // avant qu'on l'écoute ici, et elle ne faisait rien dans aucun menu jusqu'à ce qu'on la rebranche.
+  if (branchees().length) lire();
   majInvites();
 }
