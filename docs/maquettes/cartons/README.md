@@ -1,114 +1,33 @@
-# Cartons de hockey · sélection visuelle
+# Cartes de hockey · recherche avant production
 
-**Études pour relecture.** Aucun changement dans le jeu. Chaque décennie décline les mêmes 30 découpes pour comparer le cadrage d’une époque à l’autre. Les 11 séries changent la typographie, les encres, les filets et les ornements. Ce sont des créations libres inspirées des époques. Les saisons et le club servent à juger la composition.
+**Les 330 premiers essais sont écartés.** JP veut des collections originales qui pourraient avoir existé à leur époque. Aucun cadre de la première passe n’est à intégrer. Cette PR reste en brouillon. La production des nouvelles séries est en pause.
 
-![Cabine et Prolongation](exemples.png)
+## Dossier de travail
 
-## Comment les juger
+| Document | À quoi il sert |
+| --- | --- |
+| [Onze décennies, de 1920 à 2020](decennies.md) | Distinguer les familles de cartes qui ont coexisté et les changements d’une saison à l’autre. |
+| [Fabrication et lecture du recto](fabrication.md) | Comprendre le travail du photographe, du graphiste et du prépresse. Comparer dix compositions et préparer les tests. |
+| [Carnet de 58 références visuelles](visuels.md) | Voir 42 exemples et 16 comparaisons supplémentaires, dont des lots, planches et présentations de produit. |
 
-Ouvrir [la galerie](index.html) localement dans le dépôt. Essayer un nom court puis un nom composé, changer le club et le poste, masquer le lettrage au besoin. Le lien sous une carte exporte son SVG. Les polices du jeu sont chargées dans la galerie. Un lecteur SVG indépendant peut substituer ses propres polices. Les planches PNG fixent le rendu de référence.
+Les trois documents réunissent 111 adresses externes distinctes. Elles comprennent des pages de collection, des ventes illustrées, des documents de fabrication, des entretiens et des fiches de produits. Plusieurs sources traitent de la même édition. Les pages de vente peuvent disparaître. Les images de référence restent chez leurs propriétaires.
 
-Pour chaque modèle retenu, noter son identifiant, le cadrage conseillé (portrait, action ou les deux), puis **garder**, **retravailler** ou **écarter** avec une raison. Vérifier la lisibilité en miniature, l’espace au-dessus du casque et la place laissée au geste. Comparer aux séries de `js/cartes.js`. Aucune obligation de retenir une carte ni de fusionner ce dossier.
+## Pourquoi la première passe échouait
 
-## Planches
+Les mêmes découpes revenaient tous les dix ans. La taille du nom et la place de la photo changeaient trop peu. Les motifs décoratifs évoquaient souvent une interface de jeu. Une vraie page de collection permet de reconnaître la série avant de lire son millésime.
 
-Chaque planche se lit de gauche à droite, six cartes par rangée. La première rangée va de 01 à 06, la dernière de 25 à 30. Les fichiers individuels mesurent 500 × 700 en SVG. La fenêtre est vide. Placer la photo sur un calque derrière le carton. Les champs `data-champ` du groupe de texte correspondent au nom, au club, au poste et à la saison.
+Le premier choix sera **ce qui fait reconnaître la série**. Pour certaines collections, c’est une photographie presque sans bord. Pour d’autres, c’est un mot de club dessiné, la façon de combiner une petite photo et une grande ou le support sur lequel l’image semble imprimée.
 
-### 1920 · Gravure
+## Mandat pour la suite
 
-[Les 30 cadres SVG](cadres/1920/)
+Conserver l’objectif d’environ **30 propositions par décennie**, soit 11 décennies. Ne pas compter un changement de couleur, de joueur ou de fini comme une nouvelle composition. Respecter le 5:7 du jeu et profiter de son format couché quand l’action le justifie.
 
-![1920 · Gravure](1920.png)
+- Décrire pour chaque piste le produit, son public, le choix photographique, le rôle du texte et la technique d’impression évoquée.
+- Croiser plusieurs références. Donner à la série une organisation originale. Écarter toute reprise de l’habillage complet d’une collection existante, même avec un logo remplacé.
+- Prévoir des cadres complètement transparents dans les ouvertures. Aucun joueur, aucun damier et aucun substitut de fond. Les données d’exemple restent modifiables et séparées.
+- Juger une page complète autant que le spécimen isolé. Documenter ce qui reste constant et ce qui change selon le joueur ou le club.
+- L’autre agent pourra retenir, faire retravailler ou refuser chaque proposition. Aucune intégration automatique au jeu.
 
-### 1930 · Gradins
+## Archives
 
-[Les 30 cadres SVG](cadres/1930/)
-
-![1930 · Gradins](1930.png)
-
-### 1940 · Programme
-
-[Les 30 cadres SVG](cadres/1940/)
-
-![1940 · Programme](1940.png)
-
-### 1950 · Gomme
-
-[Les 30 cadres SVG](cadres/1950/)
-
-![1950 · Gomme](1950.png)
-
-### 1960 · Téléviseur
-
-[Les 30 cadres SVG](cadres/1960/)
-
-![1960 · Téléviseur](1960.png)
-
-### 1970 · Festival
-
-[Les 30 cadres SVG](cadres/1970/)
-
-![1970 · Festival](1970.png)
-
-### 1980 · Patinoire
-
-[Les 30 cadres SVG](cadres/1980/)
-
-![1980 · Patinoire](1980.png)
-
-### 1990 · Contre-attaque
-
-[Les 30 cadres SVG](cadres/1990/)
-
-![1990 · Contre-attaque](1990.png)
-
-### 2000 · Métal poli
-
-[Les 30 cadres SVG](cadres/2000/)
-
-![2000 · Métal poli](2000.png)
-
-### 2010 · Signature
-
-[Les 30 cadres SVG](cadres/2010/)
-
-![2010 · Signature](2010.png)
-
-### 2020 · Réfraction
-
-[Les 30 cadres SVG](cadres/2020/)
-
-![2020 · Réfraction](2020.png)
-
-## Index des découpes
-
-- 01 · Médaillon
-- 02 · Galerie
-- 03 · Billet
-- 04 · Triptyque
-- 05 · Écusson
-- 06 · Album
-- 07 · Panorama
-- 08 · Pignon
-- 09 · Liseré
-- 10 · Banderole
-- 11 · Lucarne
-- 12 · Cimier
-- 13 · Cabine
-- 14 · Manchette
-- 15 · Éventail
-- 16 · Pleine page
-- 17 · Marquise
-- 18 · Guichet
-- 19 · Rempart
-- 20 · Piste
-- 21 · Flanc
-- 22 · Élan
-- 23 · Bâton
-- 24 · Prolongation
-- 25 · Vague
-- 26 · Patinoire
-- 27 · Pointe
-- 28 · Traverse
-- 29 · Virage
-- 30 · Dernière minute
+Les fichiers de la première passe restent accessibles dans cette branche pour retracer la critique. La galerie et les anciennes planches ne servent pas de direction artistique. Les essais intermédiaires inspirés de trop près d’une seule édition n’ont pas été publiés.

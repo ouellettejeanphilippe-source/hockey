@@ -1,2 +1,2 @@
-**Trente cartons de hockey par décennie à juger, de 1920 à 2020.**
-Les 330 cadres transparents, leurs planches et la galerie restent dans `docs/maquettes/cartons/`. Aucune série du jeu ne change. Contrôle du canal alpha au centre de chaque fenêtre sur les onze planches.
+**Les premiers cartons sont écartés. Recherche avant la production des séries.**
+Dans `docs/maquettes/cartons/`, 58 références visuelles, onze décennies et une étude de fabrication. Aucun changement au jeu. Les premiers essais restent en brouillon.
