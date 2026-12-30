@@ -56,6 +56,22 @@ JP a choisi sur maquettes « Oui, debout et couché ». Six bandes s'empilaient 
 
 **Choix de Claude, à faire juger.** Les seuils ci-dessus, le pas de 5 %, et le regroupement blessé et buts rapides.
 
+### Rogue : les cartes du match passées au banc d'essai (30 déc. 2026)
+
+**Demandé.** JP : *continuer d'auditer, améliorer, autant les cartes, le sur glace*. Chaque carte jouée à son moment, contre le même moment vide, même graine, comptée en buts attendus (504 matchs, `scripts/mesure_plan.mjs`).
+
+**Trouvé, et corrigé.**
+- « Une bataille » : la carte d'office, Bousculer, ne partait jamais et ne disait rien ; une carte d'un autre moment (`aussi`) était refusée hors des sept situations.
+- « Leur gros trio », près de trois fois par match : L'ombre −0,01 but, Couvrir +0,01, Le Two-way −0,03. L'effet jouait quand TON unité était là, contre n'importe qui, et les jambes payées mangeaient le reste. Il suit maintenant le trio de leur vedette (`trioVise`) ; L'ombre à ×0,65, Couvrir et Le Two-way à cinq minutes : +0,03 chacune.
+- Une carte de chance coupait tes lancers pendant deux minutes et demie même quand elle ne partait pas (`K_JEU`) : seulement si elle part.
+- Un cran de jambes coûte environ 0,035 but, autant qu'une petite carte rapporte : Le plombier et But en DN ne coûtent plus rien, L'échappée un cran au lieu de deux et part à 70 % (elle valait −0,05).
+- Ça brasse promettait de couper leur élan et ne le faisait pas : c'est fait.
+- L'ordre « la plus forte en premier » et le plan d'office comptaient zéro pour Le temps d'arrêt, L'oxygène, Le policier, Dans le coin et Le pacte, et un demi-but pour La palette et Les jambières (mesurés à 0,06 et 0,18). `valeurDe` compte ce que la carte coûte, ce qu'elle remplace et la glace qui reste. Le pacte ne se pose plus que par ton choix : sa maudite dure toute la run.
+
+**Écarté.** Donner à l'adversaire la lecture de ses chances de but au plan d'office (il choisit sans elle) : ça le rend plus fort, c'est à JP de le demander.
+
+**Choix de Claude, à faire juger.** Les chiffres des cartes ci-dessus.
+
 ### Rogue : cartes et fiche dans l’Album (28 déc. 2026)
 
 JP a choisi la grille avec la carte agrandie à droite. Sur PC, la recherche par nom ignore les accents et la casse. Elle porte sur la collection entière, avec les filtres de club, de position et d’édition. La fiche affiche toutes les gravures et conserve le verrou quand il est débloqué.
