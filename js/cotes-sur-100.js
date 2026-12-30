@@ -25,7 +25,7 @@
  *         quatre meilleurs défenseurs au Désavantage (avant, les Arrêts du partant y pesaient 25 %)
  *   VIT   la cote (le patin) des treize, pesée par le temps de glace
  *   ROB   la Robustesse des treize, plus un point par 4 lb au-dessus du patineur moyen de sa saison
- *   OV    0,29 ATT + 0,21 DEF + 0,50 GAR, en écarts types (`POIDS_OV`) : ce que pèse chaque cote dans un match de Sur glace
+ *   OV    0,45 ATT + 0,25 DEF + 0,30 GAR, en écarts types (`POIDS_OV`) : ce que pèse chaque cote dans un match de Sur glace, à peu près
  * Chacune devient un écart type par rapport aux 1396 clubs-saisons des 55 saisons (`CALIBRE`, mesuré par
  * scripts/check_cotes100.mjs, qui refuse une constante périmée), puis une cote : 77 + 6,5 écarts types au-dessus, 4,3
  * au-dessous (`ECHELLE`), bornée de 50 à 99. Le club médian vers 77, le 1 % du haut vers 91, le meilleur de l'histoire
@@ -178,7 +178,7 @@ export const FICHE = {
     { cle: 'desavantage', mot: 'Désavantage', joue: 'harpon, passes coupées, tirs bloqués ; le placement : la boîte', params: ['dn', 'cotes.dn'] },
   ],
   gardien: [
-    { cle: 'arrets', mot: 'Arrêts', joue: 'la réaction, la largeur, les rebonds, le harpon, les sorties', params: ['reaction', 'demi', 'controle', 'harpon', 'defi', 'suivi'] },
+    { cle: 'arrets', mot: 'Arrêts', joue: 'la réaction, la largeur, les rebonds, le harpon, les sorties', params: ['reaction', 'demi', 'controle', 'harpon', 'defi', 'mord', 'suivi'] },
   ],
   faits: [
     { cle: 'poidsLb', mot: 'Poids', joue: 'masse, pointe, virage', params: ['masse', 'vMax', 'agilite'] },
@@ -284,7 +284,7 @@ export const CALIBRE = {
   // remesuré le 20 déc. 2026 : les arrivés tard au banc (`PART_DU_CLUB`, js/sim.js) changent les alignements de 957 clubs-saisons
   // l'ATT et la DEF remesurées le 23 déc. 2026 : `POIDS_JOUEUR` (avant : att [11,36, 0,903], def [10,85, 1,068], ov [0, 0,741])
   att: [11.64, 0.939], def: [10, 0.928], gar: [11.36, 3.747], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
-  ov: [0, 0.696],
+  ov: [0, 0.694],
 };
 /*
  * L'OV DE GLACE DIT CE QUE LA GLACE JOUE (20 déc. 2026 ; JP, sur carte : un grand gardien vole les matchs, *Oui, comme
@@ -301,7 +301,10 @@ export const CALIBRE = {
 // 0,33 · 0,20 · 0,47 (avant : 0,29 · 0,21 · 0,50), poussés vers l'attaque comme la mesure le dit ; la DEF, que la mesure ne distingue
 // pas de zéro (déjà −3 % après #620), garde 0,20 : à 0,05, les Oilers des années 1980, la meilleure DEF de la décennie, sortaient du haut
 // (check_cotes100, JP, 21 déc. 2026), et la suite de C (la défense) doit la faire payer sur la glace, puis remesurer. Choix de l'assistant.
-export const POIDS_OV = { att: 0.33, def: 0.2, gar: 0.47 };
+// LE GARDIEN À 30 % (JP, 29 déc. 2026 : *les goaler comptent trop dans l'OV* ; sur carte : « En match et dans l'OV, vers 30 % ») : le moteur aussi a
+// bougé (`GARDIEN.pese`, js/physique.js). Mesuré : 53 % de la victoire avant ; après, 29 % (le même club, un grand gardien contre un faible,
+// 360 matchs) à 41 % (les 33 paires de vrais clubs, 792 matchs, ± 10 environ). L'ATT prend la place, la DEF un peu.
+export const POIDS_OV = { att: 0.45, def: 0.25, gar: 0.3 };
 const ECHELLE = { milieu: 77, haut: 6.5, bas: 4.3, min: 50, max: 99 };
 const cote = z => borne(Math.round(ECHELLE.milieu + (z > 0 ? ECHELLE.haut : ECHELLE.bas) * z), ECHELLE.min, ECHELLE.max);
 const ecart = (k, x) => (x - CALIBRE[k][0]) / CALIBRE[k][1];

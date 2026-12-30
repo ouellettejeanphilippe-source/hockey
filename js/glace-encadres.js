@@ -51,10 +51,16 @@ function lignesADire(F, f) {
   if (dernier && depuis(dernier) >= RYTHME.rappel && F.jeu - F.fin >= RYTHME.rappel) l.push({ genre: 'rappel', cle: `rappel:${dernier.t}`, eq: dernier.equipe, titre: f.nom(dernier.qui), dit: `Dernier but, ${f.quand(dernier)}` });
   return l;
 }
-/* Le meilleur patineur du match jusqu'ici, un point ou trois tirs au moins ; d'un club, `eq` : son meilleur, digne ou pas. */
+/* Le meilleur patineur du match jusqu'ici, un point, ou trois tirs si personne n'a compté ; d'un club, `eq` : son meilleur, digne ou pas. */
 const vaut = p => 5 * p.stats.buts + 3 * p.stats.aides + p.stats.tirs + 0.7 * p.stats.echecs;
 const meilleur = l => l.reduce((m, p) => (!m || vaut(p) > vaut(m) ? p : m), null);
-export const vedetteDe = (f, eq = null) => meilleur(f.etat.patineurs.filter(p => (eq ? p.equipe === eq : p.stats.buts + p.stats.aides >= 1 || p.stats.tirs >= ASSEZ.lances)));
+// un but marqué, la vedette a un point : cinq mises en échec et quatre tirs passaient devant une passe (30 déc. 2026)
+export const vedetteDe = (f, eq = null) => {
+  const l = f.etat.patineurs, points = p => p.stats.buts + p.stats.aides;
+  if (eq) return meilleur(l.filter(p => p.equipe === eq));
+  const comptes = l.filter(points);
+  return meilleur(comptes.length ? comptes : l.filter(p => p.stats.tirs >= ASSEZ.lances));
+};
 const ecart = ([, a, b]) => Math.abs(a - b) / (a + b);
 /*
  * CETTE ANNÉE-LÀ (JP, 25 déc. 2026 : *comparer fiches des équipes cette année là, stats des joueurs*) : la vraie fiche des deux clubs

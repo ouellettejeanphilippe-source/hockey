@@ -126,6 +126,18 @@ JP : *continuer d'améliorer les jeux ai, autant allié que pas allié, l'ordina
 - **Mesuré** : un tir forcé 24 → 12 %, une chance gardée 5,9 → 0,3 % ; le meilleur club bat le pire 78 % du temps (82 % avant, 88 matchs, bruit ± 4) ; environ 0,3 but de plus par match.
 - **Écarté** : un seuil de passe plus haut (l'homme du filet restait en place, les chances gardées remontaient) ; moins de glisse en zone neutre (les couloirs tenaient, le patin tremblait : 29 à-coups par minute).
 
+### Sur glace : le gardien pèse moins, en match et dans l'OV (30 déc. 2026)
+
+JP : *les goaler comptent trop dans l'OV Sur glace*. Sur carte : « En match et dans l'OV, vers 30 % ». Ça renverse « un grand gardien vole les matchs, comme NHL 94 » (20 déc. 2026).
+
+- **Avant** : l'OV disait vrai. Le gardien faisait 53 % de la victoire (528 matchs, 33 paires de vrais clubs) et 47 % de l'OV.
+- **D'où ça venait** : le trait « Mur » (29 déc.) élargissait le gardien de 8 %, autant que 16 points de cote Arrêts ; et un gardien à 18 ou 20 ne mordait presque plus aux feintes ni aux passes transversales.
+- **Maintenant** : sa cote pèse le cinquième de ce qu'elle pesait dans sa réaction, sa largeur, ses retours et son suivi (`GARDIEN.pese`) ; au-dessus de 10, la moitié contre les feintes (`peseFeinte`), un faible y mord autant qu'avant ; ses traits font environ le cinquième (Mur) à la moitié de leur effet.
+- **Mesuré** : le même club avec un grand gardien contre un faible (3,4 écarts types) gagne 61 % (360 matchs), ce qui donne 29 % au gardien. Entre vrais clubs, la régression dit 41 % (792 matchs, bruit d'environ 10). Entre les deux, plus près de 30 que de 53.
+- **L'OV** : 0,45 attaque, 0,25 défense, 0,30 gardien (0,33, 0,20, 0,47 avant), l'échelle recalée. L'écart d'OV prédit la victoire à 0,82.
+- **Écarté, mesuré** : couper tout à 0,3 (un grand gardien mordait autant qu'un ordinaire) ; laisser la feinte entière (environ 44 %).
+- **Au passage** : un ailier qui vient en appui quitte moins son couloir en zone neutre (`APPUI.couloir` 0,6 → 1 ; trois couloirs tenus 50,8 → 51,5 %, 96 matchs) ; la vedette d'entracte a toujours un point dès qu'un but est compté.
+
 ### Sur glace : les défenseurs qui pincent, le poteau qui sonne (29 déc. 2026)
 
 JP : *plus de pinch des défenseurs et attaquants qui les couvrent*.
