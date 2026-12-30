@@ -852,6 +852,32 @@ function placeDuJeu(J, s, porteur, a) {
   if (s.id !== J.avec) return J.genre === 'filet' && s.poste !== 'D' ? au(6.5, J.cote * 2.5) : null;
   return J.genre === 'laissee' ? { x: porteur.x - a * 4, y: porteur.y * 0.7 } : J.genre === 'frein' ? au(7.5, -J.cote * 1.5) : J.genre === 'filet' ? au(4, -J.cote * 2) : null;
 }
+/*
+ * TES COÉQUIPIERS JOUENT AVEC TOI (30 déc. 2026). Les jeux dessinés ne se choisissaient que quand l'ordinateur portait la rondelle : avec toi,
+ * personne n'en jouait un. Ici c'est toi qui le choisis, en patinant ; les deux avants lisent ce que tu fais et y vont :
+ *   la descente   tu fonces : un avant file au poteau éloigné, l'autre arrive en retard dans le haut de l'enclave
+ *   le frein      tu ralentis à la bande : un devant le filet, l'autre entre dans l'enclave
+ *   le filet      tu passes derrière le but ou au coin : deux se présentent devant, un par poteau
+ * `tient` s : le même jeu tant que tu n'as pas vraiment changé d'idée ; `bouge` m : ils se démarquent autour de leur place au lieu d'y attendre.
+ */
+const AVEC_TOI = { lent: 5, large: 5.5, bas: 4, tient: 0.5, bouge: 3, places: { descente: [[2.8, -2.6], [9, -1]], frein: [[3, -1], [7.5, -2]], filet: [[4, -2.2], [6.5, 2.5]] } };
+function placeAvecToi(etat, s, porteur, a, u, miens, adv) {
+  const E = etat.equipes[s.equipe], av = miens.filter(m => m !== porteur && m.poste !== 'D' && m.auSol <= 0 && !(m.memo && m.memo.banc));
+  if (av.length !== 2 || !av.includes(s) || miens.length !== adv.length || porteur.poste === 'D' || cycleDe(etat, porteur, a)) return null;   // au cycle, le relais au coin passe devant
+  let J = E.avecToi;
+  if (!J || J.t !== etat.t) {
+    const genre = u(porteur.x) > LIGNE_BUT - AVEC_TOI.bas ? 'filet' : Math.abs(porteur.y) > AVEC_TOI.large && hyp(porteur.vx, porteur.vy) < AVEC_TOI.lent ? 'frein' : 'descente';
+    const garde = J && J.qui === porteur.id && etat.t - J.t < 0.1;
+    J = garde && (J.genre === genre || etat.t - J.t0 < AVEC_TOI.tient) ? { ...J, t: etat.t } : { genre, qui: porteur.id, cote: Math.sign(porteur.y || 1), t0: etat.t, t: etat.t };
+    const place = ([loin, y]) => ({ x: a * (LIGNE_BUT - loin), y: y * J.cote }), [p, q] = AVEC_TOI.places[J.genre].map(place), d = (m, c) => hyp(m.x - c.x, m.y - c.y);
+    const [m, n] = av, droit = d(m, p) + d(n, q) - (J.pris && J.pris[m.id] === 0 ? 3 : 0), croise = d(m, q) + d(n, p) - (J.pris && J.pris[m.id] === 1 ? 3 : 0);
+    J.pris = droit <= croise ? { [m.id]: 0, [n.id]: 1 } : { [m.id]: 1, [n.id]: 0 };
+    J.places = [p, q]; E.avecToi = J;
+  }
+  // sauf au filet, un seul joue la place dangereuse : l'autre reste ton appui, près de toi (`APPUI`)
+  if (J.genre !== 'filet' && J.pris[s.id] === 1) return null;
+  return souvrir(etat, s, J.places[J.pris[s.id]], {}, porteur, adv, AVEC_TOI.bouge, 8);
+}
 function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const R = etat.rondelle;
   const dBut = hyp(but.x - s.x, but.y - s.y);
@@ -1344,7 +1370,7 @@ const OUVRIR = { rayon: 3.5, loin: 6, ligne: 3, libre: 0.35, reste: 0.3, filet: 
  * laisse garder). La note d'un point : la ligne de passe, la distance au plus près des autres, et son couvreur (à `garde` m
  * de lui au plus), × son Jeu : `avance` par mètre où il y sera avant lui (dans l'enclave, à `enclave` m de son poste au plus), `dos` si c'est dans le dos de la course du couvreur.
  */
-const COURSE = { duree: 1.3, arrive: 0.8, pause: 0.35, garde: 5, avance: 0.45, dos: 0.8, enclave: 1 };
+const COURSE = { duree: 0.9, arrive: 0.8, pause: 0.05, garde: 5, avance: 0.45, dos: 0.8, enclave: 1 };
 function souvrir(etat, s, cible, tous, porteur, adv, rayon = OUVRIR.rayon, points = 16) {
   const memo = s.memo, postes = Object.values(tous), moi = postes.indexOf(cible), C = memo.course;
   // la course tient tant que son poste n'a pas trop bougé
@@ -1393,7 +1419,7 @@ function souvrir(etat, s, cible, tous, porteur, adv, rayon = OUVRIR.rayon, point
  * pas d'homme, et s'écartent de lui en patinant (`ecarter` : `tient`, `pousse`). Dépassé et sans homme, on ne revient vers le porteur
  * que s'il en reste moins de `retour` derrière lui. Mesuré : trois défenseurs à 4 m de la rondelle, 11 % du temps, puis 5.
  */
-const HOMME = { ecart: 1.3, recul: 0.2, loin: 8, suit: 0.2, lit: 0.6, prise: [0.92, 0.5, 0.2], boite: 0.6, trappe: 0.4, disputee: 0.6, repli: 0.75, poste: 0.35, garde: 3, libre: 20, traine: 5, elan: 0.5, serre: 1.5, danger: 1.2, ligne: 0.3, humain: 4, aide: 11, aidePart: 0.65, sag: 0.2, pointe: 11, large: 4.6, ferme: 1.2, retour: 2, tient: 7, pousse: 4 };
+const HOMME = { ecart: 1.6, recul: 0.2, loin: 8, suit: 0.2, lit: 0.6, prise: [0.92, 0.5, 0.2], boite: 0.6, trappe: 0.4, disputee: 0.6, repli: 0.75, poste: 0.35, garde: 3, libre: 20, traine: 5, elan: 0.5, serre: 1.5, danger: 1.2, ligne: 0.3, humain: 4, aide: 11, aidePart: 0.65, sag: 0.2, pointe: 11, large: 4.6, ferme: 1.2, retour: 2, tient: 7, pousse: 4 };
 const priseDe = ur => { const [chez, centre, leur] = HOMME.prise; return ur < 0 ? centre + (chez - centre) * Math.min(1, -ur / BLEUE) : centre + (leur - centre) * Math.min(1, ur / BLEUE); };
 /* Le point d'où `s` garde `o` : du côté de notre filet, à l'écart que sa Défense lui donne, là où il le voit aller. */
 function devantLui(s, o, monBut) {
@@ -1607,7 +1633,7 @@ function soutenir(etat, s, a, but, u, miens, adv, porteur) {
   const memo = s.memo || (s.memo = {});
   let cible, ecran = null;
   const A = !(enZone && miens.length > adv.length && miens.length >= 5) ? appuisDe(etat, porteur, a, u, miens, adv) : {}, dispo = m => m !== porteur && !A[m.id] && !(m.memo && m.memo.banc);
-  const J = enZone && leJeu(etat, s.equipe), duJeu = J && placeDuJeu(J, s, porteur, a);
+  const J = enZone && leJeu(etat, s.equipe), duJeu = J ? placeDuJeu(J, s, porteur, a) : enZone && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === porteur.id ? placeAvecToi(etat, s, porteur, a, u, miens, adv) : null;
   // L'AVANTAGE NUMÉRIQUE, en zone : le 1-3-1 (`TOUR`).
   if (enZone && miens.length > adv.length && miens.length >= 5) {
     const p = posteDuTour(s, a, miens, porteur);
