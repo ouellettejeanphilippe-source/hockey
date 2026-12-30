@@ -18,7 +18,10 @@ OGA = 'https://opengameart.org/sites/default/files/'
 SOURCES = [OGA + '100-CC0-wood-metal-SFX.zip', OGA + '100-CC0-SFX_0.zip', OGA + 'ding_-_starninjas.zip', OGA + 'crowd_shouting_0.ogg',
            OGA + 'applause-clapping-church-crowd-immersive.wav', OGA + 'thwack-1.0.zip', OGA + 'sfx_breaking_and_falling.zip', OGA + 'sfx_100_v2.zip',
            OGA + '52_cc0_drums_and_synths_.zip', OGA + 'swoshes.7z', OGA + 'corsica_s-snow_shoes.7z', OGA + 'independent_nu_ljudbank-hits_and_punches.7z',
-           'https://cdn.freesound.org/previews/328/328623_5649321-hq.mp3', 'https://cdn.freesound.org/previews/464/464364_9739291-hq.mp3']
+           'https://cdn.freesound.org/previews/328/328623_5649321-hq.mp3', 'https://cdn.freesound.org/previews/464/464364_9739291-hq.mp3',
+           'https://cdn.freesound.org/previews/161/161996_2115985-hq.mp3', 'https://cdn.freesound.org/previews/416/416981_2780774-hq.mp3',
+           'https://cdn.freesound.org/previews/542/542614_4175983-hq.mp3', 'https://cdn.freesound.org/previews/542/542620_4175983-hq.mp3',
+           'https://cdn.freesound.org/previews/616/616538_97550-hq.mp3']
 os.makedirs(S, exist_ok=True)
 for u in SOURCES:
     f = os.path.join(S, os.path.basename(u))
@@ -61,6 +64,28 @@ def ajoute(n,a,fin=.03):
     table.setdefault(n,[]).append([round(pos,3),round(len(a)/SR,3)]); morceaux.append((int(round(pos*SR)),a)); pos=round(pos+len(a)/SR+.12,3)
 for n,(fs,d) in GROUPES.items():
     for f in fs: a=lire(trouver(f)); o=onset(a); ajoute(n,a[o:o+int(d*SR)])
+# LE VRAI HOCKEY : des coups pris dans des matchs et une pratique, (fichier, seconde de l'attaque), la durée ; le bruit de l'aréna
+# juste avant le coup est retiré (`propre`) : sinon chaque passe ferait entendre une bouffée d'aréna.
+VRAI = {
+    'palet': ([(416981, 15.173), (416981, 80.102), (416981, 84.278), (416981, 87.095), (416981, 112.971), (416981, 171.544), (416981, 26.137), (542620, 112.265), (542620, 162.661)], .16),   # la rondelle sur la lame
+    'claque': ([(416981, 209.024), (416981, 129.306), (416981, 87.683), (416981, 151.859), (542620, 166.658), (616538, 65.173)], .3),                                                       # le tir
+    'rampe': ([(542620, 63.555), (542620, 64.451), (542620, 75.962), (542620, 173.571), (542620, 158.742), (542614, 60.26), (542614, 113.839), (542614, 91.297), (416981, 214.684), (416981, 41.285), (416981, 37.171)], .7),   # la rondelle dans la bande
+    'sifflet': ([(542614, 32.203), (542614, 53.154), (542620, 154.325), (416981, 188.2)], 1),                                                                                              # l'arbitre
+    'choc': ([(161996, 4.726)], .9),                                                                                                                                                         # une grosse mise en échec dans la bande
+}
+def propre(a, t, d, bruit, W=512, H=128):   # soustraction spectrale : `bruit`, les secondes où il n'y a que l'aréna
+    w=np.hanning(W+1)[:-1]; i=int((t-.004)*SR); n=int(d*SR)
+    st=lambda x: np.array([np.fft.rfft(x[k:k+W]*w) for k in range(0,len(x)-W,H)])
+    N=np.sqrt((np.abs(st(a[int(bruit[0]*SR):int(bruit[1]*SR)]))**2).mean(0)); X=st(np.concatenate([np.zeros(W),a[i:i+n],np.zeros(W)]))
+    g=np.sqrt(np.clip(1-(2.2*N/np.maximum(np.abs(X),1e-9))**2,0,1)); g=np.array([np.convolve(r,np.ones(5)/5,'same') for r in g]); g[1:]=np.maximum(g[1:],g[:-1]*.55); g=np.maximum(g,.03)
+    g[:,np.fft.rfftfreq(W,1/SR)<90]=0; o=np.zeros(len(X)*H+W)
+    for j,x in enumerate(X*g): o[j*H:j*H+W]+=np.fft.irfft(x)*w
+    return (o/1.5)[W:W+n]
+arenas={k: lire(glob.glob(os.path.join(S,f'{k}_*.mp3'))[0]) for k in {k for L,_ in VRAI.values() for k,_ in L}}
+for n,(L,d) in VRAI.items():
+    for k,t in L:
+        dd=.7 if (n,k)==('sifflet',416981) else d
+        ajoute(n,propre(arenas[k],t,dd,(3.5,4.1) if k==161996 else (t-.35,t-.04)),dd*.45)
 b=np.zeros(int((pos+.1)*SR),np.float32)
 for i,a in morceaux: b[i:i+len(a)]+=a
 def ecrire(n,b,ch,k):

@@ -2308,7 +2308,7 @@ function sonner(v) {
     if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: chezEux });   // LA CÉLÉBRATION : la foule tape des mains
     if (chezEux && !M.ronde) coupDeGlace('orgue', 3, { moment: 'but', chez: etat.equipes[locaux].tag });   // l'orgue, la sirène éteinte
   }
-  else if (v.type === 'periode') { coupDeGlace('corne'); if (!M || !M.fini) coupDeGlace('orgue', 2, { moment: 'entracte' }); }
+  else if (v.type === 'periode') { coupDeGlace('sifflet', 0, { duree: 0.9 }); if (!M || !M.fini) coupDeGlace('orgue', 2, { moment: 'entracte' }); }
   else if (v.type === 'fin') { coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 }); if (v.vainqueur === locaux) coupDeGlace('orgue', 2, { moment: 'victoire', chez: etat.equipes[locaux].tag }); }
   else if (v.type === 'mej') { coupDeGlace('miseEnJeu'); rangerLOrgue(); }
   else if (v.type === 'harpon' && v.main) coupDeGlace('harpon', 0, { discret: true, x });   // le petit harpon : discret, réussi ou non
