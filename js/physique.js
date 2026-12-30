@@ -264,6 +264,10 @@ function souffler(s, cout) {
  */
 export const LAISSEE = { arriere: 2.2, cone: 1.0, portee: 6, suit: 2.5, vitesse: 1.5, lachee: 0.6 };
 export const GARDIEN = {
+  // CE QUE SA COTE PÈSE (JP, 29 déc. 2026 : *les goaler comptent trop* ; sur carte : « En match et dans l'OV, vers 30 % »). `pese` : l'écart de sa cote
+  // Arrêts à 10, dans sa réaction, sa largeur, ses retours et son suivi ; `peseFeinte` : ce qui le garde, au-dessus de 10, de mordre aux feintes et aux passes
+  // transversales (un faible y mord autant qu'avant). Entiers, avec un trait « Mur » de 8 % de largeur, le gardien faisait 53 % de la victoire.
+  pese: 0.2, peseFeinte: 0.5,
   reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
   demi: 1.04,        // la demi-largeur qu'il couvre, à une cote de 10, m (1,0 jusqu'au 23 déc. 2026 : les tirs plus justes sortaient moins du cadre et entraient plus, 3,2 → 4 buts par club ; docs/decisions.md). JP, 20 déc. 2026, sur carte : *gardien large comme avant* (essayé à 0,88 le
                      // même jour : le tir droit en échappée à 17 %, mais deux à trois buts de plus par match ; à 1,0, c'est la feinte qui le bat). CE QU'IL DESSINE (20 déc. 2026 : 2 m, entre son dessin en garde, 1,88 m,
@@ -620,11 +624,12 @@ export const AIDE = { facile: { passe: 0.4, baton: 0.3, temps: 2, pres: 1.6, lib
 /* Le joueur que tient une main humaine. */
 const tienne = (etat, s) => etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
 export const aideA = (etat, s) => (etat.aide && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id ? etat.aide : AIDE.difficile);
-export function parametresDuGardien({ arrets = 10, droite = false, traits = [] } = {}) {
+export function parametresDuGardien({ arrets: cote = 10, droite = false, traits = [] } = {}) {
+  const arrets = 10 + GARDIEN.pese * (cote - 10);
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
-  const engage = clamp(1 - GARDIEN.cote * (arrets - 10), 0.5, 1.5);   // un gardien ordinaire s'engage trop et se laisse emporter, un grand moins
+  const engage = clamp(1 - GARDIEN.cote * (cote > 10 ? GARDIEN.peseFeinte : 1) * (cote - 10), 0.5, 1.5);   // un gardien ordinaire s'engage trop et se laisse emporter, un grand moins
   return poserLesTraits({ reaction: GARDIEN.reaction - 0.004 * (arrets - 10), demi: GARDIEN.demi + 0.005 * (arrets - 10), vMax: GARDIEN.vMax, controle: 0.25 + 0.025 * arrets, harpon: GARDIEN.harpon.chance + GARDIEN.harpon.parArret * arrets,
-    defi: GARDIEN.defi.sortie * engage, suivi: GARDIEN.suivi / engage, main: droite ? 1 : -1 }, traits);   // `main` : la main de sa mitaine, −1 la gauche (presque tous), 1 la droite (data/mitaines.js)
+    defi: GARDIEN.defi.sortie * engage, mord: engage, suivi: GARDIEN.suivi / clamp(1 - GARDIEN.cote * (arrets - 10), 0.5, 1.5), main: droite ? 1 : -1 }, traits);   // `main` : la main de sa mitaine, −1 la gauche (presque tous), 1 la droite (data/mitaines.js)
 }
 /* Ce que la rondelle touche du gardien `Gd` : la jambière en bas, le tronc dans l'axe, sinon sa mitaine ou son bouclier, selon la main qui attrape. */
 export function partTouchee(Gd, R) {
@@ -2598,7 +2603,7 @@ function gardien(etat, Gd, ev) {
   const PO = GARDIEN.poussee;
   if (Gd.pousse > 0) Gd.pousse -= PAS;
   if (Gd.pousseRepos > 0) Gd.pousseRepos -= PAS;
-  const engage = Gd.p.suivi ? GARDIEN.suivi / Gd.p.suivi : 1;   // sa cote Arrêts : un grand gardien (moins de 1) ne mord qu'à un mouvement plus vif, et moins longtemps
+  const engage = Gd.p.mord ?? 1;   // sa cote Arrêts : un grand gardien (moins de 1) ne mord qu'à un mouvement plus vif, et moins longtemps
   if (!plonge && !Gd.joue && !vu.libre && !(Gd.pousseRepos > 0) && Math.abs(vu.mains || 0) > PO.vite / engage ** PO.cote && Math.abs(vu.x - Gd.x) < PO.pres && hyp(vu.x - Gd.x, vu.y - Gd.y) > PO.presMin && vu.x * s < LIGNE_BUT) {
     // IL APPREND (`mord` ; JP, 27 déc. 2026 : *trop facile de déjouer en gauche-droite*) : il mord presque toujours au premier, de moins en moins
     // au même geste refait, jamais moins que `lit` ; il l'oublie de moitié toutes les `oublie` s.
