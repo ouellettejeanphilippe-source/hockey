@@ -5048,6 +5048,9 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
   .rr-unite .rrow .lien-joueur { padding: 43px 6px 0; }
   .rr-unite .rrow.nom-long .lien-joueur > span { white-space: nowrap; font-size: var(--t-1); line-height: 1.4; }
   .rr-unite .rrow.nom-long .rn { min-height: 0; }
+  /* Un long nom et des matchs ratés : la rangée du nom au nom, les matchs ratés dessous. */
+  .rr-unite .rrow.nom-long:has(.inj) { grid-template-areas: "face cle cle" "nom nom nom" "ba ba pm" "inj inj inj"; }
+  .rr-unite .rrow.nom-long:has(.inj) .lien-joueur { padding-right: 6px; }
   .rr-unite .rrow .rr-cle { font-size: var(--t-5); }
   .rr-unite .rrow:has(.inj) .lien-joueur { padding-right: 38px; }
   .rrow :is(.rn > :first-child:not(.lien-joueur), .sub, .rr-plus) { display: none; }

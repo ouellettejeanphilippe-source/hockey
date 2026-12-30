@@ -779,7 +779,9 @@ async function drafter(etiquette) {
           const bas = [...document.querySelectorAll('#navbar, .actionbar')].map(x => x.getBoundingClientRect()).filter(x => x.height > 0);
           return { mot: e.textContent.trim(), warn: e.classList.contains('warn') || e.classList.contains('bad'), couvre: bas.some(x => r.bottom > x.top + 1 && r.top < x.bottom) };
         });
-        if (t && !t.warn) errors.push(`une signature lève un toast qui ne dit rien qu'on ne voie : « ${t.mot} »`);
+        // Le mot du travailleur de service (« Le jeu marche hors ligne ») arrive quand les visages finissent de se garder, pas à cause de la signature : il tombait
+        // dessus sur une machine lente (CI, graine kvochs, 30 déc. 2026).
+        if (t && !t.warn && !/^Le jeu marche hors ligne/.test(t.mot)) errors.push(`une signature lève un toast qui ne dit rien qu'on ne voie : « ${t.mot} »`);
         if (t && t.couvre && !toastVu) errors.push(`le toast couvre la barre du bas : « ${t.mot} »`);
         if (t) toastVu = true;
       }
@@ -1195,10 +1197,11 @@ if (enabled) {
             const barre = document.querySelector('#resultHost .bl-sauts-fond').getBoundingClientRect(), s = document.querySelector(`#resultHost [data-bl="${q}"]`).getBoundingClientRect();
             return { haut: Math.round(s.top - barre.bottom), vu: s.top < innerHeight - 40, allume: (document.querySelector('#resultHost .bl-sauts [aria-current="true"]') || { dataset: {} }).dataset.blSaut };
           }, k);
-          // Le saut défile en douceur : on attend que la page se pose.
+          // Le saut défile en douceur, et part tard sur une machine lente : on attend que le chapitre arrive et se pose, jusqu'à 5 s.
+          const bon = v => v.allume === k && v.vu && v.haut >= -4;
           let x = await etat();
-          for (let i = 0, avant = null; i < 30 && !(avant === x.haut); i++) { avant = x.haut; await page.waitForTimeout(150); x = await etat(); }
-          if (x.allume !== k || !x.vu || x.haut < -4) rates.push(`${k} ${JSON.stringify(x)}`);
+          for (let i = 0, avant = null; i < 33 && !(bon(x) && avant === x.haut); i++) { avant = x.haut; await page.waitForTimeout(150); x = await etat(); }
+          if (!bon(x)) rates.push(`${k} ${JSON.stringify(x)}`);
         }
         if (rates.length) errors.push(`les onglets du bilan à ${w} px : ${rates.join(' · ')}`);
         const l = await page.evaluate(() => { const r = q => document.querySelector(`#resultHost [data-bl="${q}"]`).getBoundingClientRect(), a = r('rythme'), b = r('forces'); return { cote: Math.abs(a.top - b.top) < 8 && b.left >= a.right, large: document.documentElement.scrollWidth }; });
@@ -1316,12 +1319,16 @@ if (enabled) {
       // Les noms viennent du tirage : les trois plus durs du jeu se jugent aussi, dans les tuiles les plus étroites (30 déc. 2026 : « Langenbrunner » se coupait à la tablette, et tous les noms entre 1 100 et 1 300 px).
       const pires = () => page.evaluate(() => {
         const l = [...document.querySelectorAll('#resultHost .rrow')], b = e => e.getBoundingClientRect(), rates = [];
+        // La première tuile avec des matchs ratés : au téléphone, la marque est à côté du nom.
+        const marque = l[0].querySelector('.inj') ? null : document.createElement('span');
+        if (marque) { marque.className = 'inj'; marque.textContent = '🩹 24'; l[0].querySelector('.rs').append(marque); }
         for (const [r, chiffre] of [[l[0], '110 <small>PTS</small>'], [document.querySelector('#resultHost .rr-droite .rrow'), '110 <small>PTS</small>'], [l.find(e => !e.querySelector('.rr-pm')), '45-20-10']]) for (const nom of chiffre[0] === '4' ? ['Bobrovsky', 'Vanbiesbrouck'] : ['Cammalleri', 'Langenbrunner', 'Forsbacka Karlsson']) {
           const s = r.querySelector('.lien-joueur > span'), avant = s.innerHTML, classe = r.className, cle = r.querySelector('.rr-cle'), chiffres = cle.innerHTML;
           s.textContent = nom; r.classList.toggle('nom-long', nom.length > 10); cle.innerHTML = chiffre;
           if (s.scrollWidth > s.clientWidth + 1 || (b(s).right > b(cle).left && b(s).top < b(cle).bottom) || b(s).bottom > b(r.querySelector('.rr-ba')).top + 3) rates.push(`${nom} (${r.offsetWidth} px)`);
           s.innerHTML = avant; r.className = classe; cle.innerHTML = chiffres;
         }
+        if (marque) marque.remove();
         return rates;
       });
       for (const [w, h] of [[1366, 768], [1300, 768], [1100, 768], [768, 1024], [680, 900], [390, 844]]) {
