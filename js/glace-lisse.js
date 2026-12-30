@@ -199,6 +199,7 @@ export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte =
         const suite = u + Math.min(0.1, Math.max(0, now - m.t) / 1000) * CADENCE, but = Math.ceil((u - POSE_PASSIVE) * 2) / 2 + POSE_PASSIVE;
         if (suite < but) { m.u = tour(suite); m.t = now; return coule ? phase('recule', m.u, true) : enCourse('', m.u, true); }
       }
+      if (!coulee) m.sens = m.veut = m.sensVu = '';   // presque arrêté, le voilà debout : le virage d'avant est oublié (30 déc. 2026 : il s'y recouchait en repartant)
       if (porte && !coule) return 'manie' + Math.max(0, Math.min(4, Math.round((lat * main + 0.5) * 4)));   // le maniement : les épaules et les mains suivent la rondelle
       return coule ? 'recule4' : envers ? 'glisseR0' : geste === 'glisse' || v > 0.5 ? 'glisse' + lent('glisse') : 'repos' + lent('repos');
     }
