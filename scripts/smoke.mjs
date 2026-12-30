@@ -533,6 +533,8 @@ async function toutEstAtteignable(ou) {
       while (c && !rogne(c)) c = c.parentElement;
       if (!c) continue;
       const rc = c.getBoundingClientRect();
+      // Une carte couchée est tournée d'un quart : `scrollHeight` y mesure son petit côté, pas ce qu'on voit. Elle ne défile pas : on compare les boîtes.
+      if (c.matches('.cc-carte')) { if (r.bottom > rc.bottom + 2 || r.top < rc.top - 2) out.push(`« ${(el.textContent || '').trim().slice(0, 36)} » (${nom(el)}) sort de sa carte couchée`); continue; }
       const bas = r.bottom - rc.top + c.scrollTop;
       if (bas > c.scrollHeight + 2) out.push(`« ${(el.textContent || '').trim().slice(0, 36)} » (${nom(el)}) dépasse de ${Math.round(bas - c.scrollHeight)} px ce que ${nom(c)} peut révéler`);
       /*
@@ -1216,6 +1218,25 @@ if (enabled) {
   await cibles44('les trophées');
   await page.locator('.tro-carte .tro-visage').first().click();   // toucher le visage ouvre la fiche du gagnant
   if (!await page.waitForSelector('#hockeyCardModal', { state: 'visible', timeout: 5000 }).then(() => true, () => false)) errors.push('le visage d\'un trophée n\'ouvre pas la fiche du gagnant');
+  // La fiche au téléphone (lot 50) : la carte petite, les cotes en barres et les chiffres sans défiler ; la carte touchée grandit, « Verso » montre son dos, « Réduire » la ramène.
+  {
+    await page.waitForTimeout(400);
+    const lire = () => page.evaluate(() => { const q = s => document.querySelector(`#hockeyCardModal ${s}`), b = s => q(s)?.getBoundingClientRect(); return { carte: Math.round(b('.fc-faces').width), stats: Math.round(b('.stat-grid').bottom), ecran: innerHeight, cotes: [...document.querySelectorAll('#hockeyCardModal .fc-cotes b')].filter(e => e.offsetParent && +e.textContent >= 1 && +e.textContent <= 20).length, dos: !q('.fc-verso').classList.contains('fc-cachee') }; });
+    const petite = await lire();
+    await cibles44('la fiche du joueur');
+    await page.locator('#hockeyCardModal .fc-recto').click();
+    await page.waitForTimeout(400);
+    const grande = await lire();
+    await page.click('#hockeyCardModal .fc-reduire');
+    await page.click('#hockeyCardModal .fc-tourner');
+    await page.waitForTimeout(400);
+    const dos = await lire();
+    await page.click('#hockeyCardModal .fc-reduire');
+    const retour = await lire();
+    if (petite.carte > 200 || petite.stats > petite.ecran || petite.cotes < 3) errors.push(`la fiche au téléphone : carte de ${petite.carte} px, chiffres jusqu'à ${petite.stats} px sur ${petite.ecran}, ${petite.cotes} cote(s)`);
+    else if (grande.carte < 300 || grande.dos || dos.carte < 300 || !dos.dos || retour.carte !== petite.carte || retour.dos) errors.push(`la carte de la fiche ne grandit, ne tourne ou ne se réduit pas : ${JSON.stringify({ grande, dos, retour })}`);
+    else console.log(`   la fiche : ses chiffres finissent à ${petite.stats} px sur ${petite.ecran}, ${petite.cotes} cotes à côté de la carte`);
+  }
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
 

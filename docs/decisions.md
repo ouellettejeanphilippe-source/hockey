@@ -1,5 +1,17 @@
 # Décisions et règles fermes — l'historique complet
 
+### La fiche d'un joueur commence par ses chiffres, au téléphone (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. La carte prenait tout l'écran : ses chiffres commençaient sous le pli, et ses cotes deux écrans plus bas (1 764 px de haut, 1 028 sur la maquette). L'hexagone ne tenait pas à côté de la carte (des mots à 7 px) : ses mêmes cotes y sont en barres, le trait à 10 pour le régulier typique. Il reste sur un écran plus large.
+
+La carte n'est pas perdue (JP, S78 : *avec largeur pleine*) : un toucher la remet pleine largeur, un autre la retourne. La fiche est la même dans le Rogue.
+
+### Les Équipes en rangées, les trophées avec un visage (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. Six clubs sur trente-deux tenaient à l'écran du téléphone, et les gagnants des trophées n'étaient que des noms. L'équipe d'étoiles était un tableau de six lignes ; elle tient en deux rangées de trois, sur tous les appareils.
+
+En chemin : « 1 de tes joueurs y sont » s'accorde, et un joueur qui gagne deux trophées ne compte plus pour deux.
+
 ### « Nouvelle partie » en lignes (30 déc. 2026)
 
 JP, sur maquette : « Oui, comme sur l'image ». Le 82-0 et Sur table étalaient onze à treize gros boutons, orange pour l'un et rouges pour l'autre, avec deux boutons de départ au bas de Sur table. Chaque réglage est maintenant une ligne à flèches, comme dans « Un match », et l'image du mode prend la place gagnée. Écarté : garder tous les choix côte à côte (l'image rapetissait), offert sur la carte. Le bouton qui efface une partie n'est plus rouge : il porte le nombre de joueurs, à côté de « Reprendre ». Le devis : docs/refonte-v48-nouvelle-partie.md.
@@ -7,12 +19,6 @@ JP, sur maquette : « Oui, comme sur l'image ». Le 82-0 et Sur table étalaient
 ### Le même match partout (30 déc. 2026)
 
 JP : *je veux aussi que les in games soient plus proches*, puis, sur maquette, « Oui, partout ». Mesuré avant : trois pointages (le direct, Sur table, Sur glace, de 44 à 108 px), trois pauses et trois fins, chacune son HTML et son CSS. Une seule maison maintenant (js/pointage.js, docs/refonte-v47-le-meme-match.md). Le pointage de Sur glace passe de 100 à 48 px et ses tirs vont à la pause : ça défait *plus visible les stats in gameplay* (24 déc.), dit sur la carte. La stat en jeu vivait dans la rangée des tirs ; elle se colle sous le pointage et finit plus haut que l'ancien tableau. **Écarté.** Garder à Sur glace son tableau à deux rangées ; une pause en rail à gauche, au téléphone couché, pour elle seule. **Pas touché.** La glace, les boutons au doigt et leur place, les onglets du match à cartes pendant le jeu.
-
-### Les Équipes en rangées, les trophées avec un visage (30 déc. 2026)
-
-JP, sur maquette : *Oui, les deux*. Six clubs sur trente-deux tenaient à l'écran du téléphone, et les gagnants des trophées n'étaient que des noms. L'équipe d'étoiles était un tableau de six lignes ; elle tient en deux rangées de trois, sur tous les appareils.
-
-En chemin : « 1 de tes joueurs y sont » s'accorde, et un joueur qui gagne deux trophées ne compte plus pour deux.
 
 ### Un seul cadre pour « Un match » (30 déc. 2026)
 
