@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Un seul cadre pour « Un match » (30 déc. 2026)
+
+JP : *uniformiser les ui et ux de tous les modes […] comme les menus d'un NHL, différents d'un mode à l'autre mais cohérents*, puis, sur maquette, *la clarté du nouveau Rogue avec moins d'effets 3D*. Mesuré avant : le bouton principal avait quatre couleurs et deux polices, on sortait par quatre endroits, et trois écrans différents choisissaient deux clubs. Les trois modes se bâtissent maintenant des mêmes morceaux (js/cadre.js, docs/refonte-v46-un-match.md) ; l'image dit le mode.
+
+La cote d'un club, née à Sur glace, se dit aussi à Simulé et À cartes : au moteur de Simulé, son écart suit les victoires à 0,90. **Écarté.** Les panneaux posés sur l'image (A) et les bandes de couleur (B), les deux premières maquettes ; ne changer que les boutons. **Pas touché.** L'écran en match, la tranche suivante, et le Rogue, refait ailleurs.
+
 ### La Loto en cartes, l'exhibition en face-à-face (30 déc. 2026)
 
 JP, sur maquette : *Oui, les deux*. Au téléphone, la main de la Loto tenait en trois rangées de liste et l'exhibition s'arrêtait aux boutons : dans les deux cas, le bas de l'écran restait vide. La Loto avait pris la liste du vestiaire en même temps que lui, alors qu'elle n'a que trois joueurs à montrer : elle reprend ses cartes.

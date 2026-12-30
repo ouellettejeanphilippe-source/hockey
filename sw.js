@@ -51,7 +51,7 @@ const FICHIERS = [
   'js/cartes.js', 'js/franchises.js', 'js/identites.js', 'js/greffes.js', 'js/table.js', 'js/plateau.js', 'js/tournoi.js', 'js/sons.js', 'js/sons-glace.js', 'js/sons-banque.js', 'js/orgue.js', 'js/plein-ecran.js', 'js/sprites.js', 'js/foulees.js', 'js/gestes-glace.js', 'js/mise-a-jour.js', 'js/version.js',
   'js/sauvegardes.js', 'js/synchro.js', 'js/qr.js', 'js/menu.js', 'js/garde.js', 'js/pile.js', 'js/glisser.js', 'js/manette.js', 'js/rogue.js', 'js/mouvement.js', 'js/ouverture.js', 'js/rarete.js', 'js/banque.js', 'js/pieces.js', 'js/coachs-reels.js', 'js/apres-match.js', 'js/panel-tv.js', 'js/vie-gm.js', 'js/coachs.js', 'js/club.js', 'js/packs.js',
   'js/cartable.js', 'js/logos_locaux.js', 'js/exhibition.js', 'js/roles_ref.js', 'js/niveaux.js', 'js/effets.js', 'js/util.js',
-  'js/actions.js',
+  'js/actions.js', 'js/cadre.js',
   // 1.0 (J3-6) : js/game.js découpé ; ces modules sont importés par lui (ou chargés à la demande).
   'js/run.js', 'js/run-jeu.js', 'js/plan.js', 'js/carte-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
   'js/glace-illustree.js', 'js/glace-planches.js', 'js/glace-nouveau.js', 'js/glace-bras.js', 'js/glace-partisans.js', 'js/glace-decor.js', 'js/glace-lieux.js', 'js/glace-saison.js', 'js/glace-menus.js', 'data/glace-foulees.bin',

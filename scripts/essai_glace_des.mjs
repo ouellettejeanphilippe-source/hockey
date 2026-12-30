@@ -34,7 +34,7 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
     const ou = await p.evaluate(() => document.querySelector('.sg-accueil').dataset.pas), k = (/data-cote="(\w)"/.exec(sel) || [])[1] || 'A';
     const veut = /"(de|verrou|meme-annee)"/.test(sel) ? 'choix' : /"cote"\]/.test(sel) ? 'regles' : 'clubs';
     if (veut === ou && (await p.locator(sel).count())) return;
-    if (ou !== 'clubs') { await p.locator('.sg-tete [data-sg="recule"]').tap(); await p.waitForSelector('.sg-accueil[data-pas="clubs"]'); await attendre(250); }
+    if (ou !== 'clubs') { await p.locator('.cd-tete [data-sg="recule"]').tap(); await p.waitForSelector('.sg-accueil[data-pas="clubs"]'); await attendre(250); }
     if (veut !== 'clubs') { await p.locator(veut === 'choix' ? `[data-sg="choisir"][data-cote="${k}"]` : '[data-sg="regles"]').first().tap(); await p.waitForSelector(`.sg-accueil[data-pas="${veut}"]`); await attendre(250); }
   };
   await p.goto(BASE);
@@ -48,7 +48,7 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
   const toucher = async sel => { await seRendre(sel); await p.locator(sel).first().tap(); await attendre(350); };
   // la place : rien ne défile, chaque cible a 44 px
   const geo = await p.evaluate(() => {
-    const m = document.querySelector('.sg-milieu');
+    const m = document.querySelector('.cd-corps');
     const petits = [...document.querySelectorAll('.sg-accueil button, .sg-accueil select')].filter(x => x.getClientRects().length && !x.closest('.sg-pas')).map(x => [x.dataset.focus || x.dataset.sg || x.className, Math.round(x.getBoundingClientRect().width), Math.round(x.getBoundingClientRect().height)]).filter(([, w, h]) => w < 44 || h < 44);
     return { defile: m.scrollHeight - m.clientHeight, petits };
   });

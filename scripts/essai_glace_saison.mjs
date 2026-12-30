@@ -26,7 +26,7 @@ async function une(ou, viewport) {
   // rien ne sort de l'écran, chaque bouton se touche (44 px)
   const tient = async nom => {
     const f = await p.evaluate(() => {
-      const m = document.querySelector('.sg-milieu'), F = [];   // couché, les trios et les règles rangent le milieu en rail (display: contents)
+      const m = document.querySelector('.cd-corps'), F = [];   // couché, les trios et les règles rangent le milieu en rail (display: contents)
       for (const b of document.querySelectorAll('.sg-accueil button, .sg-accueil h2, .sg-accueil select')) {
         const r = b.getBoundingClientRect(); if (!r.width) continue;
         if (r.left < -1 || r.right > innerWidth + 1) F.push(`« ${b.textContent.trim().slice(0, 20)} » sort de l'écran`);
@@ -59,12 +59,12 @@ async function une(ou, viewport) {
   await cl('[data-sg="voisin"][data-cote="A"][data-v="1"]');
   exiger(`${ou} : la flèche change de club sans quitter l'écran`, await attendA(() => JSON.parse(localStorage.getItem('cap82_glace')).A.club !== 'MTL' && document.querySelector('.sg-accueil').dataset.pas === 'clubs'));
   await cl('[data-sg="choisir"]'); await sur('choix'); await tient('choix');
-  exiger(`${ou} : chaque club dit sa cote`, await p.evaluate(() => [...document.querySelectorAll('.sg-ecusson')].every(x => /^\d\d$/.test(x.querySelector('b').textContent))));
+  exiger(`${ou} : chaque club dit sa cote`, await p.evaluate(() => [...document.querySelectorAll('.cd-grille button')].every(x => /^\d\d$/.test(x.querySelector('b').textContent))));
   await cl('[data-sg="saut"][data-focus="saut-1980"]');
   exiger(`${ou} : une décennie d'un saut, la même année de l'autre`, await attendA(() => JSON.parse(localStorage.getItem('cap82_glace')).A.saison === '1986-87'));
-  await p.waitForSelector('[data-focus="saut-1980"].sg-clos'); await cl('[data-sg="prendre"][data-v="EDM"]'); await sur('clubs');
+  await p.waitForSelector('[data-focus="saut-1980"][aria-pressed="true"]'); await cl('[data-sg="prendre"][data-v="EDM"]'); await sur('clubs');
   exiger(`${ou} : un toucher prend le club et revient`, (await affA()).club === 'EDM');
-  await cl('[data-sg="choisir"]'); await sur('choix'); await cl('[data-sg="saut"][data-focus="saut-1970"]'); await p.waitForSelector('[data-focus="saut-1970"].sg-clos'); await cl('[data-sg="prendre"][data-v="MTL"]'); await sur('clubs');
+  await cl('[data-sg="choisir"]'); await sur('choix'); await cl('[data-sg="saut"][data-focus="saut-1970"]'); await p.waitForSelector('[data-focus="saut-1970"][aria-pressed="true"]'); await cl('[data-sg="prendre"][data-v="MTL"]'); await sur('clubs');
   await cl('[data-sg="regles"]'); await sur('regles'); await tient('regles'); await cl('[data-sg="recule"]'); await sur('clubs');
   await cl('[data-sg="trios"]'); await sur('trios'); await tient('trios'); await cl('[data-sg="recule"]'); await sur('clubs');
   await cl('[data-sg="recule"]'); await sur('menu');

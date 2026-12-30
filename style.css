@@ -5438,48 +5438,100 @@ button.ov-carte { cursor: pointer; }
   88% { transform: rotateY(180deg) translateX(1px) rotate(1deg); }
 }
 
-/* ---- L'exhibition (js/exhibition.js, #exhibitionModal.exh) : deux clubs face à face, une feuille de match en tableau ---- */
-body.exh-ouverte { overflow: hidden; }
-.exh { position: fixed; inset: 0; z-index: 420; overflow-y: auto; overscroll-behavior: contain; background: var(--noir); }
-.exh.occupe { cursor: progress; }
-.exh.occupe .exh-actions .btn { opacity: 0.6; }
-.exh-feuille { max-width: 760px; margin: 0 auto; padding: calc(var(--esp-3) + var(--safe-top)) var(--esp-4) calc(var(--esp-6) + var(--safe-bas)); }
-.exh-tete { position: relative; isolation: isolate; min-height: 180px; margin-inline: calc(-1 * var(--esp-4)); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--esp-3); padding: var(--esp-4); margin-bottom: var(--esp-3); }
-@media (orientation: landscape) and (max-height: 560px) { .exh-tete { min-height: 130px; } }
-.exh-titre { margin: 0; font: 800 var(--t-6)/1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
-.exh-sous { margin: var(--esp-2) 0 0; font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
-.exh-fermer { position: static; flex: none; align-self: flex-start; background: color-mix(in srgb, var(--noir) 70%, transparent); }
-/* L'affiche : les deux clubs ; dès 640 px, côte à côte, le « @ » entre eux. */
-.exh-affiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2); align-items: start; }
-.exh-at { display: none; justify-self: center; align-self: center; font: 800 var(--t-4)/1 var(--display); color: var(--encre-3); }
-.exh-cote { min-width: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
-.exh-cote-t { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
-.exh-bandeau {
-  display: flex; align-items: center; gap: var(--esp-3); width: 100%; min-height: 64px; padding: var(--esp-2) var(--esp-3);
-  border: 0; border-radius: var(--r-1); text-align: left; font: inherit;
-  background: var(--eq-bg, var(--fond-2)); color: var(--eq-ink, var(--encre)); box-shadow: inset 4px 0 0 var(--eq-stripe, transparent);
+/* ---- LE CADRE DES MENUS (js/cadre.js ; JP, 30 déc. 2026, sur maquettes : « Oui, l'hybride ») : l'ardoise à plat, sans dégradé, ombre ni
+   relief ; ‹ à gauche, ? à droite, l'image du mode coupée net, les deux clubs, un seul bouton plein, abricot. ---- */
+.cd {
+  --fond-1: var(--ardoise-fiche); --fond-2: var(--ardoise-case); --fond-3: var(--ardoise-active); --filet: var(--ardoise-filet); --filet-2: var(--ardoise-filet);
+  --bon: var(--menthe); --or: var(--abricot); --lueur-club: none; --panneau: none; --relief: none;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; color: var(--encre); font: 500 var(--t-3)/1.35 var(--corps);
 }
-.exh-bandeau.vide { justify-content: center; color: var(--encre-2); background: var(--fond-2); }
-.exh-logo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
-.exh-qui { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.exh-qui b { font: 800 var(--t-4)/1.1 var(--display); letter-spacing: 0.02em; }
-.exh-qui small { font-size: var(--t-1); }
-.exh-changer { flex: none; margin-left: auto; font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; }
-.exh-choix { padding: var(--esp-3); border-radius: var(--r-1); background: var(--fond-1); border: 1px solid var(--filet); }
-.exh-choix-tete { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-3); }
-.exh-choix-tete .opt-select { flex: 1; min-width: 0; margin: 0; }
-.exh-des { flex: none; }
-.exh-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--esp-2); max-height: 300px; overflow-y: auto; }
-.exh-club { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); min-height: 64px; padding: var(--esp-2) var(--esp-1); border-radius: var(--r-1); border: 1px solid transparent; background: var(--fond-2); color: var(--encre); font: 600 var(--t-1)/1.15 var(--corps); text-align: center; }
-.exh-club.on { border-color: var(--or); }
-.exh-club span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.exh-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-2); margin: var(--esp-4) 0; }
-.exh-actions .exh-jouer { grid-column: 1 / -1; }
-.exh-actions .btn { min-height: 48px; }
-.exh-encore { grid-template-columns: 1fr; }
+:where(.cd button:not(.btn), .cd select) { padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: inherit; }
+.cd :focus-visible { outline: 2px solid var(--or); outline-offset: -2px; }
+.cd-tete { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; min-height: 60px; padding: var(--safe-top) var(--safe-d) 0 var(--safe-g); background: var(--ardoise); }
+.cd-tete > button { height: 60px; text-align: center; font: 700 var(--t-5)/1 var(--display); color: var(--encre-2); }
+.cd-tete h2 { margin: 0; font: 800 var(--t-5)/1 var(--display); }
+.cd-tete small { display: block; margin-top: 3px; font: 500 var(--t-2)/1.2 var(--corps); color: var(--encre-2); }
+.cd-corps { min-height: 0; overflow-y: auto; overscroll-behavior: contain; container-type: size; }
+.cd-page { min-height: 100%; display: flex; flex-direction: column; }
+.cd-page:has(+ .cd-suite) { min-height: calc(100% - 46px); }
+.cd-image { flex: 1 1 0; min-height: 96px; display: flex; gap: 3px; }
+.cd-image span { position: relative; flex: 1 1 0; min-width: 0; background: var(--vif); }
+.cd-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cd-menu, .cd-suite, .cd-lecture { background: var(--ardoise); }
+.cd-suite { padding: var(--esp-4); }
+.cd-suite > h2 { margin: 0 0 var(--esp-3); font: 700 var(--t-4)/1.1 var(--display); }
+.cd-suite > .cd-ligne { width: 100%; margin-inline: 0; }
+.cd-lecture { box-sizing: border-box; min-height: 100%; padding: var(--esp-2) max(var(--esp-4), calc((100% - 760px) / 2)) var(--esp-4); }
+/* Les deux clubs : la couleur du club derrière son écusson, sa cote à droite, ses flèches dessous. */
+.cd-club { border-bottom: 1px solid var(--filet); }
+.cd-club-b { width: 100%; min-height: 76px; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding-right: var(--esp-4); background: var(--fond-1); border-bottom: 1px solid var(--filet); }
+.cd-ecu { align-self: stretch; display: grid; place-items: center; background: var(--eq-bg); }
+.cd-ecu span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--blanc); }
+.cd-mots b { display: block; font: 800 var(--t-5)/1.1 var(--display); overflow-wrap: anywhere; }
+.cd-mots small, .cd-ligne small { display: block; font-size: var(--t-2); line-height: 1.3; color: var(--encre-2); }
+.cd-ov { font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; }
+.cd-tours { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.cd-tourne { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; text-align: center; }
+.cd-fleche { height: 44px; font: 700 var(--t-5)/1 var(--display); text-align: center; color: var(--or); }
+.cd-tourne > :is(select, .cd-tous) { min-width: 0; height: 44px; font-weight: 600; text-align: center; text-align-last: center; appearance: none; }
+.cd-tourne option { background: var(--fond-1); color: var(--encre); }
+.cd-tourne > b { font: 700 var(--t-4)/1.1 var(--display); }
+/* Une ligne d'option, une porte, une rangée de choix. */
+.cd-ligne { width: calc(100% - 2 * var(--esp-4)); min-height: 62px; margin: 0 var(--esp-4); padding: var(--esp-2) 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--esp-2); align-items: center; border-bottom: 1px solid var(--filet); }
+.cd-ligne > span { font-size: var(--t-3); font-weight: 600; }
+.cd-ligne small { font-weight: 500; }
+.cd-ligne > .cd-tourne { grid-template-columns: 44px minmax(86px, auto) 44px; margin-right: -12px; }
+.cd-ligne > i { font: 700 var(--t-5)/1 var(--display); color: var(--encre-2); }
+.cd-rangee { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.cd-rangee button { min-height: 52px; font-weight: 600; text-align: center; }
+.cd-rangee [aria-pressed="true"] { color: var(--or); box-shadow: inset 0 -3px var(--or); }
+/* Tous les clubs d'une année : l'écusson sur blanc, le nom, la cote ; le tien à sa couleur. */
+.cd-epoque { margin-bottom: var(--esp-3); }
+.cd-dix { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.cd-dix button { min-height: 44px; font-weight: 600; text-align: center; }
+.cd-dix [aria-pressed="true"] { color: var(--or); box-shadow: inset 0 -3px var(--or); }
+.cd-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; }
+.cd-grille button { min-width: 0; display: grid; grid-template-rows: 44px minmax(28px, auto) auto; justify-items: center; align-items: center; padding-bottom: 6px; background: var(--fond-2); text-align: center; }
+.cd-grille button > :first-child { width: 100%; height: 44px; padding: 6px; object-fit: contain; background: var(--blanc); }
+.cd-grille small { padding: 6px 2px 2px; font: 700 var(--t-2)/1.1 var(--display); overflow-wrap: anywhere; }
+.cd-grille b { font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
+.cd-grille em { margin-top: 3px; font: 500 var(--t-1)/1.1 var(--corps); }
+.cd-grille [aria-pressed="true"] { background: var(--eq-bg); color: var(--eq-ink); }
+.cd-grille :disabled { opacity: 0.4; }
+.cd-pied { --bon: var(--or); display: flex; gap: 10px; padding: 10px calc(var(--esp-4) + var(--safe-d)) calc(18px + var(--safe-bas)) calc(var(--esp-4) + var(--safe-g)); background: var(--ardoise); border-top: 1px solid var(--filet); }
+.cd-pied:empty { display: none; }
+.cd-corps:has(> .cd-lecture) + .cd-pied { padding-inline: max(var(--esp-4), calc((100% - 760px) / 2)); }
+.cd .cd-pied .btn { flex: 1 1 0; min-height: 54px; padding: 0 var(--esp-2); border: 0; border-radius: var(--r-2); background: var(--fond-2); font: 700 var(--t-4)/1.1 var(--corps); letter-spacing: 0; }
+.cd .cd-pied .go { flex-grow: 2; background: var(--bon); color: var(--ardoise); }
+.cd .cd-pied .btn:active { transform: none; }
+/* En largeur (un téléphone couché, une tablette, l'ordinateur) : l'image à gauche, le menu à droite. */
+@media (orientation: landscape) and (min-width: 560px) {
+  .cd { --menu: min(54%, 500px); }
+  .cd-corps:has(> .cd-page) { display: grid; grid-template: auto 1fr / minmax(0, 1fr) var(--menu); }
+  .cd-corps:has(> .cd-page) + .cd-pied { padding-left: calc(100% - var(--menu) + var(--esp-4)); }
+  .cd-page { display: contents; }
+  .cd-image { grid-area: 1 / 1 / 3 / 2; position: sticky; top: 0; height: 100cqh; }
+  .cd-menu, .cd-suite { grid-column: 2; padding-right: var(--safe-d); }
+  .cd-page:not(:has(+ .cd-suite)) > .cd-menu { grid-row: 1 / 3; min-height: 100cqh; }
+  .cd-suite { padding: var(--esp-4) calc(var(--esp-4) + var(--safe-d)) var(--esp-4) var(--esp-4); }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .cd-tete, .cd-tete > button { min-height: 48px; height: auto; }
+  .cd-tete h2 { display: flex; align-items: baseline; gap: var(--esp-2); }
+  .cd-club-b { min-height: 56px; }
+  .cd-ecu span { width: 44px; height: 44px; }
+  .cd-rangee button { min-height: 44px; }
+  .cd-pied { padding-block: 6px calc(6px + var(--safe-bas)); }
+  .cd .cd-pied .btn { min-height: 44px; }
+}
+
+/* ---- Un match simulé (js/exhibition.js, #exhibitionModal.exh) : le cadre des menus, le face-à-face, une feuille de match en tableau ---- */
+body.exh-ouverte { overflow: hidden; }
+.exh { position: fixed; inset: 0; z-index: 420; background: var(--ardoise); }
+.exh.occupe { cursor: progress; }
+.exh.occupe .cd-pied .btn { opacity: 0.6; }
 /* Le face-à-face : quatre chiffres en miroir (en or, celui qui mène), puis trois pointeurs et le gardien de chaque côté. */
-.exh-duel { margin-top: var(--esp-4); }
-.exh-duel h3 { margin: 0 0 var(--esp-2); text-align: center; }
+.exh-duel h3 { margin: 0 0 var(--esp-3); font: 700 var(--t-4)/1.1 var(--display); }
 .exh-duel ul { display: grid; gap: 7px; margin: 0 0 var(--esp-3); padding: 0; list-style: none; }
 .exh-duel li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 126px minmax(0, 1fr) 40px; align-items: center; gap: var(--esp-2); text-align: center; font: 600 var(--t-2)/1 var(--display); color: var(--encre-2); }
 .exh-duel li b { font: 800 var(--t-3)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre); }
@@ -5496,10 +5548,9 @@ body.exh-ouverte { overflow: hidden; }
 .exh-visage img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .exh-vedette b { display: block; font: 800 var(--t-3)/1.1 var(--display); }
 .exh-vedette small { font: 600 var(--t-1)/1.2 var(--display); color: var(--encre-2); }
-.exh-attente { padding: var(--esp-6) var(--esp-3); text-align: center; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-2); }
 .exh-aide { margin: var(--esp-3) 0; font-size: var(--t-2); line-height: 1.45; color: var(--encre-2); }
 /* La feuille d'un match : le pointage en gros, puis le tableau par période, les étoiles, les buts, les gardiens. */
-.exh-boite { padding: var(--esp-4); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); border: 1px solid var(--filet); }
+.exh-boite { padding: var(--esp-3) 0; }
 .exh-final { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); font: 800 var(--t-4)/1.2 var(--display); letter-spacing: 0.02em; text-transform: uppercase; text-align: center; }
 .exh-final b { font-size: var(--t-6); font-variant-numeric: tabular-nums; }
 .exh-tiret { color: var(--encre-3); }
@@ -5511,7 +5562,6 @@ body.exh-ouverte { overflow: hidden; }
 .exh-tableau th[scope="row"] img, .exh-tableau th[scope="row"] svg { vertical-align: middle; }
 .exh-tot { font: 800 var(--t-3)/1 var(--display); }
 .exh-tirs { color: var(--encre-2); }
-.exh-regarder { width: 100%; min-height: 48px; margin-top: var(--esp-3); }
 .exh-h { margin: var(--esp-4) 0 var(--esp-2); font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
 .exh-per { margin: var(--esp-3) 0 var(--esp-1); font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-2); }
 .exh-buts, .exh-gardiens, .exh-etoiles, .exh-matchs { list-style: none; margin: 0; padding: 0; }
@@ -5524,6 +5574,7 @@ body.exh-ouverte { overflow: hidden; }
 .exh-pt { flex: none; font: 800 var(--t-3)/1 var(--display); font-variant-numeric: tabular-nums; }
 .exh-gardiens li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-1) var(--esp-2); padding: var(--esp-2) 0; font-size: var(--t-2); }
 .exh-gardiens span { color: var(--encre-2); }
+.exh-qui { min-width: 0; display: grid; gap: 2px; }
 .exh-etoiles li { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) 0; }
 .exh-etoile { flex: none; width: 36px; font-size: var(--t-1); letter-spacing: -1px; color: var(--or); }
 .exh-mug { flex: none; position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; background: var(--fond-3); }
@@ -5543,7 +5594,7 @@ body.exh-ouverte { overflow: hidden; }
 .exh-sc .gagne { color: var(--or); }
 .exh-etat { font-size: var(--t-1); color: var(--encre-2); font-variant-numeric: tabular-nums; }
 /* Cent fois : la barre des chances aux couleurs des deux clubs (posées en ligne par js). */
-.exh-fois { padding: var(--esp-4); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); border: 1px solid var(--filet); }
+.exh-fois { padding: var(--esp-3) 0; }
 .exh-fois-t { margin-bottom: var(--esp-3); font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
 .exh-barre { display: flex; height: 44px; border-radius: var(--r-1); overflow: hidden; font: 800 var(--t-4)/1 var(--display); text-align: center; }
 .exh-barre span { display: grid; place-items: center; min-width: 44px; }
@@ -5551,13 +5602,6 @@ body.exh-ouverte { overflow: hidden; }
 .exh-fois-noms span { display: flex; flex-direction: column; gap: 2px; }
 .exh-fois-noms span:last-child { align-items: flex-end; text-align: right; }
 .exh-fois-noms small { color: var(--encre-2); }
-@media (min-width: 640px) {
-  .exh-affiche { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--esp-3); }
-  .exh-at { display: block; padding-top: 18px; }
-  .exh-actions { grid-template-columns: 2fr 1fr 1fr; }
-  .exh-actions .exh-jouer { grid-column: auto; }
-  .exh-encore { grid-template-columns: 1fr; }
-}
 /* ---- Sur glace (js/sur-glace.js, #glaceModal.sg) : le terrain de jeu de la physique, un canevas plein écran et son HUD ---- */
 body.sur-glace { overflow: hidden; }
 .sg { --diametre: clamp(60px, 18vmin, 80px); --pas-bouton: calc(var(--diametre) * .775); --sg-tab: 100px; position: fixed; inset: 0; z-index: 420; overflow: hidden; background: var(--noir); touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -5643,64 +5687,27 @@ body.sur-glace { overflow: hidden; }
 .sg-fond { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s; pointer-events: none; }
 .sg-fond.sg-peint { opacity: 1; }
 .sg-fond canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.sg-accueil { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: linear-gradient(color-mix(in srgb, var(--noir-pur) 40%, transparent), transparent 18%, transparent 36%, color-mix(in srgb, var(--noir-pur) 86%, transparent) 66%, var(--noir-pur) 88%); }
-@media (min-height: 561px) { .sg-accueil[data-pas="saison"] { background: linear-gradient(color-mix(in srgb, var(--noir-pur) 40%, transparent), transparent 14%, transparent 24%, color-mix(in srgb, var(--noir-pur) 86%, transparent) 50%, var(--noir-pur) 72%); } }
-@media (min-height: 561px) { .sg-accueil[data-pas="saison"]:has(.sg-duels li:nth-child(5)) { background: linear-gradient(color-mix(in srgb, var(--noir-pur) 40%, transparent), transparent 10%, color-mix(in srgb, var(--noir-pur) 86%, transparent) 30%, var(--noir-pur) 60%); } }
-.sg-accueil:not([data-pas="menu"], [data-pas="clubs"], [data-pas="saison"]) { background: color-mix(in srgb, var(--noir) 90%, transparent); }
-.sg-tete { display: flex; align-items: center; gap: var(--esp-3); padding: calc(var(--esp-3) + var(--safe-top)) var(--esp-3) var(--esp-2); }
-.sg-tete h2 { margin: 0; font: 800 var(--t-5)/1 var(--display); }
-.sg-milieu { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--esp-4) var(--esp-2); display: flex; flex-direction: column; gap: var(--esp-3); }
-.sg-bas-menu { display: flex; gap: var(--esp-2); padding: var(--esp-2) var(--esp-4) calc(var(--esp-4) + var(--safe-bas)); }
-.sg-bas-menu:empty { padding-top: 0; }
-.sg-bas-menu .btn { flex: 1 1 0; min-height: 56px; margin: 0; }
-.sg-bas-menu .go { flex-grow: 1.6; font-size: var(--t-5); }
-.sg-accueil:is([data-pas="menu"], [data-pas="clubs"], [data-pas="saison"]) .sg-milieu > :first-child { margin-top: auto; }
-.sg-liens { display: flex; justify-content: space-between; gap: var(--esp-2); }
-.sg-lien { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--encre); font: 600 var(--t-3)/1.2 var(--corps); }
-.sg-lien:disabled { opacity: 0.4; }
+.sg-accueil { position: relative; height: 100%; }
+.sg-accueil:not([data-pas="menu"], [data-pas="clubs"], [data-pas="saison"]) { background: var(--ardoise); }
 /* L'accueil : trois entrées en gros, la première à la couleur du club. */
 .sg-entrees { display: grid; }
-.sg-entree { display: grid; gap: 6px; padding: var(--esp-3) var(--esp-4); margin: 0 calc(-1 * var(--esp-4)); border: 0; background: none; color: var(--encre); text-align: left; }
+.cd .sg-entree { display: grid; gap: 6px; padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--filet); }
 .sg-entree b { font: 800 var(--t-6)/1 var(--display); }
 .sg-entree small { font: 500 var(--t-2)/1.3 var(--corps); color: var(--encre-2); }
-.sg-devant { background: var(--eq-bg); color: var(--eq-ink); }
+.cd .sg-devant { background: var(--eq-bg); color: var(--eq-ink); }
 .sg-devant b { font-size: var(--t-7); }
 .sg-devant small { color: inherit; }
-/* Les deux clubs, une bande chacun ; dessous, la saison qu'on tourne. */
-.sg-bandeaux { margin: 0 calc(-1 * var(--esp-4)); }
-.sg-bandeau { padding: 10px var(--esp-2) var(--esp-1); background: var(--eq-bg); color: var(--eq-ink); }
-.sg-bandeau-club { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--esp-3); padding: 0 var(--esp-2); border: 0; background: none; color: inherit; text-align: left; }
-.sg-ecu-carre { display: grid; place-items: center; width: 64px; height: 64px; background: var(--blanc); }
-.sg-bandeau-mots { display: grid; gap: 4px; }
-.sg-bandeau-mots b { font: 800 var(--t-6)/1 var(--display); overflow-wrap: anywhere; }
-.sg-bandeau-mots small { font: 500 var(--t-2)/1.25 var(--corps); }
-.sg-bandeau-ov { font: 800 var(--t-7)/1 var(--display); font-variant-numeric: tabular-nums; }
-.sg-tourne { display: grid; grid-template-columns: 1fr 1fr; }
-.sg-epoque { display: grid; }
-.sg-decennies { display: flex; gap: 4px; }
-.sg-decennies .sg-verrou { flex: 1 1 0; }
-.sg-saison { display: flex; align-items: center; min-width: 0; color: inherit; }
-.sg-saison-choix { flex: 1 1 0; min-width: 0; min-height: 44px; border: 0; background: none; color: inherit; font: 800 var(--t-4)/1 var(--display); text-align: center; text-align-last: center; appearance: none; }
-.sg-saison-choix option { background: var(--fond-1); color: var(--encre); }
-.sg-fleche { flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 800 var(--t-6)/1 var(--display); }
-/* Le choix d'un club : tous ceux de l'année, sur blanc ; celui qu'on tient à sa couleur. */
-.sg-choix { display: grid; gap: var(--esp-3); }
-.sg-ecussons { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
-.sg-ecusson { min-width: 0; display: grid; grid-template-rows: 44px minmax(24px, auto) auto; justify-items: center; align-items: center; padding: 0 0 var(--esp-1); border: 0; background: var(--fond-2); color: var(--encre); }
-.sg-ecusson > :first-child { width: 100%; height: 44px; padding: 6px; object-fit: contain; background: var(--blanc); }
-.sg-ecusson small { max-width: 100%; padding: 6px 2px 2px; font: 700 var(--t-2)/1.1 var(--display); text-align: center; overflow-wrap: anywhere; }
-.sg-ecusson b { font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
-.sg-ecusson.sg-ici { background: var(--eq-bg); color: var(--eq-ink); }
-.sg-hasard { display: grid; gap: var(--esp-2); font: 500 var(--t-2)/1.3 var(--corps); color: var(--encre-2); }
+.sg-hasard { margin-top: var(--esp-3); display: grid; gap: var(--esp-2); font: 500 var(--t-2)/1.3 var(--corps); color: var(--encre-2); }
 .sg-verrous { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
-.sg-verrou { flex: 1 1 auto; min-height: 44px; padding: 0 var(--esp-2); border: 0; background: var(--fond-2); color: var(--encre); font: 700 var(--t-3)/1 var(--display); }
+.cd .sg-verrou { text-align: center; flex: 1 1 auto; min-height: 44px; padding: 0 var(--esp-2); border: 0; background: var(--fond-2); color: var(--encre); font: 700 var(--t-3)/1 var(--display); }
 .sg-verrou small { display: block; margin-top: 3px; font: 500 var(--t-1)/1.2 var(--corps); }
-.sg-verrou.sg-clos { background: var(--encre); color: var(--noir-pur); }
+.sg-verrou.sg-clos { color: var(--or); box-shadow: inset 0 -3px var(--or); }
 /* La saison : le prochain match en gros, tes soirs en barres, le classement. */
 .sg-prochain { display: grid; gap: var(--esp-1); }
 .sg-prochain small { font: 500 var(--t-3)/1.3 var(--corps); color: var(--encre-2); }
 .sg-prochain h2 { margin: 0; font: 800 var(--t-7)/0.98 var(--display); text-wrap: balance; }
 .sg-prochain p { margin: var(--esp-1) 0 0; font: 500 var(--t-3)/1.4 var(--corps); }
+.sg-saison { display: grid; gap: var(--esp-3); padding: var(--esp-4); }
 .sg-soirs { display: flex; align-items: flex-end; gap: 4px; height: 44px; }
 .sg-soirs i { flex: 1; height: 14px; background: var(--fond-3); }
 .sg-soirs .sg-soir-dehors { height: 26px; }
@@ -5722,9 +5729,8 @@ body.sur-glace { overflow: hidden; }
 .sg-strat small { display: block; font-size: var(--t-1); font-weight: 500; color: var(--encre-2); }
 .sg-strat-v { flex: none; display: flex; align-items: center; }
 /* Une mise au jeu qui effacerait le match gardé : le mot au-dessus des deux boutons. */
-.sg-bas-menu:has(.sg-avertir) { flex-wrap: wrap; }
+.cd-pied:has(.sg-avertir) { flex-wrap: wrap; }
 .sg-avertir { flex: 1 0 100%; margin: 0; font: 500 var(--t-2)/1.35 var(--corps); text-align: center; }
-.sg-accueil :focus-visible { outline: 2px solid var(--or); outline-offset: 2px; }
 .sg-ecu { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: color-mix(in srgb, var(--blanc) 92%, transparent); }
 /* Les trios : une tuile par joueur, son poste, son OV, son nom, les trois cotes de son poste ; touchée, elle s'allume. */
 .sg-segs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-1); padding: var(--esp-1); border-radius: var(--r-2); background: var(--fond-1); }
@@ -5804,12 +5810,7 @@ body.sur-glace { overflow: hidden; }
 .sg-bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--encre-3); transition: left 0.15s; }
 .sg-reglage[aria-checked="true"] .sg-bascule { background: var(--bon); }
 .sg-reglage[aria-checked="true"] .sg-bascule::after { left: 25px; background: var(--blanc); }
-.sg-milieu > .sg-regles { position: static; max-width: none; margin: 0; max-height: none; }
-/* À l'ordinateur, le menu tient dans une colonne ; la glace garde le reste. */
-@media (min-width: 900px) and (min-height: 561px) {
-  .sg-accueil { max-width: 560px; }
-  .sg-accueil:not([data-pas="menu"], [data-pas="clubs"], [data-pas="saison"]) { max-width: 760px; }
-}
+.cd-lecture > .sg-regles { position: static; max-width: none; margin: 0; max-height: none; }
 /* Le tableau indicateur du match, en haut : les deux clubs, le pointage, l'horloge, les punis. */
 .sg-tableau { flex: 0 1 auto; min-width: 0; display: flex; align-items: stretch; height: var(--sg-tab); border: 1px solid var(--filet); border-radius: var(--r-1); background: color-mix(in srgb, var(--noir) 88%, transparent); font: 700 var(--t-3)/1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; color: var(--encre); white-space: nowrap; overflow: hidden; }
 .sg-tableau:not(:has(.sg-pointage)) { align-items: center; padding: 0 var(--esp-3); }
@@ -6159,45 +6160,39 @@ body.sur-glace { overflow: hidden; }
 .sg-fin-bas .btn { min-height: 48px; margin: 0; flex-direction: column; justify-content: center; gap: 2px; }
 .sg-fin-bas .btn small { display: block; font: 400 var(--t-1)/1.2 var(--corps); letter-spacing: 0; text-transform: none; opacity: 0.8; }
 
+/* Aux menus, les réglages et les onglets à plat, comme le reste du cadre : une ligne chacun, le choisi souligné. */
+.cd .sg-reglages { border: 0; border-radius: 0; background: none; }
+.cd :is(.sg-reglage, .sg-reglage-l, .sg-strat) { padding-inline: 0; }
+.cd .sg-segs { padding: 0; border-radius: 0; background: none; border-bottom: 1px solid var(--filet); }
+.cd .sg-seg, .cd .sg-pas-choix .sg-seg { min-height: 44px; padding: 0 var(--esp-2); border-radius: 0; background: none; color: var(--encre-2); font: 600 var(--t-3)/1 var(--corps); letter-spacing: 0; text-transform: none; text-align: center; }
+.cd :is(.sg-segs, .sg-pas-choix) .sg-seg.sg-ici { background: none; color: var(--or); box-shadow: inset 0 -3px var(--or); }
+.cd .sg-titre-u { margin-top: var(--esp-2); font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0; text-transform: none; color: var(--encre); }
+.cd .sg-titre-u small { font: 500 var(--t-1)/1.6 var(--corps); color: var(--encre-2); }
+.cd .sg-strat .cd-fleche { width: 44px; }
+
 /* LES MENUS COUCHÉS (JP, 29 déc. 2026 : *ui qui a du sens en paysage* ; docs/refonte-v44-sur-glace-diffusion.md) : le même gabarit, rangé en largeur.
    Les clubs : deux moitiés d'écran à leurs couleurs, les cotes au centre. Les trios, le match et la pause : un rail à gauche, le contenu à droite sur toute la hauteur. */
 @media (orientation: landscape) and (max-height: 560px) {
   .sg-debout { display: none; }
   .sg-couche { display: inline; }
-  /* Le menu dans la moitié gauche, la glace au complet à droite. */
-  .sg-accueil { padding-left: var(--safe-g); }
-  .sg-accueil:is([data-pas="menu"], [data-pas="clubs"], [data-pas="saison"]) { width: min(56%, 460px); grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr); background: linear-gradient(90deg, color-mix(in srgb, var(--noir-pur) 94%, transparent) 90%, transparent); }
-  .sg-accueil:is([data-pas="menu"], [data-pas="clubs"], [data-pas="saison"]) .sg-tete { grid-area: 1 / 1; align-self: start; padding-right: 0; }
-  .sg-accueil:is([data-pas="menu"], [data-pas="clubs"], [data-pas="saison"]) .sg-milieu { grid-area: 1 / 2; gap: var(--esp-2); padding-top: calc(var(--esp-2) + var(--safe-top)); }
-  .sg-accueil:is([data-pas="menu"], [data-pas="clubs"], [data-pas="saison"]) .sg-bas-menu { grid-area: 2 / 2; padding-bottom: calc(var(--esp-2) + var(--safe-bas)); }
-  .sg-accueil .sg-bas-menu .btn { min-height: 48px; }
   .sg-devant b, .sg-prochain h2 { font-size: var(--t-6); }
   .sg-entree b { font-size: var(--t-5); }
   .sg-entree { padding-block: var(--esp-2); }
-  .sg-bandeau-club .sg-ecu-carre { width: 48px; height: 48px; }
-  .sg-bandeau-mots b { font-size: var(--t-5); }
   .sg-soirs { height: 34px; }
   .sg-soirs .sg-soir-ce-soir { height: 34px; }
   .sg-duels li { min-height: 36px; }
-  /* Le club d'une saison : les séries à côté de l'année, les clubs dessous. */
-  .sg-choix-saison { grid-template-columns: 1fr 1fr; align-items: center; gap: var(--esp-2) var(--esp-3); }
-  .sg-choix-saison .sg-ecussons, .sg-choix-saison > .sg-lien { grid-column: 1 / -1; }
-  .sg-choix-saison .sg-hasard { grid-area: 1 / 2; gap: var(--esp-1); }
-  .sg-choix-saison .sg-hasard > :first-child { display: none; }
-  .sg-choix:not(.sg-choix-saison) .sg-epoque { grid-template-columns: 1fr 1fr; }
-  .sg-ecusson { grid-template-rows: 36px auto auto; }
-  .sg-ecusson > :first-child { height: 36px; padding: 4px; }
-
   /* LE RAIL : la tête, les choix et le bouton qui avance à gauche ; à droite, tout le reste. */
   .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) { grid-template: auto minmax(0, 1fr) auto / 176px minmax(0, 1fr); column-gap: var(--esp-3); padding: 0 calc(var(--esp-3) + var(--safe-d)) 0 calc(var(--esp-3) + var(--safe-g)); }
-  .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) :is(.sg-milieu, .sg-bas-menu) { display: contents; }
-  .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) .sg-bas-menu > .btn { display: none; }
-  .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) .sg-bas-menu > .go { display: flex; grid-area: 3 / 1; margin-bottom: calc(var(--esp-2) + var(--safe-bas)); }
+  .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) :is(.cd-corps, .cd-lecture, .cd-pied) { display: contents; }
+  .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) .cd-pied > .btn { display: none; }
+  .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) .cd-pied > .go { display: flex; grid-area: 3 / 1; margin-bottom: calc(var(--esp-2) + var(--safe-bas)); }
   .sg-accueil[data-pas="trios"] .sg-segs { grid-area: 2 / 1; align-self: start; grid-template-columns: 1fr; margin-top: var(--esp-2); }
   .sg-accueil[data-pas="trios"] .sg-segs3 { align-self: end; grid-template-columns: 1fr 1fr; margin-bottom: var(--esp-2); }
   .sg-segs .sg-seg { font-size: var(--t-2); }
+  .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) .cd-tete { grid-template-columns: 44px minmax(0, 1fr); padding: 0; }
+  .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) :is(.cd-tete small, .cd-tete > button:last-of-type) { display: none; }
   .sg-segs3 [data-v="defense"] { display: none; }
-  .sg-segs3:has([data-v="defense"].sg-ici) [data-v="avants"] { background: var(--encre); color: var(--noir-pur); }
+  .sg-segs3:has([data-v="defense"].sg-ici) [data-v="avants"] { color: var(--or); box-shadow: inset 0 -3px var(--or); }
   .sg-alignement, .sg-unites, .sg-accueil[data-pas="trios"] .sg-fiche { grid-area: 1 / 2 / 4 / 3; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-block: calc(var(--esp-2) + var(--safe-top)) calc(var(--esp-2) + var(--safe-bas)); }
   .sg-alignement { flex-direction: row; gap: var(--esp-3); }
   .sg-colonne, .sg-colonne:not(.sg-vue) { flex: 3 1 0; min-width: 0; display: flex; gap: 4px; }
@@ -6209,7 +6204,7 @@ body.sur-glace { overflow: hidden; }
   .sg-colonne .sg-j-ov { font-size: var(--t-4); }
   .sg-colonne .sg-j-nom { grid-area: 1 / 1; font-size: var(--t-2); text-overflow: ellipsis; }
   .sg-colonne .sg-j-c { grid-area: 2 / 1 / 3 / 3; }
-  .sg-colonne .sg-titre-u { gap: var(--esp-1); letter-spacing: 0.06em; white-space: nowrap; }
+  .cd .sg-colonne .sg-titre-u { margin-top: 2px; font-size: var(--t-1); gap: var(--esp-1); letter-spacing: 0.06em; white-space: nowrap; }
   .sg-accueil[data-pas="trios"] .sg-dit { grid-area: 2 / 1; align-self: center; margin-top: 40px; text-align: left; }
   .sg-fiche { align-content: start; }
   .sg-fiche-cotes { grid-template-columns: 1fr 1fr; gap: 2px var(--esp-2); }
@@ -6241,18 +6236,15 @@ body.sur-glace { overflow: hidden; }
 body.cartes-ouvert { overflow: hidden; }
 body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal { position: fixed; inset: 0; z-index: 420; display: flex; flex-direction: column; gap: var(--esp-2); padding: calc(var(--esp-2) + var(--safe-top)) var(--esp-3) calc(var(--esp-2) + var(--safe-bas)); background: var(--noir); color: var(--encre); font: 500 var(--t-2)/1.4 var(--corps); overflow: hidden; user-select: none; -webkit-user-select: none; }
+#cartesModal.cd { display: grid; gap: 0; padding: 0; background: var(--ardoise); }
 #cartesModal.surdirect { z-index: 440; padding: 0; background: none; pointer-events: none; }
 #cartesModal.surdirect > * { pointer-events: auto; }
 #cartesModal :where(h1, h2, h3, h4, p, ul, ol) { margin: 0; padding: 0; list-style: none; }
-#cartesModal :where(button:not(.btn, .pm-plan *, .pm-feuille *)) { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+:where(#cartesModal button:not(.btn, .pm-plan *, .pm-feuille *, .cd *)) { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
 :where(#cartesModal :is(.pm-plan, .pm-feuille) button:not(.btn)) { color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 #cartesModal table { border-collapse: collapse; width: 100%; }
-#cartesModal h2 { font: 700 var(--t-4)/1.1 var(--display); letter-spacing: 0.04em; text-transform: uppercase; }
-#cartesModal h2 small { margin-left: var(--esp-2); font: 600 var(--t-2)/1 var(--corps); letter-spacing: 0; text-transform: none; color: var(--encre-3); }
-#cartesModal .et { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-2); }
 #cartesModal .note, #cartesModal .rien { font-size: var(--t-2); line-height: 1.4; color: var(--encre-3); }
 #cartesModal .aide { padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: color-mix(in srgb, var(--or) 14%, var(--fond-1)); border-left: 3px solid var(--or); }
-#cartesModal .aide-b { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 1px solid var(--filet); border-radius: 50%; background: var(--fond-2); font: 700 var(--t-4)/1 var(--display); text-align: center; }
 #cartesModal .vis { width: 36px; height: 36px; border: 2px solid var(--vif, var(--filet)); }
 #cartesModal .pile { display: inline-flex; flex: none; }
 #cartesModal .pile .vis + .vis { margin-left: -9px; }
@@ -6379,47 +6371,17 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 .pm-j.bout b { background: var(--mauvais); }
 .pm-j.sur { outline: 1px solid var(--blanc); }
 /* L'écran : un milieu qui défile, le bas sous le pouce. */
-#cartesModal .avant, #cartesModal .fin { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--esp-3); max-width: 680px; width: 100%; margin: 0 auto; }
+#cartesModal .fin { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--esp-3); max-width: 680px; width: 100%; margin: 0 auto; }
 #cartesModal .bas { flex: none; display: flex; gap: var(--esp-2); max-width: 680px; width: 100%; margin: 0 auto; }
 #cartesModal .bas .btn { flex: 1 1 auto; }
 #cartesModal .bas.deux .btn:first-child { flex: none; }
-/* L'avant-match. */
-#cartesModal .av-tete { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
-#cartesModal .av-b { display: flex; gap: var(--esp-2); }
 #cartesModal h1 { font: 800 var(--t-6)/1 var(--display); text-transform: uppercase; letter-spacing: 0.02em; }
 #cartesModal h1 small { display: block; margin-top: var(--esp-1); font: 600 var(--t-2)/1 var(--corps); text-transform: none; color: var(--or); }
-#cartesModal .affiche { position: relative; isolation: isolate; overflow: hidden; min-height: 264px; padding: var(--esp-3) var(--esp-2); border-radius: var(--r-2); display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: var(--esp-1); }
-#cartesModal .affiche .et { color: var(--encre); }
-#cartesModal .vs { align-self: end; margin-bottom: 4px; font: 700 var(--t-2)/1 var(--display); text-transform: uppercase; color: var(--encre-3); }
-#cartesModal .aff-club { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); min-width: 0; text-align: center; }
-#cartesModal .aff-club b { font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; }
-#cartesModal .aff-club small { color: var(--encre-2); font-variant-numeric: tabular-nums; }
-#cartesModal .bloc { display: flex; flex-direction: column; gap: var(--esp-2); }
-#cartesModal .soir-nom { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--esp-2); }
-#cartesModal .soir-nom b { font: 700 var(--t-4)/1.1 var(--display); }
-#cartesModal .soir-nom em { font-style: normal; font-weight: 700; color: var(--or); }
-#cartesModal .lieu { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-1); }
-#cartesModal .lieu button { min-height: 44px; display: grid; place-items: center; border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); font: 700 var(--t-3)/1 var(--display); color: var(--encre-2); }
-#cartesModal .lieu button.choisi { color: var(--encre); border-color: var(--club-vif); background: color-mix(in srgb, var(--club-vif) 22%, var(--fond-2)); }
 #cartesModal .faits { display: flex; flex-direction: column; gap: var(--esp-1); }
 #cartesModal .faits li { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--esp-2); padding: var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: var(--fond-1); }
 #cartesModal .faits span { grid-column: 1 / -1; font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); }
 #cartesModal .faits b { font: 600 var(--t-3)/1.2 var(--display); }
 #cartesModal .faits em { font-style: normal; color: var(--encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-#cartesModal .clubs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-1); }
-#cartesModal .club { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; min-height: 48px; padding: var(--esp-1) var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-1); background: var(--fond-2); }
-#cartesModal .club span { display: flex; flex-direction: column; min-width: 0; }
-#cartesModal .club b { font: 700 var(--t-4)/1.05 var(--display); }
-#cartesModal .club small { color: var(--encre-3); }
-#cartesModal .club.choisi { border-color: var(--vif); background: color-mix(in srgb, var(--vif) 24%, var(--fond-2)); box-shadow: inset 3px 0 0 var(--vif); }
-#cartesModal .club.choisi small { color: var(--encre-2); }
-#cartesModal .club:disabled { opacity: 0.28; }
-#cartesModal .club.hasard { justify-content: center; border-style: dashed; }
-#cartesModal .amort { display: flex; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-3); border: 1px solid color-mix(in srgb, var(--mauvais) 40%, var(--filet)); border-radius: var(--r-2); background: var(--fond-1); }
-#cartesModal .amort input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--mauvais); }
-#cartesModal .amort span { display: flex; flex-direction: column; gap: var(--esp-1); }
-#cartesModal .amort b { font: 700 var(--t-4)/1.1 var(--display); text-transform: uppercase; color: var(--mauvais); }
-#cartesModal .amort small { color: var(--encre-2); line-height: 1.4; }
 /* Les feuilles par-dessus : les règles, la collection. */
 #cartesModal .mc-voile { position: fixed; inset: 0; z-index: 5; background: color-mix(in srgb, var(--noir-pur) 66%, transparent); }
 #cartesModal .feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; gap: var(--esp-2); max-width: 680px; max-height: 92dvh; margin: 0 auto; padding: var(--esp-3) var(--esp-3) calc(var(--esp-3) + var(--safe-bas)); border-radius: var(--r-2) var(--r-2) 0 0; border-top: 1px solid var(--filet); background: var(--fond-2); color: var(--encre); font: 500 var(--t-2)/1.4 var(--corps); }
@@ -6456,9 +6418,9 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 .live-ligne.jeu-carte.fort { background: color-mix(in srgb, var(--or) 16%, transparent); }
 /* La fin : le pointage, le sommaire du jeu, ce que les cartes ont donné. */
 #cartesModal .fin section { display: flex; flex-direction: column; gap: var(--esp-2); }
-#cartesModal .fin h2 { font-size: var(--t-3); letter-spacing: 0.08em; color: var(--encre-3); }
+#cartesModal .fin h2 { font: 700 var(--t-3)/1.1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-3); }
+#cartesModal .fin h2 small { margin-left: var(--esp-2); font: 600 var(--t-2)/1 var(--corps); letter-spacing: 0; text-transform: none; }
 #cartesModal .f-tete { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); padding: var(--esp-4) var(--esp-3); border-radius: var(--r-2); border: 1px solid var(--filet); background: linear-gradient(180deg, color-mix(in srgb, var(--club-vif) 32%, var(--fond-1)), var(--fond-1)); text-align: center; }
-#cartesModal .f-tete .av-b { position: absolute; top: var(--esp-2); right: var(--esp-2); }
 #cartesModal .f-tete.d { background: var(--fond-1); }
 #cartesModal .f-tete.d h1 { color: var(--encre-2); }
 #cartesModal .score { display: flex; align-items: center; justify-content: center; gap: var(--esp-2); font: 700 var(--t-5)/1 var(--display); }

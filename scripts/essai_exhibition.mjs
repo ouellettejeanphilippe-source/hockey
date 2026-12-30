@@ -32,28 +32,39 @@ const cles = () => page.evaluate(() => Object.keys(localStorage).filter(k => k.s
 const avant = await cles();
 
 await page.click('[data-menu="exhibition"]');
-await page.waitForSelector('#exhibitionModal .exh-bandeau', { timeout: 20000 });
-console.log('1. exhibition ouverte, affiche de départ :', await page.$$eval('.exh-bandeau b', l => l.map(x => x.textContent).join(' @ ')));
+await page.waitForSelector('#exhibitionModal .cd-club', { timeout: 20000 });
+console.log('1. exhibition ouverte, affiche de départ :', await page.$$eval('.cd-club .cd-mots b', l => l.map(x => x.textContent).join(' @ ')));
 
 // Les visiteurs : les Oilers de 1983-84.
 const choisir = async (cote, saison, club) => {
-  await page.click(`.exh-cote[data-cote="${cote}"] .exh-bandeau`);
-  await page.waitForSelector(`.exh-cote[data-cote="${cote}"] .exh-saison`);
-  await page.selectOption(`.exh-cote[data-cote="${cote}"] .exh-saison`, saison);
-  await page.waitForSelector(`.exh-cote[data-cote="${cote}"] .exh-club[data-club="${club}"]`);
+  await page.click(`.cd-club-b[data-cote="${cote}"]`);
+  await page.waitForSelector('.cd-epoque select');
+  await page.selectOption('.cd-epoque select', saison);
+  await page.waitForFunction(v => document.querySelector('.cd-epoque select')?.value === v && !document.querySelector('.exh.occupe'), saison);
+  await page.waitForSelector(`.cd-grille [data-v="${club}"]`);
+};
+const affichee = () => page.$$eval('.cd-club', l => l.map(x => `${x.querySelector('.cd-mots b').textContent} ${x.querySelector('select').value}`).join(' @ '));
+const jouer = async v => {
+  if (await page.$('[data-exh="recule"]')) await page.click('[data-exh="recule"]');
+  await page.click(`[data-exh="quoi"][data-v="${v}"]`);
+  await page.waitForSelector(`[data-exh="quoi"][data-v="${v}"][aria-pressed="true"]`);
+  await page.click('.cd-pied [data-exh="jouer"]');
 };
 await choisir('vis', '1983-84', 'EDM');
 // Les écussons viennent du réseau : on attend qu'ils soient là avant la capture.
-await page.waitForFunction(() => [...document.querySelectorAll('.exh-club img')].every(i => i.complete), null, { timeout: 8000 }).catch(() => null);
+await page.waitForFunction(() => [...document.querySelectorAll('.cd-grille img')].every(i => i.complete), null, { timeout: 8000 }).catch(() => null);
 await page.screenshot({ path: `${DOSSIER}/exh-choix.png` });
-const nClubs = await page.$$eval('.exh-cote[data-cote="vis"] .exh-club', l => l.length);
+const nClubs = await page.$$eval('.cd-grille button', l => l.length);
 console.log('2. le sélecteur de 1983-84 :', nClubs, 'clubs');
 verifier(nClubs >= 20, `1983-84 devrait offrir ses 21 clubs (${nClubs})`);
-await page.click('.exh-cote[data-cote="vis"] .exh-club[data-club="EDM"]');
+verifier(await page.$$eval('.cd-grille b', l => l.every(b => /^\d\d$/.test(b.textContent))), 'un club ne dit pas sa cote');
+await page.click('.cd-grille [data-v="EDM"]');
+await page.waitForSelector('.cd-club');
 await choisir('loc', '1976-77', 'MTL');
-await page.click('.exh-cote[data-cote="loc"] .exh-club[data-club="MTL"]');
+await page.click('.cd-grille [data-v="MTL"]');
+await page.waitForSelector('.cd-club');
 await page.waitForTimeout(200);
-const affiche = await page.$$eval('.exh-bandeau b', l => l.map(x => x.textContent).join(' @ '));
+const affiche = await affichee();
 console.log('3. l\'affiche :', affiche);
 verifier(/Oilers/.test(affiche) && /Canadiens/.test(affiche), `l'affiche choisie n'est pas là (${affiche})`);
 
@@ -66,7 +77,11 @@ const duel = await page.evaluate(() => ({
 console.log('   face-à-face :', JSON.stringify(duel));
 verifier(duel.lignes.length === 4 && duel.lignes.every(l => Number.isFinite(l.x) && Number.isFinite(l.y) && !(l.g && l.d) && (l.x === l.y || l.g === l.x > l.y)), 'le face-à-face ne met pas l\'or au club qui mène');
 verifier(duel.joueurs.length === 8 && duel.joueurs.every(t => /\d/.test(t) && !/NaN|undefined/.test(t)), 'le face-à-face ne nomme pas quatre joueurs par club');
-await page.click('.exh-actions [data-exh="match"]');
+/* Les flèches, sur place : le club voisin et l'année d'à côté, puis retour. */
+const fleche = async (g, v) => { const la = await affichee(); await page.click(`[data-exh="${g}"][data-cote="vis"][data-v="${v}"]`); await page.waitForFunction(x => [...document.querySelectorAll('.cd-club')].map(c => `${c.querySelector('.cd-mots b').textContent} ${c.querySelector('select').value}`).join(' @ ') !== x, la); return affichee(); };
+const autre = await fleche('voisin', 1), pareil = await fleche('voisin', -1), an = await fleche('annee', 1), revenu0 = await fleche('annee', -1);
+verifier(autre !== affiche && pareil === affiche && /Oilers 1984-85/.test(an) && revenu0 === affiche, `les flèches ne tournent pas le club et l'année (${autre} · ${an} · ${revenu0})`);
+await jouer('match');
 await page.waitForSelector('.exh-boite .exh-tableau', { timeout: 20000 });
 const match = await page.evaluate(() => {
   const s = [...document.querySelectorAll('.exh-final b')].map(b => Number(b.textContent));
@@ -82,7 +97,7 @@ await page.$eval('.exh-resultat', e => e.scrollIntoView());
 await page.screenshot({ path: `${DOSSIER}/exh-match.png` });
 
 // Le direct, puis retour.
-await page.click('.exh-regarder');
+await page.click('[data-exh="regarder"]');
 await page.waitForSelector('#liveModal', { state: 'visible', timeout: 10000 });
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${DOSSIER}/exh-direct.png` });
@@ -93,7 +108,7 @@ console.log('5. le direct s\'ouvre et rend la main :', revenu);
 verifier(revenu, 'après le direct, l\'exhibition n\'est pas revenue');
 
 // Une série.
-await page.click('.exh-actions [data-exh="serie"]');
+await jouer('serie');
 await page.waitForSelector('.exh-matchs li', { timeout: 20000 });
 const serie = await page.evaluate(() => ({ n: document.querySelectorAll('.exh-matchs li').length, tete: document.querySelector('.exh-serie-tete').textContent.replace(/\s+/g, ' ').trim(), dernier: [...document.querySelectorAll('.exh-etat')].pop().textContent }));
 console.log('6. une série :', JSON.stringify(serie));
@@ -104,7 +119,7 @@ await page.$eval('.exh-serie', e => e.scrollIntoView());
 await page.screenshot({ path: `${DOSSIER}/exh-serie.png` });
 
 // Cent matchs.
-await page.click('.exh-actions [data-exh="fois"]');
+await jouer('fois');
 await page.waitForSelector('.exh-barre', { timeout: 30000 });
 const fois = await page.evaluate(() => ({ barre: [...document.querySelectorAll('.exh-barre span')].map(s => s.textContent), victoires: [...document.querySelectorAll('.exh-fois-noms small')].map(s => s.textContent) }));
 console.log('7. cent matchs :', JSON.stringify(fois));
@@ -114,12 +129,14 @@ await page.$eval('.exh-fois', e => e.scrollIntoView());
 await page.screenshot({ path: `${DOSSIER}/exh-fois.png` });
 
 // Le hasard d'un côté.
-await page.click('.exh-cote[data-cote="loc"] .exh-bandeau');
-await page.click('.exh-cote[data-cote="loc"] [data-exh="hasard"]');
-await page.waitForTimeout(300);
-console.log('8. les locaux au hasard :', await page.$eval('.exh-cote[data-cote="loc"] .exh-bandeau', b => b.textContent.replace(/\s+/g, ' ').trim()));
+await page.keyboard.press('Escape');   // du résultat aux deux clubs : un écran, pas la sortie
+await page.waitForSelector('#exhibitionModal .cd-club');
+await page.click('.cd-club-b[data-cote="loc"]');
+await page.click('[data-exh="de"]');
+await page.waitForSelector('.cd-club');
+console.log('8. les locaux au hasard :', (await affichee()).split(' @ ')[0]);
 
-await page.click('#exhibitionModal .exh-fermer');
+await page.click('#exhibitionModal [data-exh="fermer"]');
 await page.waitForSelector('#menuDepart', { timeout: 5000 });
 const apres = await cles();
 console.log('9. fermée : le menu revient ; les parties sauvegardées', avant === apres ? 'intactes' : `ONT BOUGÉ (${avant} → ${apres})`);

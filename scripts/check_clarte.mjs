@@ -351,7 +351,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     ['Rien ne compte pour ta partie', [...src('js/sur-glace.js').matchAll(/localStorage\.setItem\((\w+)/g)].every(m => ['CLE', 'CLE_MATCH', 'CLE_SAISON'].includes(m[1])) && !/from '\.\/(partie|sauvegardes|run|game)\.js'/.test(src('js/sur-glace.js')), 'Sur glace ne garde rien'],
     [`Une saison : ${SAISON.matchs} matchs, puis les séries`, true, 'la saison de Sur glace'],
     // Simulé : un match, une série, cent matchs (js/exhibition.js).
-    [`une série 4 de 7, ou ${Number((src('js/exhibition.js').match(/jouerExhibition\(\[loc, vis\], graine, quoi, (\d+)\)/) || [])[1])} matchs`, />Série 4 de 7</.test(src('js/exhibition.js')), 'ce que Simulé joue'],
+    [`une série 4 de 7, ou ${Number((src('js/exhibition.js').match(/jouerExhibition\(\[loc, vis\], graine, quoi, (\d+)\)/) || [])[1])} matchs`, /serie: \['Série 4 de 7'/.test(src('js/exhibition.js')), 'ce que Simulé joue'],
     // Sur table : le match au plateau s'appelle « match rapide » ; « exhibition » est à Simulé.
     ['« Jouer un match rapide », dans sa Nouvelle partie', />Jouer un match rapide</.test(html) && /titre: 'Match rapide'/.test(src('js/modes-table.js')), 'le match rapide'],
   ];

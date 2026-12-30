@@ -39,7 +39,7 @@
 import { axes20, cote20, niveauDe } from './niveaux.js';
 import { getTraits, TRAITS } from './traits.js';
 import { FORCES, traitDeGlace } from './glace-traits.js';
-import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN, badgesDe, profilsDe, PALIERS } from './sim.js';
+import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN, badgesDe, profilsDe, PALIERS, copieDeJoueur } from './sim.js';
 import { auBonPoste } from './impact.js';
 import { passesRelatives } from './ratings.js';
 import { statsDeTable } from './table.js';
@@ -293,7 +293,7 @@ export const CALIBRE = {
  * l'agent de la physique, sur ses 33 paires, 29, 21 et 50 — ses poids. Avant (0,40, 0,35, 0,25), l'écart d'OV prédisait
  * la victoire à 0,84 ; maintenant à 0,90. Detroit 1993-94 (Essensa) contre Montréal (Roy) se lisait 89 contre 80, et
  * Detroit gagne 50 % ; il se lit 82 contre 84. Remesuré après #620 (le gardien qui pousse, un peu moins large) : 59, −3 et
- * 44 % ; le gardien pèse encore près de la moitié, l'ATT prend la place de la DEF ; 0,82 → 0,86, et Detroit gagne 67 %. UNE SEULE OV : seul js/sur-glace.js importe ce module ;
+ * 44 % ; le gardien pèse encore près de la moitié, l'ATT prend la place de la DEF ; 0,82 → 0,86, et Detroit gagne 67 %. UNE SEULE OV : aux menus de « Un match » (Simulé, À cartes et Sur glace ; JP, 30 déc. 2026), le même club dit la même ;
  * le Rogue, le 82-0 et Sur table jouent le moteur de saison (js/sim.js, où le gardien pèse environ 30 %) avec ses
  * propres cotes, que ce changement ne touche pas).
  */
@@ -326,3 +326,14 @@ export function lireLAlignement(al, tous) {
   const lire = p => ({ ...lireLeJoueur(p, tous), p });
   return { trios: al.trios.map(t => t.map(lire)), paires: al.paires.map(t => t.map(lire)), gardien: al.gardien ? lire(al.gardien) : null, auxiliaire: al.auxiliaire ? lire(al.auxiliaire) : null };
 }
+/** Un club d'une saison (`e`, son shard), lu : son meilleur alignement, sur des copies, et ses huit cotes sur 100. */
+export function lireLeClub(e, code) {
+  const tous = e.players || Object.values(e.byTeam).flat(), an = e.an || null, base = alignementDeGlace((e.byTeam[code] || []).map(copieDeJoueur));
+  return { base, tous, an, cotes: clubSur100(lireLAlignement(base, tous), tous, code, an) };
+}
+/** Les clubs d'une saison qui ont de quoi remplir un alignement (`f` avants, `d` défenseurs, `g` gardiens), par nom. */
+export const clubsGarnis = (e, nom, [f, d, g]) => Object.entries(e.byTeam)
+  .filter(([, pool]) => pool.filter(p => p.p === 'F').length >= f && pool.filter(estD).length >= d && pool.filter(p => p.p === 'G').length >= g)
+  .map(([t]) => t).sort((a, b) => nom(a).localeCompare(nom(b), 'fr'));
+/** « Attaque 92, défense 83, filet 90 », sous le nom d'un club. */
+export const motDesCotes = c => `attaque ${c.att}, défense ${c.def}, filet ${c.gar}`;
