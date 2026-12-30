@@ -1,2 +1,2 @@
-**Les premiers cartons sont écartés. Recherche avant la production des séries.**
-Dans `docs/maquettes/cartons/`, 58 références visuelles, onze décennies et une étude de fabrication. Aucun changement au jeu. Les premiers essais restent en brouillon.
+**Six cartes témoins, une par décennie à partir des années 1970.**
+Les PNG et SVG de `docs/maquettes/cartons/temoins/` ont sept ouvertures transparentes, dont deux pour Québec. Les 330 premiers essais sont écartés. Aucun changement au jeu.

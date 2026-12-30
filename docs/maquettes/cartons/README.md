@@ -1,6 +1,8 @@
-# Cartes de hockey · recherche avant production
+# Cartes de hockey · études par décennie
 
-**Les 330 premiers essais sont écartés.** JP veut des collections originales qui pourraient avoir existé à leur époque. Aucun cadre de la première passe n’est à intégrer. Cette PR reste en brouillon. La production des nouvelles séries est en pause.
+**[Voir les six cartes témoins de 1970 à 2020](temoins/)** — seule sélection à juger.
+
+**Les 330 premiers essais sont écartés.** JP veut des collections originales qui pourraient avoir existé à leur époque. Aucun cadre de la première passe n’est à intégrer. Cette PR reste en brouillon. La production en série reste en pause.
 
 ## Dossier de travail
 
@@ -20,7 +22,7 @@ Le premier choix sera **ce qui fait reconnaître la série**. Pour certaines col
 
 ## Mandat pour la suite
 
-Conserver l’objectif d’environ **30 propositions par décennie**, soit 11 décennies. Ne pas compter un changement de couleur, de joueur ou de fini comme une nouvelle composition. Respecter le 5:7 du jeu et profiter de son format couché quand l’action le justifie.
+Pour cette revue, partir des années 1970 et garder une proposition par décennie. Le dossier historique conserve les onze décennies de recherche. Ne pas compter un changement de couleur, de joueur ou de fini comme une nouvelle composition. Respecter le 5:7 du jeu et profiter de son format couché quand l’action le justifie.
 
 - Décrire pour chaque piste le produit, son public, le choix photographique, le rôle du texte et la technique d’impression évoquée.
 - Croiser plusieurs références. Donner à la série une organisation originale. Écarter toute reprise de l’habillage complet d’une collection existante, même avec un logo remplacé.
