@@ -1245,6 +1245,26 @@ if (enabled) {
     if (etroit > 0) errors.push(`à 360 px, les points du classement sortent de ${etroit} px`);
     if (tel.vide > 2) errors.push(`la barre d'onglets laisse un trou de ${tel.vide} px à droite`);
     if (tel.rognes.length) errors.push(`les lettres des onglets sont rognées : ${tel.rognes.join(', ')}`);
+    /* LA SAISON PAR TRIO, ET LES JOUEURS (lot 45) : trois tuiles de front par trio sous leur total, toute la tuile ouvre la fiche ; les boutons de Joueurs sur une rangée. */
+    const touche = s => page.locator(`#navbar .navtab[data-section="${s}"]`).click().then(() => page.waitForTimeout(300));
+    await touche('lignes');
+    const tu = await page.evaluate(() => {
+      const chiffre = e => parseInt(e.textContent, 10), unites = [...document.querySelectorAll('#resultHost .rr-unite')], bas = document.querySelector('#navbar').getBoundingClientRect().top;
+      const trios = unites.slice(0, 4).map(u => [...u.querySelectorAll('.rrow')]);
+      return { total: unites.length, front: trios.every(t => t.length === 3 && new Set(t.map(r => r.offsetTop)).size === 1), vus: trios.flat().filter(r => r.getBoundingClientRect().bottom <= bas + 1).length,
+        faux: trios.filter((t, i) => t.reduce((n, r) => n + chiffre(r.querySelector('.rr-cle')), 0) !== chiffre(unites[i].querySelector('h4 b'))).length,
+        coupes: [...document.querySelectorAll('#resultHost .rr-rang :is(.rr-cle, .rr-ba, .rr-pm, .inj)')].filter(e => { const r = e.getBoundingClientRect(), t = e.closest('.rrow').getBoundingClientRect(); return r.width && (r.left < t.left || r.right > t.right + 1); }).length };
+    });
+    await page.locator('#resultHost .rrow').first().click({ position: { x: 6, y: 6 } });
+    const fiche = await page.waitForSelector('#hockeyCardModal', { state: 'visible', timeout: 5000 }).then(() => true, () => false);
+    await page.keyboard.press('Escape');
+    if (tu.total !== 9 || !tu.front || tu.vus !== 12 || tu.faux || tu.coupes || !fiche) errors.push(`Lignes après la saison, au téléphone : ${JSON.stringify(tu)}, la tuile ${fiche ? 'ouvre' : 'n\'ouvre pas'} la fiche`);
+    await touche('joueurs');
+    const rangs = await page.$$eval('.jr-barre button', l => new Set(l.map(b => b.offsetTop + b.offsetParent.offsetTop)).size);
+    if (rangs !== 1) errors.push(`Joueurs au téléphone : les boutons sur ${rangs} rangées`);
+    await cibles44('Joueurs après la saison');
+    console.log(`   la saison par trio : ${tu.vus} avants à l'écran, les totaux font la somme`);
+    await touche('ligue');
     /*
      * LES MENEURS S'OUVRENT VITE, ET PERSONNE N'Y MANQUE (25 déc. 2026) : sept cents rangées d'un coup figeaient un
      * téléphone lent neuf secondes. Le tableau n'en pose que les premières ; au défilement, il les a toutes, dans l'ordre.

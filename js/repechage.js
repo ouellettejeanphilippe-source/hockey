@@ -647,7 +647,7 @@ function bandesDeLaRoulette(v, quoi) {
  * et on ne savait pas lequel. « 2e trio · C » le dit. La zone reste sur la
  * pastille du joueur, là où elle sert à décider.
  */
-const uniteNom = s => !s ? '' : s.scratch ? 'Réserve' : s.group === 'G' ? 'Gardiens'
+export const uniteNom = s => !s ? '' : s.scratch ? 'Réserve' : s.group === 'G' ? 'Gardiens'
   : s.group === 'D' ? UNIT_NAMES_D[s.unit] : UNIT_NAMES_F[s.unit];
 export const slotShort = s => (s ? (s.role.startsWith(uniteNom(s)) ? s.role : `${uniteNom(s)} · ${s.role}`) : '—');
 
