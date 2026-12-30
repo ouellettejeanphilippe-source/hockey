@@ -1,3 +1,11 @@
+# Référence visuelle retenue pour la suite
+
+![Première série avec les photos du jeu](originaux.png)
+
+Les [six originaux](https://github.com/ouellettejeanphilippe-source/hockey/tree/96afd4f/docs/maquettes/cartons/temoins) servent de référence graphique. Cet aperçu utilise les photos disponibles dans le jeu, parfois d’une autre saison. Le médaillon de Québec reçoit l’écusson pour conserver une seule photo. Pour la suite, garder une seule occurrence du logo de Québec.
+
+Les essais ci-dessous sont conservés pour comparaison.
+
 # Six essais de cartes générées individuellement
 
 Chaque PNG contient le décor et une ouverture alpha pour une seule photo. Les noms et les logos restent à ajouter par le jeu. La carte Chrome se lit à l’horizontale.
