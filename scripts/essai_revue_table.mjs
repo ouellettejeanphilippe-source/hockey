@@ -127,7 +127,7 @@ async function ouvrir(scene, [saison, ta, tb] = ['1976-77', 'MTL', 'BOS']) {
       A: table.equipeDeTable(`${ta} ${saison}`, ta, club(ta), 'A'),
       B: table.equipeDeTable(`${tb} ${saison}`, tb, club(tb), 'B'),
       graine: `revue-${scene}`, titre: 'Essai', sousTitre: 'La revue',
-      ctx: { esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, mug: game.headshotHtml, niveau: () => 'PRO', preparer: SCENES[scene] },
+      ctx: { esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, mug: game.headshotHtml, court: (await import('/js/bilan.js')).teamShort, niveau: () => 'PRO', preparer: SCENES[scene] },
       onTermine: () => {},
     });
   }, [scene, saison, ta, tb]);
@@ -156,11 +156,11 @@ await page.waitForTimeout(400);
 const lf = await page.evaluate(() => {
   const b = document.querySelector('#tableModal .t-feuille-suite');
   const r = b && b.getBoundingClientRect();
-  return { chiffres: [...document.querySelectorAll('#tableModal .tf-chiffres span')].map(s => s.innerText.replace(/\s+/g, ' ').trim()), bouton: r ? [Math.round(r.width), Math.round(r.height)] : null };
+  return { rangs: document.querySelectorAll('#tableModal .mt-cmp tr').length, chiffres: [...document.querySelectorAll('#tableModal .mt-etoiles small')].flatMap(s => s.textContent.split(/ · |, /)).map(s => s.trim()), bouton: r ? [Math.round(r.width), Math.round(r.height)] : null };
 });
 await capture('revue-2-feuille');
-const fautes = lf.chiffres.filter(t => /^[01] \S+s\b/.test(t) || /^(?:[2-9]|\d\d+) (?:lancer|revirement|mise|punition)\b(?!s)/.test(t));
-exiger('la feuille : « 1 lancer », « 1 mise en échec », « 1 revirement » (le pluriel suit le nombre)', lf.chiffres.length >= 8 && !fautes.length, fautes.length ? fautes.join(' · ') : lf.chiffres.slice(0, 4).join(' · '));
+const fautes = lf.chiffres.filter(t => /^[01] \S+s\b/.test(t) || /^(?:[2-9]|\d\d+) (?:but|passe|lancer|arrêt|revirement|mise|punition)\b(?!s)/.test(t));
+exiger('la feuille : sept stats côte à côte, et aux étoiles « 1 but », « 1 lancer » (le pluriel suit le nombre)', lf.rangs === 7 && lf.chiffres.length >= 3 && !fautes.length, fautes.length ? fautes.join(' · ') : lf.chiffres.slice(0, 4).join(' · '));
 exiger('la feuille : « Continuer » fait 44 px au moins', !!lf.bouton && Math.min(...lf.bouton) >= 44, lf.bouton ? `${lf.bouton[0]} × ${lf.bouton[1]} px` : 'introuvable');
 
 /* ---------- 6. Le dé se décompose : « dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » ---------- */

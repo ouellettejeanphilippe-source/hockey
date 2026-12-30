@@ -46,10 +46,14 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **La série tient dans sa carte** : sept cases, le score de ton club d'abord, vert gagné, rouge perdu, « P » en prolongation, « Ce soir » cerclé d'or ; une case jouée ouvre son sommaire. Pas de liste des matchs en dessous, ni de deuxième compte des victoires. Sous 1200 px, les boutons tiennent sur une rangée — `smoke`.
 - **Le rapport d'éclaireur en tableau** : sa vedette et son gardien, puis par ligne ce que la sienne fait bien et ta chimie en mots (`motChimie`), jamais en points. Ta série finie, les autres séries de la ronde prennent sa place.
 
+## Le même match partout (JP, 30 déc. 2026, sur maquette : « Oui, partout »)
+
+- **Un pointage, une pause, une fin** (js/pointage.js, `.pt` et `.mt` ; docs/refonte-v47-le-meme-match.md) : le direct, Sur table et Sur glace les bâtissent de là, jamais à la main. ॥ à gauche, le pointage de 48 px, ? (⤢ sur Sur glace) ; la pause se quitte par ‹ ou « Reprendre », le match par « Quitter » ; la fin dit qui gagne, puis Étoiles, Buts, Chiffres. La glace et ses gestes restent à chaque mode — `smoke`, `smoke_table`, `essai_glace_but`.
+
 ## Le direct au téléphone (JP, 30 déc. 2026)
 
 - **Le fil prend la largeur** : debout, l'heure et l'écusson partagent une colonne, les commandes une rangée (« La fin » à l'œil, « Passer à la fin » au lecteur d'écran), et l'état d'une série se lit dans ses points — `smoke`.
-- **La bannière d'un but ne cache rien** : ni la glace, ni la ligne du but, ni les commandes. Debout, elle tient dans la bande du filtre ; couché, dans celle d'en haut à droite, que les onglets prennent en pause et à la fin — `smoke`.
+- **La bannière d'un but ne cache rien** : ni la glace, ni la ligne du but, ni les commandes. Debout, elle prend la ligne du match, au-dessus de la glace, le temps de la dire ; couché, dans celle d'en haut à droite, que les onglets prennent en pause et à la fin — `smoke`.
 
 ## Le bilan du 82-0 au téléphone (29 déc. 2026)
 

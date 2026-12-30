@@ -1443,17 +1443,16 @@ function setupEvents() {
   brancherGlisser();
   brancherRetour([
     fermerCoucheDuDessus,
-    // Le direct a sa propre sortie : la saison ne se laisse pas à moitié révélée.
-    () => !!($('liveModal') && $('liveModal').style.display === 'flex'),
+    // Le retour au direct fait ce que fait ॥ ou ‹ : la pause, puis le match ; la saison ne se laisse pas à moitié révélée.
+    () => { const d = $('liveModal'); if (!d || d.style.display !== 'flex') return false; d.querySelector('.live-pause').click(); return true; },
     // UN MATCH SUR TABLE (la revue du 21 déc. 2026 : le retour d'Android n'y faisait rien). Comme ailleurs, il remonte d'un
-    // niveau : les règles ou le volet ouverts se ferment ; sinon il fait ce que fait ✕, qui DEMANDE avant de laisser filer
-    // le match (js/plateau.js `demanderFermer`) ; la question, couche du dessus, se ferme au retour suivant (« Rester »).
+    // niveau : le volet déplié se ferme ; sinon il fait ce que fait ॥ ou ‹ : la pause, puis le match (« Quitter » y demande avant).
     () => {
       const t = $('tableModal');
       if (!t || t.style.display !== 'flex') return false;
       // (le volet est toujours dans la page, son ✕ aussi : il ne compte que déplié, `aria-expanded` de son bouton)
       const deplie = !!t.querySelector('.t-volet-btn[aria-expanded="true"]');
-      const b = ['.t-regles-fermer', ...(deplie ? ['.t-volet-fermer'] : []), '.table-close'].map(s => t.querySelector(s)).find(x => x && x.checkVisibility());
+      const b = ['.t-regles-fermer', ...(deplie ? ['.t-volet-fermer'] : []), '.table-pause'].map(s => t.querySelector(s)).find(x => x && x.checkVisibility());
       if (b) b.click();
       return true;
     },
@@ -1940,6 +1939,8 @@ document.addEventListener('click', ev => {
   bulleDef.style.top = `${r.bottom + 6 + h < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)}px`;
 });
 window.addEventListener('scroll', fermerBulle, true);
+// Le « ? » du match (js/pointage.js) : les règles du jeu, par-dessus le direct arrêté.
+document.addEventListener('click', ev => { if (ev.target.closest('.mt-regles')) ouvrirRegles(); });
 /*
  * LES RÈGLES (1.0, R1) : un écran secondaire du Menu, par-dessus tout. Le
  * Retour (Échap, B, le bouton d'Android, « ‹ Retour ») le referme et rend le

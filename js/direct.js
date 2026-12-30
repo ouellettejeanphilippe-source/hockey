@@ -28,6 +28,8 @@ import { tempsRestant, NOM_PERIODE, profil, motDeBlessure } from './recit.js';
 import { commentateur, nomDeMicro } from './commentaire.js';
 import { causeDuBut } from './causes.js';
 import { jouerSon } from './sons.js';
+import { troisEtoiles } from './entracte.js';
+import { poserLePointage, motDePeriode, onglets as barreDOnglets, comparer, parPeriode, etoiles, titreDeFin, bascule } from './pointage.js';
 import { allumerLeBut } from './mouvement.js';
 import { ord, ordF, cap, nom, varsEquipe, generateur, poser, adverse as autre, nomCourt, phraseDeClubs } from './util.js';
 import { creerGlace } from './glace.js';
@@ -49,58 +51,45 @@ const rng = generateur;
 const VITESSES = [0.5, 1, 2, 4, 8];  // minutes de jeu par seconde réelle
 const ETIQ_VITESSE = { 0.5: '×½', 1: '×1', 2: '×2', 4: '×4', 8: '×8' };
 const CLE_VITESSE = 'cap82_direct_vitesse';
-/* Une commande du direct : son mot, et l'icône qui le remplace où la rangée est serrée (style.css, `.live-sheet.debout`). */
-const COMMANDE = (icone, mot) => `<svg class="ico" aria-hidden="true"><use href="#${icone}"/></svg><span class="lbl">${mot}</span>`;
 const CLE_TOUS_TIRS = 'cap82_tous_tirs';   // le fil : les jeux marquants (défaut) ou tous les tirs (S70)
 const PAUSE_BUT = 1400;              // ms : l'horloge s'arrête sur un but
 const PAUSE_PERIODE = 1100;          // ms : entre deux périodes
 
 /* « ta formation » en tête de phrase devient « Ta formation ». */
-/* Le nom d'un joueur, en texte brut : le fil est du texte, pas des cartes. */
-const famille = p => nomCourt(nom(p));
 /* « Les Oilers l'emportent », « L'Avalanche l'emporte ». */
 const emporte = club => cap(phraseDeClubs("{le V} l'{V:emporte|emportent}", { V: club }));
 /* « 1er », « 12e » : le rang d'un but ou d'une passe dans les séries ou la saison. */
 
 /*
- * LES ONGLETS DU MATCH. Au match à cartes (`fixes`), ils sont là tout le match : Glace (la patinoire et les joueurs dessous),
- * Sommaire (le fil), Stats (JP, 16 déc. 2026 : *faudrait onglets genre glace, sommaire, stats*). Ailleurs le direct n'a qu'un
- * fil, et la barre ne s'ouvre qu'en pause, pour lire les statistiques du match à cet instant. `rendre` fabrique les stats.
+ * LES ONGLETS DU MATCH. Au match à cartes, ils sont là tout le match : Glace (la patinoire et les joueurs dessous), Sommaire (le fil),
+ * Stats (JP, 16 déc. 2026 : *faudrait onglets genre glace, sommaire, stats*). Ailleurs, le direct n'a que son fil. La pause, l'entracte et
+ * la fin posent les leurs (js/pointage.js), les mêmes dans tous les modes. `rendre` : { clé : ce qu'elle montre } ; « glace », « fil » et
+ * « plan » (tes cartes, js/plan.js) sont déjà à l'écran.
  */
-function ongletsDuMatch(modal, onglets, rendre, fixes) {
-  const barre = modal.querySelector('.live-onglets'), stats = modal.querySelector('.live-stats'), feed = modal.querySelector('.live-feed'), etat = modal.querySelector('.live-etat'), glace = modal.querySelector('.live-glace');
-  if (!barre || !stats) return { ouvrir() {}, fermer() {}, rafraichir() {} };
-  let courant = onglets[0].cle;
+function ongletsDuMatch(modal, rendre) {
+  const [barre, stats, feed, etat, glace] = ['.live-onglets', '.live-stats', '.live-feed', '.live-etat', '.live-glace'].map(s => modal.querySelector(s));
+  let courant = null, ici = [];
   const montrer = cle => {
     courant = cle;
-    barre.querySelectorAll('button').forEach(b => { const on = b.dataset.onglet === cle; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    feed.hidden = cle !== 'fil';
-    stats.hidden = cle !== 'stats';
-    if (etat) etat.hidden = cle !== (fixes ? 'glace' : 'fil');
-    if (fixes && glace) glace.hidden = cle !== 'glace';
-    if (cle === 'stats') stats.innerHTML = rendre();
-    else if (cle === 'fil') feed.scrollTop = 0;
+    barre.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.onglet === cle)));
+    feed.hidden = !!cle && cle !== 'fil';
+    stats.hidden = !cle || !rendre[cle];
+    const a = k => ici.some(o => o[0] === k);
+    glace.hidden = a('glace') && cle !== 'glace';
+    etat.hidden = a('plan') ? cle !== 'plan' : ici.length > 0 && cle !== 'glace';
+    stats.innerHTML = rendre[cle] ? rendre[cle]() : '';
+    if (cle === 'fil') feed.scrollTop = 0; else stats.scrollTop = 0;
   };
-  const poser = () => {
-    barre.innerHTML = onglets.map(o => `<button type="button" role="tab" data-onglet="${o.cle}">${o.titre}</button>`).join('');
-    barre.querySelectorAll('button').forEach(b => { b.onclick = () => montrer(b.dataset.onglet); });
-    barre.hidden = false;
-    montrer(courant);
-  };
-  if (fixes) poser();
+  barre.onclick = ev => { const b = ev.target.closest('[data-onglet]'); if (b) montrer(b.dataset.onglet); };
   return {
-    ouvrir() { if (!fixes) poser(); else if (!stats.hidden) stats.innerHTML = rendre(); },
-    /* `tout` : le direct se ferme, la barre part avec lui ; sinon les onglets fixes restent où ils sont. */
-    fermer(tout) {
-      if (fixes && !tout) return;
-      barre.hidden = true;
-      feed.hidden = false;
-      stats.hidden = true;
-      if (etat) etat.hidden = false;
-      stats.innerHTML = '';
-      courant = onglets[0].cle;
+    /* `L` : [[clé, mot]] ; sans elle, la barre part et le fil revient. */
+    poser(L = []) {
+      ici = L;
+      barre.innerHTML = barreDOnglets(L, L[0]?.[0]);
+      barre.hidden = !L.length;
+      montrer(L[0]?.[0] || null);
     },
-    rafraichir() { if (!stats.hidden) stats.innerHTML = rendre(); },
+    rafraichir() { if (rendre[courant]) stats.innerHTML = rendre[courant](); },
   };
 }
 
@@ -229,26 +218,13 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   const modal = document.getElementById('liveModal');
   if (!modal || !f) { onTermine(); return; }
   const $ = id => modal.querySelector(id);
-  const head = $('.live-head'), board = $('.live-board'), feed = $('.live-feed'),
-    controls = $('.live-controls'), etat = $('.live-etat');
+  const board = $('.live-board'), feed = $('.live-feed'),
+    controls = $('.live-controls'), etat = $('.live-etat'), sous = $('.live-sous'), titreFin = $('.live-titre'), rond = $('.live-pause');
 
-  // LES JEUX MARQUANTS OU TOUS LES TIRS (S70) : le choix tient d'un match à l'autre.
+  // LES JEUX MARQUANTS OU TOUS LES TIRS (S70) : le choix tient d'un match à l'autre ; il se fait à la pause, onglet Réglages.
   let tous = false;
   try { tous = localStorage.getItem(CLE_TOUS_TIRS) === '1'; } catch { /* stockage fermé : les jeux marquants */ }
   feed.classList.toggle('tous', tous);
-  let filtre = modal.querySelector('.live-filtre');
-  if (!filtre) { filtre = document.createElement('div'); filtre.className = 'live-filtre'; feed.parentNode.insertBefore(filtre, feed); }
-  const dessinerFiltre = () => {
-    filtre.innerHTML = `<span class="live-filtre-mot">${tous ? 'Tous les tirs' : 'Les jeux marquants : buts, arrêts, défense'}</span>
-      <button type="button" class="btn live-tous" aria-pressed="${tous}">${tous ? 'Seulement les jeux marquants' : 'Voir tous les tirs'}</button>`;
-    filtre.querySelector('.live-tous').onclick = () => {
-      tous = !tous;
-      try { localStorage.setItem(CLE_TOUS_TIRS, tous ? '1' : '0'); } catch { /* rien à retenir */ }
-      feed.classList.toggle('tous', tous);
-      dessinerFiltre();
-    };
-  };
-  dessinerFiltre();
 
   let vitesse = Number(localStorage.getItem(CLE_VITESSE)) || 2;
   if (!VITESSES.includes(vitesse)) vitesse = 2;
@@ -256,26 +232,41 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   let timer = null, termine = false, enPause = false, fini = false, enArret = false, rapide = false, pauseDePeriode = false, arret = null;
   const stop = () => { if (timer) { cancelAnimationFrame(timer); timer = null; } };
   const cartes = !!(moteur && moteur.jeu);
-  const onglets = ongletsDuMatch(modal, cartes ? [{ cle: 'glace', titre: 'Glace' }, { cle: 'fil', titre: 'Sommaire' }, { cle: 'stats', titre: 'Stats' }] : [{ cle: 'fil', titre: 'Fil' }, { cle: 'stats', titre: 'Statistiques du match' }], () => statsDuMatch(), cartes);
+  const onglets = ongletsDuMatch(modal, { match: () => statsDuMatch(), stats: () => statsDuMatch(), etoiles: () => etoilesDuSoir(), buts: () => butsDuSoir(), reglages: () => bascule('tous', 'Tous les tirs', 'sinon, le fil garde les buts, les gros arrêts et la défense', tous) });
+  /* Où en est le direct : « jeu », « pause », « entracte » ou « fin ». La feuille s'habille là-dessus (style.css, `[data-etat]`). */
+  const passerA = quoi => {
+    modal.dataset.etat = quoi;
+    rond.textContent = quoi === 'jeu' ? '॥' : '‹';
+    rond.setAttribute('aria-label', { jeu: 'Pause', pause: 'Reprendre', entracte: 'Période suivante', fin: 'Continuer' }[quoi]);
+    titreFin.hidden = quoi !== 'fin';
+    onglets.poser(quoi === 'fin' ? [['etoiles', 'Étoiles'], ['buts', 'Buts'], ['match', 'Chiffres'], ['fil', 'Le fil']]
+      : quoi !== 'jeu' ? [['match', 'Match'], ['buts', 'Buts'], cartes ? ['plan', 'Ton plan'] : ['fil', 'Le fil'], ['reglages', 'Réglages']]
+        : cartes ? [['glace', 'Glace'], ['fil', 'Sommaire'], ['stats', 'Stats']] : []);
+  };
   const fermer = () => {
     if (termine) return;
     termine = true;
     stop();
-    onglets.fermer(true);
     window.removeEventListener('keydown', clavier);
     modal.style.display = 'none';
-    modal.classList.remove('en-pause');
     document.body.style.overflow = '';
     onTermine();
   };
-  // UN GROS MATCH SE VIT JUSQU'AU BOUT (oct., JP : *une fois un match important commencé, pas de retour en dehors du match*) :
-  // pas de ✕ ; « Passer à la fin » mène à l'entracte ou au sifflet final, jamais hors du match.
-  $('.live-close').hidden = sansSortie;
-  $('.live-close').onclick = fermer;
-  // La barre d'espace met en pause et repart, comme un lecteur vidéo.
+  // ॥ met en pause ; ‹ ramène d'où on vient : au jeu, à la période suivante, à la suite du match. ? arrête l'horloge, et le jeu ouvre ses règles.
+  rond.onclick = () => ({ jeu: () => pauser(true), pause: () => pauser(false), entracte: periodeSuivante, fin: fermer }[modal.dataset.etat]());
+  $('.mt-regles').onclick = () => { if (modal.dataset.etat === 'jeu') pauser(true); };
+  $('.live-stats').onclick = ev => {
+    if (!ev.target.closest('[data-mt="tous"]')) return;
+    tous = !tous;
+    try { localStorage.setItem(CLE_TOUS_TIRS, tous ? '1' : '0'); } catch { /* rien à retenir */ }
+    feed.classList.toggle('tous', tous);
+    onglets.rafraichir();
+    $('[data-mt="tous"]').focus({ preventScroll: true });
+  };
+  // La barre d'espace met en pause et repart, comme un lecteur vidéo ; Échap passe par le retour (js/game.js).
   const clavier = ev => {
-    if (ev.key !== ' ' || ev.target.closest('input, textarea, select')) return;
-    if (!controls.querySelector('.live-pause')) return;
+    if (ev.key !== ' ' || ev.target.closest('input, textarea, select') || document.body.classList.contains('regles-ouvertes')) return;
+    if (!['jeu', 'pause'].includes(modal.dataset.etat) || ev.target.closest('.live-onglets, .live-stats')) return;
     ev.preventDefault();
     pauser(!enPause);
   };
@@ -308,29 +299,10 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   /* Les couleurs de l'équipe qui tire, posées sur la ligne du fil. */
   const couleurs = cote => varsEquipe(ctx.band(equipe(cote).tag, equipe(cote)));
 
-  /*
-   * Le tableau indicateur : deux équipes, le pointage, l'horloge. Depuis S77
-   * c'est un BANDEAU DE DIFFUSION (le « score bug » d'une télé) : une seule
-   * barre, l'aplat du club, son nom, son pointage dans une case sombre,
-   * l'horloge au centre. Le pointage vit dans un `<b>` à l'intérieur de sa
-   * case : au but, la CASE s'allume aux couleurs du club pendant que le
-   * CHIFFRE roule de bas en haut (style.css, `.live-eq-buts.flash`) — deux
-   * gestes qui ne peuvent pas partager la même boîte.
-   */
-  function dessinerBoard(gA, gB, h) {
-    const cote = (t, buts, pos) => {
-      const b = ctx.band(t.tag, t);
-      return `<div class="live-eq ${pos}" style="--eq-ink:${b.duelInk}">
-        <div class="live-eq-band">${ctx.logo(t.tag, 22, t)}<span>${ctx.esc(ctx.tagCourt(t))}</span></div>
-        <div class="live-eq-nom"><span class="rang-long">${ctx.esc(ctx.teamLabel(t))}</span><span class="rang-court">${ctx.esc(ctx.teamShort(t)).replace(/\d{4}-\d\d/, '<span class="d-un-bloc">$&</span>')}</span></div>
-        <div class="live-eq-buts" data-cote="${pos === 'a' ? 'A' : 'B'}"><b>${buts}</b></div>
-      </div>`;
-    };
-    board.style.cssText = `--a-duel:${ctx.band(A.tag, A).duel};--b-duel:${ctx.band(B.tag, B).duel}`;
-    board.innerHTML = `${cote(A, gA, 'a')}
-      <div class="live-horloge"><span class="live-per">${h.per}</span><span class="live-temps">${h.temps}</span><span class="live-tirs">${h.tirs}</span><span class="live-situation">${h.situation || ''}</span></div>
-      ${cote(B, gB, 'b')}`;
-  }
+  /* Le pointage est celui de tous les modes (js/pointage.js). Au but, la case du chiffre s'allume pendant que le chiffre roule (style.css,
+     `.pt-buts.flash`). L'année d'un club (« '76 »), quand son sigle la dit, se lit dessous. */
+  const auPointage = t => { const b = ctx.band(t.tag, t), [tag, an] = ctx.tagCourt(t).split(' '); return { tag, an, nom: ctx.teamLabel(t), bg: b.duel, ink: b.duelInk, ecu: ctx.logo(t.tag, 26, t) }; };
+  const majPointage = poserLePointage(board, auPointage(A), auPointage(B));
 
   const ev = evenementsDuMatch(f, graine).concat(moteur ? moteur.lignes() : []).sort((x, y) => x.instant - y.instant);
   /*
@@ -378,29 +350,28 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     return [x.instant, but ? but.instant : x.instant + x.minutes, profite];
   });
 
-  head.innerHTML = `<span class="live-ronde">${ctx.esc(titre)}</span>
-    <span class="live-match">${ctx.esc(sousTitre)}</span>
-    <span class="live-serie">${ctx.esc(cap(etatTexte))}</span>
-    ${tally ? `<span class="live-tally">${pastilles(tally.wA)} <span class="live-tally-sep">${ctx.esc(ctx.tagCourt(A))} · ${ctx.esc(ctx.tagCourt(B))}</span> ${pastilles(tally.wB)}</span>` : ''}`;
+  /* La ligne sous le pointage : les tirs, l'avantage en cours, et à droite ce que ce match est. */
+  sous.innerHTML = `<b class="live-situation" hidden></b><span class="live-tirs"></span><span class="live-contexte"><span class="live-ronde">${ctx.esc(titre)}</span>${sousTitre ? `<span>${ctx.esc(sousTitre)}</span>` : ''}${tally ? `<span class="live-tally" aria-label="${ctx.esc(cap(etatTexte))}">${pastilles(tally.wA)} ${pastilles(tally.wB)}</span>` : etatTexte ? `<span class="live-serie">${ctx.esc(cap(etatTexte))}</span>` : ''}</span>`;
+  const [situation, tirsVus] = ['.live-situation', '.live-tirs'].map(x => sous.querySelector(x));
   feed.innerHTML = aSurveiller;   // le fil se pose par-dessus : au coup d'envoi il remplit l'écran, puis il descend
   etat.innerHTML = '';
   ligne('debut', `${ctx.esc(com.debut())} <b>${ctx.esc(cap(ctx.teamShort(A)))}</b> contre <b>${ctx.esc(ctx.teamShort(B))}</b>${titre ? `, ${ctx.esc(titre.toLowerCase())}` : ''}${sousTitre ? `, ${ctx.esc(sousTitre.toLowerCase())}` : ''}.`);
 
+  const lesPeriodes = () => [1, 2, 3, 4].filter(k => k < 4 || st.tirs.A[4] + st.tirs.B[4] > 0);
+  const motsDesPeriodes = () => lesPeriodes().map(k => (k === 4 ? 'Prol.' : k));
   const statsDuMatch = () => {
-    const per = [1, 2, 3, 4].filter(k => k < 4 || st.tirs.A[4] + st.tirs.B[4] > 0);
-    const rangee = (lib, fa, fb) => `<tr><th>${lib}</th><td>${fa}</td><td>${fb}</td></tr>`;
-    const gA_ = f.gardienA, gB_ = f.gardienB;
-    return `<div class="live-tableau"><div class="live-tableau-titre">Statistiques du match · ${ctx.esc(tempsDeJeu(otLongue ? t : Math.min(t, 64.999)))}</div>
-      <table class="live-face"><thead><tr><th></th><th>${ctx.esc(ctx.tagCourt(A))}</th><th>${ctx.esc(ctx.tagCourt(B))}</th></tr></thead><tbody>
-        ${rangee('Buts', gA, gB)}
-        ${rangee('Tirs', tA, tB)}
-        ${per.map(k => rangee(`Tirs, ${NOM_PERIODE[k]}`, st.tirs.A[k], st.tirs.B[k])).join('')}
-        ${rangee('Punitions', st.pun.A, st.pun.B)}
-        ${f.coups ? rangee('Mises en échec', Math.round(f.coups.A * Math.min(1, t / 60)), Math.round(f.coups.B * Math.min(1, t / 60))) : ''}
-        ${rangee('Avantage numérique', `${st.anButs.A} / ${st.anOcc.A}`, `${st.anButs.B} / ${st.anOcc.B}`)}
-        ${rangee('Arrêts', gA_ ? `${ctx.esc(famille(gA_))} ${st.arrets.A} / ${st.arrets.A + gB}` : '—', gB_ ? `${ctx.esc(famille(gB_))} ${st.arrets.B} / ${st.arrets.B + gA}` : '—')}
-      </tbody></table></div>
-      ${st.buts.length ? `<div class="live-tableau"><div class="live-tableau-titre">Les buts</div>${st.buts.map((x, i) => `${i && periodeDe(st.buts[i - 1].instant) === periodeDe(x.instant) ? '' : `<div class="live-but-per">${NOM_PERIODE[periodeDe(x.instant)]}</div>`}<div class="live-but-ligne but-eq" style="${couleurs(x.cote)}"><span class="live-tps">${tempsDeJeu(x.instant)}</span>${ctx.logo(equipe(x.cote).tag, 13, equipe(x.cote))}<span><b>${nomLie(x.marqueur, x.cote)}</b> (${ord(x.nG)} but)${x.aides.length ? `, ${x.aides.map(a => `${nomLie(a.p, x.cote)} (${ordF(a.n)} passe)`).join(', ')}` : ''}${x.an ? ' · AN' : x.dn ? ' · DN' : ''} <span class="live-score">${x.score}</span></span></div>`).join('')}</div>` : ''}`;
+    const per = lesPeriodes(), arrets = (g, n, contre) => (g ? `${n} sur ${n + contre}` : '—'), coups = c => Math.round(f.coups[c] * Math.min(1, t / 60));
+    return `${comparer([[gA, 'Buts', gB], [tA, 'Tirs', tB], [`${st.anButs.A} en ${st.anOcc.A}`, 'Avantage numérique', `${st.anButs.B} en ${st.anOcc.B}`],
+      ...(f.coups ? [[coups('A'), 'Mises en échec', coups('B')]] : []), [st.pun.A, 'Punitions', st.pun.B],
+      [arrets(f.gardienA, st.arrets.A, gB), 'Arrêts', arrets(f.gardienB, st.arrets.B, gA)], ...(f.gardienA && f.gardienB ? [[nomLie(f.gardienA, 'A'), 'Devant le filet', nomLie(f.gardienB, 'B')]] : [])])}
+      ${parPeriode(motsDesPeriodes(), [['A', A, tA], ['B', B, tB]].map(([c, T, n]) => ({ mot: `Tirs, ${ctx.esc(ctx.tagCourt(T))}`, n: per.map(k => st.tirs[c][k]), total: n })))}`;
+  };
+  const butsDuSoir = () => (st.buts.length ? st.buts.map((x, i) => `${i && periodeDe(st.buts[i - 1].instant) === periodeDe(x.instant) ? '' : `<div class="live-but-per">${NOM_PERIODE[periodeDe(x.instant)]}</div>`}<div class="live-but-ligne but-eq" style="${couleurs(x.cote)}"><span class="live-tps">${tempsDeJeu(x.instant)}</span>${ctx.logo(equipe(x.cote).tag, 13, equipe(x.cote))}<span><b>${nomLie(x.marqueur, x.cote)}</b> (${ord(x.nG)} but)${x.aides.length ? `, ${x.aides.map(a => `${nomLie(a.p, x.cote)} (${ordF(a.n)} passe)`).join(', ')}` : ''}${x.an ? ' · AN' : x.dn ? ' · DN' : ''} <span class="live-score">${x.score}</span></span></div>`).join('') : '<p class="live-vide">Aucun but pour l\'instant.</p>');
+  /* À la fin : les trois étoiles, puis les buts par période. */
+  const etoilesDuSoir = () => {
+    const per = lesPeriodes(), n = c => per.map(k => st.buts.filter(x => x.cote === c && periodeDe(x.instant) === k).length);
+    return `${etoiles(troisEtoiles(f, A, B).map(x => ({ visage: ctx.mug ? ctx.mug(x.p) : '', nom: nomLie(x.p, x.t === A ? 'A' : 'B'), dit: `${ctx.esc(ctx.teamShort(x.t))} · ${ctx.esc(x.ligne)}` })))}
+      ${parPeriode(motsDesPeriodes(), [['A', A, gA], ['B', B, gB]].map(([c, T, g]) => ({ mot: ctx.esc(ctx.teamShort(T)), n: n(c), total: g })))}`;
   };
 
   const horloge = () => {
@@ -416,23 +387,17 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     // L'avantage en cours : la fenêtre de deux minutes d'une punition, ou
     // moins si un but l'a fermée — c'est le tableau indicateur qui le dit.
     const an = fenetres.find(([a, b]) => t >= a && t < b);
-    return { per: per === 4 ? 'PROL.' : `${per}${per === 1 ? 're' : 'e'} PÉR.`, temps, tirs: `${tA} – ${tB} tirs`,
-      situation: an ? `AN ${ctx.tagCourt(equipe(an[2]))} · ${Math.max(0, Math.ceil((an[1] - t) * 60 / 5) * 5)}\u00a0s` : '' };
+    const reste = an ? Math.max(0, Math.ceil((an[1] - t) * 60 / 5) * 5) : 0;
+    return { per: fini ? (f.fusillade ? 'barrage' : f.ot ? 'prol.' : '3 pér.') : per === 4 ? 'prol.' : motDePeriode(per), temps: fini ? 'Final' : temps,
+      situation: an && !fini ? `Avantage ${ctx.tagCourt(equipe(an[2]))}, ${Math.floor(reste / 60)}:${String(reste % 60).padStart(2, '0')}` : '' };
   };
-  dessinerBoard(gA, gB, horloge());
-
   const majBoard = () => {
     const h = horloge();
-    // À chaque image, mais écrit seulement ce qui a changé (`poser`) : six nœuds refaits 60 fois par seconde sinon.
-    poser(board.querySelector('.live-per'), h.per);
-    poser(board.querySelector('.live-temps'), h.temps);
-    poser(board.querySelector('.live-tirs'), h.tirs);
-    const sit = board.querySelector('.live-situation');
-    poser(sit, h.situation || '');
-    sit.classList.toggle('on', !!h.situation);
-    // Le chiffre, pas la case : la case garde son `<b>` pour le roulement du but.
-    poser(board.querySelector('[data-cote="A"] > b'), gA);
-    poser(board.querySelector('[data-cote="B"] > b'), gB);
+    // À chaque image, mais écrit seulement ce qui a changé (`poser`) : sept nœuds refaits 60 fois par seconde sinon.
+    majPointage({ A: gA, B: gB, temps: h.temps, per: h.per });
+    poser(tirsVus, `Tirs ${tA} à ${tB}`);
+    poser(situation, h.situation);
+    if (situation.hidden === !!h.situation) situation.hidden = !h.situation;
     if (moteur) {
       const court = moteur.surTemps(t);
       if (glace) { glace.jouer(moteur.jeu(t), t, vitesse); glace.boost(court); }
@@ -642,21 +607,17 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     }
     if (enArret) { t = arret; majBoard(); return; }
     if (!fini) { majBoard(); timer = requestAnimationFrame(tick); }
-    else if (moteur) board.querySelector('.live-tirs').textContent = `${tA} – ${tB} tirs`;   // le dernier lancer avant le sifflet compte au tableau
   };
 
   const jusquAuBout = () => {
     stop();
     // « Passer à la fin » va au bout : les pauses de période (V25) ne retiennent que l'horloge qui tourne.
     rapide = true;
-    if (pauseDePeriode) reprendreLaPeriode();
-    enPause = false;
-    modal.classList.remove('en-pause');
-    onglets.fermer();
+    pauseDePeriode = enArret = enPause = false; arret = null;
     muet = true;
     while (iEv < ev.length && !fini && !enArret) appliquer(ev[iEv++]);
     muet = false;
-    t = enArret ? arret : f.ot ? Math.max(65, ...f.buts.filter(b => b.instant >= 60).map(b => b.instant)) : 60;
+    t = f.ot ? Math.max(65, ...f.buts.filter(b => b.instant >= 60).map(b => b.instant)) : 60;
     majBoard();
   };
   /*
@@ -666,65 +627,61 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   function entrePeriodes(per) {
     pauseDePeriode = true; enArret = true; arret = per * 20;
     stop();
-    onglets.ouvrir();
-    ligne('periode ent2-marque', `<b>🎬 Fin de la ${per === 1 ? '1re' : '2e'} période.</b> ${gA}-${gB} · tirs ${tA} – ${tB}.`);
+    ligne('periode ent2-marque', `<b>🎬 Fin de la ${motDePeriode(per)} période.</b> ${gA}-${gB} · tirs ${tA} – ${tB}.`);
+    passerA('entracte');
     // « Passer à la fin » reste là : il va au bout sans autre pause.
-    boutons(`<button class="btn gold live-periode">${per === 1 ? '2e' : '3e'} période ›</button><button class="btn live-fin">Passer à la fin</button>`);
-    controls.querySelector('.live-periode').onclick = () => {
-      if (termine) return;
-      reprendreLaPeriode();
-      controlesDuDirect();
-      dernier = performance.now();
-      timer = requestAnimationFrame(tick);
-    };
+    boutons(`<button class="btn live-fin" aria-label="Passer à la fin">La fin</button><button class="btn go live-periode">${motDePeriode(per + 1)} période</button>`);
+    controls.querySelector('.live-periode').onclick = periodeSuivante;
     controls.querySelector('.live-fin').onclick = jusquAuBout;
   }
-  /* La pause de période se lève : l'horloge repart où elle était. */
-  function reprendreLaPeriode() {
+  const repartir = () => { passerA('jeu'); controlesDuDirect(); dernier = performance.now(); timer = requestAnimationFrame(tick); };
+  function periodeSuivante() {
+    if (termine) return;
     pauseDePeriode = false; enArret = false; arret = null;
-    onglets.fermer();
+    repartir();
   }
-  /* LA PAUSE DANS LE MATCH. L'horloge s'arrête où elle est ; les onglets
-     s'ouvrent au-dessus du fil, avec les statistiques du match à cet
-     instant. Reprendre referme les onglets et repart l'horloge. */
+  /*
+   * LA PAUSE DANS LE MATCH, la même dans tous les modes (js/pointage.js) : l'horloge s'arrête où elle est, la glace laisse la place aux
+   * statistiques, aux buts, au fil et aux réglages. UN GROS MATCH SE VIT JUSQU'AU BOUT (oct., JP : *une fois un match important commencé,
+   * pas de retour en dehors du match*) : pas de « Quitter ».
+   */
   const pauser = oui => {
-    if (termine || fini) return;
+    if (termine || fini || enPause === oui) return;
     enPause = oui;
-    modal.classList.toggle('en-pause', oui);
-    const b = controls.querySelector('.live-pause');
-    if (b) { b.innerHTML = oui ? COMMANDE('i-reprendre', 'Reprendre') : COMMANDE('i-pause', 'Pause'); b.setAttribute('aria-pressed', oui ? 'true' : 'false'); }
-    if (oui) { stop(); onglets.ouvrir(); }
-    else { onglets.fermer(); dernier = performance.now(); timer = requestAnimationFrame(tick); }
+    if (!oui) { repartir(); return; }
+    stop();
+    passerA('pause');
+    boutons(`${sansSortie ? '' : '<button class="btn live-quitter" title="Quitter le direct et voir le tableau">Quitter</button>'}<button class="btn go live-reprendre">Reprendre</button>`);
+    controls.querySelector('.live-reprendre').onclick = () => pauser(false);
+    if (!sansSortie) controls.querySelector('.live-quitter').onclick = fermer;
   };
 
+  /* LA FIN : qui gagne, les tirs, les trois étoiles ; puis « Continuer ». Le match à cartes y ajoute son gain (`moteur.carton`). */
   function finDeMatch() {
     stop();
-    onglets.ouvrir();
-    // Le match à cartes (`moteur.carton`) pose son carton de fin sur le bas de la glace, le match fini : le pointage, le gain, ses cartes
-    // qui ont marqué. Sur la glace, il ne pousse pas « Continuer » sous le bas d'un téléphone.
-    const carton = moteur && moteur.carton ? moteur.carton() : '', zone = modal.querySelector('.live-glace');
-    if (carton && zone) { zone.querySelectorAll('.live-carton').forEach(x => x.remove()); zone.insertAdjacentHTML('beforeend', carton); }
-    boutons(`<button class="btn gold live-suite">Continuer</button>`);
+    majBoard();
+    titreFin.innerHTML = titreDeFin(cap(phraseDeClubs('{le V} {V:gagne|gagnent}', { V: ctx.teamShort(f.vainqueur === 'A' ? A : B) })), `Tirs ${tA} à ${tB}`) + (moteur && moteur.carton ? moteur.carton() : '');
+    passerA('fin');
+    boutons('<button class="btn go live-suite">Continuer</button>');
     controls.querySelector('.live-suite').onclick = fermer;
   }
 
-  /* Les commandes du direct : la vitesse, la pause, « Passer à la fin ». Posées au départ, et après une pause de période. */
+  /* Les commandes du direct : la vitesse, « Passer à la fin ». La pause est en haut, à gauche du pointage, comme partout. */
   function controlesDuDirect() {
-    boutons(`<div class="seg live-vitesse" title="Minutes de jeu par seconde">${VITESSES.map(v => `<button data-v="${v}" class="${v === vitesse ? 'on' : ''}" aria-pressed="${v === vitesse}" aria-label="Vitesse ${ETIQ_VITESSE[v]}">${ETIQ_VITESSE[v]}</button>`).join('')}</div>
-      <button class="btn live-pause" aria-pressed="false" title="Arrêter l'horloge et lire les statistiques du match (barre d'espace)">${COMMANDE('i-pause', 'Pause')}</button>
-      <button class="btn live-fin" aria-label="Passer à la fin">${COMMANDE('i-skip', '<span class="fin-longue">Passer à la fin</span><span class="fin-courte">La fin</span>')}</button>`);
-    controls.querySelector('.live-pause').onclick = () => pauser(!enPause);
+    boutons(`<div class="live-vitesse" role="group" aria-label="Minutes de jeu par seconde">${VITESSES.map(v => `<button data-v="${v}" aria-pressed="${v === vitesse}" aria-label="Vitesse ${ETIQ_VITESSE[v]}">${ETIQ_VITESSE[v]}</button>`).join('')}</div>
+      <button class="btn live-fin" aria-label="Passer à la fin">La fin</button>`);
     controls.querySelectorAll('.live-vitesse button').forEach(b => {
       b.onclick = () => {
         vitesse = Number(b.dataset.v);
         localStorage.setItem(CLE_VITESSE, String(vitesse));
-        controls.querySelectorAll('.live-vitesse button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+        controls.querySelectorAll('.live-vitesse button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
       };
     });
-    const fin = controls.querySelector('.live-fin');
-    if (fin) fin.onclick = passeFerme ? fermer : jusquAuBout;
+    controls.querySelector('.live-fin').onclick = passeFerme ? fermer : jusquAuBout;
   }
+  passerA('jeu');
   controlesDuDirect();
+  majBoard();
 
   dernier = performance.now();
   timer = requestAnimationFrame(tick);

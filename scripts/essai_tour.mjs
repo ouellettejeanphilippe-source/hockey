@@ -51,7 +51,7 @@ async function ouvrir(page, contact, rondelle = false) {
       B: table.equipeDeTable('BOS 1976-77', 'BOS', club('BOS'), 'B'),
       graine, titre: 'Essai', sousTitre: "L'écran du tour",
       ctx: {
-        esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, mug: game.headshotHtml, niveau: () => 'PRO',
+        esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, mug: game.headshotHtml, court: (await import('/js/bilan.js')).teamShort, niveau: () => 'PRO',
         // LE CONTACT POSÉ : l'ailier gauche collé à un défenseur d'en face, le centre collé lui aussi (son soutien).
         preparer: m => {
           if (m.tour !== 'A') table.iaTour(m);
@@ -112,7 +112,7 @@ const regarder = page => page.evaluate(() => {
   const boutons = qa('.t-tuile[data-tuile], .t-panneau button').filter(e => e.getClientRects().length);
   // 3. Le texte le plus petit du tableau et du panneau ; le défilement ; le panneau dans l'écran.
   let plusPetit = 99, ou = '';
-  for (const racine of [q('.t-tete'), pan]) for (const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); w.nextNode();) {
+  for (const racine of [q('.mt-haut'), q('.t-sous'), pan]) for (const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT); w.nextNode();) {
     const el = w.currentNode.parentElement;
     if (!lettre.test(w.currentNode.data) || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
     const px = parseFloat(getComputedStyle(el).fontSize);

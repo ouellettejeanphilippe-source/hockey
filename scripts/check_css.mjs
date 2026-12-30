@@ -36,6 +36,11 @@ for (const r of rs) {
   vus.get(k).push(r.ligne);
 }
 const doublons = [...vus].filter(([, l]) => l.length > 1);
+{ // Une accolade de trop coupe la règle qui suit, sans un mot : le fil du direct a perdu sa hauteur et caché les vitesses (30 déc. 2026).
+  let ouvertes = 0, bas = 0;
+  for (const c of src.replace(/\/\*[\s\S]*?\*\//g, '')) { if (c === '{') ouvertes++; else if (c === '}') bas = Math.min(bas, --ouvertes); }
+  exiger('chaque accolade se ferme, aucune de trop', ouvertes === 0 && bas === 0, `${ouvertes}, ${bas}`);
+}
 exiger(`${PLAFOND_DOUBLONS} sélecteurs en double au plus dans un même contexte`, doublons.length <= PLAFOND_DOUBLONS,
   `${doublons.length}${doublons.length ? ' : ' + doublons.slice(0, 4).map(([k, l]) => `${k.split(' ¦ ')[1]} (l. ${l.join(', ')})`).join(' · ') + (doublons.length > 4 ? ' …' : '') : ''}`);
 
@@ -55,7 +60,7 @@ const lum = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).m
 const lisible = ({ bg, ink }) => { const [a, b] = [lum(bg), lum(ink)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
 const clubs = Object.keys(TEAM_COLORS).map(t => [t, lisible(getTeamBand(t))]).sort((x, y) => x[1] - y[1]);
 exiger(`l'encre se lit sur la couleur des ${clubs.length} clubs (4,5 de contraste au moins)`, clubs.length > 40 && clubs[0][1] >= 4.5, `${clubs[0][0]} ${clubs[0][1].toFixed(1)}`);
-const SUR_UN_CLUB = /\.but-eq|\.som-ligne-eq|\.eq-tete-|\.exh-(?:qui|changer)|\.live-eq-(?:nom|band)|\.spin-(?:kicker|code|season|full)/;
+const SUR_UN_CLUB = /\.but-eq|\.som-ligne-eq|\.eq-tete-|\.exh-(?:qui|changer)|\.pt-(?:eq|tag|buts)|\.spin-(?:kicker|code|season|full)/;
 const palies = rs.filter(r => (SUR_UN_CLUB.test(r.selecteur) && /(?:^|[;\s{])opacity\s*:/.test(r.corps)) || /(?:^|[;\s{])color\s*:[^;]*var\(--eq-ink\)\s*\d+%/.test(r.corps));
 exiger('aucun texte pâli sur une couleur de club', palies.length === 0, palies.map(r => `${r.selecteur.trim().slice(0, 40)} (l. ${r.ligne})`).join(' ; ') || 'aucun');
 

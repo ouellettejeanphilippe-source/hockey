@@ -51,7 +51,8 @@ import { patinIllustre, filetIllustre, officielIllustre, reserverPose } from './
 import { VITRE, horsGlace, placesDeFoule, habitDeFoule, etatDeFoule, autreTemps, agite, flashDePhoto } from './glace-foule.js';
 import { PARTISAN } from './glace-partisans.js';
 import { PANNEAU, peindreLeDecor } from './glace-decor.js';
-import { tableauDeTele, DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
+import { DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
+import { pointage, poserLePointage, motDePeriode, haut, onglets, comparer, parPeriode, etoiles, titreDeFin } from './pointage.js';
 import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
 import { ouvrirLaScene, sceneOfferte } from './glace-scene.js';
 import { plan, surLePlan, peindreLePlan, visages } from './glace-arene.js';
@@ -69,7 +70,7 @@ import { nouvelleGraine } from './sim.js';
 import { unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, traitsDeGlace, clubSur100, clubsGarnis, lireLeClub, motDesCotes, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
 import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue, preparerLaMaison } from './sons-glace.js';
 import { chargerLaBanque } from './sons-banque.js';
-import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration, nomCourt, ord } from './util.js';
+import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration, nomCourt, ord, cap, phraseDeClubs } from './util.js';
 import { VERSION } from './version.js';
 import { alluresDuClub } from './glace-allures.js';
 import { lireDisposition, orientation, appliquerLesBoutons, bordDesBoutons, ouvrirLePlaceur } from './glace-boutons.js';
@@ -1280,7 +1281,7 @@ async function lancer(e, repris = false) {
     <div class="sg-encadre ligne" aria-hidden="true" hidden></div>
     <div class="sg-balai" aria-hidden="true" hidden></div>
     <button type="button" class="sg-passer">Passer</button>
-    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="sg-feuille"></div></div>
+    <div class="sg-pause" role="dialog" aria-modal="true" aria-label="Pause" hidden><div class="sg-feuille mt"></div></div>
     <div class="sg-rideau" hidden></div>
     <div class="sg-fin" hidden></div>`;
   canvas = el.querySelector('.sg-canvas'); areneVue = '';
@@ -1331,15 +1332,27 @@ function basculerPause() {
   else { dernier = performance.now(); muets = null; }
 }
 /*
- * LA PAUSE EN CINQ ONGLETS (19 déc. 2026 ; JP : *un vrai menu avant, pendant et après match* ; la maquette
- * docs/maquettes/glace-menus.html) : le pointage en haut, puis Match (les stats des deux clubs, par période, l'avantage
- * numérique ; retirer le gardien), Joueurs (chacun son OV et son match : buts, passes, tirs, mises en échec, tirs bloqués,
- * temps de glace, ce que le moteur compte déjà), Trios (qui est sur la glace, les jambes de chacun), Stratégie (la tienne
- * se change en plein match), Commandes (au doigt, la vibration, le placement, ce que la glace fait) ; « Reprendre » sous
- * le pouce. Tous les onglets sont dans le DOM, un seul se voit. À l'entraînement, les commandes seulement.
+ * LA PAUSE EN CINQ ONGLETS (19 déc. 2026 ; JP : *un vrai menu avant, pendant et après match* ; depuis le 30 déc., le pointage, les
+ * onglets et les tableaux de tous les modes, js/pointage.js) : Match (les stats des deux clubs, par période ; retirer le gardien),
+ * Joueurs (chacun son OV et son match), Trios (qui est sur la glace, les jambes de chacun), Stratégie (la tienne se change en plein
+ * match), Réglages (les commandes, la caméra, la vibration, ce que la glace fait) ; « Reprendre » sous le pouce. Tous les onglets
+ * sont dans le DOM, un seul se voit. À l'entraînement, les réglages seulement.
  */
-const ONGLETS = [['match', 'Match'], ['joueurs', 'Joueurs'], ['trios', 'Trios'], ['strategie', 'Stratégie'], ['commandes', 'Commandes']];
+const ONGLETS = [['match', 'Match'], ['joueurs', 'Joueurs'], ['trios', 'Trios'], ['strategie', 'Stratégie'], ['commandes', 'Réglages']];
 let onglet = 'match', vuJoueurs = 'A';
+/* Le club sans sa ville, avec sa saison : « Canadiens 1976-77 ». */
+const clubDeLAn = eq => `${noms[eq].split(/ (?:de |des |du |d')/)[0]} ${choix[eq].saison}`;
+/* Un club au pointage, et ce que l'horloge dit : le temps qui reste, la ronde aux tirs de barrage, « Final » à la fin. */
+const clubDuPointage = eq => ({ tag: etat.equipes[eq].tag, nom: noms[eq], bg: bandeDe(eq).bg, ink: bandeDe(eq).ink, ecu: ctxJeu.logo(choix[eq].club, 26, choix[eq].saison), buts: etat.match.pointage[eq] });
+const barrageEnCours = () => !!etat.match.fusillade && !etat.match.tirDePunition;
+function tempsDuPointage() {
+  const M = etat.match;
+  if (enfin) return { temps: 'Final', per: M.fusillade ? 'barrage' : M.prolongation ? 'prol.' : '3 pér.' };
+  if (barrageEnCours()) return { temps: String(M.fusillade.ronde), per: 'barrage' };
+  return { temps: horloge(enVingt(M.reste, M.prolongation)), per: M.ronde && M.ronde.genre === 'punition' ? 'tir de pun.' : M.prolongation ? 'prol.' : motDePeriode(M.periode) };
+}
+const lePointage = () => pointage(clubDuPointage('A'), clubDuPointage('B'), tempsDuPointage());
+const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="mt-p-${k}" aria-labelledby="mt-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
 const ORDRE_DES_POSTES = ['AG', 'C', 'AD', 'D'];
 const parLigne = (a, b) => (a.poste === 'D') - (b.poste === 'D') || a.ligne - b.ligne || ORDRE_DES_POSTES.indexOf(a.poste) - ORDRE_DES_POSTES.indexOf(b.poste);
 const ovDe = id => (cotesDuMatch[id] ? cotesDuMatch[id].ov : '—');
@@ -1348,30 +1361,29 @@ function remplirLaPause() {
   ficheMatch = null;   // la feuille se refait : une fiche ouverte se referme
   const F = el.querySelector('.sg-pause .sg-feuille'), M = etat.match;
   const garde = el.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
-  const onglets = M ? ONGLETS : ONGLETS.filter(([k]) => k === 'commandes');
-  const tete = M ? `<div class="sg-pause-score">${['A', 'B'].map(eq => `<span class="sg-pause-eq" style="--eq:${couleurs[eq].bg};--eq-ink:${couleurs[eq].ink}">${esc(etat.equipes[eq].tag)}<b>${M.pointage[eq]}</b></span>`).join('')}<span class="sg-pause-temps">${M.fusillade ? 'Tirs de barrage' : horloge(M.reste)}<small>${M.fusillade ? '' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`}</small></span></div>` : '<h2 class="sg-pause-titre">Pause</h2>';
-  const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="sg-p-${k}" aria-labelledby="sg-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
-  F.innerHTML = `${tete}
-    <div class="sg-onglets" role="tablist">${onglets.map(([k, mot]) => `<button type="button" role="tab" id="sg-o-${k}" class="sg-onglet" data-onglet="${k}" data-focus="o-${k}" aria-selected="${k === onglet}" aria-controls="sg-p-${k}">${mot}</button>`).join('')}</div>
-    <div class="sg-corps">
+  F.innerHTML = `${haut('<button type="button" data-pause="reprendre" aria-label="Reprendre">‹</button>', M ? lePointage() : '<h2>Pause</h2>')}
+    ${M ? `<div class="mt-sous"><span>${esc(clubDeLAn('A'))} contre ${esc(clubDeLAn('B'))}</span><span>Tirs ${M.tirs.A} à ${M.tirs.B}</span></div>` : ''}
+    <div class="mt-onglets" role="tablist">${onglets(M ? ONGLETS : ONGLETS.slice(-1), onglet)}</div>
+    <div class="mt-corps">
       ${M ? panneau('match', ongletMatch()) + panneau('joueurs', ongletJoueurs()) + panneau('trios', ongletTrios()) + panneau('strategie', ongletStrategie()) : ''}
       ${panneau('commandes', ongletCommandes())}
     </div>
-    <div class="sg-pause-bas"><button type="button" class="btn" data-pause="quitter" data-focus="quitter">Quitter</button><button type="button" class="btn go" data-pause="reprendre" data-focus="reprendre">Reprendre</button></div>`;
+    <div class="mt-pied"><button type="button" class="btn" data-pause="quitter" data-focus="quitter">Quitter</button><button type="button" class="btn go" data-pause="reprendre" data-focus="reprendre">Reprendre</button></div>`;
   for(const b of F.querySelectorAll('[data-pause="motif"]')) apercuTenue(b);
-  const f = (garde && F.querySelector(`[data-focus="${garde}"]`)) || F.querySelector('[data-pause="reprendre"]');
+  const f = (garde && F.querySelector(`[data-focus="${garde}"]`)) || F.querySelector('.go');
   if (f) f.focus({ preventScroll: true });
 }
 const feuille = () => el.querySelector(enfin ? '.sg-fin' : '.sg-pause');
 function montrerLOnglet(k) {
   onglet = k;
   feuille().querySelectorAll('[role="tab"]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.onglet === k)));
-  feuille().querySelectorAll('[role="tabpanel"]').forEach(p => { p.hidden = p.id !== `sg-p-${k}`; });
+  feuille().querySelectorAll('[role="tabpanel"]').forEach(p => { p.hidden = p.id !== `mt-p-${k}`; });
 }
 /* MATCH : les stats des deux clubs côte à côte, l'avantage numérique, les buts et les tirs par période. */
 function ongletMatch() {
-  return `<table class="sg-cmp"><tbody>${lignesDeStats()}</tbody></table>${tableauDesPeriodes()}
-    ${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq), aux = etat.equipes[eq].auxiliaire, de = etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''; return `<button type="button" class="btn sg-pause-l" data-pause="gardien" data-eq="${eq}" data-focus="gardien-${eq}">${Gd.retire ? 'Remettre' : 'Retirer'} le gardien${de}</button>${aux ? `<button type="button" class="btn sg-pause-l" data-pause="releve" data-eq="${eq}" data-focus="releve-${eq}">${esc(aux.nom)} au filet${de}</button>` : ''}`; }).join('')}`;
+  const porte = (geste, eq, mot, dit) => `<button type="button" class="mt-ligne" data-pause="${geste}" data-eq="${eq}" data-focus="${geste}-${eq}"><span>${mot}${etat.humains.length > 1 ? ` · ${esc(etat.equipes[eq].tag)}` : ''}<small>${dit}</small></span><b aria-hidden="true">›</b></button>`;
+  return `${lesStats()}${tableauDesPeriodes()}
+    <div>${etat.humains.map(eq => { const Gd = etat.gardiens.find(g => g.equipe === eq), aux = etat.equipes[eq].auxiliaire; return `${porte('gardien', eq, `${Gd.retire ? 'Remettre' : 'Retirer'} le gardien`, Gd.retire ? 'ton filet est désert' : 'un attaquant de plus, ton filet désert')}${aux ? porte('releve', eq, `${esc(aux.nom)} au filet`, `à la place de ${esc(Gd.nom)}`) : ''}`; }).join('')}</div>`;
 }
 /* Les buts et les tirs de chaque club, période par période (les tirs comptés par l'écran, `suivi`). */
 function tableauDesPeriodes() {
@@ -1380,11 +1392,10 @@ function tableauDesPeriodes() {
   const butsPer = (eq, i) => M.journal.filter(j => j.equipe === eq && !j.fusillade && j.periode === i + 1).length;
   // les tirs de barrage : une colonne de plus, le but du vainqueur, pour que le total s'additionne
   const tb = M.fusillade && M.fini;
-  const ligne = (mot, eq, f, tot, barrage) => `<tr><td>${pastille(eq)}${mot} ${esc(etat.equipes[eq].tag)}</td>${per.map(i => `<td>${i < M.periode ? f(eq, i) : '–'}</td>`).join('')}${tb ? `<td>${barrage}</td>` : ''}<td class="sg-tot">${tot}</td></tr>`;
-  return `<table class="sg-per"><thead><tr><th>Par période</th>${per.map(i => `<th>${motPer(i)}</th>`).join('')}${tb ? '<th><abbr title="Tirs de barrage">TB</abbr></th>' : ''}<th>T</th></tr></thead><tbody>
-      ${['A', 'B'].map(eq => ligne('Buts', eq, butsPer, M.pointage[eq], M.vainqueur === eq ? 1 : 0)).join('')}
-      ${['A', 'B'].map(eq => ligne('Tirs', eq, (x, i) => tirsDeLaPeriode(x, i), M.tirs[eq], '')).join('')}
-    </tbody></table>`;
+  const ligne = (mot, eq, f, total, barrage) => ({ mot: `${pastille(eq)}${mot} ${esc(etat.equipes[eq].tag)}`, n: [...per.map(i => (i < M.periode ? f(eq, i) : '–')), ...(tb ? [barrage] : [])], total });
+  return parPeriode([...per.map(motPer), ...(tb ? ['<abbr title="Tirs de barrage">TB</abbr>'] : [])], [
+    ...['A', 'B'].map(eq => ligne('Buts', eq, butsPer, M.pointage[eq], M.vainqueur === eq ? 1 : 0)),
+    ...['A', 'B'].map(eq => ligne('Tirs', eq, tirsDeLaPeriode, M.tirs[eq], ''))]);
 }
 /* JOUEURS : chacun son OV et son match, les patineurs dans l'ordre de la glace, puis le gardien. */
 function ongletJoueurs() {
@@ -1417,7 +1428,7 @@ function ongletStrategie() {
   };
   return ['A', 'B'].map(club).join('');
 }
-/* COMMANDES : la caméra et son sens, au doigt (à une main ou aux boutons), la vibration, le placement, ce que la glace fait. */
+/* RÉGLAGES : les commandes, la caméra et son sens, au doigt (à une main ou aux boutons), la vibration, le placement, ce que la glace fait. */
 const MOTS_CAMERA = { 94: 'Rapprochée, elle regarde où ton club attaque', large: 'Elle suit ton joueur autant que la rondelle', tele: 'La glace couchée, vue de côté', derriere: 'Dans son dos, vers le but qu\'il attaque', cote: 'Des gradins, la glace en profondeur' };
 /* Les caméras que cet écran offre : La télé seulement quand il est couché (JP, 20 déc. 2026). */
 const camerasOffertes = () => Object.keys(CAMERAS).filter(k => cameraPour(k, vue()) === k);
@@ -1562,7 +1573,7 @@ const nomFiche = (id, nom) => (cotesDuMatch[id] ? `<button type="button" class="
 let ficheMatch = null, corpsAvantLaFiche = '';
 /* La fiche dans la pause ou au sommaire : elle prend la place des onglets ; « Retour » les rend tels qu'ils étaient. */
 function toucherUneFiche(b, F) {
-  const c = F.querySelector('.sg-corps');
+  const c = F.querySelector('.mt-corps');
   if (b.dataset.pause === 'fiche') { ficheMatch = b.dataset.id; corpsAvantLaFiche = c.innerHTML; c.innerHTML = ficheDuMatch(ficheMatch); }
   else { const id = ficheMatch; ficheMatch = null; c.innerHTML = corpsAvantLaFiche; const r = id && c.querySelector(`[data-id="${CSS.escape(id)}"]`); if (r) { r.focus({ preventScroll: true }); return; } }
   const f = c.querySelector('[data-focus="fiche-fermer"]');
@@ -4234,7 +4245,7 @@ function statsDuMatch() {
   return [['Tirs', M.tirs.A, M.tirs.B], ['Avantage numérique', an('A'), an('B')], ['Tirs bloqués', M.blocs.A, M.blocs.B], ['Mises en échec', M.echecs.A, M.echecs.B], ['Rondelles volées', M.vols?.A || 0, M.vols?.B || 0],
     ['Mises en jeu gagnées', M.mej.A, M.mej.B], ['% d\'arrêts', pctArrets(etat, 'A'), pctArrets(etat, 'B')], ['Minutes de punition', M.pim.A, M.pim.B]];
 }
-const lignesDeStats = () => statsDuMatch().map(([mot, a, b]) => `<tr><td>${a}</td><th>${mot}</th><td>${b}</td></tr>`).join('');
+const lesStats = () => comparer(statsDuMatch().map(([mot, a, b]) => [a, mot, b]));
 /* Ce que js/glace-diffusion.js raconte : les deux clubs, leur vraie saison ; pendant et après le match, les comptes du moteur et de l'écran. */
 const clubDe = eq => `${choix[eq].club}|${choix[eq].saison}`;
 /* LA PRÉSENTATION (js/glace-tele.js) : les écussons, le gardien partant, le trio qui commence. */
@@ -4278,7 +4289,7 @@ function montrerLePlan(i, stats = false) {
   if (i !== antenne.i || !antenne.reste) { D.vus = retenir(D.vus, [antenne.plans[i]]); ecrire(choix); }
   Object.assign(antenne, { i, reste: antenne.plans[i].duree || PLAN[rideau], stats });
   R.classList.toggle('sg-presente', antenne.plans[i].type === 'presentation');
-  R.querySelector('.sg-ecran').innerHTML = stats ? toutesLesStats(lignesDeStats()) : segment(antenne.plans[i], decor());
+  R.querySelector('.sg-ecran').innerHTML = stats ? toutesLesStats(lesStats()) : segment(antenne.plans[i], decor());
   R.querySelectorAll('.sg-points i').forEach((n, k) => n.classList.toggle('sg-ici', k === i));
 }
 /* Le temps du plan passe, ou on le passe (`oui`) ; au dernier, l'entracte attend le bouton, le reste se ferme seul. */
@@ -4640,9 +4651,9 @@ function encadrer(dt) {
   if (!q || (attendre -= dt) > 0) return;
   attendre = 0.3;
   const rect = x => { const r = x.getBoundingClientRect(); return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; }, voir = s => [...el.querySelectorAll(s)].map(rect).filter(r => r.x1 > r.x0);
-  const radar = carreDuRadar(), P = placeDe({ w: taille.w, h: taille.h, tableau: rect(H.T) });
-  const r = poserLaLigne(n, q, { bg: eq => bandeDe(eq).bg, ink: eq => bandeDe(eq).ink, ecusson: ecussonDe }, P, [...voir('.sg-rond, .sg-haut > *, .sg-punis, .sg-flash, .sg-bas > *'), ...(radar ? [radar.cadre] : []), ...ceQuiBouge()]);
-  if (r) { encadreIci = P.dedans ? null : r; montrer(file, q); }
+  const radar = carreDuRadar(), P = placeDe({ w: taille.w, h: taille.h, tableau: rect(H.T), radar: radar && radar.cadre });
+  const r = poserLaLigne(n, q, { bg: eq => bandeDe(eq).bg, ink: eq => bandeDe(eq).ink, ecusson: ecussonDe }, P, P.sous ? voir('.sg-punis, .sg-flash') : [...voir('.sg-rond, .sg-haut > *, .sg-punis, .sg-flash, .sg-bas > *'), ...(radar ? [radar.cadre] : []), ...ceQuiBouge()]);
+  if (r) { encadreIci = P.sous ? null : r; montrer(file, q); }
 }
 /*
  * CE QUE L'ÉCRAN A POSÉ, POUR LES JUGES (scripts/essai_glace_ecran.mjs) : seulement quand un juge le demande
@@ -4743,8 +4754,8 @@ let nomsPoses = [], nomsSansPlace = [], obstaclesDesNoms = null, prisesDeLImage 
 function hud() {
   const M = etat.match;
   if (!H || H.el !== el || !H.T.isConnected) {
-    const q = x => el.querySelector(x), club = eq => ({ tag: etat.equipes[eq].tag, bg: bandeDe(eq).bg, ecusson: ecussonDe(eq) });
-    H = { el, tableau: M && tableauDeTele(q('.sg-tableau'), { A: club('A'), B: club('B') }), T: q('.sg-tableau'), P: q('.sg-punis'), Po: q('.sg-porteur'), V: q('.sg-vitesse'), barre: q('.sg-puissance'), f: q('.sg-flash'), inv: q('.sg-invites'), dg: q('.sg-doigt'), en: q('.sg-encadre'), b: Object.fromEntries(['passe', 'tir', 'echec', 'changer'].map(k => [k, q(`[data-doigt="${k}"]`)])) };
+    const q = x => el.querySelector(x), clubs = M && ['A', 'B'].map(clubDuPointage);
+    H = { el, tableau: M && poserLePointage(q('.sg-tableau'), ...clubs), T: q('.sg-tableau'), P: q('.sg-punis'), Po: q('.sg-porteur'), V: q('.sg-vitesse'), barre: q('.sg-puissance'), f: q('.sg-flash'), inv: q('.sg-invites'), dg: q('.sg-doigt'), en: q('.sg-encadre'), b: Object.fromEntries(['passe', 'tir', 'echec', 'changer'].map(k => [k, q(`[data-doigt="${k}"]`)])) };
   }
   const T = H.T;
   const vu = ecranDuJeu(etat, { reprise, debut: lecon ? null : debutDuJeu });   // à la leçon, les invites restent
@@ -4756,14 +4767,10 @@ function hud() {
     const html = `<span class="sg-lecon"><b><small>${lecon.i + 1}/${LECONS.length}</small> ${esc(x.titre)}</b><span>${esc(mot)}${faits}</span></span><span class="sg-temps">${Math.ceil(resteALaLecon(L, etat))}</span>`;
     if (T.dataset.html !== html) { T.innerHTML = html; T.dataset.html = html; }
   } else if (M) {
-    const per = M.ronde && M.ronde.genre === 'punition' ? 'TP' : M.fusillade ? 'TB' : M.prolongation ? 'Prol.' : `${M.periode}${M.periode === 1 ? 're' : 'e'}`;
     const punis = M.penalites.map(p => `<span class="sg-puni" style="--eq:${couleurs[p.equipe].bg}">${esc(nomDe(p.id))} ${horloge(p.reste * VRAIE.mineure / mineure(M))}</span>`).join('')
       + etat.gardiens.filter(g => g.retire).map(g => `<span class="sg-puni" style="--eq:${couleurs[g.equipe].bg}">Filet désert</span>`).join('');
-    // LE TABLEAU COMME À LA TÉLÉ (JP, 22 déc. 2026 : *logos dans gameclock* ; *j'aime la gameclock de A*, js/glace-tele.js) : un
-    // club par rangée, sa couleur, son écusson, son pointage ; l'horloge et la période à côté ; les
-    // tirs dessous, toujours là (JP, 24 déc. 2026 : *plus visible les stats in gameplay*).
-    const barrage = M.fusillade && !M.tirDePunition;
-    H.tableau({ ...(barrage && !M.fini ? M.fusillade.buts : M.pointage), heure: barrage ? String(M.fusillade.ronde) : horloge(enVingt(M.reste, M.prolongation)), periode: barrage ? 'Ronde TB' : per, tirs: M.tirs });
+    // LE POINTAGE DE TOUS LES MODES (js/pointage.js ; JP, 30 déc. 2026, sur carte : « Oui, partout ») : 48 px ; les tirs sont à la pause.
+    H.tableau({ ...(barrageEnCours() && !M.fini ? M.fusillade.buts : M.pointage), ...tempsDuPointage() });
     // LES PUNITIONS, SUR LEUR LIGNE (la revue du 21 déc. 2026 : debout, « Linseman 0: » était coupé sous ⤢) : sous le tableau, jamais dedans.
     if (H.P.dataset.html !== punis) { H.P.innerHTML = punis; H.P.dataset.html = punis; }
   } else {
@@ -4837,7 +4844,7 @@ const VRAIE = { periode: 1200, prolongation: 300, mineure: 120 };
 const enVingt = (s, prol = false) => { const M = etat.match; return prol && !M.series ? s * VRAIE.prolongation / M.dureeOT : s * VRAIE.periode / M.duree; };
 /* Quand un but s'est compté, à l'heure de la LNH : le temps écoulé de sa période. */
 const quandLeBut = j => { const M = etat.match, prol = j.periode > 3, ecoule = (prol && !M.series ? M.dureeOT : M.duree) - j.reste; return j.fusillade ? 'tirs de barrage' : `${j.periode > 3 ? 'prol.' : `${j.periode}${j.periode === 1 ? 're' : 'e'}`} · ${horloge(enVingt(ecoule, prol))}${j.punition ? ' · tir de punition' : ''}`; };
-const ONGLETS_FIN = [['sommaire', 'Sommaire'], ['joueurs', 'Joueurs'], ['buts', 'Buts']];
+const ONGLETS_FIN = [['etoiles', 'Étoiles'], ['buts', 'Buts'], ['chiffres', 'Chiffres'], ['joueurs', 'Joueurs']];
 /* La fin : l'après-match à la télé, puis le sommaire ; le réglage « Encadrés » fermé, le sommaire tout de suite. */
 function finDuMatch() {
   if (enfin || rideau || !etat.match) return;
@@ -4850,32 +4857,24 @@ function finDuMatch() {
 function leSommaire() {
   enfin = true;
   const M = etat.match, F = el.querySelector('.sg-fin');
-  onglet = 'sommaire';
+  onglet = 'etoiles';
   const soir = compterLeSoir(M);
-  const mot = `Final${M.fusillade ? ' · tirs de barrage' : M.prolongation ? ' · prolongation' : ''}`;
-  const ecu = eq => `<span class="sg-ecu" aria-hidden="true">${ctxJeu.logo(choix[eq].club, 52, choix[eq].saison)}</span>`;
   const anButs = new Set((suivi && suivi.anButs) || []);
   const buts = M.journal.map((j, i) => `<li>${pastille(j.equipe)}<b>${esc(j.qui ? nomDe(j.qui) : 'But')}</b>${anButs.has(i) ? ' <span class="sg-an">AN</span>' : ''}${j.aides && j.aides.length ? ` <small>${esc(j.aides.map(nomDe).join(', '))}</small>` : ''}<span class="sg-quand">${esc(quandLeBut(j))}</span></li>`).join('');
   const statsDe = e => (e.gardien ? `${e.stats.arrets} arrêt${e.stats.arrets > 1 ? 's' : ''}` : [e.stats.buts ? `${e.stats.buts} B` : '', e.stats.aides ? `${e.stats.aides} A` : '', `${e.stats.tirs} tir${e.stats.tirs > 1 ? 's' : ''}`].filter(Boolean).join(' · '));
-  const etoiles = M.etoiles.map((e, i) => `<li class="sg-etoile">${mug(e.visage)}<i aria-label="${i + 1}e étoile">${'★'.repeat(i + 1)}</i><b>${nomFiche(e.gardien ? `G:${e.visage}` : e.id, e.nom)}</b><small>${pastille(e.equipe)}${esc(etat.equipes[e.equipe].tag)} · ${esc(statsDe(e))}</small></li>`).join('');
-  const panneau = (k, html) => `<div class="sg-panneau" role="tabpanel" id="sg-p-${k}" aria-labelledby="sg-o-${k}"${k === onglet ? '' : ' hidden'}>${html}</div>`;
-  F.innerHTML = `<div class="sg-feuille">
-    <header class="sg-final">
-      <span class="sg-final-mot">${mot} · ${esc(noms[M.vainqueur])} ${/s$/.test(noms[M.vainqueur].split(/ (?:de|du|des) | d'/)[0]) ? 'l\'emportent' : 'l\'emporte'}</span>
-      <div class="sg-final-score">${ecu('A')}<b aria-label="${esc(etat.equipes.A.tag)} ${M.pointage.A}, ${esc(etat.equipes.B.tag)} ${M.pointage.B}">${M.pointage.A}<span>–</span>${M.pointage.B}</b>${ecu('B')}</div>
-    </header>
-    <div class="sg-onglets" role="tablist">${ONGLETS_FIN.map(([k, m]) => `<button type="button" role="tab" id="sg-o-${k}" class="sg-onglet" data-onglet="${k}" aria-selected="${k === onglet}" aria-controls="sg-p-${k}">${m}</button>`).join('')}</div>
-    <div class="sg-corps">
-      ${panneau('sommaire', `${tableauDesPeriodes()}<table class="sg-cmp"><tbody>${lignesDeStats()}</tbody></table>${etoiles ? `<h3 class="sg-titre-u">Les trois étoiles</h3><ol class="sg-etoiles">${etoiles}</ol>` : ''}`)}
-      ${panneau('joueurs', ongletJoueurs())}
+  const L = M.etoiles.map(e => ({ visage: mug(e.visage), nom: nomFiche(e.gardien ? `G:${e.visage}` : e.id, e.nom), dit: `${esc(clubDeLAn(e.equipe))} · ${esc(statsDe(e))}` }));
+  const geste = (fin, mot, go = '') => `<button type="button" class="btn${go}" data-fin="${fin}">${mot}</button>`;
+  F.innerHTML = `<div class="sg-feuille mt">
+    ${haut('<button type="button" data-fin="menu" aria-label="Le menu de Sur glace">‹</button>', lePointage())}
+    <div class="mt-titre">${titreDeFin(cap(phraseDeClubs('{le V} {V:gagne|gagnent}', { V: clubDeLAn(M.vainqueur) })), `Tirs ${M.tirs.A} à ${M.tirs.B}`)}</div>
+    <div class="mt-onglets" role="tablist">${onglets(ONGLETS_FIN, onglet)}</div>
+    <div class="mt-corps">
+      ${panneau('etoiles', `${etoiles(L)}${tableauDesPeriodes()}${soir ? '' : '<button type="button" class="mt-ligne" data-fin="revanche"><span>Revanche<small>le même match, tu prends leur club</small></span><b aria-hidden="true">›</b></button>'}`)}
       ${panneau('buts', buts ? `<ul class="sg-buts">${buts}</ul>` : '<p class="sg-dit">Aucun but.</p>')}
+      ${panneau('chiffres', lesStats())}
+      ${panneau('joueurs', ongletJoueurs())}
     </div>
-    <div class="sg-fin-bas">
-      ${soir ? `<button type="button" class="btn go" data-fin="saison">${soir}<small>la suite de ta saison</small></button>` : `<button type="button" class="btn go" data-fin="rejouer">Rejouer<small>les mêmes clubs</small></button>
-      <button type="button" class="btn" data-fin="revanche">Revanche<small>tu prends le leur</small></button>
-      <button type="button" class="btn" data-fin="accueil">Autres clubs</button>`}
-      <button type="button" class="btn" data-fin="menu">Menu</button>
-    </div>
+    <div class="mt-pied">${soir ? geste('menu', 'Menu') + geste('saison', soir, ' go') : geste('accueil', 'Autres clubs') + geste('rejouer', 'Rejouer le match', ' go')}</div>
   </div>`;
   F.hidden = false;
   F.onclick = async ev => {

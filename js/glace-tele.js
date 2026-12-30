@@ -1,6 +1,6 @@
 /*
  * SUR GLACE À LA TÉLÉ (JP, 22 déc. 2026 : « logos dans gameclock, visage et nom lors de but », « que ce soit la carte du
- * joueur » ; docs/decisions.md, docs/glace-immersion.md). Le tableau, l'écran d'un but, les casquettes d'un tour du chapeau.
+ * joueur » ; docs/decisions.md, docs/glace-immersion.md). L'écran d'un but, les casquettes d'un tour du chapeau (le tableau : js/pointage.js, le même partout).
  *
  * Ici, aucun dé et rien du moteur : l'écran (js/sur-glace.js) donne les buts du journal et les événements, et le hasard des
  * casquettes est `hache` ; ce qui se pose sur la glace ne s'y pose qu'à l'arrêt. Les fonctions pures se rejouent en
@@ -8,18 +8,8 @@
  */
 import { L, W, LIGNE_BUT } from './physique.js';
 import { horsGlace } from './glace-foule.js';
-import { esc, hache, poser } from './util.js';
+import { esc, hache } from './util.js';
 import { bande, parNom } from './glace-encadres.js';
-
-/* ---------- le tableau ---------- */
-/* Bâti une fois : les écussons ne se redemandent pas chaque seconde, seuls les chiffres changent. `clubs` : { A, B }, chacun
-   { tag, bg, ecusson } ; rend la fonction qui le met à jour. */
-export function tableauDeTele(T, clubs) {
-  const cote = eq => { const c = clubs[eq]; return `<span class="sg-pointage" style="--eq:${c.bg}">${c.ecusson ? `<img src="${esc(c.ecusson)}" alt="">` : ''}<span class="sg-club">${esc(c.tag)}</span><b></b></span>`; };
-  T.innerHTML = `<span class="sg-clubs">${cote('A')}${cote('B')}</span><span class="sg-temps"><b></b><small></small></span><span class="sg-tirs"><b></b><span>Tirs</span><b></b></span>`;
-  const [a, b, heure, tA, tB] = T.querySelectorAll('b'), per = T.querySelector('small');
-  return m => { poser(a, String(m.A)); poser(b, String(m.B)); poser(heure, m.heure); poser(per, m.periode); poser(tA, String(m.tirs.A)); poser(tB, String(m.tirs.B)); };
-}
 
 /* ---------- l'après-but, en trois plans ---------- */
 /*

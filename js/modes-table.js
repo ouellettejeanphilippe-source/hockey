@@ -15,6 +15,7 @@ import { $, G, applyTeamColors, buildOpponents, capLeft, closeModal, headshotHtm
 import { ouvrirNouvellePartie, syncOptionsUI } from './partie.js';
 import { renderMain } from './alignement.js';
 import { lienJoueur } from './fiche.js';
+import { teamShort } from './bilan.js';
 import { getShard } from './repechage.js';
 
 /* ======================================================================
@@ -36,7 +37,7 @@ const periodesTable = () => (G.formatTable === 'ECLAIR' ? PERIODES_ECLAIR : PERI
 
 /* Le niveau de l'adversaire se lit et se change d'ici (S75) : le plateau le lit, l'écran du tournoi le bascule. */
 const ctxTable = () => ({
-  esc, band: getTeamBand, vive: couleurVive, logo: getTeamLogoHtml, mug: headshotHtml,
+  esc, band: getTeamBand, vive: couleurVive, logo: getTeamLogoHtml, mug: headshotHtml, court: teamShort, basculerSons: () => setOption('sons', G.sons ? 'off' : 'on'),
   niveau: () => G.niveauTable,
   choisirNiveau: v => { setOption('niveauTable', v); syncOptionsUI(); },
 });

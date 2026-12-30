@@ -140,11 +140,12 @@ async function repris(ecran, { arret, essai = 0, avant, fin, ...plus }) {
       if (m.encadre) {
         const r = n.getBoundingClientRect(), touche = q => q.x0 < r.right - 0.5 && q.x1 > r.left + 0.5 && q.y0 < r.bottom - 0.5 && q.y1 > r.top + 0.5;
         const de = x => { const q = x.getBoundingClientRect(); return { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom }; };
-        // debout, la ligne vit dans le tableau, à la place des tirs : elle ne couvre ni le pointage ni l'horloge et ne prend pas de glace de plus
-        const T = de(document.querySelector('.sg-tableau')), dedans = innerHeight > innerWidth;
-        if (dedans && (r.left < T.x0 - 0.5 || r.right > T.x1 + 0.5 || r.top < de(document.querySelector('.sg-tirs')).y0 - 2 || r.bottom > T.y1 + 0.5)) f.push('hors de sa place au tableau');
-        (m.mobiles || []).forEach((q, i, l) => { if (!dedans && touche(q)) f.push(i === l.length - 1 ? 'la rondelle' : 'un joueur'); });
-        for (const s of ['.sg-rond', '.sg-haut > *', '.sg-punis', '.sg-flash', '.sg-bas > *']) for (const x of document.querySelectorAll(s)) if (x.offsetWidth && !(dedans && x.matches('.sg-tableau')) && getComputedStyle(x).visibility !== 'hidden' && touche(de(x))) f.push(s);
+        // debout, la ligne est collée sous le tableau, et finit plus haut que l'ancien tableau de 100 px : elle ne prend pas de glace de plus
+        const T = de(document.querySelector('.sg-tableau')), sous = innerHeight > innerWidth;
+        if (sous && (r.left < T.x0 - 0.5 || r.right > T.x1 + 0.5 || Math.abs(r.top - T.y1) > 0.5)) f.push('pas collée sous le tableau');
+        if (sous && r.bottom - T.y0 > 100.5) f.push('plus basse que l\'ancien tableau');
+        (m.mobiles || []).forEach((q, i, l) => { if (!sous && touche(q)) f.push(i === l.length - 1 ? 'la rondelle' : 'un joueur'); });
+        for (const s of ['.sg-rond', '.sg-haut > *', '.sg-punis', '.sg-flash', '.sg-bas > *']) for (const x of document.querySelectorAll(s)) if (x.offsetWidth && getComputedStyle(x).visibility !== 'hidden' && touche(de(x))) f.push(s);
         if (m.radar && m.radar.x0 != null && touche(m.radar)) f.push('le radar');
         if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) f.push('hors de l\'écran');
         if (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1) f.push('déborde');

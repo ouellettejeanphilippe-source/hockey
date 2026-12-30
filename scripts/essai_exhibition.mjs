@@ -101,7 +101,7 @@ await page.click('[data-exh="regarder"]');
 await page.waitForSelector('#liveModal', { state: 'visible', timeout: 10000 });
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${DOSSIER}/exh-direct.png` });
-await page.click('#liveModal .live-close');
+await page.click('#liveModal .live-pause'); await page.click('#liveModal .live-quitter');
 await page.waitForTimeout(300);
 const revenu = await page.isVisible('#exhibitionModal .exh-boite');
 console.log('5. le direct s\'ouvre et rend la main :', revenu);

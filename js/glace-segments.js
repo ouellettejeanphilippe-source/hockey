@@ -55,4 +55,4 @@ const DESSINS = {
 export const segment = (q, d) => DESSINS[q.type](q, d);
 /* Les plans d'un rideau : le plan à l'écran, où on en est, les boutons ; `stats` : la table au complet, derrière « Toutes les stats ». */
 export const emission = ({ nombre, suite, stats }) => `<div class="sg-emission"><div class="sg-ecran" aria-live="polite"></div></div><div class="sg-regie">${stats ? '<button type="button" class="btn sg-vers-stats" aria-pressed="false">Toutes les stats</button>' : ''}<span class="sg-points" aria-hidden="true">${'<i></i>'.repeat(nombre)}</span><button type="button" class="btn go" data-rideau>▶ ${esc(suite)}</button></div>`;
-export const toutesLesStats = lignes => bloc('stats', { titre: 'Toutes les stats' }, `<table>${lignes}</table>`);
+export const toutesLesStats = table => bloc('stats', { titre: 'Toutes les stats' }, table);

@@ -215,7 +215,7 @@ async function directResserre() {
     return {
       ban: Math.round(ban), fil: Math.round(rect(q('.live-feed')).top), rangees: new Set(bts.map(b => Math.round(rect(b).top + rect(b).height / 2))).size,
       petits: bts.filter(b => b.offsetWidth < 44 || b.offsetHeight < 44).map(b => `${b.textContent.trim()} ${b.offsetWidth}×${b.offsetHeight}`),
-      coupes: [...bts, ...m.querySelectorAll('.live-eq-nom, .live-eq-band > span')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()),
+      coupes: [...bts, ...m.querySelectorAll('.pt-tag, .pt-buts')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()),
       texte: Math.round(rect(q('.live-ligne:not(.mineur) > .live-tps ~ span:last-child')).left),
     };
   });

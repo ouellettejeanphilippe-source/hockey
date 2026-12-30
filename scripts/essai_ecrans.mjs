@@ -207,7 +207,7 @@ for (const mode of ['VESTIAIRE', 'EXPRESS']) {
   exiger(`le repêchage du 82-0 (${mode.toLowerCase()}) à 390 px : la bande et le tableau de bord ne coupent aucun mot`, !coupes.length, coupes.slice(0, 6).join(' · '));
   await ctx.close();
 }
-/* ---------- 5. le retour d'Android dans un match rapide de Sur table : il fait ce que fait ✕ (la question), puis « Rester » ---------- */
+/* ---------- 5. le retour d'Android dans un match rapide de Sur table : il fait ce que fait ॥ (la pause), puis ‹ ; « Quitter » demande avant ---------- */
 {
   const [ctx, p] = await page(tel(390, 844));
   await versAffiche(p, 'match');
@@ -220,15 +220,18 @@ for (const mode of ['VESTIAIRE', 'EXPRESS']) {
   await p.tap('#tableModal .t-glace', { position: { x: 5, y: 5 } }).catch(() => {});   // un doigt sur la glace : la butée du retour se pose (js/pile.js)
   await p.waitForTimeout(300);
   const question = () => p.evaluate(() => [...document.querySelectorAll('.choix-modal')].some(x => x.checkVisibility() && /Quitter le match/.test(x.textContent)));
+  const enPause = () => p.evaluate(() => !!document.querySelector('#tableModal .table-reprendre')?.checkVisibility());
   await p.goBack({ waitUntil: 'commit' }).catch(() => {});
   await p.waitForTimeout(900);
-  const q1 = await question(), surTable = await p.evaluate(() => document.getElementById('tableModal').style.display === 'flex');
+  const q1 = await enPause(), surTable = await p.evaluate(() => document.getElementById('tableModal').style.display === 'flex');
   await photo(p, 'table-retour-390');
-  exiger('un match sur table, le retour d\'Android : la question de ✕ (« Quitter le match ? »), le match toujours là', q1 && surTable, `question ${q1 ? 'posée' : 'absente'} · match ${surTable ? 'là' : 'fermé'}`);
+  exiger('un match sur table, le retour d\'Android : la pause, le match toujours là', q1 && surTable, `pause ${q1 ? 'ouverte' : 'absente'} · match ${surTable ? 'là' : 'fermé'}`);
   await p.goBack({ waitUntil: 'commit' }).catch(() => {});
   await p.waitForTimeout(900);
-  const q2 = await question(), encore = await p.evaluate(() => document.getElementById('tableModal').style.display === 'flex');
-  exiger('… et un second retour referme la question (« Rester »), le match continue', !q2 && encore);
+  const q2 = await enPause(), encore = await p.evaluate(() => document.getElementById('tableModal').style.display === 'flex');
+  exiger('… et un second retour referme la pause, le match continue', !q2 && encore);
+  await p.tap('#tableModal .table-pause'); await p.tap('#tableModal .table-quitter'); await p.waitForTimeout(400);
+  exiger('… et « Quitter » demande avant (« Quitter le match ? »)', await question());
   await ctx.close();
 }
 await b.close();

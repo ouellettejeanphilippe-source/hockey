@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Le même match partout (30 déc. 2026)
+
+JP : *je veux aussi que les in games soient plus proches*, puis, sur maquette, « Oui, partout ». Mesuré avant : trois pointages (le direct, Sur table, Sur glace, de 44 à 108 px), trois pauses et trois fins, chacune son HTML et son CSS. Une seule maison maintenant (js/pointage.js, docs/refonte-v47-le-meme-match.md). Le pointage de Sur glace passe de 100 à 48 px et ses tirs vont à la pause : ça défait *plus visible les stats in gameplay* (24 déc.), dit sur la carte. La stat en jeu vivait dans la rangée des tirs ; elle se colle sous le pointage et finit plus haut que l'ancien tableau. **Écarté.** Garder à Sur glace son tableau à deux rangées ; une pause en rail à gauche, au téléphone couché, pour elle seule. **Pas touché.** La glace, les boutons au doigt et leur place, les onglets du match à cartes pendant le jeu.
+
 ### Un seul cadre pour « Un match » (30 déc. 2026)
 
 JP : *uniformiser les ui et ux de tous les modes […] comme les menus d'un NHL, différents d'un mode à l'autre mais cohérents*, puis, sur maquette, *la clarté du nouveau Rogue avec moins d'effets 3D*. Mesuré avant : le bouton principal avait quatre couleurs et deux polices, on sortait par quatre endroits, et trois écrans différents choisissaient deux clubs. Les trois modes se bâtissent maintenant des mêmes morceaux (js/cadre.js, docs/refonte-v46-un-match.md) ; l'image dit le mode.

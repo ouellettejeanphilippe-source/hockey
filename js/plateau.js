@@ -47,6 +47,7 @@ import { archetypeKey, ARCHETYPES } from './ratings.js';
 import { TRAITS } from './traits.js';
 import { jouerSon, sonsActifs } from './sons.js';
 import { ouvrirChoix } from './gerant.js';
+import { pointage, motDePeriode, onglets, comparer, etoiles, titreDeFin, bascule, porte } from './pointage.js';
 import { avecArticle, cap, deNom, nomCourt as nomDeFamille, ordF as ordP, phraseDeClubs } from './util.js';
 
 const nomCourt = p => nomDeFamille(nomJoueur(p));
@@ -114,6 +115,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   if (typeof ctx.preparer === 'function') ctx.preparer(m);
   let regles = false;      // le volet des règles, par-dessus tout
   let feuille = false;     // la feuille du match, une fois le match fini
+  let pause = false, onglet = null;   // la pause, et l'onglet ouvert à la pause ou à la feuille (js/pointage.js)
   let sel = null;          // la pièce choisie
   let cible = null;        // l'adversaire visé, quand deux gestes sont possibles
   let attente = null;      // un jet en attente : { jet, appliquer }
@@ -307,29 +309,17 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // Le tableau dit ce que l'écran a MONTRÉ (`vu`, S75), jamais ce que le moteur sait déjà.
     const total = vu.prolongation ? TOURS_PROLONGATION : m.toursParPeriode;
     const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
-    const periode = vu.fini && m.fusillade ? 'Tirs de barrage'
-      : vu.prolongation ? `Prolongation ${vu.prolongation > 1 ? vu.prolongation : ''}`.trim()
-      : `${ordP(vu.periode)} période`;
-    return `
-      <div class="tb-score">
-        <div class="tb-eq tb-a"><span class="tb-logo">${logo(A.tag, 22, A)}</span><span class="tb-nom">${esc(A.nom)}</span><b>${vu.A}</b></div>
-        <div class="tb-milieu">
-          <span class="tb-periode">${esc(periode)}</span>
-          <span class="tb-tours" title="Une période, c'est ${total} tours chacun : la sirène sonne quand les deux camps ont joué le dernier.">${vu.fini ? 'Terminé' : `Tour ${ici} / ${total}`}</span>
-        </div>
-        <div class="tb-eq tb-b"><b>${vu.B}</b><span class="tb-nom">${esc(B.nom)}</span><span class="tb-logo">${logo(B.tag, 22, B)}</span></div>
-      </div>
-      <div class="tb-etat">
-        ${(() => {
-          // Avec une pastille de punition, la ligne se dit court (S75b) : « À TOI : UN PATIN ET UNE … » se coupait.
-          const puni = A.penalites.length || B.penalites.length;
-          const mot = vu.fini ? 'Match terminé' : aMoi() ? (puni ? 'À toi' : 'À toi : chacun joue une fois')
-            : puni ? `${esc(B.tag)} joue` : `${esc(B.nom)} joue son tour`;
-          return `<span class="tb-tour ${aMoi() ? 'mien' : ''}">${mot}</span>`;
-        })()}
-        ${cachot()}
-        <span class="tb-relance ${A.relance ? 'on' : ''}" title="Une relance d'équipe par période : on la dépense après avoir vu le dé.">🎲 Relance ${A.relance ? 'disponible' : 'dépensée'}</span>
-      </div>`;
+    const periode = vu.fini && m.fusillade ? 'barrage' : vu.prolongation ? `prol.${vu.prolongation > 1 ? ` ${vu.prolongation}` : ''}` : vu.fini ? '3 pér.' : motDePeriode(vu.periode);
+    const cote = (eq, k) => ({ tag: eq.tag, nom: eq.nom, bg: `var(--t-${k})`, ink: `var(--t-${k}-ink)`, ecu: logo(eq.tag, 26, eq), buts: vu[eq === A ? 'A' : 'B'] });
+    return pointage(cote(A, 'a'), cote(B, 'b'), { temps: vu.fini ? 'Final' : `${ici} / ${total}`, per: periode });
+  }
+  /* La ligne sous le pointage : à qui de jouer, le cachot, la relance ; à la pause et à la feuille, le nom du match. */
+  function sous() {
+    if (pause || feuille) return `<span class="t-titre">${esc(titre)} · ${niveau === 'RECRUE' ? 'Recrue' : 'Pro'}${m.periodes === PERIODES_ECLAIR ? ' · Éclair' : ''} · ${esc(sousTitre)}</span>`;
+    // Avec une pastille de punition, la ligne se dit court (S75b).
+    const puni = A.penalites.length || B.penalites.length;
+    const mot = vu.fini ? 'Match terminé' : aMoi() ? (puni ? 'À toi' : 'À toi, chacun joue une fois') : puni ? `${esc(B.tag)} joue` : `${esc(B.nom)} joue son tour`;
+    return `<b class="tb-tour ${aMoi() ? 'mien' : ''}">${mot}</b>${cachot()}<span class="tb-relance ${A.relance ? 'on' : ''}" title="Une relance d'équipe par période : on la dépense après avoir vu le dé.">Relance ${A.relance ? 'prête' : 'dépensée'}</span>`;
   }
 
   /* ---------- la glace ---------- */
@@ -1134,7 +1124,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // et le pointage monte à ce moment-là, pas quand le moteur l'a décidé (S75).
     if (impact < 0) impact = pas.length;
     pas.splice(impact, 0, { duree: 0, faire: () => {
-      if (rattraper('but') && !regles) ecrire($('.t-tete'), tete() + banniere());
+      if (rattraper('but') && !regles) { ecrire($('.t-tete'), tete()); ecrire($('.t-sous'), sous() + banniere()); }
       if (flashAuBut) montrerFlash(flashAuBut);
     } });
     const tImpact = pas.slice(0, impact).reduce((s, x) => s + x.duree, 0) / vitesse;
@@ -1499,7 +1489,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       const phys = new Map((f.physique || []).map(x => [x.p, x]));
       for (const x of f.marqueurs) {
         const e = phys.get(x.p) || { echecs: 0, vols: 0 };
-        gens.push({ nom: nomJoueur(x.p), tag: eq.tag, note: x.buts * 3 + x.passes * 2,
+        gens.push({ p: x.p, nom: nomJoueur(x.p), tag: eq.tag, note: x.buts * 3 + x.passes * 2,
           quoi: [x.buts ? `${x.buts} but${x.buts > 1 ? 's' : ''}` : '', x.passes ? `${x.passes} passe${x.passes > 1 ? 's' : ''}` : '',
             e.echecs ? `${e.echecs} en échec` : ''].filter(Boolean).join(', ') });
       }
@@ -1508,7 +1498,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       if (vus) {
         const gagne = gagnantDuMatch(r) === (eq === A ? 'A' : 'B');
         const note = (g.arrets - ARRETS_ORDINAIRES * vus) * 1.5 + (gagne ? 1.5 : 0) + (g.alloues ? 0 : 2);
-        gens.push({ nom: nomJoueur(g.p), tag: eq.tag, note,
+        gens.push({ p: g.p, nom: nomJoueur(g.p), tag: eq.tag, note,
           quoi: `${g.arrets} arrêt${g.arrets > 1 ? 's' : ''} sur ${vus}` });
       }
     }
@@ -1550,46 +1540,34 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         <td class="tf-nom">${esc(nomJoueur(t.a))} <span class="${t.ra ? 'tf-oui' : 'tf-non'}">${t.ra ? 'but' : 'arrêté'}</span></td>
         <td class="tf-nom">${esc(nomJoueur(t.b))} <span class="${t.rb ? 'tf-oui' : 'tf-non'}">${t.rb ? 'but' : 'arrêté'}</span></td></tr>`).join('')}</tbody></table></section>`;
 
-  function feuilleHtml() {
-    const r = resultatDe(m);
-    // Le gagnant des tirs de barrage est un gagnant (S75b) : `gagnantDuMatch`, pas les buts.
-    const gagne = r.gfA === r.gfB && !r.vainqueur ? null : gagnantDuMatch(r);
-    const cote = (f, eq, c) => {
-      const marque = f.marqueurs.slice().sort((x, y) => y.buts - x.buts || y.passes - x.passes);
-      const phys = (f.physique || []).slice().sort((x, y) => (y.echecs + y.vols) - (x.echecs + x.vols));
-      const g = f.gardien;
-      return `<section class="tf-cote ${gagne === c ? 'gagne' : ''}">
-        <h4>${logo(eq.tag, 18, eq)} ${esc(eq.nom)} <b>${f.buts}</b></h4>
-        <div class="tf-chiffres">
-          <span><b>${f.tirs}</b> lancer${f.tirs > 1 ? 's' : ''}</span>
-          <span><b>${f.echecs}</b> mise${f.echecs > 1 ? 's' : ''} en échec</span>
-          <span><b>${f.revirements}</b> revirement${f.revirements > 1 ? 's' : ''}</span>
-          <span><b>${f.punitions || 0}</b> punition${f.punitions > 1 ? 's' : ''}</span>
-        </div>
-        <div class="tf-bloc"><h5>Au tableau</h5>${marque.length
-          ? `<table class="tf-table"><tbody>${marque.map(x => `<tr><td class="tf-nom">${esc(nomJoueur(x.p))}</td><td>${x.buts || '—'}</td><td>${x.passes || '—'}</td></tr>`).join('')}</tbody></table>`
-          : '<div class="tf-rien">Aucun but.</div>'}</div>
-        <div class="tf-bloc"><h5>Le travail sans la rondelle</h5>${phys.length
-          ? `<table class="tf-table"><tbody>${phys.map(x => `<tr><td class="tf-nom">${esc(nomJoueur(x.p))}</td><td>${x.echecs || '—'}</td><td>${x.vols || '—'}</td></tr>`).join('')}</tbody></table>`
-          : '<div class="tf-rien">Personne n\'a touché à personne.</div>'}</div>
-        <div class="tf-bloc"><h5>Devant le filet</h5>
-          <div class="tf-gardien">${esc(nomJoueur(g.p))} — <b>${g.arrets}</b> arrêt${g.arrets > 1 ? 's' : ''} sur ${g.arrets + g.alloues}</div>
-        </div>
-      </section>`;
+  /*
+   * LA PAUSE ET LA FEUILLE, comme dans tous les modes (js/pointage.js) : les mêmes onglets, « Quitter » et « Reprendre », ou « Continuer ».
+   * Tous les onglets sont dans la page, un seul se voit.
+   */
+  function pageDuMatch() {
+    const r = resultatDe(m), deux = f => [f(r.A, A), f(r.B, B)];
+    const stat = (cle, mot) => [r.A[cle] || 0, mot, r.B[cle] || 0];
+    const chiffres = comparer([[vu.A, 'Buts', vu.B], stat('tirs', 'Lancers'), stat('echecs', 'Mises en échec'), stat('revirements', 'Revirements'), stat('punitions', 'Punitions'),
+      [...deux(f => `${f.gardien.arrets} sur ${f.gardien.arrets + f.gardien.alloues}`)].toSpliced(1, 0, 'Arrêts'), [...deux(f => esc(nomJoueur(f.gardien.p)))].toSpliced(1, 0, 'Devant le filet')]);
+    const table = (l, a, b) => `<table class="tf-table"><tbody>${l.map(x => `<tr><td class="tf-nom">${esc(nomJoueur(x.p))}</td><td>${x[a] || '—'}</td><td>${x[b] || '—'}</td></tr>`).join('')}</tbody></table>`;
+    const joueurs = `<div class="tf-cotes">${deux((f, eq) => {
+      const marque = f.marqueurs.slice().sort((x, y) => y.buts - x.buts || y.passes - x.passes), phys = (f.physique || []).slice().sort((x, y) => (y.echecs + y.vols) - (x.echecs + x.vols));
+      return `<section class="tf-cote"><h4>${logo(eq.tag, 18, eq)} ${esc(eq.nom)}</h4>
+        <h5>Buts et passes</h5>${marque.length ? table(marque, 'buts', 'passes') : '<p class="tf-rien">Personne encore.</p>'}
+        <h5>Mises en échec et vols</h5>${phys.length ? table(phys, 'echecs', 'vols') : '<p class="tf-rien">Personne encore.</p>'}</section>`;
+    }).join('')}</div>`;
+    const L = feuille ? [['etoiles', 'Étoiles'], ['match', 'Chiffres'], ['joueurs', 'Joueurs'], ['fil', 'Le fil']] : [['match', 'Match'], ['joueurs', 'Joueurs'], ['fil', 'Le fil'], ['reglages', 'Réglages']];
+    const quoi = {
+      etoiles: () => `${etoiles(etoilesDuMatch(r).map(x => ({ visage: visage(x.p), nom: esc(x.nom), dit: `${esc(x.tag)} · ${esc(x.quoi)}` })))}${m.fusillade ? barrageFeuille() : ''}`,
+      match: () => chiffres, joueurs: () => joueurs, fil: () => fil(40),
+      reglages: () => (ctx.basculerSons ? bascule('sons', 'Sons', 'le dé, la sirène, le sifflet', sonsActifs()) : '') + porte('regles', 'Règles du plateau', 'les gestes, le dé, la loupe'),
     };
-    const etoiles = etoilesDuMatch(r);
-    return `<div class="t-feuille">
-      <div class="t-feuille-tete">
-        <h3>Feuille de match</h3>
-        <button type="button" class="t-feuille-suite t-evident">Continuer</button>
-      </div>
-      ${etoiles.length ? `<div class="tf-etoiles">${etoiles.map((x, i) => `
-        <div class="tf-etoile"><span class="tf-rang">${'★'.repeat(i + 1)}</span>
-          <span class="tf-etoile-nom">${logo(x.tag, 14, x)} ${esc(x.nom)}</span>
-          <span class="tf-etoile-quoi">${esc(x.quoi)}</span></div>`).join('')}</div>` : ''}
-      ${m.fusillade ? barrageFeuille() : ''}
-      <div class="tf-cotes">${cote(r.A, A, 'A')}${cote(r.B, B, 'B')}</div>
-    </div>`;
+    if (!L.some(([k]) => k === onglet)) onglet = L[0][0];
+    const gagne = gagnantDuMatch(r) === 'A' ? A : B;
+    return `${feuille ? `<div class="mt-titre">${titreDeFin(cap(phraseDeClubs('{le V} {V:gagne|gagnent}', { V: gagne.tag === 'YOU' ? gagne.nom : gagne.nom.replace(gagne.tag, ctx.court({ tag: gagne.tag })) })), `Lancers ${r.A.tirs} à ${r.B.tirs}`)}</div>` : ''}
+      <div class="mt-onglets" role="tablist">${onglets(L, onglet)}</div>
+      <div class="mt-corps${feuille ? ' t-feuille' : ''}">${L.map(([k]) => `<div role="tabpanel" id="mt-p-${k}" aria-labelledby="mt-o-${k}"${k === onglet ? '' : ' hidden'}>${quoi[k]()}</div>`).join('')}</div>
+      <div class="mt-pied">${feuille ? '<button type="button" class="btn go t-feuille-suite">Continuer</button>' : '<button type="button" class="btn table-quitter">Quitter</button><button type="button" class="btn go table-reprendre">Reprendre</button>'}</div>`;
   }
 
   /* ---------- le fil ---------- */
@@ -1602,7 +1580,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const texteDuFil = e => (!e.finTour ? e.texte
     : `${e.texte} ${e.finTour === 'A' ? 'Ton tour finit.' : `Le tour ${deNom(B.tag)} finit.`}`);
   // Le fil dit ce que l'écran a montré (S75) : les lignes du geste en cours attendent la fin de sa lecture.
-  const fil = () => `<div class="t-fil">${m.fil.slice(m.fil.length - vu.fil).slice(0, 7).map(e =>
+  const fil = (n = 7) => `<div class="t-fil">${m.fil.slice(m.fil.length - vu.fil).slice(0, n).map(e =>
     `<div class="t-evt t-evt-${e.genre}">${esc(texteDuFil(e))}</div>`).join('')}</div>`;
 
   /* ---------- le rendu ---------- */
@@ -1616,23 +1594,24 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const ecrire = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
 
   function rendre() {
-    // Le volet des règles couvre le match ; le plateau se CACHE, il ne se
-    // vide pas — la grille est bâtie une fois et les pièces glissent dessus.
-    $('.t-tete').hidden = regles;
-    // La feuille garde le TABLEAU INDICATEUR : c'est le pointage final qu'on
-    // vient de lire, et le reprendre dans la feuille le dirait deux fois.
-    $('.t-plateau').hidden = regles || feuille;
-    // Les règles et la feuille prennent tout le bas : le volet ne glisse pas, il est là.
-    $('.t-panneau').hidden = regles || feuille;
-    $('.t-bas').classList.toggle('plein', regles || feuille);
+    // Les règles, la pause et la feuille couvrent le match ; le plateau se CACHE, il ne se vide pas — la grille est bâtie une fois et les
+    // pièces glissent dessus. Le pointage reste en haut ; ॥ devient ‹.
+    const plein = regles || feuille || pause, rond = $('.table-pause');
+    rond.textContent = plein ? '‹' : '॥';
+    rond.setAttribute('aria-label', regles ? 'Fermer les règles' : pause ? 'Reprendre' : feuille ? 'Continuer' : 'Pause');
+    $('.t-sous').hidden = regles || feuille;
+    $('.t-plateau').hidden = $('.t-panneau').hidden = plein;
+    $('.t-bas').classList.toggle('plein', plein);
+    $('.t-bas').classList.toggle('t-page', !regles && plein);
     if (regles) { ecrire($('.t-bas'), reglesHtml()); return; }
     // Ce que le moteur vient de jouer se lit avant de se dessiner (S74) ; sans
     // rien de neuf au trajet, c'est sans effet.
     preparerLecture();
     // Hors lecture, l'écran rattrape le moteur (S75) ; pendant, il attend que la rondelle arrive.
     if (!enLecture()) rattraper();
-    ecrire($('.t-tete'), tete() + banniere());
-    if (feuille) { ecrire($('.t-bas'), feuilleHtml()); return; }
+    ecrire($('.t-tete'), tete());
+    ecrire($('.t-sous'), sous() + banniere());
+    if (feuille || pause) { ecrire($('.t-bas'), pageDuMatch()); return; }
     if (!grilleFaite) batirGlace();
     /*
      * LES GESTES D'ABORD, LA GLACE ENSUITE — ET C'EST UN ORDRE, PAS UN GOÛT
@@ -1819,7 +1798,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const mienEntame = aMoi() && (m.encours.activees > 0 || m.encours.mobiles.length > 0);
     const pied = !aMoi() || attente ? '' : `<div class="t-pied">
         ${sel ? '<button type="button" class="t-reposer" aria-label="Reposer la pièce">✕</button>' : ''}
-        ${peutChanger() ? '<button type="button" class="t-trios" title="Changer de trio : gratuit, une fois, au début de ton tour, pas l\'unité qui porte la rondelle">🔄 Trios</button>' : ''}
+        ${peutChanger() ? '<button type="button" class="t-trios" title="Changer de trio : gratuit, une fois, au début de ton tour, pas l\'unité qui porte la rondelle">Trios</button>' : ''}
         <button type="button" class="t-volet-btn" aria-expanded="${volet ? 'true' : 'false'}">${sel ? 'Fiche' : 'Banc'}</button>
         <button type="button" class="t-finir${mienEntame ? ' t-evident' : ''}" title="Finir ton tour : ce que tu n'as pas joué est perdu, l'adversaire joue le sien.">Finir mon tour</button>
       </div>`;
@@ -2106,7 +2085,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         but = true;
         eclat = { eq: c, texte: eq.nom };
         clearTimeout(minuteurEclat);
-        minuteurEclat = setTimeout(() => { eclat = null; if (!regles) ecrire($('.t-tete'), tete() + banniere()); }, 1800);
+        minuteurEclat = setTimeout(() => { eclat = null; if (!regles) ecrire($('.t-sous'), sous() + banniere()); }, 1800);
       }
       vu[c] = eq.buts;
     }
@@ -2115,18 +2094,6 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   }
 
   /* ---------- les clics ---------- */
-  /* Le bouton du son, dans la barre du haut : il coupe et rallume l'option. */
-  function majBoutonSon() {
-    const b = $('.table-son');
-    if (!b) return;
-    const on = sonsActifs();
-    b.innerHTML = `<svg class="ico" aria-hidden="true"><use href="#${on ? 'i-son' : 'i-muet'}"/></svg>`;
-    b.title = on ? 'Couper les sons' : 'Remettre les sons';
-    b.setAttribute('aria-label', b.title);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-  majBoutonSon();
-
   /*
    * L'APERÇU SOUS LE CURSEUR, sur un écran qui en a un. Un doigt ne survole
    * rien et toucher une case la JOUE, donc sur téléphone c'est la trace du
@@ -2151,8 +2118,13 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   modal.onclick = ev => {
     const t = ev.target;
-    if (t.closest('.table-son')) { if (ctx.basculerSons) ctx.basculerSons(); majBoutonSon(); if (sonsActifs()) jouerSon('tap'); return; }
-    if (t.closest('.table-regles')) { regles = !regles; rendre(); return; }
+    const mt = t.closest('[data-mt]'), o = t.closest('.t-bas [data-onglet]');
+    if (o) { onglet = o.dataset.onglet; rendre(); $('.mt-corps').scrollTop = 0; return; }
+    if (mt && mt.dataset.mt === 'sons') { ctx.basculerSons(); if (sonsActifs()) jouerSon('tap'); rendre(); return; }
+    if (t.closest('.table-regles') || mt) { regles = !regles; rendre(); return; }
+    // ॥ arrête le match ; ‹ ramène d'où on vient : les règles se ferment, la pause se lève, la feuille mène à la suite.
+    if (t.closest('.table-pause')) { if (regles) { regles = false; rendre(); } else if (feuille) fermer(); else if (pause) reprendre(); else { enPause = pause = true; onglet = null; rendre(); } return; }
+    if (t.closest('.table-reprendre')) { reprendre(); return; }
     if (t.closest('.t-regles-fermer')) { regles = false; rendre(); return; }
     if (regles) return;                       // le volet des règles couvre tout
     /*
@@ -2162,13 +2134,13 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * match à chaque confirmation — le test de fumée l'a attrapé en une
      * exécution.
      */
-    if (t.closest('.t-resultat')) { feuille = true; rendre(); return; }
+    if (t.closest('.t-resultat')) { feuille = true; onglet = null; rendre(); return; }
     // Toucher la fusillade la montre d'un coup : on a le droit d'être pressé.
     if (t.closest('.t-barrage')) { t.closest('.t-barrage').classList.add('tout'); const mot = $('.t-panneau .t-barrage-mot'); if (mot) mot.classList.add('tout'); return; }
     if (t.closest('.t-volet-btn')) { volet = !volet; rendre(); return; }
     if (t.closest('.t-volet-fermer')) { volet = false; rendre(); return; }
     if (t.closest('.t-feuille-suite')) { fermer(); return; }
-    if (t.closest('.table-close')) { demanderFermer(); return; }
+    if (t.closest('.table-quitter')) { demanderFermer(); return; }
     // Pendant la présence adverse, un clic saute l'attente du geste suivant.
     if (iaEnCours) { if (avancerIA) avancerIA(); return; }
     // Pendant qu'un trajet se lit (S74), toucher la glace ou la barre l'accélère,
@@ -2247,14 +2219,14 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   };
 
   /*
-   * LE ✕ DEMANDE AVANT DE LAISSER FILER LE MATCH (S75). Il le jouait jusqu'au
+   * « QUITTER » DEMANDE AVANT DE LAISSER FILER LE MATCH (S75). Le ✕ d'avant le jouait jusqu'au
    * bout sans un mot : un enfant qui touche ✕ pour « fermer » voyait son match
    * fini, perdu, et compté au classement — le passage du testeur l'a fait par
    * accident. Même question que le ✕ de l'écran de saison (S74b). Un match
    * fini se ferme sans question : il n'y a plus rien à perdre.
    */
   /*
-   * ET LE MATCH S'ARRÊTE PENDANT QU'ON RÉFLÉCHIT (S75b). L'adversaire
+   * ET LE MATCH S'ARRÊTE À LA PAUSE ET PENDANT QU'ON RÉFLÉCHIT (S75b). L'adversaire
    * continuait sa main derrière la question, et « Non, je reste » ramenait
    * sur une glace qui avait bougé sans toi. La lecture et la main adverse
    * se suspendent au pas suivant (`enPause`) et reprennent là où elles
@@ -2262,7 +2234,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    */
   function reprendre() {
     if (!enPause) return;
-    enPause = false;
+    enPause = pause = false;
+    rendre();
     const r = { ...reprise };
     reprise.lecture = false; reprise.ia = null;
     if (r.lecture) enchainer();
@@ -2271,7 +2244,6 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   function demanderFermer() {
     if (m.fini) { fermer(); return; }
-    enPause = true;
     ouvrirChoix({
       ico: '🏒', titre: 'Quitter le match ?', genre: 'confirmer', fermable: true, motFermer: 'Rester',
       recit: `Le reste du match se joue sans toi, d'un coup, et le résultat compte. C'est ${vu.A} – ${vu.B}, ${vu.prolongation ? 'en prolongation' : `en ${ordP(vu.periode)} période`}.`,
@@ -2309,8 +2281,6 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     onTermine(resultatDe(m));
   }
 
-  // Le niveau se lit sur la première ligne (S75) : sur la seconde, il la faisait passer sur deux lignes à 390 px.
-  $('.t-titre').innerHTML = `<span class="t-titre-1">${esc(titre)} · ${niveau === 'RECRUE' ? 'Recrue' : 'Pro'}${m.periodes === PERIODES_ECLAIR ? ' · Éclair' : ''}</span><span class="t-titre-2">${esc(sousTitre)}</span>`;
   // Pas d'écouteur direct sur le bouton « ? » : `modal.onclick` le sert déjà
   // par délégation, et les deux ensemble basculaient le volet deux fois — il
   // s'ouvrait et se refermait dans le même clic.

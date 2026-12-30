@@ -468,9 +468,9 @@ if (tardive) {
       const mise = await p2.evaluate(() => { const l = document.getElementById('liveModal'), r = x => x.getBoundingClientRect(), b = [...l.querySelectorAll('.live-controls button')].map(r), duels = [...l.querySelectorAll('.duels-du-soir .ds-duel')], bas = r(l.querySelector('.live-feed'));
         return { duels: duels.length, visages: l.querySelectorAll('.duels-du-soir .ds-visage').length, vus: duels.filter(d => r(d).bottom <= bas.bottom).length, rangee: b.length > 5 && b.every(x => Math.abs((x.top + x.bottom) / 2 - (b[0].top + b[0].bottom) / 2) < 4) && b.every(x => x.left >= 0 && x.right <= innerWidth) }; });
       const tireur = await p2.waitForSelector('#liveModal .gl-tireur:not([hidden])', { state: 'visible', timeout: 15000 }).then(() => true).catch(() => false);
-      const h0 = await p2.textContent('#liveModal .live-temps');
+      const h0 = await p2.textContent('#liveModal .pt-temps');
       await p2.waitForTimeout(1600);
-      const h1 = await p2.textContent('#liveModal .live-temps');
+      const h1 = await p2.textContent('#liveModal .pt-temps');
       if (DOSSIER) await p2.screenshot({ path: `${DOSSIER}/essai-direct.png` });
       return { couvre, h0, h1, mise, tireur };
     },
@@ -521,14 +521,15 @@ if (tardive) {
     const r = await soirAuDirect({
       prepare: async () => { if (!(await d2.toucher('affiche', '1', 500))) await d2.toucher('enjeu', '1', 500); },
       auBout: async () => {
-        const denouement = await p2.$eval('#liveModal .live-feed', f => { const l = f.querySelector('.live-ligne').getBoundingClientRect(), b = f.getBoundingClientRect(); return f.scrollTop === 0 && l.top >= b.top - 1 && l.bottom <= b.bottom + 1; });
-        // Un nom du fil ouvre sa fiche, par-dessus le direct ; fermée, le direct est encore là.
+        // La fin dit d'abord qui gagne, au-dessus des onglets (js/pointage.js).
+        const denouement = await p2.$eval('#liveModal .live-titre', t => { const r = t.getBoundingClientRect(); return /gagne/.test(t.innerText) && r.top >= 0 && r.bottom < innerHeight / 2; });
+        // Un nom des étoiles ou du fil ouvre sa fiche, par-dessus le direct ; fermée, le direct est encore là.
         // (Un nom qui passe à la ligne a son centre sur son voisin : on touche le bouton lui-même, pas son centre.)
-        await p2.locator('#liveModal .live-feed [data-a="fiche"]:visible').first().dispatchEvent('click'); await p2.waitForTimeout(600);
+        await p2.locator('#liveModal [data-a="fiche"]:visible').first().dispatchEvent('click'); await p2.waitForTimeout(600);
         const ficheAuDirect = await fiche.visible() && !!(await p2.textContent('#ficheTitre')).trim();
         await fiche.fermer();
         const directEncoreLa = !(await fiche.visible()) && !!(await p2.$('#liveModal .live-suite'));
-        return { denouement, ficheAuDirect, directEncoreLa, auDirect: (await p2.$$eval('#liveModal .live-eq-buts > b', l => l.map(el => el.textContent.trim()))).join(' · ') };
+        return { denouement, ficheAuDirect, directEncoreLa, auDirect: (await p2.$$eval('#liveModal .pt-buts > b', l => l.map(el => el.textContent.trim()))).join(' · ') };
       },
       auResultat: async () => ({ auResultat: await pointageVu(p2), garde: pointageGarde(await lu()) }),
     });

@@ -96,9 +96,10 @@ const semer = graine => {
 const dé = semer(GRAINE);
 await page.addInitScript(`(${semer.toString()})(${JSON.stringify(GRAINE + '-page')}) && (Math.random = (${semer.toString()})(${JSON.stringify(GRAINE + '-page')}));`);
 
-/* Quitter le plateau : le ✕, puis « Oui » à la question quand le match n'est pas fini (S75). */
+/* Quitter le plateau : la pause, « Quitter », puis « Oui » à la question quand le match n'est pas fini (S75). */
 const quitterTable = async () => {
-  await page.click('#tableModal .table-close');
+  await page.click('#tableModal .table-pause');
+  await page.click('#tableModal .table-quitter');
   const oui = await page.waitForSelector('#choixModal:not([hidden]) [data-choix="quitter"]', { timeout: 1500 }).catch(() => null);
   if (oui) await oui.click();
 };
@@ -142,7 +143,16 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   await page.waitForTimeout(300);
 }
 {
-  const lireTitre = async () => (await page.textContent('#tableModal .t-titre')).replace(/\s+/g, ' ').trim();
+  // Le nom du match se lit à la pause, la même que dans les autres modes ; elle se lève par ‹.
+  const lireTitre = async () => {
+    await page.click('#tableModal .table-pause');
+    const mot = (await page.textContent('#tableModal .t-titre')).replace(/\s+/g, ' ').trim();
+    const onglets = await page.$$eval('#tableModal [role="tab"]', l => l.map(x => x.textContent).join(', '));
+    if (onglets !== 'Match, Joueurs, Le fil, Réglages') errors.push(`la pause de Sur table a pour onglets : ${onglets}`);
+    await page.click('#tableModal .table-pause');
+    await page.waitForSelector('#tableModal .t-glace', { state: 'visible', timeout: 5000 });
+    return mot;
+  };
   const titre = await lireTitre();
   const casesEx = await page.$$eval('#tableModal .t-case', l => l.length);
   console.log(`0. exhibition ouverte : « ${titre} », ${casesEx} cases`);
@@ -160,12 +170,13 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   if (pieces.some(p => !p.visage)) errors.push('une pièce sans visage à 390 px');
   const bavarde = pieces.find(p => p.texte);
   if (bavarde) errors.push(`du texte sur une pièce : « ${bavarde.texte} »`);
-  /* LE ✕ DEMANDE AVANT DE LAISSER FILER LE MATCH (S75). Un match pas fini ne
+  /* « QUITTER » DEMANDE AVANT DE LAISSER FILER LE MATCH (S75). Un match pas fini ne
      se ferme plus d'un toucher : la question vient, « Non, je reste » garde
      le plateau ouvert, « Oui » le laisse se jouer. */
-  await page.click('#tableModal .table-close');
+  await page.click('#tableModal .table-pause');
+  await page.click('#tableModal .table-quitter');
   const question = await page.waitForSelector('#choixModal:not([hidden]) [data-choix="rester"]', { timeout: 5000 }).catch(() => null);
-  if (!question) errors.push('le ✕ du plateau ferme le match sans demander');
+  if (!question) errors.push('« Quitter » ferme le match sans demander');
   else {
     await question.click();
     await page.waitForTimeout(200);
@@ -236,7 +247,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
       ...equipes(),
       graine, titre: 'Essai', sousTitre: 'Les tirs de barrage',
       ctx: {
-        esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, niveau: () => 'PRO',
+        esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, court: (await import('/js/bilan.js')).teamShort, niveau: () => 'PRO',
         preparer: m => { let g = 0; while (!m.fini && g++ < 4000) table.iaTour(m); },
       },
       onTermine: r => { window.__tb = r; },
@@ -251,7 +262,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
       tours: document.querySelectorAll('#tableModal .t-barrage-tours li').length,
       fin: document.querySelector('#tableModal .t-barrage-fin')?.textContent || '',
       mot: document.querySelector('#tableModal .t-panneau .t-barrage-mot')?.textContent || '',
-      periode: document.querySelector('#tableModal .tb-periode')?.textContent || '',
+      periode: document.querySelector('#tableModal .pt-per')?.textContent || '',
     }));
     await page.click('#tableModal .t-barrage');   // toucher montre tout
     await page.screenshot({ path: 'scripts/smoke-table-barrage.png' });
@@ -262,7 +273,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
     const r = await page.evaluate(() => window.__tb);
     console.log(`   tirs de barrage (graine ${attendu.graine}) : ${tb.tours} tours, « ${tb.fin.trim()} », la barre dit « ${tb.mot.replace(/\s+/g, ' ').trim()} », la feuille en montre ${rangsTB}`);
     if (tb.tours !== attendu.tours || !tb.fin.includes(attendu.tag) || !tb.fin.includes(attendu.compte)) errors.push(`le panneau de la fusillade dit ${tb.tours} tours et « ${tb.fin} » au lieu de ${attendu.tours} et ${attendu.tag} ${attendu.compte}`);
-    if (!/Tirs de barrage/i.test(tb.periode)) errors.push(`le tableau indicateur dit « ${tb.periode} » après une fusillade`);
+    if (!/barrage/i.test(tb.periode)) errors.push(`le tableau indicateur dit « ${tb.periode} » après une fusillade`);
     if (!tb.mot.includes(attendu.tag)) errors.push('la barre du bas ne dit pas qui a gagné la fusillade');
     if (rangsTB !== attendu.tours) errors.push(`la feuille du match montre ${rangsTB} tour(s) de fusillade au lieu de ${attendu.tours}`);
     if (!r || r.vainqueur !== attendu.vainqueur || !r.fusillade) errors.push('le match de la fusillade ne rend pas son vainqueur');
@@ -288,7 +299,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
       A: table.equipeDeTable('PIT 2013-14', 'PIT', club('PIT'), 'A'), B: table.equipeDeTable('BUF 2013-14', 'BUF', club('BUF'), 'B'),
       graine: 'tir-scene', titre: 'Essai', sousTitre: 'Le tir',
       ctx: {
-        esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, niveau: () => 'PRO',
+        esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, court: (await import('/js/bilan.js')).teamShort, niveau: () => 'PRO',
         preparer: m => {
           for (let g = 0; !m.fini && g < 4000; g++) {
             const p = table.porteur(m);
@@ -467,7 +478,7 @@ await page.evaluate(({ haut, bas, col }) => {
   const S = window.__plateau = { enAvance: [], changements: 0, hauts: [] };
   const tete = document.querySelector('#tableModal .t-tete');
   const glace = document.querySelector('#tableModal .t-glace');
-  const score = () => [...tete.querySelectorAll('.tb-score b')].map(b => b.textContent).join('-');
+  const score = () => [...tete.querySelectorAll('.pt-buts b')].map(b => b.textContent).join('-');
   let avant = score();
   new MutationObserver(() => {
     const plat = document.querySelector('#tableModal .t-plateau');
@@ -600,7 +611,7 @@ while (tours++ < 4000) {
     return {
       suite: !!q('.t-suite'), relance: !!q('.t-relancer'), fin: !!q('.t-resultat'),
       mien: !!q('.t-finir'),
-      tour: (q('.tb-tours') || {}).textContent || '',
+      tour: (q('.pt-temps') || {}).textContent || '',
       tuiles: qa('.t-tuile[data-tuile]').map(b => b.dataset.tuile),
       choisie: (q('.t-tuile.choisie') || {}).dataset?.tuile || null,
       porteur: porte ? porte.dataset.jeton.slice(2) : null,
@@ -702,7 +713,7 @@ while (tours++ < 4000) {
   await page.click('#tableModal .t-finir'); activationsFinies++; await page.waitForTimeout(60);
 }
 
-const pointage = await page.textContent('#tableModal .tb-score').catch(() => '');
+const pointage = await page.textContent('#tableModal .pt').catch(() => '');
 console.log(`   ${gestes} gestes joués, ${relances} relance(s) d'équipe, ${changements} changement(s) de trio, ${pieces} changements de pièce, ${alternances} fois l'adversaire a joué juste après mon geste, ${activationsVues} une-deux offert(s), ${activationsFinies} activation(s) finie(s) au bouton`);
 if (!alternances) errors.push('l\'adversaire n\'a jamais joué après mon tour : les tours d\'équipe n\'alternent pas');
 console.log(`   gestes offerts par la carte : ${[...vus].sort().join(', ') || 'aucun'}`);
@@ -838,13 +849,13 @@ if (fin) {
     process.exit(1);
   }
   const lu = await page.evaluate(() => ({
-    etoiles: document.querySelectorAll('#tableModal .tf-etoile').length,
+    etoiles: document.querySelectorAll('#tableModal .mt-etoiles li').length,
     cotes: document.querySelectorAll('#tableModal .tf-cote').length,
     rangees: document.querySelectorAll('#tableModal .tf-table tr').length,
-    gardiens: document.querySelectorAll('#tableModal .tf-gardien').length,
-    resume: (document.querySelector('#tableModal .tf-etoile') || {}).textContent || '',
+    gardiens: [...document.querySelectorAll('#tableModal .mt-cmp tr')].filter(x => /Devant le filet/.test(x.textContent)).flatMap(x => [...x.querySelectorAll('td')]).filter(x => x.textContent.trim()).length,
+    resume: (document.querySelector('#tableModal .mt-etoiles li') || {}).textContent || '',
     // Les lancers de l'adversaire (S75b) : la Recrue, par défaut, doit encore attaquer.
-    tirsB: parseInt((document.querySelectorAll('#tableModal .tf-cote')[1]?.querySelector('.tf-chiffres b') || {}).textContent, 10) || 0,
+    tirsB: parseInt([...document.querySelectorAll('#tableModal .mt-cmp tr')].find(x => /Lancers/.test(x.textContent))?.lastElementChild.textContent, 10) || 0,
   }));
   console.log(`   feuille du match : ${lu.etoiles} étoile(s), ${lu.cotes} côtés, ${lu.rangees} rangées, ${lu.gardiens} gardiens · ${lu.resume.replace(/\s+/g, ' ').trim()}`);
   if (lu.cotes !== 2) errors.push(`la feuille du match montre ${lu.cotes} côté(s) au lieu de deux`);

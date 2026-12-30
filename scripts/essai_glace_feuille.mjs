@@ -67,7 +67,7 @@ if (DOSSIER) {
 }
 
 // L'HORLOGE (JP, 27 déc. 2026 : *toujours avoir le temps en 20 minutes accélère*) : un match de 2 min par période se lit sur 20:00
-const heure = await p.evaluate(() => document.querySelector('.sg-temps b').textContent);
+const heure = await p.evaluate(() => document.querySelector('.sg-tableau .pt-temps').textContent);
 exiger('l\'horloge compte des périodes de vingt minutes, en accéléré', /^1\d:\d\d$/.test(heure), heure);
 
 // la pause : chaque onglet, son texte et ses noms ; « Ce que la glace fait » ouvert
@@ -81,7 +81,7 @@ for (const o of onglets) {
   await p.evaluate(() => { const r = document.querySelector('.sg-pause [data-pause="regles"]'); if (r && r.getAttribute('aria-expanded') === 'false') r.click(); });
   await p.waitForTimeout(100);
   lus.push(await p.evaluate(k => {
-    const F = document.querySelector(`.sg-pause #sg-p-${k}`) || document.querySelector('.sg-pause .sg-feuille');
+    const F = document.querySelector(`.sg-pause #mt-p-${k}`) || document.querySelector('.sg-pause .sg-feuille');
     // les noms d'une liste de joueurs : le premier gras de chaque joueur (une ligne de tableau, un joueur d'un trio)
     const noms = [...F.querySelectorAll('.sg-trio-j b, tbody tr td:first-child, .sg-j-nom')].map(n => n.textContent.trim()).filter(Boolean);
     // le texte, sans les en-têtes de colonnes (B, A, T : buts, aides, tirs)
