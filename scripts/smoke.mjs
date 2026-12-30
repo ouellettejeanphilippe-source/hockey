@@ -1926,10 +1926,27 @@ if (await page.$('.spin-identite')) errors.push('la roulette du 82-0 porte une i
   if (!main.length || main.length > 3 || main.some(c => c.haut !== main[0].haut || !c.carton || c.signer < 44 || !c.vu || !c.prix)) errors.push(`la Loto n'offre pas ses cartes de front : ${JSON.stringify(main)}`);
   else console.log(`   la Loto : ${main.length} cartes de front, de ${main[0].large} px`);
   await sansDebordement('la Loto');
+  // LE BUREAU AVANT LA SAISON (lot 48) : sans signé, seulement ce qui manque ; une case touchée se vise au loto.
+  await aller('match');
+  const b = await page.evaluate(() => ({ cases: [...document.querySelectorAll('.avs-cases button')].map(x => x.textContent.trim()), blocs: document.querySelectorAll('.avs-bloc').length }));
+  if (b.cases.length !== 9 || b.blocs !== 1) errors.push(`le Bureau vide ne dit pas ses neuf unités à combler : ${JSON.stringify(b)}`);
+  await cibles44('le Bureau avant la saison');
+  await page.locator('.avs-cases button').nth(1).click();
+  await page.waitForTimeout(400);
+  const vise = await page.textContent('.spin-loto .spin-name');
+  if (!/2e trio/i.test(vise)) errors.push(`toucher « 2e trio » au Bureau vise « ${vise.trim()} »`);
+  await page.waitForSelector('#toast.on', { state: 'detached', timeout: 9000 }).catch(() => {});   // « Case ciblée » vient de ce toucher, pas d'une signature : le repêchage qui suit juge les siens
 }
 const { signed: lotoSigned } = await drafter('loto');
 console.log(`5. loto : ${lotoSigned}/23 signés, relances restantes : ${(await page.textContent('#rrL .rr-count')).trim()}`);
 await page.screenshot({ path: 'scripts/smoke-loto.png', fullPage: false });
+{
+  await aller('match');
+  const b = await page.evaluate(() => ({ cases: document.querySelectorAll('.avs-cases button').length, forces: [...document.querySelectorAll('.avs-bloc li')].map(l => ({ v: parseFloat(l.querySelector('b').textContent), part: parseFloat(getComputedStyle(l.querySelector('i')).getPropertyValue('--part')) })), vedettes: document.querySelectorAll('.avs-vedettes .carton').length }));
+  if (b.cases || b.forces.length !== 7 || b.forces.some(f => !(f.v >= 1 && f.v <= 20) || Math.abs(f.part / 5 - f.v) > 0.6) || b.vedettes !== 3) errors.push(`le Bureau d'une formation complète : ${JSON.stringify(b)}`);
+  else console.log(`   le Bureau avant la saison : ${b.forces.map(f => f.v).join(' ')} sur 20, ${b.vedettes} vedettes`);
+  await sansDebordement('le Bureau avant la saison');
+}
 
 /*
  * LE FORMAT EXPRESS, que rien ne couvrait. Six cases — un trio, une paire, un

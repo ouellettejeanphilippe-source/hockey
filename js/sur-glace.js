@@ -4526,7 +4526,8 @@ function boite(xs, ys, zs) {
 /*
  * LES NOMS SUR LA GLACE (`NOM`), placés d'après la position du joueur sur la glace et la hauteur dessinée (`DESSIN`), pas
  * d'après son sprite (un autre dessin des patineurs ne les déplace pas). Pour chacun, du plus ancien au plus récent : les
- * places au-dessus de son casque, au-dessus de ta flèche, à sa droite, à sa gauche, sous ses patins, plus haut ; ramenées dans
+ * places au-dessus de son casque, au-dessus de ta flèche, à sa droite, à sa gauche, sous ses patins, plus haut, puis à
+ * ses pieds et en coin (30 déc. 2026 : au CI, couché, 3 noms sur 36 n'avaient aucune place) ; ramenées dans
  * l'écran (à 8 px des bords, hors de la colonne des boutons). Interdit : la rondelle, les filets, les gardiens, les curseurs,
  * les noms déjà posés (à 2 px près) et le casque du joueur nommé. Parmi les places permises, celle qui couvre le moins les
  * autres joueurs (JP, 22 déc. 2026, sur #671 : une étiquette cachait presque tout un joueur) ; à égalité, la première. Couvrir
@@ -4562,7 +4563,8 @@ function nomsSurLaGlace(now) {
     cx.font = NOM_POLICE;
     const mot = s.nom.toUpperCase(), lw = Math.ceil(cx.measureText(mot).width + 10 + bw), lh = 16;
     const p = ecran(s.x, s.y), lui = O.joueurs.find(j => j.id === id), haut = lui.y0, fleche = auDessus(s, p) - MARQUE.fleche;
-    const places = [[p.x - lw / 2, haut - 3 - lh], [p.x - lw / 2, fleche - 3 - lh], [lui.x1 + 4, haut + 2], [lui.x0 - 4 - lw, haut + 2], [p.x - lw / 2, lui.y1 + 2], [p.x - lw / 2, haut - 3 - 2 * lh - 6]];
+    const places = [[p.x - lw / 2, haut - 3 - lh], [p.x - lw / 2, fleche - 3 - lh], [lui.x1 + 4, haut + 2], [lui.x0 - 4 - lw, haut + 2], [p.x - lw / 2, lui.y1 + 2], [p.x - lw / 2, haut - 3 - 2 * lh - 6],
+      [lui.x1 + 4, lui.y1 - lh], [lui.x0 - 4 - lw, lui.y1 - lh], [lui.x1 + 4, haut - 3 - lh], [lui.x0 - 4 - lw, haut - 3 - lh], [p.x - lw / 2, lui.y1 + 6 + lh]];
     let b = null, moins = Infinity;
     for (const [x, y] of places) {
       const x0 = Math.round(clampN(x, 8, w - res - 8 - lw)), y0 = Math.round(clampN(y, 8, h - 8 - lh));

@@ -6,6 +6,10 @@ JP : *uniformiser les ui et ux de tous les modes […] comme les menus d'un NHL,
 
 La cote d'un club, née à Sur glace, se dit aussi à Simulé et À cartes : au moteur de Simulé, son écart suit les victoires à 0,90. **Écarté.** Les panneaux posés sur l'image (A) et les bandes de couleur (B), les deux premières maquettes ; ne changer que les boutons. **Pas touché.** L'écran en match, la tranche suivante, et le Rogue, refait ailleurs.
 
+### Le Bureau du 82-0 avant la saison (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Pendant le repêchage, le Bureau n'avait qu'une phrase et un bouton, et rien ne disait où le club était faible avant de lancer la saison. Les forces sont la moyenne des cotes qu'on lit déjà sur les fiches, sans les réservistes : ce n'est pas une prédiction.
+
 ### La Loto en cartes, l'exhibition en face-à-face (30 déc. 2026)
 
 JP, sur maquette : *Oui, les deux*. Au téléphone, la main de la Loto tenait en trois rangées de liste et l'exhibition s'arrêtait aux boutons : dans les deux cas, le bas de l'écran restait vide. La Loto avait pris la liste du vestiaire en même temps que lui, alors qu'elle n'a que trois joueurs à montrer : elle reprend ses cartes.
@@ -79,6 +83,22 @@ JP a choisi sur maquettes « Oui, debout et couché ». Six bandes s'empilaient 
 **L'effet.** 17 cartes montraient un duel de cotes qui ne comptait pas : L'ombre valait ×0,80 peu importe qui la portait. Leur effet va maintenant de la moitié à une fois et demie, 5 % par point d'écart, autour de l'écart médian de la ligue (une attaque de trio est plus cotée qu'une défense complète : à zéro, Bloquer aurait toujours été faible).
 
 **Choix de Claude, à faire juger.** Les seuils ci-dessus, le pas de 5 %, et le regroupement blessé et buts rapides.
+
+### Rogue : les cartes du match passées au banc d'essai (30 déc. 2026)
+
+**Demandé.** JP : *continuer d'auditer, améliorer, autant les cartes, le sur glace*. Chaque carte jouée à son moment, contre le même moment vide, même graine, comptée en buts attendus (504 matchs, `scripts/mesure_plan.mjs`).
+
+**Trouvé, et corrigé.**
+- « Une bataille » : la carte d'office, Bousculer, ne partait jamais et ne disait rien ; une carte d'un autre moment (`aussi`) était refusée hors des sept situations.
+- « Leur gros trio », près de trois fois par match : L'ombre −0,01 but, Couvrir +0,01, Le Two-way −0,03. L'effet jouait quand TON unité était là, contre n'importe qui, et les jambes payées mangeaient le reste. Il suit maintenant le trio de leur vedette (`trioVise`) ; L'ombre à ×0,65, Couvrir et Le Two-way à cinq minutes : +0,03 chacune.
+- Une carte de chance coupait tes lancers pendant deux minutes et demie même quand elle ne partait pas (`K_JEU`) : seulement si elle part.
+- Un cran de jambes coûte environ 0,035 but, autant qu'une petite carte rapporte : Le plombier et But en DN ne coûtent plus rien, L'échappée un cran au lieu de deux et part à 70 % (elle valait −0,05).
+- Ça brasse promettait de couper leur élan et ne le faisait pas : c'est fait.
+- L'ordre « la plus forte en premier » et le plan d'office comptaient zéro pour Le temps d'arrêt, L'oxygène, Le policier, Dans le coin et Le pacte, et un demi-but pour La palette et Les jambières (mesurés à 0,06 et 0,18). `valeurDe` compte ce que la carte coûte, ce qu'elle remplace et la glace qui reste. Le pacte ne se pose plus que par ton choix : sa maudite dure toute la run.
+
+**Écarté.** Donner à l'adversaire la lecture de ses chances de but au plan d'office (il choisit sans elle) : ça le rend plus fort, c'est à JP de le demander.
+
+**Choix de Claude, à faire juger.** Les chiffres des cartes ci-dessus.
 
 ### Rogue : cartes et fiche dans l’Album (28 déc. 2026)
 

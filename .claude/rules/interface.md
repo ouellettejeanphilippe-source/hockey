@@ -65,6 +65,7 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **La Loto offre trois cartes de front** au téléphone debout, sous leurs trois clubs, le salaire dans « Signer » ; couché, la liste en deux colonnes (JP, 30 déc. 2026, *Oui, les deux*) — `smoke`.
 - **Un seul cadre de menu pour tous les modes** (js/cadre.js, `.cd` ; JP, 30 déc. 2026, sur maquette : « Oui, l'hybride » ; docs/refonte-v46-un-match.md) : ‹ à gauche revient d'un écran, le titre et le mode, ? à droite ; l'image du mode, coupée net ; un seul bouton plein au bas, abricot ; le choisi est souligné. À plat : ni dégradé, ni ombre, ni relief. Un menu neuf ou refait se bâtit de ces morceaux, jamais d'une tête, d'une flèche ou d'un choix de clubs à lui. Fait : Un match (Simulé, À cartes, Sur glace) ; à venir : le 82-0, Sur table, le Rogue — `essai_exhibition`, `essai_glace_saison`.
 - **L'exhibition compare avant de jouer** (`faceAFace`, js/exhibition.js) : quatre chiffres de la vraie saison en miroir, puis trois pointeurs et le gardien par club, sous le menu, leur titre à l'écran — `essai_exhibition`.
+- **Le Bureau avant la saison** (JP, 30 déc. 2026, *Oui, comme sur l'image* ; `avantSaisonHtml`, js/alignement.js) dit ce qui manque par unité (toucher vise la case), les forces de ceux qui s'habillent en moyenne sur 20 (sur 6 à Sur table) et tes trois meilleurs signés — `smoke`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
 

@@ -123,9 +123,13 @@ exiger('Le trio de l\'heure : au moins deux attaquants du même trio, chacun sa 
 exiger('Le substitut qui vole le filet : un gardien seulement, son compte suit ses buts accordés', sœurs.substitut.ok && !sœurs.substitut.patineur && sœurs.substitut.comptes >= 5 && sœurs.substitut.ecart < 1e-9, `posée ${sœurs.substitut.ok ? 'oui' : 'non'} · ${sœurs.substitut.comptes} départs lus, écart ${sœurs.substitut.ecart.toExponential(1)}${sœurs.substitut.fini ? ' · dette rendue' : ''}`);
 
 /* ---------- la run ---------- */
-const SOIR = 10, N = 10, vu = { cle: null, v: 0, dette: null, soirs: 0, comptes: 0, ecart: 0, avant: true, garde: false, melange: false, etats: new Set(), offerte: false, posee: false, encore: true, gardien: true };
-let pose = false;
-await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, espion: (m, S, x) => {
+// Un homme blessé, en civil ou parti avant ses dix matchs ne prouve rien (30 déc. 2026 : blessé dès le premier soir, le compte n'avait qu'un soir) :
+// on prend la graine d'après, quatre au plus ; les exigences sont les mêmes.
+const SOIR = 10, N = 10, NEUF = () => ({ cle: null, v: 0, dette: null, soirs: 0, comptes: 0, ecart: 0, avant: true, garde: false, melange: false, etats: new Set(), offerte: false, posee: false, encore: true, gardien: true, perdu: false });
+let pose = false, vu = NEUF(), graine = Number(process.env.GRAINE || 3);
+for (let essai = 0; essai < 4; essai++, graine++) {
+pose = false; vu = NEUF();
+await jouerLaRun('malin', graine, { beta: true, espion: (m, S, x) => {
   if (m === 'soir' && !pose && S.R.matchs.length >= SOIR) {
     pose = true;
     figer(S); vu.avant = !S.R.joueurs.some(j => j.dt);
@@ -138,6 +142,7 @@ await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, espion:
   }
   if (m !== 'match' || !pose) return;
   const p = Object.values(S.roster).find(q => q && getPlayerKey(q) === vu.cle);
+  if (vu.soirs < N && (!p || S.toi.injured.has(p) || SLOTS.some(s => s.scratch && S.roster[s.i] === p))) vu.perdu = true;
   if (!p || !vu.dette) return;
   const apres = p._dette ? { ...p._dette } : null, b = ((x.feuille && x.feuille.buts) || []).filter(y => !y.fusillade && y.marqueur === p).length;
   // Un soir en civil ou blessé, rien ne bouge ; un soir habillé, la dette bouge de ses buts moins son vrai rythme.
@@ -151,6 +156,9 @@ await jouerLaRun('malin', Number(process.env.GRAINE || 3), { beta: true, espion:
   if (apres && apres.n <= 0 && vu.libre == null) vu.libre = !sequenceEnCours(S) && sequencesPour(S, 'sequence').length > 0 && !sequencesPour(S, 'sequence').some(x => x.p === p);
   vu.dette = apres;
 } });
+if (!vu.perdu) break;
+}
+informer('la graine lue : son homme joue ses dix matchs', `${graine}`);
 exiger('le compte tient : chaque soir habillé, la dette bouge de ses buts moins son vrai rythme', vu.comptes >= N - 1 && vu.ecart < 1e-9, `${vu.comptes} soirs lus, écart ${vu.ecart.toExponential(1)}`);
 // La dette prend le relais, ou l'avance s'éteint (il a tout rendu) : la règle dit les deux (l'audit des modes, 19 déc. 2026 : le code exigeait la dette).
 exiger('l\'avance dure ses dix matchs habillés, puis la dette prend le relais ou s\'éteint', !vu.melange && vu.etats.has('avance') && (vu.etats.has('dette') || !vu.dette), `${[...vu.etats].join(' puis ')}${vu.dette ? ` · doit encore ${d(vu.dette.du)}` : ' · éteinte'}`);
