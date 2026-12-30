@@ -233,7 +233,13 @@ const TENUE = {
   '-0.4,-0.7': [-0.72, -0.4, -0.8, 0.12], '-0.4,0': [-0.75, -0.22, -0.75, 0.22],
   '0,-0.7': [-0.45, -0.38, -0.52, 0.12], '0,0': [-0.5, -0.22, -0.5, 0.22],
 };
-export const FORMATIONS = { attaque: table(ATTAQUE), defense: table(DEFENSE), tenue: table(DEFENSE.map(l => [...l.slice(0, 8), ...(TENUE[`${l[0]},${l[1]}`] || l.slice(8))])), libre: table(LIBRE) };
+/*
+ * … ET LEURS AILIERS, CHACUN SON COULOIR (30 déc. 2026) : la rondelle à eux au centre de la zone neutre, un couloir de côté était vide 65 %
+ * du temps ; un ailier posté à 0,5 de la demi-largeur en sort au moindre écart. Les trois couloirs tenus : 0,508 → 0,520 (96 matchs).
+ */
+const COULOIR = { '-0.65,0': 0.6, '-0.4,0': 0.6, '0,0': 0.62, '0.7,0': 0.62 };
+const tenirLeCouloir = l => { const y = COULOIR[`${l[0]},${l[1]}`]; return y ? [l[0], l[1], l[2], -y, l[4], l[5], l[6], y] : l.slice(0, 8); };
+export const FORMATIONS = { attaque: table(ATTAQUE), defense: table(DEFENSE), tenue: table(DEFENSE.map(l => [...tenirLeCouloir(l), ...(TENUE[`${l[0]},${l[1]}`] || l.slice(8))])), libre: table(LIBRE) };
 
 /* ---------- l'échange de rôles ---------- */
 /*
