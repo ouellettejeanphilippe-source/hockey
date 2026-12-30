@@ -18,6 +18,7 @@ OGA = 'https://opengameart.org/sites/default/files/'
 SOURCES = [OGA + '100-CC0-wood-metal-SFX.zip', OGA + '100-CC0-SFX_0.zip', OGA + 'ding_-_starninjas.zip', OGA + 'crowd_shouting_0.ogg',
            OGA + 'applause-clapping-church-crowd-immersive.wav', OGA + 'thwack-1.0.zip', OGA + 'sfx_breaking_and_falling.zip', OGA + 'sfx_100_v2.zip',
            OGA + '52_cc0_drums_and_synths_.zip', OGA + 'swoshes.7z', OGA + 'corsica_s-snow_shoes.7z', OGA + 'independent_nu_ljudbank-hits_and_punches.7z',
+           OGA + 'cannon_fire_0.ogg', OGA + '25-CC0-bang-sfx.zip', OGA + 'spark.wav', OGA + 'continuousspark.wav', OGA + 'rain-thunder.ogg',
            'https://cdn.freesound.org/previews/328/328623_5649321-hq.mp3', 'https://cdn.freesound.org/previews/464/464364_9739291-hq.mp3',
            'https://cdn.freesound.org/previews/161/161996_2115985-hq.mp3', 'https://cdn.freesound.org/previews/416/416981_2780774-hq.mp3',
            'https://cdn.freesound.org/previews/542/542614_4175983-hq.mp3', 'https://cdn.freesound.org/previews/542/542620_4175983-hq.mp3',
@@ -86,6 +87,17 @@ for n,(L,d) in VRAI.items():
     for k,t in L:
         dd=.7 if (n,k)==('sifflet',416981) else d
         ajoute(n,propre(arenas[k],t,dd,(3.5,4.1) if k==161996 else (t-.35,t-.04)),dd*.45)
+# LES EFFETS DE MAISON (JP, 30 déc. 2026 : *Si tu peux avoir vrais effets, genre le canon des jackets*) : de vraies détonations, un vrai
+# générateur Tesla et un vrai tonnerre, superposés ; chaque couche : (le fichier, sa seconde de départ, sa durée, où elle tombe, son niveau).
+def couches(L, d):
+    o=np.zeros(int(d*SR))
+    for f,de,n,ou,k in L:
+        a=lire(trouver(f))[int(de*SR):int((de+n)*SR)]; a=a[:len(o)-int(ou*SR)].copy(); q=min(len(a),int(.02*SR)); a[-q:]*=np.linspace(1,0,q)
+        i=int(ou*SR); o[i:i+len(a)]+=a*k/np.abs(a).max()
+    return o
+for c in ('cannon_02','cannon_04'): ajoute('canon',couches([(c,0,1.8,.01,1),('cannon_fire_0',0,2.6,0,.8),('bang_10',0,1.3,.05,.35)],2.4),1.2)
+for g in (3,8):   # des arcs qui claquent, de plus en plus serrés, puis la foudre
+    r=np.random.default_rng(g); t=np.cumsum(.17*.86**np.arange(9)*r.uniform(.8,1.2,9)); ajoute('foudre',couches([('spark',.08,.26,x,r.uniform(.5,.9)) for x in t]+[('continuousspark',0,.22,x,.35) for x in t]+[('rain-thunder',22.1,2.2,t[-1]+.08,1)],t[-1]+2.2),1.3)
 b=np.zeros(int((pos+.1)*SR),np.float32)
 for i,a in morceaux: b[i:i+len(a)]+=a
 def ecrire(n,b,ch,k):

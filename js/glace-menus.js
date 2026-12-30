@@ -19,28 +19,37 @@ export function ecranDuMenu({ affiche, band, garde, saison, lecons }) {
   return `<nav class="sg-entrees" aria-label="Sur glace">${entrees.map(([sg, mot, dit], i) => `<button type="button" class="sg-entree${i ? '' : ' sg-devant'}" data-sg="${sg}" data-focus="${sg}"${i ? '' : ` data-focus-premier style="${eq(band)}"`}><b>${mot}</b><small>${esc(dit)}</small></button>`).join('')}</nav>
     ${liens([lien('commandes', 'Commandes'), lien('image', 'Caméra et image')])}`;
 }
-/* LES DEUX CLUBS : une bande chacun ; la toucher ouvre le choix, ses flèches changent la saison. `c` : { k, qui, nom, ecu, ov, cotes, band, saison }. */
+/* LES DEUX CLUBS : une bande chacun ; ses flèches changent de club et de saison sur place (JP, 30 déc. 2026 : *plus tough choisir équipe avec nouveau menu*), la toucher les montre tous. `c` : { k, qui, nom, ecu, ov, cotes, band, saison }. */
 export function ecranDesClubs(cotes) {
   const bande = c => `<section class="sg-bandeau" style="${eq(c.band)}" aria-label="${esc(c.qui)}">
       <button type="button" class="sg-bandeau-club" data-sg="choisir" data-cote="${c.k}" data-gd="club" data-focus="club-${c.k}" aria-label="${esc(`${c.qui} : ${c.nom} ${c.saison}, ${c.ov}. Changer de club`)}">
         <span class="sg-ecu-carre">${c.ecu}</span><span class="sg-bandeau-mots"><b>${esc(c.nom)}</b><small>${esc(c.qui)}, ${esc(c.cotes)}</small></span><b class="sg-bandeau-ov">${c.ov}</b></button>
-      ${tourneSaison(c.k, c.qui, c.saison)}
+      <div class="sg-tourne"><div class="sg-saison">${fleche('voisin', c.k, -1, 'Le club d\'avant')}<button type="button" class="sg-saison-choix" data-sg="choisir" data-cote="${c.k}" data-focus="tous-${c.k}" tabindex="-1">Les clubs</button>${fleche('voisin', c.k, 1, 'Le club suivant')}</div>${tourneSaison(c.k, c.qui, c.saison)}</div>
     </section>`;
   return `<div class="sg-bandeaux">${cotes.map(bande).join('')}</div>
     ${liens([lien('hasard', 'Les deux au hasard'), lien('trios', 'Tes trios'), lien('regles', 'Règles')])}`;
 }
 let saisons = [];
 export const poserLesSaisons = L => { saisons = L; };
+const fleche = (sg, k, v, mot) => `<button type="button" class="sg-fleche" data-sg="${sg}" data-cote="${k}" data-v="${v}" tabindex="-1" aria-label="${mot}">${v < 0 ? '‹' : '›'}</button>`;
 function tourneSaison(k, qui, ici) {
-  return `<div class="sg-saison"><button type="button" class="sg-fleche" data-sg="annee" data-cote="${k}" data-v="-1" tabindex="-1" aria-label="La saison d'avant">‹</button>
+  return `<div class="sg-saison">${fleche('annee', k, -1, 'La saison d\'avant')}
       <select class="sg-saison-choix" data-saison="${k}" data-gd="annee" data-cote="${k}" data-focus="saison-${k}" aria-label="La saison de ${esc(qui)}">${saisons.map(x => `<option value="${x}"${x === ici ? ' selected' : ''}>${x}</option>`).join('')}</select>
-      <button type="button" class="sg-fleche" data-sg="annee" data-cote="${k}" data-v="1" tabindex="-1" aria-label="La saison suivante">›</button></div>`;
+      ${fleche('annee', k, 1, 'La saison suivante')}</div>`;
 }
-/* LE CHOIX D'UN CLUB : la saison, tous ses clubs, le dé et ce qu'il garde. `clubs` : [{ code, nom, ecu, ici }]. */
+/* Les décennies : d'un saut, la même année de l'autre (1984 → 1994), ou la plus proche. */
+function decennies(k, ici) {
+  const dix = x => Math.floor(parseInt(x, 10) / 10) * 10, an = parseInt(ici, 10) % 10;
+  return `<div class="sg-decennies" role="group" aria-label="La décennie">${[...new Set(saisons.map(dix))].sort((a, b) => a - b).map(d => {
+    const v = saisons.filter(x => dix(x) === d).reduce((a, b) => (Math.abs(parseInt(b, 10) - d - an) < Math.abs(parseInt(a, 10) - d - an) ? b : a));
+    return `<button type="button" class="sg-verrou${d === dix(ici) ? ' sg-clos' : ''}" data-sg="saut" data-cote="${k}" data-v="${v}" data-focus="saut-${d}" aria-pressed="${d === dix(ici)}">${d}</button>`;
+  }).join('')}</div>`;
+}
+/* LE CHOIX D'UN CLUB : la saison, tous ses clubs, le dé et ce qu'il garde. un toucher le prend et revient. `clubs` : [{ code, nom, ov, ecu, ici }]. */
 export function ecranDuChoix({ k, qui, band, saison, clubs, verrous, eteint, memeAnnee, series }) {
   const tenu = (sg, v, mot, oui) => `<button type="button" class="sg-verrou${oui ? ' sg-clos' : ''}" data-sg="${sg}" data-cote="${k}" data-v="${v}" data-focus="${sg}-${v}" aria-pressed="${oui}">${mot}</button>`;
-  return `<div class="sg-choix${series ? ' sg-choix-saison' : ''}" style="${eq(band)}">${tourneSaison(k, qui, saison)}
-    <div class="sg-ecussons" role="group" aria-label="Les clubs de ${esc(saison)}">${clubs.map(c => `<button type="button" class="sg-ecusson${c.ici ? ' sg-ici' : ''}" data-sg="prendre" data-cote="${k}" data-v="${esc(c.code)}" data-focus="prendre-${esc(c.code)}"${c.ici ? ' data-focus-premier' : ''} aria-pressed="${c.ici}">${c.ecu}<small>${esc(c.nom)}</small></button>`).join('')}</div>
+  return `<div class="sg-choix${series ? ' sg-choix-saison' : ''}" style="${eq(band)}"><div class="sg-epoque">${decennies(k, saison)}${tourneSaison(k, qui, saison)}</div>
+    <div class="sg-ecussons" role="group" aria-label="Les clubs de ${esc(saison)}">${clubs.map(c => `<button type="button" class="sg-ecusson${c.ici ? ' sg-ici' : ''}" data-sg="prendre" data-cote="${k}" data-v="${esc(c.code)}" data-focus="prendre-${esc(c.code)}"${c.ici ? ' data-focus-premier' : ''} aria-pressed="${c.ici}">${c.ecu}<small>${esc(c.nom)}</small><b>${c.ov}</b></button>`).join('')}</div>
     ${series ? `<div class="sg-hasard"><span id="sg-longueur">Les séries</span><div class="sg-verrous" role="group" aria-labelledby="sg-longueur">${Object.entries(SERIES).map(([v, [mot, dit]]) => tenu('longueur', v, `${mot}<small>${dit}</small>`, v === series)).join('')}</div><span>${motDuFormat(formatDesSeries(saison, series))}</span></div>` : `<div class="sg-hasard"><span id="sg-garde">Le hasard garde</span><div class="sg-verrous" role="group" aria-labelledby="sg-garde">${verrous.map(([v, mot, oui]) => tenu('verrou', v, mot, oui)).join('')}${tenu('meme-annee', '', 'Même année', memeAnnee)}</div></div>`}
     ${lien('de', eteint ? 'Rien à tirer : l\'année et le club sont tenus' : 'Un club au hasard', ` data-cote="${k}"${eteint ? ' disabled' : ''}`)}</div>`;
 }

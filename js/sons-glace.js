@@ -67,7 +67,7 @@ function laConsole(c) {
   return (maitre = { c, comp, gain, gradins, echo });
 }
 /* LE CREUX : un gros coup creuse la foule et l'orgue le temps qu'il sonne, à cette part de leur volume ; sinon l'aréna le noie. */
-const CREUX = { tir: 0.6, arret: 0.65, poteau: 0.4, echec: 0.45, bande: 0.7, vitre: 0.6, sifflet: 0.6, sirene: 0.7 };
+const CREUX = { tir: 0.6, arret: 0.65, poteau: 0.4, echec: 0.45, bande: 0.7, vitre: 0.6, sifflet: 0.6, sirene: 0.7, maison: 0.5 };
 function creuser(M, t, part) {
   const g = M.gradins.gain;
   g.cancelScheduledValues(t); g.setTargetAtTime(part, t, 0.012); g.setTargetAtTime(1, t + 0.14, 0.16);
@@ -266,6 +266,8 @@ function piece(c, nom, t) {
 }
 
 /* ---------- les coups ---------- */
+/* Les clubs qui ont un effet à eux dans leur vrai aréna (JP, 30 déc. 2026 : *vrais effets, genre le canon des jackets*) : le canon de Columbus, la foudre de Tampa Bay. */
+const DE_LA_MAISON = { CBJ: 'canon', TBL: 'foudre' };
 const COUPS = {
   tir(c, t, { v = 25 } = {}) {   // le frappé : le bâton fend l'air, la vraie claque, son corps dessous ; le poignet : la lame et un souffle
     const frappe = v > 22, k = Math.min(1.3, 0.5 + v / 40);
@@ -303,6 +305,8 @@ const COUPS = {
     for (let k = 0; k < coups; k++) reel(c, t + k * (duree + 0.14), 'sifflet', { gain: 0.75, duree });
   },
   sirene(c, t) { piece(c, 'sirene', t); },
+  // L'EFFET DE LA MAISON, avec le klaxon à chaque but des locaux et à l'entrée des équipes ; rien chez les autres
+  maison(c, t, { chez } = {}) { if (DE_LA_MAISON[chez]) reel(c, t, DE_LA_MAISON[chez], { gain: 1.5 }); },
   miseEnJeu(c, t) {   // la rondelle sur la glace, puis deux ou trois coups de bâtons qui se croisent
     reel(c, t, 'mat', { gain: 0.5, vitesse: 0.9 });
     const n = Math.random() < 0.5 ? 2 : 3;
@@ -372,7 +376,7 @@ const COUPS = {
   },
 };
 /* La part de chaque coup qui part dans l'écho de l'aréna : ce qui se passe loin ou fort résonne ; le reste, 0,22. */
-const LOIN = { partisan: 1, filet: 0.15, porte: 0.4, montee: 0.5, bande: 0.5, vitre: 0.5, poteau: 0.65, echec: 0.4, tir: 0.35, sifflet: 0.6, sirene: 0.7, orgue: 0.6, bravo: 0.45, chant: 0.5, ohhh: 0.4, huees: 0.4, clameur: 0.4, ovation: 0.5, refus: 0 };
+const LOIN = { partisan: 1, filet: 0.15, porte: 0.4, montee: 0.5, bande: 0.5, vitre: 0.5, poteau: 0.65, echec: 0.4, tir: 0.35, sifflet: 0.6, sirene: 0.7, maison: 0.9, orgue: 0.6, bravo: 0.45, chant: 0.5, ohhh: 0.4, huees: 0.4, clameur: 0.4, ovation: 0.5, refus: 0 };
 /** Un coup : `nom` de COUPS, `delai` secondes plus tard, avec ses options (`x` : où il arrive, de -1 à 1). Silence si coupé. */
 export function coupDeGlace(nom, delai = 0, opts = {}) {
   if (!sonsActifs() || !COUPS[nom]) return;
