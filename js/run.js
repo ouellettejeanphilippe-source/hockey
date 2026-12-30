@@ -2100,7 +2100,7 @@ export function signer(S, p, sortant, { auMieux = false, geste = false } = {}) {
 }
 /*
  * LES CARTES DE SÉQUENCE (V43 ; JP, 28 déc. 2026 : *est-ce qu'il devrait pas avoir cartes pour un match et ceux de séquences et cie aussi ?*,
- * puis, sur carte, *une séquence à la fois*). Une place à part, sous tes dix moments : un patineur, un trio ou un gardien part en feu
+ * puis, sur carte, *une séquence à la fois*). Une place à part, sous tes douze moments : un patineur, un trio ou un gardien part en feu
  * quelques matchs habillés, puis rend ce qu'il a pris d'avance (`DETTE`, `DETTE_G`, js/sim.js ; docs/refonte-v35-maths-a.md : *Dale Weise
  * premier buteur après dix matchs*). Finie, tu en poses une autre, sur quelqu'un qui ne doit rien. `R.sequence` : la carte qui court.
  */

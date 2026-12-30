@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARTES, ADJOINTS, REGLE } from '../js/combat.js';
+import { CARTES, ADJOINTS, REGLE, bornesDe } from '../js/combat.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { SAISONS, shard } from './lib/shards.mjs';
 import { badgesDe, autoRoster, copieDeJoueur } from '../js/sim.js';
@@ -83,7 +83,8 @@ function chiffresDu(texte) {
 function jeuDe(cle) {
   const code = sansChaines(CORPS[cle]), ligne = SOURCE.split('\n').find(l => l.startsWith(`  ${cle}: {`)) || '';
   const plus = appels(code, 'plus'), moins = appels(code, 'moins'), chance = appels(code, 'chance'), bulle = appels(code, 'bulle');
-  const premiers = l => l.flatMap(a => litteraux(a[0]));
+  // Un effet lu des cotes (`selon(k, …)`) vaut ses deux bornes ; ailleurs, ses chiffres.
+  const premiers = l => l.flatMap(a => { const m = /^selon\(([\d.]+),/.exec(a[0] || ''); return m ? bornesDe(Number(m[1])) : litteraux(a[0]); });
   return {
     plus: premiers(plus), moins: premiers(moins),
     q: chance.flatMap(a => litteraux(a[1])),
@@ -106,7 +107,7 @@ exiger('aucun texte ne promet un choix qui n\'existe plus (« , ou »)', choix.l
 const souffle = [...textes, ...Object.entries(ADJOINTS).map(([k, d]) => [`adjoint ${k}`, d.texte])].filter(([, t]) => /souffle/i.test(t));
 exiger('aucun texte de carte ni d\'adjoint ne dit « souffle » (on dit jambes)', souffle.length === 0, souffle.map(x => x[0]).join(', '));
 
-const faux = [], caches = [];
+const faux = [], caches = [], sourdes = [];
 let lus = 0;
 for (const k of deJeu.filter(c => CORPS[c])) {
   const J = jeuDe(k), dits = [...chiffresDu(CARTES[k].texte), ...chiffresDu(CARTES[k].duree || '').filter(c => c.sorte === 'min')];
@@ -120,11 +121,15 @@ for (const k of deJeu.filter(c => CORPS[c])) {
       : J.parts.some(p => pres(100 * p, Math.abs(c.v)) || pres(100 * (1 - p), Math.abs(c.v)));
     if (!ok) faux.push(`${k} « ${c.dit} »`);
   }
+  // Deux cotes montrées, un effet qui les lit (JP, 30 déc. 2026) : sinon la carte montre un duel qui ne compte pas.
+  const lit = /lecture: (\[\[[^\]]*X\.(jeu|dfs|rob|tir|arrMoi|defMoi)\b[^\]]*\], \[[^\]]*X\.(defEux|attEux|arr|tir|dfs)\b|X\.vsG)/.test(CORPS[k]), effet = [...appels(sansChaines(CORPS[k]), 'plus'), ...appels(sansChaines(CORPS[k]), 'moins')];
+  if (lit && effet.length && !effet.some(a => /^(selon|borner)\(/.test(a[0])) && !['coudetete', 'echecderriere'].includes(k)) sourdes.push(k);
   // Ce qui nuit : tes tirs sous 1, les leurs au-dessus ; dit sur la carte, en chiffres, ou c'est un piège.
   const nuit = [...J.plus.filter(x => x >= 0.5 && x < 1).map(x => ['tes', Math.round(100 * (x - 1))]), ...J.moins.filter(x => x > 1 && x < 2).map(x => ['leurs', Math.round(100 * (x - 1))])];
   for (const [cote, v] of nuit) if (!dits.some(c => c.sorte === cote && pres(c.v, v))) caches.push(`${k} : ${cote === 'tes' ? 'tes tirs' : 'leurs tirs'} ${v > 0 ? '+' : ''}${v} %`);
 }
 exiger('chaque chiffre du texte d\'une carte est un chiffre que son jeu applique', faux.length === 0, faux.length ? `${faux.length} : ${faux.slice(0, 6).join(' ; ')}` : `${lus} chiffres lus`);
+exiger('une carte qui montre deux cotes a un effet qui les lit', sourdes.length === 0, sourdes.join(', ') || 'toutes (le coude et par-derrière : leur risque les lit)');
 exiger('aucun jeu ne nuit sans le dire : un effet contre toi est écrit en chiffres sur la carte', caches.length === 0, caches.slice(0, 6).join(' ; ') || 'chaque prix dit');
 
 
@@ -132,7 +137,7 @@ exiger('aucun jeu ne nuit sans le dire : un effet contre toi est écrit en chiff
 const cles = Object.keys(CARTES), ETAGES = ['generale', 'club', 'pointue', null], USAGES = ['paquet', 'unefois', 'maudite'], FAMILLES = ['att', 'def', 'rob', 'jeu', 'maudite'];
 // Une seule situation : un genre, ou deux qui disent la même (la fin de match de l'arrière, l'avance ; le jeu à forces égales, l'ouverture et la mi-période,
 // pour les générales : partie 11) ; le policier, à l'ouverture et au coup.
-const SITUATIONS = [['mi'], ['mi', 'ouverture'], ['ouverture'], ['zone'], ['tenir'], ['avantage'], ['desavantage'], ['coup'], ['clou'], ['reponse'], ['prolongation'], ['finserree-', 'derniere'], ['finserree+', 'garder'], ['ouverture', 'coup'], []];
+const SITUATIONS = [['mi'], ['mi', 'ouverture'], ['ouverture'], ['zone'], ['tenir'], ['avantage'], ['desavantage'], ['coup'], ['clou'], ['reponse'], ['prolongation'], ['finserree-', 'derniere'], ['finserree+', 'garder'], ['ouverture', 'coup'], ['domine'], ['coupdur'], ['grostrio'], []];
 exiger('la banque compte 68 cartes, dont deux maudites (§ 3.1)', cles.length === 68 && cles.filter(k => CARTES[k].sorte === 'maudite').length === 2, `${cles.length} cartes`);
 const champs = cles.filter(k => { const d = CARTES[k]; return !ETAGES.includes(d.etage) || !USAGES.includes(d.usage) || !FAMILLES.includes(d.famille) || !d.vise || !d.duree || !d.quand || !Array.isArray(d.moments); });
 exiger('chaque carte a son étage, son usage, sa famille, sa cible, sa durée et son moment en clair', champs.length === 0, champs.join(', ') || 'etage, usage, famille, vise, duree, quand');
