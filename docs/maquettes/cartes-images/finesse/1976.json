@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.12
+  ],
+  "name": "Les étoiles",
+  "frame": "1976.png",
+  "mask": "1976-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#224987",
+    "#b73430",
+    "#f5b54a"
+  ],
+  "photo": [
+    21,
+    21,
+    458,
+    607
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 298,
+      "y": 604,
+      "w": 274,
+      "h": 30,
+      "font": "ArchivoBlack-400",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.06,
+      "rot": -8.2,
+      "sk": -11
+    },
+    {
+      "key": "player",
+      "x": 307,
+      "y": 650,
+      "w": 281,
+      "h": 30,
+      "font": "Anton-400",
+      "c": 0,
+      "fit": "titre",
+      "tracking": 0.09,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 233,
+      "y": 676,
+      "w": 136,
+      "h": 19,
+      "font": "ArchivoBlack-400",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.17,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 400,
+      "y": 676,
+      "w": 104,
+      "h": 17,
+      "font": "ArchivoBlack-400",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "DARRYL SITTLER",
+    "team": "MAPLE LEAFS",
+    "city": "TORONTO",
+    "pos": "CENTRE",
+    "logo": "TOR-1970"
+  },
+  "logo": {
+    "x": 80,
+    "y": 614,
+    "w": 130
+  }
+}

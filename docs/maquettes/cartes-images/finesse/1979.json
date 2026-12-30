@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.12
+  ],
+  "name": "Sommets",
+  "frame": "1979.png",
+  "mask": "1979-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#462452",
+    "#f7b732",
+    "#b53b39"
+  ],
+  "photo": [
+    29,
+    29,
+    442,
+    561
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 187,
+      "y": 624,
+      "w": 264,
+      "h": 40,
+      "font": "AlfaSlabOne-400",
+      "c": 0,
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 192,
+      "y": 677,
+      "w": 328,
+      "h": 34,
+      "font": "BarlowCondensed-800",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.08,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 451,
+      "y": 680,
+      "w": 22,
+      "h": 24,
+      "font": "ArchivoBlack-400",
+      "c": 1,
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "MARCEL DIONNE",
+    "team": "KINGS",
+    "pos": "C",
+    "logo": "LAK-1975"
+  },
+  "logo": {
+    "x": 418,
+    "y": 601,
+    "w": 111
+  }
+}

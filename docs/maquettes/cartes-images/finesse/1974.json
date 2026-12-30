@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.12
+  ],
+  "name": "Rondelle",
+  "frame": "1974.png",
+  "mask": "1974-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f2ad21",
+    "#1f1c19",
+    "#bd3c19"
+  ],
+  "photo": [
+    19,
+    19,
+    462,
+    561
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 309,
+      "y": 638,
+      "w": 294,
+      "h": 44,
+      "font": "AlfaSlabOne-400",
+      "c": 1,
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "x": 189,
+      "y": 676,
+      "w": 288,
+      "h": 16,
+      "font": "ArchivoBlack-400",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 407,
+      "y": 676,
+      "w": 110,
+      "h": 15,
+      "font": "ArchivoBlack-400",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "BOBBY ORR",
+    "club": "BOSTON  BRUINS",
+    "pos": "DEFENSE",
+    "logo": "BOS-1949"
+  },
+  "logo": {
+    "x": 82,
+    "y": 605,
+    "w": 146
+  }
+}

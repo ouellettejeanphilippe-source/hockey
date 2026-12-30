@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.12
+  ],
+  "name": "Premier choix",
+  "frame": "1984.png",
+  "mask": "1984-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    28,
+    27,
+    444,
+    559
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 320,
+      "y": 623,
+      "w": 292,
+      "h": 43,
+      "font": "Oswald-500",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": -8
+    },
+    {
+      "key": "team",
+      "x": 310,
+      "y": 666,
+      "w": 214,
+      "h": 34,
+      "font": "BebasNeue-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.06,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 451,
+      "y": 664,
+      "w": 22,
+      "h": 24,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Peter Stastny",
+    "team": "NORDIQUES",
+    "pos": "C",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 92,
+    "y": 596,
+    "w": 130
+  }
+}

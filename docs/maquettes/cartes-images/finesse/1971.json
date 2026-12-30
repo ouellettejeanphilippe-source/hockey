@@ -1,0 +1,91 @@
+{
+  "foyer": [
+    0.5,
+    0.12
+  ],
+  "name": "Galerie",
+  "frame": "1971.png",
+  "mask": "1971-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#bd2524",
+    "#14365f",
+    "#f6bb47"
+  ],
+  "photo": [
+    26,
+    90,
+    448,
+    521
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 250,
+      "y": 64,
+      "w": 429,
+      "h": 54,
+      "font": "Ultra-400",
+      "c": 0,
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0,
+      "arc": 9,
+      "shadow": 1,
+      "proportionnel": true
+    },
+    {
+      "key": "player",
+      "x": 185,
+      "y": 643,
+      "w": 304,
+      "h": 42,
+      "font": "Anton-400",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": -6
+    },
+    {
+      "key": "city",
+      "x": 128,
+      "y": 665,
+      "w": 167,
+      "h": 17,
+      "font": "ArchivoBlack-400",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.14,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 302,
+      "y": 665,
+      "w": 42,
+      "h": 18,
+      "font": "ArchivoBlack-400",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GUY LAFLEUR",
+    "team": "CANADIENS",
+    "city": "MONTRÉAL",
+    "pos": "AD",
+    "logo": "MTL-1956"
+  },
+  "logo": {
+    "x": 412,
+    "y": 618,
+    "w": 117
+  }
+}

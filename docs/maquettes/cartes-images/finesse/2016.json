@@ -1,0 +1,97 @@
+{
+  "foyer": [
+    0.5,
+    0.5
+  ],
+  "name": "Mercure",
+  "frame": "2016.png",
+  "mask": "2016-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f8bd16",
+    "#10253e",
+    "#b5c2cd"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 33,
+      "y": 434,
+      "w": 222,
+      "h": 26,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.26,
+      "rot": -90,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 2
+    },
+    {
+      "key": "player",
+      "x": 184,
+      "y": 656,
+      "w": 306,
+      "h": 39,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 3,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.7
+    },
+    {
+      "key": "club",
+      "x": 191,
+      "y": 686,
+      "w": 284,
+      "h": 16,
+      "font": "BarlowCondensed-800",
+      "c": 0,
+      "fit": "titre",
+      "tracking": 0.19,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "ROMAN JOSI",
+    "club": "NASHVILLE   PREDATORS",
+    "logo": "NSH",
+    "brand": "MERCURE"
+  },
+  "logo": {
+    "x": 427,
+    "y": 633,
+    "w": 128,
+    "halo": "#fffefa"
+  }
+}

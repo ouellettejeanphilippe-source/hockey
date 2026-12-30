@@ -1,0 +1,75 @@
+{
+  "foyer": [
+    0.5,
+    0.12
+  ],
+  "name": "Grand jeu",
+  "frame": "1989.png",
+  "mask": "1989-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#14468e",
+    "#efb327",
+    "#c72430"
+  ],
+  "photo": [
+    12,
+    12,
+    476,
+    630
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 297,
+      "y": 640,
+      "w": 306,
+      "h": 40,
+      "font": "Oswald-500",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.11,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "x": 281,
+      "y": 669,
+      "w": 240,
+      "h": 17,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.17,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 442,
+      "y": 669,
+      "w": 35,
+      "h": 17,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "BRETT HULL",
+    "club": "ST. LOUIS BLUES",
+    "pos": "RW",
+    "logo": "STL-1987"
+  },
+  "logo": {
+    "x": 78,
+    "y": 623,
+    "w": 138,
+    "halo": "#fffefa"
+  }
+}

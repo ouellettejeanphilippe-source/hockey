@@ -1,0 +1,89 @@
+{
+  "foyer": [
+    0.5,
+    0.12
+  ],
+  "name": "Équipe étoile",
+  "frame": "1986.png",
+  "mask": "1986-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#be1f31",
+    "#15181a",
+    "#efa635"
+  ],
+  "photo": [
+    19,
+    55,
+    462,
+    551
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 250,
+      "y": 48,
+      "w": 229,
+      "h": 29,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": -12
+    },
+    {
+      "key": "player",
+      "x": 195,
+      "y": 622,
+      "w": 321,
+      "h": 41,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": -10
+    },
+    {
+      "key": "city",
+      "x": 134,
+      "y": 666,
+      "w": 166,
+      "h": 21,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.24,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 369,
+      "y": 666,
+      "w": 115,
+      "h": 19,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.11,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "DENIS SAVARD",
+    "team": "BLACK HAWKS",
+    "city": "CHICAGO",
+    "pos": "CENTRE",
+    "logo": "CHI-1965"
+  },
+  "logo": {
+    "x": 422,
+    "y": 601,
+    "w": 127,
+    "halo": "#fffefa"
+  }
+}

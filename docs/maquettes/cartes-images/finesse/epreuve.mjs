@@ -109,9 +109,13 @@ export function composer(ctx, fiche, { cadre, photo, logo, textes, couleurs = fi
     if (!a.arc) ligne(s, a.x, a.y, a.w, a.rot, encre);
     else {
       const lettres = [...s];
-      const pas = a.w / lettres.length;
+      const avances = lettres.map(ch => a.proportionnel ? ctx.measureText(ch).width + a.h * .045 : 1);
+      const total = avances.reduce((s, n) => s + n, 0);
+      let curseur = 0;
       lettres.forEach((ch, i) => {
-        const t = (2*i+1)/lettres.length - 1;
+        const pas = a.w * avances[i] / total;
+        const t = (2*curseur + pas)/a.w - 1;
+        curseur += pas;
         const x = a.x + t*a.w/2, y = a.y + t*t*a.arc;
         ligne(ch, x+2, y+4, pas, t*10, a.shadow);
         ligne(ch, x, y, pas, t*10, encre);
