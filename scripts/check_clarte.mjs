@@ -341,7 +341,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     ['rien ne se décide aux entractes. Dans la <strong>bêta à cartes</strong>, un gros match se joue au match à cartes', !/data-a="(plan|entracte)"/.test(src('js/run-scenes.js')), 'les entractes de La saison, et la bêta'],
     // À cartes : les clubs du mode, le plan et ses moments, le dernier changement.
     [`deux des ${clubsAuxCartes.length} clubs-saisons du mode`, clubsAuxCartes.length > 1, 'les clubs du match à cartes'],
-    [`une carte à chacun des ${Object.keys(MOMENTS_DU_PLAN).length} moments du match`, Object.keys(MOMENTS_DU_PLAN).length === 10, 'le plan de match'],
+    [`une carte à chacun des ${Object.keys(MOMENTS_DU_PLAN).length} moments du match`, Object.keys(MOMENTS_DU_PLAN).length === 12, 'le plan de match'],
     ['rien ne s\'arrête : à son moment, ta carte part toute seule', /export function jouerLeMatchACartes/.test(src('js/combat.js')) && !/export function avancer/.test(src('js/combat.js')), 'le match d\'un trait'],
     ['Le banc du club local répond à la carte du visiteur', /repondre\(M, x\.m\[M\.local\], classesDuChoix/.test(src('js/combat.js')), 'le dernier changement'],
     ['avec toutes les cartes de ta run, et ton plan reste d\'un match à l\'autre', /cartesDeLaRun\(R\), \.\.\.base/.test(src('js/run.js')) && /plans: \{ \[h\]: R\.plan/.test(src('js/run.js')), 'le plan de la bêta'],

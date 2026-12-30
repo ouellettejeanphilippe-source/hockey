@@ -509,7 +509,7 @@ function planDeMatch(S, V) {
 /* Les trois vues d'Alignement ; la troisième, dans la run aux cartes seulement. */
 const vuesDAlignement = (R, seg) => segment('seg-a', seg, [['lignes', 'Lignes'], ['banc', 'Banc'], ...(R.cartes ? [['paquet', 'Cartes']] : [])]);
 /*
- * TA SÉQUENCE, sous les dix moments (V43 ; JP, 28 déc. 2026, sur carte : *une séquence à la fois*) : celle qui court et ce qu'il en reste, ou la
+ * TA SÉQUENCE, sous les douze moments (V43 ; JP, 28 déc. 2026, sur carte : *une séquence à la fois*) : celle qui court et ce qu'il en reste, ou la
  * place libre, qui ouvre les trois cartes. Le chiffre vient de js/run.js `sequencesPour`, ce que le moteur donnera par match.
  */
 const enFeu = x => x.eux.map(p => esc(court(p))).join(', ');
@@ -553,7 +553,7 @@ export function scenePlan(S, V, M = V.plan) {
     return tete + milieu(vues + titre + planHtml(M, headshotHtml) + place, 'pm-milieu', 'plan') + (soir ? bas(jouer) : '') + feuille;
   }
   const { actif, choix, liste } = sequence ? { actif: 'sequence', choix: choixSequenceHtml(S, V.vu, true), liste: planHtml(M, headshotHtml) } : colonnesDuPlan(M, V, headshotHtml);
-  const gauche = colonne('plan', `<h3>Plan de match<small>${soir ? '10 moments' : cartes}</small></h3>`, liste, place);
+  const gauche = colonne('plan', `<h3>Plan de match<small>${soir ? '12 moments' : cartes}</small></h3>`, liste, place);
   const actions = attente ? bt('Annuler', 'plan-fermer') + bt(sequence ? 'Lancer' : 'Confirmer', 'plan-garder', { cls: 'gold', petit: esc((sequence ? SEQUENCES : CARTES_JEU)[attente].nom) }) : '';
   return tete + milieu(vues + cote(gauche, colonne(`choix-${actif}`, choix)), 'rn-plan-cartes') + (soir || attente ? bas(actions, jouer) : '');
 }
