@@ -191,6 +191,21 @@ exiger('un but pousse l\'élan vers le club qui marque', buts > 10 && !mal.but.l
   exiger('n\'importe quel plan se joue jusqu\'au sifflet', !casse, `${soirs.length} plans au hasard`);
 }
 
+/* ---------- Six patineurs : le gardien sort pour vrai, deux minutes, à un but de retard ---------- */
+{
+  let parties = 0, egalite = 0, deserts = 0; const fautes = [];
+  for (let k = 0; k < 40 && parties < 60; k++) for (const R0 of soirs) {
+    const P = preparerAuxCartes(rouvrir(R0)), h = P.humain; P.graine += `:six${k}`; P[h].plan.fin = { id: `${h}:fin`, cle: 'gardiensorti', compte: 3 };
+    const M = jouerLeMatchACartes(P), x = M[h].planJoue.find(y => y.moment === 'fin' && !y.raison); if (!x) continue;
+    parties++;
+    const ecart = M.journal.buts.filter(b => b.instant < x.t).reduce((n, b) => n + (b.cote === h ? 1 : -1), 0);
+    if (ecart >= 0) egalite++;
+    if (M.journal.buts.some(b => b.desert && b.cote !== h && b.instant < Math.min(58.9, x.t + 3))) deserts++;
+    if (M.journal.buts.some(b => b.desert && b.cote !== h && b.instant > x.t + 3 && b.instant < 58.9)) fautes.push(`soir ${R0.graine} : désert trop longtemps`);
+  }
+  exiger('Six patineurs : seulement quand tu tires de l\'arrière, ton filet est désert deux minutes, puis ton gardien revient', parties >= 20 && !egalite && deserts > 0 && !fautes.length, dire(fautes, `${parties} départs, ${egalite} sans retard, ${deserts} buts dans le filet désert`));
+}
+
 /* ---------- les maudites, et leur plan ---------- */
 {
   const maudites = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'maudite'), fautes = [];

@@ -2,9 +2,10 @@
  * CE QUE VAUT UNE CARTE À SON MOMENT DU PLAN (30 déc. 2026, l'audit des cartes ; JP : *continuer d'auditer, améliorer, autant les cartes*).
  * Sans navigateur : des soirs du malin à la bêta ; pour chaque moment qui vient et chaque carte qui s'y pose, le même match, sur la même graine,
  * avec elle et avec ce moment vide. La différence se compte en BUTS ATTENDUS (la somme des chances des lancers, `p`) : dix fois moins de
- * bruit que les buts. À côté, ce que le jeu en dit (`valeurDe` : l'ordre des cartes à l'écran et le plan d'office).
+ * bruit que les buts ; un but dans un filet désert compte pour un. À côté, ce que le jeu en dit (`valeurDe` : l'ordre des cartes à l'écran et le plan d'office).
  * Limites : un but volé (Le vol, La muraille) compte encore comme un lancer dangereux, donc ces deux cartes se lisent trop bas ; les cartes qui
  * attendent un soir (le rival, la barbe, la bataille) ne sortent presque jamais.
+ * Six patineurs se juge en matchs rattrapés, pas en buts : à un but de retard, le but de plus contre soi ne coûte presque rien.
  *
  *   CARTES=ombre,couvrir node scripts/mesure_plan.mjs     # GRAINES=101,102 ; SOIRS=20 par graine ; FOIS=3 matchs par soir (une minute)
  *   node scripts/mesure_plan.mjs                          # toutes les cartes : une demi-heure
@@ -20,7 +21,7 @@ import { chargerOrigines } from '../js/origines.js';
 const lire = (cle, d) => (process.env[cle] || d).split(',').filter(Boolean), GRAINES = lire('GRAINES', '101,102').map(Number), SOIRS = Number(process.env.SOIRS || 20), FOIS = Number(process.env.FOIS || 3);
 const voulues = lire('CARTES', ''), CLES = Object.keys(CARTES).filter(c => !voulues.length || voulues.includes(c)), comptes = {};
 await chargerOrigines(JSON.parse(fs.readFileSync(new URL('../data/origines.json', import.meta.url), 'utf8')));
-const attendus = (M, h) => M.journal.lancers.reduce((s, l) => s + (l.p == null ? 0 : l.cote === h ? l.p : -l.p), 0);
+const attendus = (M, h) => M.journal.lancers.reduce((s, l) => s + (l.p ?? (l.but ? 1 : 0)) * (l.cote === h ? 1 : -1), 0);
 let matchs = 0;
 for (const g of GRAINES) for (const R0 of await soirsDuMalin(g, SOIRS)) {
   const S = rouvrir(R0);
@@ -43,6 +44,6 @@ for (const g of GRAINES) for (const R0 of await soirsDuMalin(g, SOIRS)) {
 }
 const lignes = Object.entries(comptes).map(([cle, o]) => ({ cle, n: o.n, vaut: o.d / o.n, erreur: Math.sqrt(o.d2) / o.n, dit: o.dit / o.n }));
 for (const l of lignes) informer(l.cle, `${l.vaut.toFixed(3)} ± ${l.erreur.toFixed(3)} but par carte jouée · le jeu en dit ${l.dit.toFixed(3)} · ${l.n} jouées`);
-const pieges = lignes.filter(l => !['vol', 'muraille'].includes(l.cle.split('|')[1]) && l.vaut < -3 * l.erreur);
+const pieges = lignes.filter(l => !['vol', 'muraille', 'gardiensorti'].includes(l.cle.split('|')[1]) && l.vaut < -3 * l.erreur);
 exiger('aucun piège : pas une carte sous zéro à trois erreurs types', lignes.length > 0 && !pieges.length, pieges.map(l => l.cle).join(', ') || `${lignes.length} paires, ${matchs} matchs`);
 verdict();
