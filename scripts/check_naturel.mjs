@@ -85,6 +85,18 @@ const lancee = (v, i, dos) => {
 const tenus = (v, dos) => Array.from({ length: 40 }, (_, i) => lancee(v, i, dos)).filter(Boolean).length;
 const poteaux = [15, 26, 40].map(v => tenus(v, false)), fonds = [15, 26, 40].map(v => tenus(v, true));
 
+/* Le dégagement d'un gardien roule jusque dans le filet d'en face, un des siens l'a touchée avant lui ou non : le but compte et le match continue. */
+const butDuGardien = avant => {
+  const e = nouveauMatch({ graine: 'gardien-marque', A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
+  while (e.mej || e.arret || !e.enJeu) avancer(e, {}, DT);
+  e.patineurs.forEach((s, i) => Object.assign(s, { x: 0, y: s.surGlace ? -10 + 1.8 * i : s.y, vx: 0, vy: 0 }));
+  const cote = e.equipes.A.attaque, q = e.patineurs.find(s => s.surGlace && s.equipe === 'A');
+  for (const g of e.gardiens) if (g.sens === cote) { g.retire = true; g.x = 0; g.y = 12; }
+  Object.assign(e.rondelle, { x: cote * (LIGNE_BUT - 1), y: 0, z: 0, vx: cote * 12, vy: 0, vz: 0, porteur: null, passeDe: null, passeVers: null, patin: null, parEquipe: avant ? { A: q.id } : {}, dernier: { equipe: 'A', id: 'G:A', t: e.t } });
+  try { for (let k = 0; k < 60; k++) avancer(e, {}, DT); } catch (x) { return String(x).slice(0, 80); }
+  return e.match.pointage.A === 1 && (e.match.journal[0].qui ?? null) === (avant ? q.id : null);
+};
+
 const plus = l => l.reduce((m, v) => Math.max(m, v), 0), rang = (l, q) => [...l].sort((x, y) => x - y)[Math.floor(l.length * q)];
 
 console.log('\nLe mouvement se croit (Sur glace)');
@@ -101,4 +113,5 @@ exiger('… et elle est sur sa lame en moins de deux dixièmes neuf fois sur dix
 exiger('le poke check tenu garde l\'espace : son bâton sorti coupe une passe à 1,9 m de lui bien plus souvent que son bâton au repos (`GARDE`, 29 déc. 2026)', tenue > repos + 0.2, `${Math.round(100 * tenue)} % contre ${Math.round(100 * repos)} %`);
 exiger('un tir en plein sur le poteau le frappe, même à 40 m/s (31 % à 26 m/s avant le 29 déc. 2026)', poteaux.every(n => n === 40), `${poteaux.join(', ')} sur 40 à 15, 26 et 40 m/s`);
 exiger('… et de derrière, elle ne traverse pas le fond du filet', fonds.every(n => n === 40), `${fonds.join(', ')} sur 40`);
+{ const r = [true, false].map(butDuGardien); exiger('le dégagement d\'un gardien qui roule jusque dans le filet d\'en face est un but, et le match continue (il plantait avant le 30 déc. 2026)', r.every(x => x === true), r.join(', ')); }
 verdict(`Le mouvement de Sur glace · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
