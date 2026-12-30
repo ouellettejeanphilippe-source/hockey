@@ -12,6 +12,12 @@
 
 **Pas touché.** Le téléphone couché et le grand écran : tout y tenait déjà.
 
+### Sur glace : rien de neuf à chaque image (29 déc. 2026)
+
+JP : *moins de lag sur tablette ou cell*. Garder plus d'images de joueurs n'aurait rien réglé : 64 secondes de match en demandent plus de 14 000 différentes (le numéro, le regard, l'appui). On garde donc le patron de la pose, sans numéro ni couleur, et on teint en mémoire dans un canevas recyclé. Les traces de patins vont à la glace par lots : écrire dans une surface qu'on vient de montrer la fait recopier au complet par la carte graphique.
+
+**Écarté.** Retirer les traces ou figer la foule : ça se voit. Baisser la finesse au cellulaire : il peint déjà peu de pixels.
+
 ### 82-0 et Sur table : les Lignes en tuiles au téléphone (29 déc. 2026)
 
 **Décidé.** JP, sur maquette : « Oui, en tuiles ». L'écran montrait trois joueurs à la fois, un onglet par groupe : on ne voyait jamais son club. Une tuile par joueur le montre d'un coup d'œil, et les rangées d'avant restent au complet à « Tous les chiffres » (JP : *je veux coup d'oeil plus facile, pas perte d'info*).
