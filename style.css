@@ -3551,6 +3551,7 @@ a.spin-club:hover { background: var(--fond-2); }
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent); background: transparent; color: inherit;
   font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase;
 }
+.fc-cotes, .fc-reduire { display: none; }
 .cj-retourner:hover { border-color: var(--cj-prix); color: var(--cj-prix); }
 
 /* ---- Le milieu du verso : ce qu'il sait faire, ses étiquettes, ce que sa carte joue, ses cases ---- */
@@ -3630,6 +3631,31 @@ a.spin-club:hover { background: var(--fond-2); }
 .ext-link:hover { color: var(--encre); border-color: var(--encre-3); }
 #modalSignBtn { order: -1; flex: 1 1 100%; min-height: 52px; font-size: var(--t-4); }
 @media (max-width: 899.98px) { #hockeyCardModal .pcard-full-foot { position: sticky; bottom: 0; z-index: 6; } }
+/* Au téléphone, la carte à gauche, son salaire et ses cotes à droite, et ses chiffres juste dessous (JP, 30 déc. 2026, sur maquette). */
+@media (max-width: 679.98px), (orientation: landscape) and (max-height: 500px) {
+  .pcard-full { display: flex; }
+  .pcard-full > .fiche-carte { max-width: none; width: auto; margin: 10px 10px 0; }
+  .pcard-full > .modal-body { padding: var(--esp-2) 10px var(--esp-3); }
+  .fiche-carte:not(.grande) { display: grid; grid-template-columns: 176px minmax(0, 1fr); column-gap: var(--esp-3); }
+  .fiche-carte:not(.grande) .fc-plaque { padding-top: 0; }
+  .fiche-carte:not(.grande) .fc-pied { flex: 1; flex-direction: column; align-items: stretch; justify-content: space-between; gap: var(--esp-2); }
+  .fiche-carte:not(.grande) .fc-cotes { display: grid; gap: 5px; }
+  .fc-cotes span { display: grid; grid-template-columns: 76px minmax(0, 1fr) 20px; align-items: center; gap: 6px; font: 600 var(--t-2)/1.2 var(--display); color: var(--encre-2); }
+  .fc-cotes b { font: 800 var(--t-3)/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; color: var(--encre); }
+  .fc-cotes i { position: relative; height: 6px; border-radius: var(--r-0); background: linear-gradient(90deg, var(--or) var(--v), var(--fond-3) var(--v)); }
+  .fc-cotes i::after { content: ''; position: absolute; inset: -2px auto -2px 50%; width: 2px; background: var(--encre-3); }
+  .fiche-hexagone { display: none; }
+  .fiche-carte.grande { width: min(100% - 20px, 400px, (100dvh - 150px) * 5 / 7); margin-inline: auto; }
+  .fiche-carte.grande .fc-faces { transform-origin: 0 0; animation: carte-grandit 0.22s ease-out; }
+  .fiche-carte.grande .fc-reduire { display: block; }
+  .fiche-carte.grande .fc-tourner { margin-left: auto; }
+  .fiche-plus { margin-top: 0; padding-top: var(--esp-2); }
+  .fiche-plus > .section-label:first-child:has(+ .section-label) { display: none; }
+  .fiche-plus > .section-label:has(.pcard-full-club) { flex-wrap: wrap; letter-spacing: 0.06em; }
+  .pcard-full-club { margin-left: 0; white-space: nowrap; }
+  .pcard-full .stat-grid { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+}
+@keyframes carte-grandit { from { transform: scale(0.5); } }
 /* Au téléphone, la fiche prend tout l'écran : une carte qu'on tient, pas une feuille posée sur la partie. */
 @media (max-width: 679.98px) { #hockeyCardModal .modal-card { max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0; } }
 .pcard-full > .modal-body > .ext-links { margin-top: var(--esp-4); }

@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### La fiche d'un joueur commence par ses chiffres, au téléphone (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. La carte prenait tout l'écran : ses chiffres commençaient sous le pli, et ses cotes deux écrans plus bas (1 764 px de haut, 1 028 sur la maquette). L'hexagone ne tenait pas à côté de la carte (des mots à 7 px) : ses mêmes cotes y sont en barres, le trait à 10 pour le régulier typique. Il reste sur un écran plus large.
+
+La carte n'est pas perdue (JP, S78 : *avec largeur pleine*) : un toucher la remet pleine largeur, un autre la retourne. La fiche est la même dans le Rogue.
+
 ### Les Équipes en rangées, les trophées avec un visage (30 déc. 2026)
 
 JP, sur maquette : *Oui, les deux*. Six clubs sur trente-deux tenaient à l'écran du téléphone, et les gagnants des trophées n'étaient que des noms. L'équipe d'étoiles était un tableau de six lignes ; elle tient en deux rangées de trois, sur tous les appareils.
