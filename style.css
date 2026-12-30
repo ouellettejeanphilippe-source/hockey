@@ -1747,6 +1747,28 @@ a.spin-club:hover { background: var(--fond-2); }
   transition: --rx 0.65s var(--e-ressort), --ry 0.65s var(--e-ressort), --mx 0.5s ease, --my 0.5s ease, --lueur 0.45s ease, --leve 0.25s var(--e-ressort), transform 0.18s ease, box-shadow 0.2s ease;
 }
 .carton > * { position: absolute; }
+/* Le dessin imprimé prend la place du recto dès que la photo et les encres sont prêtes.
+   Le haut reste réservé aux indications du jeu. */
+.carton > carte-imprimee { inset: 0; pointer-events: none; z-index: 4; }
+.carton[data-collection] > carte-imprimee { background: var(--noir); }
+.carton[data-collection] > carte-imprimee canvas { position: absolute; inset: 6% 0 0; width: 100%; height: 94%; }
+.carton[data-collection] > :is(.carton-orne, .carton-photo, .carton-nom, .carton-club, .carton-deco) { opacity: 0; }
+.carton[data-collection] > :is(.carton-lueur, .carton-fini) { z-index: 5; }
+.carton[data-collection] > .carton-cadre { --ep: 1cqw; z-index: 5; }
+.carton[data-collection] > :is(.carton-pos, .cj-gemme, .cj-ruban, .carton-tirage, .carton-imprime) {
+  z-index: 6; top: 0; bottom: auto; height: 8.4cqw; padding: 0 2cqw; display: flex; align-items: center;
+  justify-content: center; font-size: 4.4cqw; border-radius: 0; letter-spacing: 0; box-shadow: none;
+}
+.carton[data-collection] > .carton-pos { left: 0; min-width: 14cqw; max-width: 18cqw; font-weight: 800; font-size: 4cqw; }
+.carton[data-collection] > .carton-imprime {
+  left: 18cqw; right: auto; width: 20cqw; opacity: 1; color: white; background: none;
+  transform: none; writing-mode: horizontal-tb; white-space: nowrap; font-size: 3.8cqw;
+}
+.carton[data-collection] > .carton-imprime span:first-of-type { border: 0; padding: 0; letter-spacing: 0; }
+.carton[data-collection] > .cj-ruban { left: 39cqw; font-size: 3.4cqw; max-width: 29cqw; }
+.carton[data-collection] > .cj-gemme { right: 0; max-width: 31cqw; font-size: 3.6cqw; color: white; }
+.carton[data-collection] > .carton-tirage { top: 27cqw; min-width: 0; font-size: 3.7cqw; }
+.carton[data-collection] > .carton-relique { z-index: 5; top: 82cqw; width: 13cqw; height: 10cqw; right: 3cqw; }
 .carton::before { content: ''; position: absolute; z-index: 0; pointer-events: none; }
 .carton-fini {
   inset: 0; z-index: 1; pointer-events: none;

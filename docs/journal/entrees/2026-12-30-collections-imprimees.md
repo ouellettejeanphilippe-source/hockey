@@ -1,0 +1,2 @@
+**Les cartes de joueur debout changent de collection avec la saison et l’édition.** La même carte garde son dessin au vestiaire, dans la pochette et sur la fiche. La photo de match passe en premier, puis le portrait.
+Les 220 cadres et leurs masques dans `img/collections/` couvrent 30 périodes. `js/impression.js` les applique à la demande au recto de `cartonDe`. Les cartes couchées, le dos, les chances de tirage et les sauvegardes restent intacts. Vérifications dans `check_coquille` et `check_actions`.

@@ -162,7 +162,9 @@ export function cartonDe(p, o = {}) {
   const rarete = o.rar || rareteJoueur(p);
   const traits = traitsAEdition(p, o.rar);
   const cle = getPlayerKey(p);
+  const bande = getTeamBand(p.t, p);
   return cartonHtml({
+    saison: p.s, joueur: p.n, equipe: TEAMFULL[p.t] || p.t, cle, encres: [bande.bg, bande.plaque || bande.stripe, bande.stripe === bande.plaque ? bande.ink : bande.stripe],
     serie: serieDe(p.s), edition: rarete, portraitHtml: headshotHtml(p), actionSrc: photoAction(p), cadre: cadrePhoto(p),
     couchee: photoCouchee(p), cadreCouche: cadrePhotoCouchee(p), debout: o.debout,
     pos: esc(positionLabel(p)), posClasse: positionClass(p),
