@@ -737,7 +737,7 @@ function pasDesClubs(cotes) {
 }
 async function pasDuChoix() {
   const k = coteChoisi, { club, saison: an } = choix[k];
-  return ecranDuChoix({ k, qui: quiJoue(k), band: ctxJeu.band(club, an), saison: an, clubs: (await clubsDe(an)).map(code => ({ code, nom: surnom(code), ecu: ctxJeu.logo(code, 40, an), ici: code === club })),
+  return ecranDuChoix({ k, qui: quiJoue(k), band: ctxJeu.band(club, an), saison: an, clubs: await Promise.all((await clubsDe(an)).map(async code => ({ code, nom: surnom(code), ov: (await alignementDe(an, code)).cotes.ov, ecu: ctxJeu.logo(code, 40, an), ici: code === club }))),
     verrous: VERROUS.map(([v, mot]) => [v, mot, !!verrousDe(k)[v]]), eteint: eteint(k), memeAnnee: choix.memeAnnee, series: pourLaSaison() ? choix.longueur : null });
 }
 /* La stratégie d'un côté : celle du vrai jeu de son club, ou celle qu'on lui donne ; « Eux » gardent la leur, sauf à deux. */
@@ -955,7 +955,7 @@ function brancherLAccueil() {
       else if (['clubs', 'trios', 'regles', 'commandes', 'image'].includes(q)) aller(q);
       else if (q === 'entrainement' || q === 'lecons') { chemin = ['menu']; pas = 'lecons'; finDeLecon = null; }
       else if (q === 'choisir') { coteChoisi = k; aller('choix'); }
-      else if (q === 'prendre') { if (v !== choix[k].club) { changerDeClub(k, { saison: choix[k].saison, club: v }); if (pareil(choix.A, choix.B)) await tirer(enFace(k)); } }
+      else if (q === 'prendre') { if (v !== choix[k].club) { changerDeClub(k, { saison: choix[k].saison, club: v }); if (pareil(choix.A, choix.B)) await tirer(enFace(k)); } if (!pourLaSaison()) reculer(); }
       else if (q === 'saison' && saison) { poserLeSoir(); entier = false; aller('saison'); }
       else if (q === 'saison' || q === 'nouvelle-saison') { mettreDeCote(); coteChoisi = 'A'; chemin = ['menu']; pas = 'choix'; }
       else if (q === 'commencer-saison') await commencerLaSaison();
@@ -967,6 +967,8 @@ function brancherLAccueil() {
       else if (q === 'verrou') poserUnVerrou(k, v);
       else if (q === 'meme-annee') { choix.memeAnnee = !choix.memeAnnee; if (choix.memeAnnee && choix.B.saison !== choix.A.saison) await allerALaSaison('B', choix.A.saison, false); }
       else if (q === 'annee' || q === 'strat') await tourner(q, k, Number(v));
+      else if (q === 'voisin') await tourner('club', k, Number(v));
+      else if (q === 'saut') await allerALaSaison(k, v);
       else if (q === 'vu') { vuTrios = v; tenuTrio = null; tenuUnite = null; ficheTrios = null; motTrios = ''; }
       else if (q === 'place') await toucherUnePlace(v);
       else if (q === 'fiche-echange') { tenuTrio = ficheTrios; ficheTrios = null; }
