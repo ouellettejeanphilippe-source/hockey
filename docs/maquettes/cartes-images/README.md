@@ -1,0 +1,33 @@
+# Six essais de cartes générées individuellement
+
+Chaque PNG contient le décor et une ouverture alpha pour une seule photo. Les noms et les logos restent à ajouter par le jeu. La carte Chrome se lit à l’horizontale.
+
+## 1970 · Fanion
+
+![Fanion](1970.png)
+
+## 1980 · Masque
+
+![Masque](1980.png)
+
+## 1990 · Éclair
+
+![Éclair](1990.png)
+
+## 2000 · Chrome
+
+![Chrome](2000.png)
+
+## 2010 · Couronne
+
+![Couronne](2010.png)
+
+## 2020 · Prisme
+
+![Prisme](2020.png)
+
+## Pour la revue
+
+Évaluer chaque image séparément. Vérifier les bords sur glace claire et chandail foncé, la place du nom et le recadrage. Pour Chrome, la photo rejoint le bord droit.
+
+Les repères de placement dans reperes.json sont indicatifs. Les coordonnées partent du coin supérieur gauche et sont exprimées en fractions de l’image. Le nom donne le centre x et y, la largeur, la hauteur et l’angle en degrés. Le logo donne le centre x et y puis la largeur. Les teintes indiquent les encres à isoler si la carte est retenue. Les masques de recoloration restent à produire.
