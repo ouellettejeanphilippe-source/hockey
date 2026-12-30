@@ -77,9 +77,10 @@ exiger('3. chaque sigle des tableaux de la fiche porte son mot entier', sigles.l
 const verso = await page.$('#hockeyCardModal .cj-retourner');
 // Le tour fini avant de mesurer (js/fiche.js `retourner` : deux moitiés, `tourne-1` puis `tourne-2`) : mesuré pendant qu'elle pivote, le
 // sigle n'est plus au même endroit au toucher, et le doigt tombe à côté (le CI du lot 3, le 22 déc. 2026 : « PJ » touché, la carte a tourné).
+// Au téléphone, « Verso » agrandit la carte au lieu de la tourner (30 déc. 2026, `carte-grandit`, 0,22 s) : on attend ça aussi.
 if (verso) {
   await verso.click();
-  await page.waitForFunction(() => { const c = document.querySelector('#hockeyCardModal .au-verso'); return !!c && !c.classList.contains('tourne-1') && !c.classList.contains('tourne-2'); }, null, { timeout: 10000 }).catch(() => {});
+  await page.waitForFunction(() => { const c = document.querySelector('#hockeyCardModal .au-verso'); return !!c && !c.classList.contains('tourne-1') && !c.classList.contains('tourne-2') && !c.getAnimations({ subtree: true }).some(a => a.animationName === 'carte-grandit' && a.playState !== 'finished'); }, null, { timeout: 10000 }).catch(() => {});
   await attendre(200);
 }
 const pt = await page.evaluate(() => {

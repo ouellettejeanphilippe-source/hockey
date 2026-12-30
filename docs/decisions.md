@@ -6807,3 +6807,7 @@ Avec les seuils laissés en matchs réels : 780 fiches, 30 % de fragiles et 29 c
 **Les salaires** : MarkerZone publie 2026-27 (842 vrais salaires sur 845 fiches), au plafond officiel de 104 M$. Les deux Elias Pettersson, même nom et même club, se séparent par leur position ; 2024-25 et 2025-26 les confondent encore.
 
 **Ce que ça coûte.** Chaque lundi, les stats d'une carte de 2026-27 bougent, une run en cours comprise. Une fois la saison finie, elle ne bouge plus.
+
+### « Installer le jeu » dans les Options, pas d'APK (30 déc. 2026)
+
+JP : *Ajouter option de télécharger en apk à partir du site pour meilleure performance?* **Le constat.** Un APK (une WebView, ou Chrome sans sa barre) dessine avec le même moteur que Chrome (developer.chrome.com/docs/webview) : pas de gain de fluidité attendu, pas mesuré sur un vrai appareil ; et Chrome fabrique déjà un APK quand on installe le site (web.dev/webapks). **Le choix de JP**, sur carte : un bouton « Installer » permanent, plutôt qu'un compteur d'images ou un vrai APK. La ligne du titre ne se montre qu'avec une partie à perdre, et son ✕ la ferme pour de bon ; la rangée des Options (`rangeeInstaller`, js/garde.js) reste. **Au passage.** Une page mise en plein écran répond à `display-mode: fullscreen` comme le jeu installé : le réglage « Plein écran » se cachait dès qu'on l'avait allumé. `installeEnPleinEcran` demande maintenant qu'il n'y ait pas de `fullscreenElement`.
