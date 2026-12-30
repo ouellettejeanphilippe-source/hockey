@@ -8,6 +8,7 @@
  */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
+import { LANCER, valeur, tourner, choisirLaLigue } from './lib/nouvelle_partie.mjs';
 const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright'); }
@@ -101,7 +102,7 @@ await page.click('[data-exh="regarder"]');
 await page.waitForSelector('#liveModal', { state: 'visible', timeout: 10000 });
 await page.waitForTimeout(1200);
 await page.screenshot({ path: `${DOSSIER}/exh-direct.png` });
-await page.click('#liveModal .live-close');
+await page.click('#liveModal .live-pause'); await page.click('#liveModal .live-quitter');
 await page.waitForTimeout(300);
 const revenu = await page.isVisible('#exhibitionModal .exh-boite');
 console.log('5. le direct s\'ouvre et rend la main :', revenu);
@@ -150,10 +151,10 @@ await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 })
 const hasard = async (preparer, attendu) => {
   await preparer();
   await page.waitForTimeout(150);
-  const resume = await page.$eval('#npResume', e => e.textContent);
+  const resume = [await valeur(page, 'ligue'), await valeur(page, 'repechage')].join(' · ');
   // Le toast de l'essai d'avant ne doit pas passer pour celui-ci.
   await page.evaluate(() => { const t = document.getElementById('toast'); if (t) t.textContent = ''; });
-  await page.click('#npGo');
+  await page.click(LANCER);
   // Le 82-0 ne demande plus d'identité : le mot vient tout de suite. L'attendre d'abord : un autre (« Le jeu marche hors ligne ») le remplace plus tard.
   await page.waitForFunction(() => /repart à zéro/.test(document.getElementById('toast')?.textContent || ''), null, { timeout: 30000 });
   const toast = await page.$eval('#toast', e => e.textContent);
@@ -162,8 +163,7 @@ const hasard = async (preparer, attendu) => {
   return { toast, etat };
 };
 const h1 = await hasard(async () => {
-  await page.click('#partieModal .seg[data-opt="ligue"] button[data-val="UNE"]');
-  await page.selectOption('#epoqueSelect', 'HASARD');
+  await choisirLaLigue(page, 'HASARD');
 }, '10. la saison au hasard');
 verifier(/🎲 Le hasard a choisi la saison \d{4}-\d{2}/.test(h1.toast) && /^\d{4}-\d{2}$/.test(h1.etat.epoque || ''), 'la saison au hasard ne s\'est pas résolue');
 await page.screenshot({ path: `${DOSSIER}/exh-hasard-saison.png` });
@@ -174,8 +174,9 @@ await page.waitForSelector('#menuDepart .placard[data-affiche="saison"] [data-me
 await page.click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
 await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 });
 const h2 = await hasard(async () => {
-  await page.click('#partieModal .seg[data-opt="repechage"] button[data-val="FRANCHISE"]');
-  await page.selectOption('#franchiseSelect', 'HASARD');
+  await tourner(page, 'repechage', 'Une franchise');
+  await page.click('#partieModal [data-np="choisir"]');
+  await page.click('#partieModal [data-np="de"]');
   await page.screenshot({ path: `${DOSSIER}/exh-hasard-franchise.png` });
 }, '11. la franchise au hasard');
 verifier(/🎲 Le hasard a choisi/.test(h2.toast) && h2.etat.repechage === 'FRANCHISE' && h2.etat.franchise && h2.etat.franchise !== 'HASARD', 'la franchise au hasard ne s\'est pas résolue');

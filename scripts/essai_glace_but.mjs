@@ -108,24 +108,24 @@ const lireLEcran = p => p.evaluate(() => {
   }
   for (const n of B.querySelectorAll('p span')) if (n.getClientRects().length > 1) fautes.push(`« ${n.textContent} » se coupe`);
   const V = [...document.querySelectorAll('.sg-arene:not([hidden]) .sg-visages img')];
-  const h = r(n0), T = document.querySelector('.sg-tableau'), au = getComputedStyle(document.querySelector('.sg-tirs'), '::after');
+  const h = r(n0), T = document.querySelector('.sg-tableau'), au = getComputedStyle(document.querySelector('.sg-tableau .pt-heure'), '::after');
   if (h.height > innerHeight * 0.45) fautes.push('la bande cache la glace');
   const visible = s => { const n = document.querySelector(s); return !!n && getComputedStyle(n).visibility !== 'hidden' && r(n).width > 0; };
   return { fautes, canevas: [c.width / innerWidth, c.left, c.top], texte: B.innerText.replace(/\s+/g, ' '), photos: [...B.querySelectorAll('.sg-photo img[src*="mugs/"]')].filter(i => i.naturalWidth).length,
     visages: V.filter(i => /img\/(mugs|faces)\//.test(i.src) && i.naturalWidth).length, arene: !!document.querySelector('.sg-arene:not([hidden]) canvas'),
     silhouette: getComputedStyle(B.querySelector('.headshot-fallback') || document.body).display !== 'none' && !!B.querySelector('.headshot-fallback'), ecu: V.some(i => i.src.endsWith('.svg') && i.naturalWidth),
-    auBut: au.content.includes('But'), pile: [...T.querySelectorAll('.sg-pointage b')].map(x => x.textContent), tableau: visible('.sg-tableau'), habillage: ['.sg-bas', '.sg-doigt', '[data-sg="pause"]'].filter(visible) };
+    auBut: au.content.includes('But'), pile: [...T.querySelectorAll('.pt-buts b')].map(x => x.textContent), tableau: visible('.sg-tableau'), habillage: ['.sg-bas', '.sg-doigt', '[data-sg="pause"]'].filter(visible) };
 });
 const majuscules = s => String(s).toUpperCase();
 
 for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
   const { ctx, p, nom, aide } = await auBut({ ecran, deja: 2, lisse: true });
   const T = await p.evaluate(() => {
-    const t = document.querySelector('.sg-tableau'), r = t.getBoundingClientRect(), rangs = [...t.querySelectorAll('.sg-pointage')];
+    const t = document.querySelector('.sg-tableau'), r = t.getBoundingClientRect(), rangs = [...t.querySelectorAll('.pt-eq')];
     return { rangs: rangs.length, ecussons: rangs.filter(x => { const i = x.querySelector('img'); return i && i.complete && i.naturalWidth; }).length, textes: rangs.map(x => x.innerText.replace(/\s+/g, ' ')), w: Math.round(r.width), h: Math.round(r.height), deborde: [...t.querySelectorAll('*')].some(n => { const q = n.getBoundingClientRect(); return q.width && (q.right > r.right + 1 || q.bottom > r.bottom + 1 || q.left < r.left - 1); }) };
   });
-  exiger(`${ou} : le tableau a une rangée par club, l'écusson chargé`, T.rangs === 2 && T.ecussons === 2, JSON.stringify(T));
-  exiger(`${ou} : le tableau tient dans sa boîte, gros, les tirs dessous (100 px debout, 58 couché)`, !T.deborde && T.h === (ou === 'debout' ? 100 : 58) && T.w <= (ou === 'debout' ? 240 : 320), `${T.w} × ${T.h}`);
+  exiger(`${ou} : le tableau a une case par club, l'écusson chargé`, T.rangs === 2 && T.ecussons === 2, JSON.stringify(T));
+  exiger(`${ou} : le tableau tient dans sa boîte, celui de tous les modes (48 px)`, !T.deborde && T.h === 48 && T.w <= 320, `${T.w} × ${T.h}`);
   await phase(p, 'fete');
   await p.waitForTimeout(1500); await photo(p, `${ou}-fete`);
   const S = await lireLEcran(p), Z = await p.evaluate(() => globalThis.__phases.at(-1));
@@ -179,10 +179,10 @@ for (const passer of [false, true]) {
   await p.waitForTimeout(700); await photo(p, `prolongation-apres-${passer}`);
   exiger(`le but en prolongation, ${quand} : l'après-match, deux à quatre plans`, apres && plans >= 2 && plans <= 4, `${plans} plans`);
   if (apres) await p.tap('.sg-rideau .btn[data-rideau]');
-  const fini = await p.waitForSelector('.sg-fin:not([hidden]) .sg-final', { timeout: 15000 }).then(() => true, () => false);
-  const S = await p.evaluate(() => ({ texte: document.querySelector('.sg-final')?.innerText.replace(/\s+/g, ' ') || '', garde: !!localStorage.getItem('cap82_glace_match') }));
+  const fini = await p.waitForSelector('.sg-fin:not([hidden]) .mt-titre', { timeout: 15000 }).then(() => true, () => false);
+  const S = await p.evaluate(() => ({ texte: document.querySelector('.sg-fin .sg-feuille')?.innerText.replace(/\s+/g, ' ') || '', garde: !!localStorage.getItem('cap82_glace_match') }));
   await photo(p, `prolongation-fin-${passer}`);
-  exiger(`le but en prolongation, ${quand} : puis le sommaire, et le match n'est plus à reprendre`, fini && /prolongation/i.test(S.texte) && !S.garde, JSON.stringify(S));
+  exiger(`le but en prolongation, ${quand} : puis le sommaire, et le match n'est plus à reprendre`, fini && /Final prol\. .*gagne/i.test(S.texte) && !S.garde, JSON.stringify(S));
   await ctx.close();
 }
 /* Le visiteur : pas de casquettes. Son bouton pendant la carte passe tout, un toucher à côté rien, et ton joueur ne tire ni ne passe. */

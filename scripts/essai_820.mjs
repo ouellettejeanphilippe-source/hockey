@@ -4,7 +4,7 @@
  *   1. Le format d'un mode ne déteint pas sur l'autre : un Sur table réglé en Express, puis la Nouvelle partie du 82-0
  *      s'ouvre en Complet (elle s'ouvrait en Express, js/partie.js `modePour`).
  *   2. Au repêchage, « Ce choix » dit ce que son chiffre est : le plus qu'on peut mettre sur ce joueur-ci (« au plus »).
- *   3. Les sigles de la fiche (« MÉ/M », « PUN »…) se touchent : le toucher en montre le mot entier.
+ *   3. Les sigles de la fiche (« MÉ/M », « PUN »…) se touchent, et leur chiffre aussi : le toucher en montre le mot entier.
  *   4. Aucun nombre à point (« 0.85 ») à l'écran : la virgule, partout.
  *
  *   node scripts/essai_820.mjs http://localhost:8000 [dossier-des-captures]
@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { exiger, informer, verdict } from './verdict.mjs';
+import { LANCER, valeur, tourner, auTournoi } from './lib/nouvelle_partie.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -29,7 +30,7 @@ const erreurs = [];
 page.on('pageerror', e => erreurs.push(e.message));
 const attendre = ms => page.waitForTimeout(ms);
 const capture = async n => { if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/${n}.png` }); };
-const formatAllume = () => page.$eval('#partieModal [data-opt="format"] .on', e => e.dataset.val);
+const formatAllume = () => valeur(page, 'format');
 
 await page.goto(BASE + '/', { waitUntil: 'networkidle' });
 await page.evaluate(() => localStorage.clear());
@@ -41,9 +42,10 @@ await page.click('#menuDepart .placard[data-affiche="match"] [data-facon="table"
 await attendre(300);
 await page.click('#menuDepart [data-menu="nouvelle"][data-genre="table"]');
 await page.waitForSelector('#partieModal', { state: 'visible' });
-await page.click('#partieModal [data-opt="format"] [data-val="EXPRESS"]');
+await auTournoi(page);
+await tourner(page, 'format', 'Express');
 const table = await formatAllume();
-await page.click('#npGo');
+await page.click(LANCER);
 await attendre(2500);
 { const ch = page.locator('#choixModal button', { hasText: /PRENDRE/i }).first(); if (await ch.isVisible().catch(() => false)) { await ch.click(); await attendre(2000); } }
 // Le menu de pause, « Quitter vers le titre », puis l'affiche du 82-0.
@@ -56,10 +58,10 @@ await page.click('#menuDepart .placard[data-affiche="saison"] [data-menu]');
 await page.waitForSelector('#partieModal', { state: 'visible' });
 const huitDeuxZero = await formatAllume();
 await capture('1-nouvelle-partie-82-0');
-exiger('1. après un Sur table en Express, la Nouvelle partie du 82-0 s\'ouvre en Complet', table === 'EXPRESS' && huitDeuxZero === 'COMPLET', `Sur table : ${table} ; le 82-0 : ${huitDeuxZero}`);
+exiger('1. après un Sur table en Express, la Nouvelle partie du 82-0 s\'ouvre en Complet', table === 'Express' && huitDeuxZero === 'Complet', `Sur table : ${table} ; le 82-0 : ${huitDeuxZero}`);
 
 /* ---------- 2. le tableau de bord du repêchage ---------- */
-await page.click('#npGo');
+await page.click(LANCER);
 await page.waitForSelector('#pool .pcard', { timeout: 60000 });
 await attendre(800);
 await capture('2-repechage');
@@ -72,6 +74,8 @@ await page.waitForSelector('#hockeyCardModal', { state: 'visible', timeout: 1000
 await attendre(600);
 const sigles = await page.$$eval('#hockeyCardModal .cjv-table th[scope="col"]', ths => ths.filter(t => /^[A-ZÉ%+/]+$/.test(t.textContent.trim())).map(t => ({ k: t.textContent.trim(), mot: t.title })));
 const muets = sigles.filter(s => !s.mot).map(s => s.k);
+const sansMot = await page.$$eval('#hockeyCardModal .cjv-table', ts => ts.flatMap(t => { const h = [...t.querySelectorAll('thead th')]; return [...t.querySelectorAll('tbody tr')].flatMap(r => [...r.children].filter((c, i) => c.title !== (h[i] ? h[i].title : '')).map(c => c.textContent)); }));
+exiger('3. le chiffre sous un sigle porte le même mot que lui', !sansMot.length, sansMot.join(', '));
 exiger('3. chaque sigle des tableaux de la fiche porte son mot entier', sigles.length >= 6 && muets.length === 0, muets.length ? `sans mot : ${muets.join(', ')}` : `${sigles.length} sigles : ${sigles.map(s => s.k).join(' ')}`);
 // Le toucher montre la bulle (« Un mot se touche », js/game.js) : on retourne la carte pour voir le verso, puis on touche un sigle.
 const verso = await page.$('#hockeyCardModal .cj-retourner');

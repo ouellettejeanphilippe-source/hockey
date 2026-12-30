@@ -3,12 +3,15 @@
  * l'autre mais cohérents* ; sur carte : « Oui, l'hybride » ; docs/refonte-v46-un-match.md). Les mêmes morceaux pour chaque mode : ‹ à
  * gauche, le titre et le mode, ? à droite ; l'image du mode, qui prend la place qui reste ; les deux clubs et leurs flèches ; les lignes
  * d'options ; un seul bouton plein au bas. À plat : ni dégradé, ni ombre, ni relief. Le cadre ne sait rien du mode : `at` nomme l'attribut
- * que ce mode écoute (`data-exh`, `data-sg`, `data-a`), `data-cote` et `data-v` disent le reste.
+ * que ce mode écoute (`data-exh`, `data-sg`, `data-a`, `data-np`), `data-cote` et `data-v` disent le reste.
  */
 import { esc } from './util.js';
 import { actionSrc, cadreAction, meilleurEnPhoto } from './actions.js';
 
 export const eq = b => `--eq-bg:${b.bg};--eq-ink:${b.ink}`;
+
+/* L'image d'un mode : une seule, coupée net ; `ou`, ce qu'elle garde au centre. */
+export const imageDuMode = (src, ou = '50% 30%') => `<div class="cd-image" aria-hidden="true"><span><img src="${src}" alt="" decoding="sync" style="object-position:${ou}"></span></div>`;
 
 /* L'image d'un match à deux clubs : leur meilleur pointeur en photo, côte à côte, coupées net. Un club sans photo garde sa couleur. */
 export const imageDesClubs = camps => `<div class="cd-image" aria-hidden="true">${camps.map(({ joueurs, vif }) => {
@@ -64,13 +67,14 @@ export function cadre(at, { tourne = false } = {}) {
   /* Tous les clubs, leur cote ; un toucher prend. `L` : [{ v, nom, dit, ov, ecu, ici, pris }]. */
   const grille = (k, L, titre) => `<div class="cd-grille" role="group" aria-label="${esc(titre)}">${L.map(c => `<button type="button" ${geste('prendre', k, c.v, `prendre-${c.v}`)}${c.ici ? ' data-focus-premier' : ''} aria-pressed="${!!c.ici}"${c.pris ? ' disabled' : ''}>${c.ecu}<small>${esc(c.nom)}</small><b>${c.ov || ''}</b>${c.dit ? `<em>${esc(c.dit)}</em>` : ''}</button>`).join('')}</div>`;
 
-  /* Une ligne : ce que c'est, ce que ça fait, et sa valeur entre deux flèches ; sans valeur, elle se lit. */
-  const ligne = (mot, dit, valeur = null, g = '') => `<div class="cd-ligne"><span>${esc(mot)}<small>${esc(dit)}</small></span>${valeur ? `<div class="cd-tourne">${fleche(g, '', -1, `${mot} : l'autre choix`)}<b aria-live="polite">${esc(valeur)}</b>${fleche(g, '', 1, `${mot} : l'autre choix`)}</div>` : ''}</div>`;
+  /* Une ligne : ce que c'est, ce que ça fait, et sa valeur entre deux flèches ; sans valeur, elle se lit. `liste` ([[valeur, mot]]) : plusieurs
+     dizaines de choix, la valeur s'ouvre aussi en liste. */
+  const ligne = (mot, dit, valeur = null, g = '', liste = null) => `<div class="cd-ligne"><span>${esc(mot)}<small>${esc(dit)}</small></span>${valeur == null ? '' : `<div class="cd-tourne">${fleche(g, '', -1, `${mot} : le choix d'avant`)}${liste ? `<select data-liste="${g}" data-focus="liste-${g}" aria-label="${esc(mot)}">${liste.map(([v, dire]) => `<option value="${v}"${v === valeur ? ' selected' : ''}>${esc(dire)}</option>`).join('')}</select>` : `<b aria-live="polite">${esc(valeur)}</b>`}${fleche(g, '', 1, `${mot} : le choix suivant`)}</div>`}</div>`;
   const porte = (g, mot, dit) => `<button type="button" class="cd-ligne" ${geste(g)}><span>${esc(mot)}<small>${esc(dit)}</small></span><i aria-hidden="true">›</i></button>`;
 
   /* Une rangée de choix : le choisi est souligné. `L` : [[geste, valeur, mot, choisi ?]]. */
   const rangee = (L, titre) => `<div class="cd-rangee" role="group" aria-label="${esc(titre)}">${L.map(([g, v, mot, ici]) => `<button type="button" ${geste(g, '', v, v == null ? g : `${g}-${v}`)}${ici == null ? '' : ` aria-pressed="${ici}"`}>${esc(mot)}</button>`).join('')}</div>`;
-  const bouton = (g, mot, { plein = false, eteint = false } = {}) => `<button type="button" class="btn${plein ? ' go' : ''}" ${geste(g, '', null, plein ? 'avance' : g)}${eteint ? ' disabled' : ''}>${esc(mot)}</button>`;
+  const bouton = (g, mot, { plein = false, eteint = false, note = '' } = {}) => `<button type="button" class="btn${plein ? ' go' : ''}" ${geste(g, '', null, plein ? 'avance' : g)}${eteint ? ' disabled' : ''}><span>${esc(mot)}${note ? `<small>${esc(note)}</small>` : ''}</span></button>`;
   const pied = (...boutons) => `<div class="cd-pied">${boutons.join('')}</div>`;
 
   return { tete, clubs, epoque, grille, ligne, porte, rangee, bouton, pied };

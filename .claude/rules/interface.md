@@ -46,10 +46,14 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **La série tient dans sa carte** : sept cases, le score de ton club d'abord, vert gagné, rouge perdu, « P » en prolongation, « Ce soir » cerclé d'or ; une case jouée ouvre son sommaire. Pas de liste des matchs en dessous, ni de deuxième compte des victoires. Sous 1200 px, les boutons tiennent sur une rangée — `smoke`.
 - **Le rapport d'éclaireur en tableau** : sa vedette et son gardien, puis par ligne ce que la sienne fait bien et ta chimie en mots (`motChimie`), jamais en points. Ta série finie, les autres séries de la ronde prennent sa place.
 
+## Le même match partout (JP, 30 déc. 2026, sur maquette : « Oui, partout »)
+
+- **Un pointage, une pause, une fin** (js/pointage.js, `.pt` et `.mt` ; docs/refonte-v47-le-meme-match.md) : le direct, Sur table et Sur glace les bâtissent de là, jamais à la main. ॥ à gauche, le pointage de 48 px, ? (⤢ sur Sur glace) ; la pause se quitte par ‹ ou « Reprendre », le match par « Quitter » ; la fin dit qui gagne, puis Étoiles, Buts, Chiffres. La glace et ses gestes restent à chaque mode — `smoke`, `smoke_table`, `essai_glace_but`.
+
 ## Le direct au téléphone (JP, 30 déc. 2026)
 
 - **Le fil prend la largeur** : debout, l'heure et l'écusson partagent une colonne, les commandes une rangée (« La fin » à l'œil, « Passer à la fin » au lecteur d'écran), et l'état d'une série se lit dans ses points — `smoke`.
-- **La bannière d'un but ne cache rien** : ni la glace, ni la ligne du but, ni les commandes. Debout, elle tient dans la bande du filtre ; couché, dans celle d'en haut à droite, que les onglets prennent en pause et à la fin — `smoke`.
+- **La bannière d'un but ne cache rien** : ni la glace, ni la ligne du but, ni les commandes. Debout, elle prend la ligne du match, au-dessus de la glace, le temps de la dire ; couché, dans celle d'en haut à droite, que les onglets prennent en pause et à la fin — `smoke`.
 
 ## Le bilan du 82-0 au téléphone (29 déc. 2026)
 
@@ -63,7 +67,8 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Le Calendrier s'ouvre sur tes 82 matchs** (JP, 30 déc. 2026, *Oui, les deux* ; `mesMatchsHtml`, js/bilan.js) : une case par match, l'écusson de l'autre, le pointage, un trait vert, rouge ou gris (une défaite en prolongation) ; la toucher ouvre le sommaire. « La ligue, jour par jour » est à côté — `smoke`.
 - **Ton impact se lit en barres**, à la même échelle dans les trois listes ; le mot gris dit si la cause a fait marquer, empêché, fait rater ou accordé — `smoke`.
 - **La Loto offre trois cartes de front** au téléphone debout, sous leurs trois clubs, le salaire dans « Signer » ; couché, la liste en deux colonnes (JP, 30 déc. 2026, *Oui, les deux*) — `smoke`.
-- **Un seul cadre de menu pour tous les modes** (js/cadre.js, `.cd` ; JP, 30 déc. 2026, sur maquette : « Oui, l'hybride » ; docs/refonte-v46-un-match.md) : ‹ à gauche revient d'un écran, le titre et le mode, ? à droite ; l'image du mode, coupée net ; un seul bouton plein au bas, abricot ; le choisi est souligné. À plat : ni dégradé, ni ombre, ni relief. Un menu neuf ou refait se bâtit de ces morceaux, jamais d'une tête, d'une flèche ou d'un choix de clubs à lui. Fait : Un match (Simulé, À cartes, Sur glace) ; à venir : le 82-0, Sur table, le Rogue — `essai_exhibition`, `essai_glace_saison`.
+- **Un seul cadre de menu pour tous les modes** (js/cadre.js, `.cd` ; JP, 30 déc. 2026, sur maquette : « Oui, l'hybride » ; docs/refonte-v46-un-match.md) : ‹ à gauche revient d'un écran, le titre et le mode, ? à droite ; l'image du mode, coupée net ; un seul bouton plein au bas, abricot ; le choisi est souligné. À plat : ni dégradé, ni ombre, ni relief. Un menu neuf ou refait se bâtit de ces morceaux, jamais d'une tête, d'une flèche ou d'un choix de clubs à lui. Fait : Un match (Simulé, À cartes, Sur glace), le 82-0 et Sur table ; à venir : le Rogue — `essai_exhibition`, `essai_glace_saison`, `smoke`.
+- **« Nouvelle partie » : une ligne par réglage** (js/partie.js ; JP, 30 déc. 2026, *Oui, comme sur l'image* ; docs/refonte-v48-nouvelle-partie.md) : sa valeur entre deux flèches, jamais un réglage qui ne sert pas, tout à l'écran à 390 × 844. Sur table choisit d'abord « Match rapide » ou « Tournoi ». Le bouton qui efface dit combien de joueurs ; ‹ ramène au menu — `smoke`, `essai_revue_table`.
 - **L'exhibition compare avant de jouer** (`faceAFace`, js/exhibition.js) : quatre chiffres de la vraie saison en miroir, puis trois pointeurs et le gardien par club, sous le menu, leur titre à l'écran — `essai_exhibition`.
 - **Le Bureau avant la saison** (JP, 30 déc. 2026, *Oui, comme sur l'image* ; `avantSaisonHtml`, js/alignement.js) dit ce qui manque par unité (toucher vise la case), les forces de ceux qui s'habillent en moyenne sur 20 (sur 6 à Sur table) et tes trois meilleurs signés — `smoke`.
 - **Les Équipes au téléphone sont en rangées** (JP, 30 déc. 2026, *Oui, les deux*) : le bandeau du club à gauche, son nom et sa vraie fiche, la fiche jouée à droite ; plus large, les cartes restent — `smoke`.

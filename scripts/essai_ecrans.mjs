@@ -14,6 +14,7 @@
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { exiger, verdict } from './verdict.mjs';
+import { LANCER, RAPIDE } from './lib/nouvelle_partie.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -181,23 +182,19 @@ for (const mode of ['VESTIAIRE', 'EXPRESS']) {
   if (mode === 'VESTIAIRE') {
     await p.waitForTimeout(600);
     const choix = await p.evaluate(async () => {
-      const { encreSur, couleurVive } = await import('./js/logos.js');
-      const vive = couleurVive('MTL', '1976-77'), R = document.documentElement.style;   // un club rouge, comme js/game.js le pose
-      R.setProperty('--team-line', vive); R.setProperty('--sur-club-vif', encreSur(vive));
       const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(x => x / 255).map(x => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-      await new Promise(r => setTimeout(r, 700));
-      return [...document.querySelectorAll('#partieModal .seg-wrap button')].filter(x => x.checkVisibility()).map(x => {
-        const g = document.createRange(); g.selectNodeContents(x);
-        const t = g.getBoundingClientRect(), r = x.getBoundingClientRect(), s = getComputedStyle(x), a = lum(s.color), f = lum(s.backgroundColor);
-        return { mot: x.textContent.slice(0, 22), ecart: Math.abs((t.top + t.bottom - r.top - r.bottom) / 2), deborde: t.left < r.left || t.right > r.right || t.top < r.top || t.bottom > r.bottom, on: x.classList.contains('on'), contraste: (Math.max(a, f) + 0.05) / (Math.min(a, f) + 0.05) };
+      return [...document.querySelectorAll('#partieModal :is(.cd-ligne .cd-tourne > :not(button), .cd-pied .btn)')].map(x => {
+        const g = document.createRange(); g.selectNodeContents(x.matches('select') ? x.parentElement : x);
+        const t = g.getBoundingClientRect(), r = x.getBoundingClientRect(), s = getComputedStyle(x), a = lum(s.color), plein = x.matches('.btn'), f = lum(plein ? s.backgroundColor : getComputedStyle(x.closest('.cd-menu')).backgroundColor);
+        return { mot: x.textContent.slice(0, 22), ecart: Math.abs((t.top + t.bottom - r.top - r.bottom) / 2), deborde: x.scrollWidth > x.clientWidth + 1, contraste: (Math.max(a, f) + 0.05) / (Math.min(a, f) + 0.05) };
       });
     });
     await photo(p, 'nouvelle-partie-390');
-    const mal = choix.filter(x => x.ecart > 3 || x.deborde), pale = choix.filter(x => x.on && x.contraste < 4.5);
-    exiger('Nouvelle partie : le texte de chaque choix est au milieu de sa case', choix.length >= 6 && !mal.length, mal.map(x => `${x.mot} à ${x.ecart.toFixed(0)} px`).join(' · ') || `${choix.length} choix`);
-    exiger('Nouvelle partie : le choix pris se lit sur la couleur d\'un club rouge (4,5 pour 1)', choix.some(x => x.on) && !pale.length, choix.filter(x => x.on).map(x => x.contraste.toFixed(1)).join(' · '));
+    const mal = choix.filter(x => x.ecart > 3 || x.deborde), pale = choix.filter(x => x.contraste < 4.5);
+    exiger('Nouvelle partie : le texte de chaque choix est au milieu de sa case', choix.length >= 5 && !mal.length, mal.map(x => `${x.mot} à ${x.ecart.toFixed(0)} px`).join(' · ') || `${choix.length} choix`);
+    exiger('Nouvelle partie : chaque choix et le bouton se lisent (4,5 pour 1)', choix.length && !pale.length, choix.map(x => x.contraste.toFixed(1)).join(' · '));
   }
-  await p.click('#npGo');
+  await p.click(LANCER);
   await p.waitForSelector('#spin .rerolls', { timeout: 60000 });
   await p.waitForTimeout(1200);
   const coupes = await p.evaluate(() => {
@@ -213,28 +210,31 @@ for (const mode of ['VESTIAIRE', 'EXPRESS']) {
   exiger(`le repêchage du 82-0 (${mode.toLowerCase()}) à 390 px : la bande et le tableau de bord ne coupent aucun mot`, !coupes.length, coupes.slice(0, 6).join(' · '));
   await ctx.close();
 }
-/* ---------- 5. le retour d'Android dans un match rapide de Sur table : il fait ce que fait ✕ (la question), puis « Rester » ---------- */
+/* ---------- 5. le retour d'Android dans un match rapide de Sur table : il fait ce que fait ॥ (la pause), puis ‹ ; « Quitter » demande avant ---------- */
 {
   const [ctx, p] = await page(tel(390, 844));
   await versAffiche(p, 'match');
   await p.tap('#menuDepart [data-facon="table"]');
   await p.tap('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]');
-  await p.waitForSelector('#partieModal #npExhibition', { state: 'visible', timeout: 30000 });
-  await p.tap('#npExhibition');
+  await p.waitForSelector(RAPIDE, { state: 'visible', timeout: 30000 });
+  await p.tap(RAPIDE);
   await p.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
   await p.waitForTimeout(1200);
   await p.tap('#tableModal .t-glace', { position: { x: 5, y: 5 } }).catch(() => {});   // un doigt sur la glace : la butée du retour se pose (js/pile.js)
   await p.waitForTimeout(300);
   const question = () => p.evaluate(() => [...document.querySelectorAll('.choix-modal')].some(x => x.checkVisibility() && /Quitter le match/.test(x.textContent)));
+  const enPause = () => p.evaluate(() => !!document.querySelector('#tableModal .table-reprendre')?.checkVisibility());
   await p.goBack({ waitUntil: 'commit' }).catch(() => {});
   await p.waitForTimeout(900);
-  const q1 = await question(), surTable = await p.evaluate(() => document.getElementById('tableModal').style.display === 'flex');
+  const q1 = await enPause(), surTable = await p.evaluate(() => document.getElementById('tableModal').style.display === 'flex');
   await photo(p, 'table-retour-390');
-  exiger('un match sur table, le retour d\'Android : la question de ✕ (« Quitter le match ? »), le match toujours là', q1 && surTable, `question ${q1 ? 'posée' : 'absente'} · match ${surTable ? 'là' : 'fermé'}`);
+  exiger('un match sur table, le retour d\'Android : la pause, le match toujours là', q1 && surTable, `pause ${q1 ? 'ouverte' : 'absente'} · match ${surTable ? 'là' : 'fermé'}`);
   await p.goBack({ waitUntil: 'commit' }).catch(() => {});
   await p.waitForTimeout(900);
-  const q2 = await question(), encore = await p.evaluate(() => document.getElementById('tableModal').style.display === 'flex');
-  exiger('… et un second retour referme la question (« Rester »), le match continue', !q2 && encore);
+  const q2 = await enPause(), encore = await p.evaluate(() => document.getElementById('tableModal').style.display === 'flex');
+  exiger('… et un second retour referme la pause, le match continue', !q2 && encore);
+  await p.tap('#tableModal .table-pause'); await p.tap('#tableModal .table-quitter'); await p.waitForTimeout(400);
+  exiger('… et « Quitter » demande avant (« Quitter le match ? »)', await question());
   await ctx.close();
 }
 await b.close();

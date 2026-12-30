@@ -22,6 +22,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { LANCER } from './lib/nouvelle_partie.mjs';
 
 const BASE = process.argv[2] || 'http://localhost:8000';
 const DOSSIER = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : 'scripts';
@@ -54,8 +55,8 @@ async function demarrer(largeur, hauteur) {
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#menuDepart');
   await page.click('.placard[data-affiche="saison"] [data-menu="nouvelle"]');
-  await page.waitForSelector('#npGo', { timeout: 30000 });
-  await page.click('#npGo');
+  await page.waitForSelector(LANCER, { timeout: 30000 });
+  await page.click(LANCER);
   // La roulette peut s'ouvrir sur un choix (l'identité de départ) ou droit au vestiaire.
   if (await page.waitForSelector('#choixModal:not([hidden]) .tc', { timeout: 4000 }).catch(() => null)) await page.evaluate(() => document.querySelector('#choixModal .tc [data-choix]').click());
   await page.waitForSelector('#pool .pcard', { timeout: 30000 });

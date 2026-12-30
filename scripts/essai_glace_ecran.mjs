@@ -179,7 +179,7 @@ async function sommaire(p) {
     const F = document.querySelector('.sg-fin'), fond = getComputedStyle(F).backgroundColor;
     const g = document.createElement('canvas').getContext('2d'); g.fillStyle = fond; g.fillRect(0, 0, 1, 1);
     const alpha = g.getImageData(0, 0, 1, 1).data[3];
-    const corps = F.querySelector('.sg-corps').getBoundingClientRect();
+    const corps = F.querySelector('.mt-corps').getBoundingClientRect();
     return { opaque: alpha === 255, fond: `${fond} (alpha ${alpha}/255)`, corps: Math.round(Math.max(0, Math.min(corps.bottom, innerHeight) - Math.max(corps.top, 0))) };
   });
 }

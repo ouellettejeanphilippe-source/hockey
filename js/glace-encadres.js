@@ -152,23 +152,24 @@ export function montrer(F, q) { F.actif = { ...q, reste: q.duree }; F.vus++; F.g
 
 /* ---------- la ligne ---------- */
 export const seTouchent = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-const BORD = 8, HAUT = { tirs: 35, plat: 44 };
+const BORD = 8, HAUT = { debout: 35, plat: 44 };
 /*
- * Où elle se pose, en px : { x, y, h, max, dedans }. Debout, DANS le tableau, à la place des tirs : elle ne prend pas de glace de
- * plus, un joueur qui passe ne la chasse pas. Couché, à droite du tableau, si la place est libre.
+ * Où elle se pose, en px : { x, y, h, max, sous }. Debout, collée sous le tableau, jusqu'au radar (JP, 30 déc. 2026 : le pointage de 48 px,
+ * les tirs à la pause) : le joueur qui passe dessous ne la chasse pas. Couché, à droite du tableau, si la place est libre.
  */
-export function placeDe({ w, h, tableau: T }) {
-  if (w > h) return { x: T.x1 + 4, y: T.y0, h: HAUT.plat, max: w - T.x1 - 4 - BORD, dedans: false };
-  return { x: T.x0, y: T.y1 - HAUT.tirs, h: HAUT.tirs, max: T.x1 - T.x0, dedans: true };
+export function placeDe({ w, h, tableau: T, radar = null }) {
+  if (w > h) return { x: T.x1 + 4, y: T.y0, h: HAUT.plat, max: w - T.x1 - 4 - BORD, sous: false };
+  const bout = radar && radar.y0 < T.y1 + HAUT.debout ? Math.min(T.x1, radar.x0 - 4) : T.x1;
+  return { x: T.x0, y: T.y1, h: HAUT.debout, max: bout - T.x0, sous: true };
 }
 /* La poser : bâtie, mesurée, puis montrée si elle tient et ne touche rien de `obstacles`. Rend son rectangle, ou null. `d` : { bg(eq), ink(eq), ecusson(eq) }. */
 export function poserLaLigne(n, q, d, P, obstacles) {
-  n.style.cssText = `--eq:${d.bg(q.eq)};--eq-ink:${d.ink(q.eq)};left:${P.x}px;top:${P.y}px;height:${P.h}px;max-width:${P.max}px;${P.dedans ? `width:${P.max}px` : ''}`;
+  n.style.cssText = `--eq:${d.bg(q.eq)};--eq-ink:${d.ink(q.eq)};left:${P.x}px;top:${P.y}px;height:${P.h}px;max-width:${P.max}px;${P.sous ? `width:${P.max}px` : ''}`;
   n.innerHTML = ligne(q, d);
   n.hidden = false;
   const b = n.getBoundingClientRect(), r = { x0: b.left, y0: b.top, x1: b.right, y1: b.bottom };
   const deborde = n.scrollWidth > n.clientWidth + 1 || [...n.querySelectorAll('b')].some(x => x.scrollWidth > x.clientWidth + 1);
-  if (!deborde && (P.dedans || !obstacles.some(o => seTouchent(r, o)))) return r;
+  if (!deborde && !obstacles.some(o => seTouchent(r, o))) return r;
   n.hidden = true;
   return null;
 }

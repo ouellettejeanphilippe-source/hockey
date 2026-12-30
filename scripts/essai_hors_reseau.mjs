@@ -25,6 +25,7 @@ import https from 'node:https';
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { exiger, verdict } from './verdict.mjs';
+import { LANCER, RAPIDE, auTournoi } from './lib/nouvelle_partie.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -196,10 +197,10 @@ const A_LA_DEMANDE = [
   { nom: 'le Rogue bêta', bouton: '#menuDepart [data-menu="beta"]', module: 'run-jeu.js', la: '#runModal' },
   // Sur table : l'écran « Nouvelle partie » d'abord, le réseau là ; c'est ensuite que ses modules se demandent
   { nom: 'Sur table, le match rapide', facon: 'table', module: 'table.js', la: '#tableModal .t-finir',
-    dabord: async p => { await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]'); await p.waitForSelector('#partieModal', { state: 'visible', timeout: 60000 }); }, bouton: '#npExhibition' },
+    dabord: async p => { await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]'); await p.waitForSelector('#partieModal', { state: 'visible', timeout: 60000 }); }, bouton: RAPIDE },
   // le repêchage demande une saison avant ses modules : eux seuls manquent (`coupe`)
   { nom: 'Sur table, le repêchage', facon: 'table', module: 'table.js', la: '.btn-sign', coupe: /\/js\/(table|tournoi|modes-table)\.js/,
-    dabord: async p => { await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]'); await p.waitForSelector('#partieModal', { state: 'visible', timeout: 60000 }); await p.click('#npGo'); await p.waitForSelector('.choix-fermer[aria-label="Pas de préférence"]', { timeout: 60000 }); }, bouton: '.choix-fermer[aria-label="Pas de préférence"]' },
+    dabord: async p => { await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]'); await p.waitForSelector('#partieModal', { state: 'visible', timeout: 60000 }); await auTournoi(p); await p.click(LANCER); await p.waitForSelector('.choix-fermer[aria-label="Pas de préférence"]', { timeout: 60000 }); }, bouton: '.choix-fermer[aria-label="Pas de préférence"]' },
 ];
 for (const c of A_LA_DEMANDE) for (const seul of c.deuxFois ? [true, false] : [!/table|exhibition/.test(c.facon)]) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });

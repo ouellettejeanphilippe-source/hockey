@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { autoRoster, registerHiddenRatings } from '../js/sim.js';
 import { equipeDeTable, nouveauMatch, eqDe, appliquerVol, appliquerEchec, iaTour, porteur } from '../js/table.js';
+import { LANCER, RAPIDE, tourner, auTournoi } from './lib/nouvelle_partie.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
@@ -127,7 +128,7 @@ async function ouvrir(scene, [saison, ta, tb] = ['1976-77', 'MTL', 'BOS']) {
       A: table.equipeDeTable(`${ta} ${saison}`, ta, club(ta), 'A'),
       B: table.equipeDeTable(`${tb} ${saison}`, tb, club(tb), 'B'),
       graine: `revue-${scene}`, titre: 'Essai', sousTitre: 'La revue',
-      ctx: { esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, mug: game.headshotHtml, niveau: () => 'PRO', preparer: SCENES[scene] },
+      ctx: { esc, band: logos.getTeamBand, vive: logos.couleurVive, logo: logos.getTeamLogoHtml, mug: game.headshotHtml, court: (await import('/js/bilan.js')).teamShort, niveau: () => 'PRO', preparer: SCENES[scene] },
       onTermine: () => {},
     });
   }, [scene, saison, ta, tb]);
@@ -156,11 +157,11 @@ await page.waitForTimeout(400);
 const lf = await page.evaluate(() => {
   const b = document.querySelector('#tableModal .t-feuille-suite');
   const r = b && b.getBoundingClientRect();
-  return { chiffres: [...document.querySelectorAll('#tableModal .tf-chiffres span')].map(s => s.innerText.replace(/\s+/g, ' ').trim()), bouton: r ? [Math.round(r.width), Math.round(r.height)] : null };
+  return { rangs: document.querySelectorAll('#tableModal .mt-cmp tr').length, chiffres: [...document.querySelectorAll('#tableModal .mt-etoiles small')].flatMap(s => s.textContent.split(/ · |, /)).map(s => s.trim()), bouton: r ? [Math.round(r.width), Math.round(r.height)] : null };
 });
 await capture('revue-2-feuille');
-const fautes = lf.chiffres.filter(t => /^[01] \S+s\b/.test(t) || /^(?:[2-9]|\d\d+) (?:lancer|revirement|mise|punition)\b(?!s)/.test(t));
-exiger('la feuille : « 1 lancer », « 1 mise en échec », « 1 revirement » (le pluriel suit le nombre)', lf.chiffres.length >= 8 && !fautes.length, fautes.length ? fautes.join(' · ') : lf.chiffres.slice(0, 4).join(' · '));
+const fautes = lf.chiffres.filter(t => /^[01] \S+s\b/.test(t) || /^(?:[2-9]|\d\d+) (?:but|passe|lancer|arrêt|revirement|mise|punition)\b(?!s)/.test(t));
+exiger('la feuille : sept stats côte à côte, et aux étoiles « 1 but », « 1 lancer » (le pluriel suit le nombre)', lf.rangs === 7 && lf.chiffres.length >= 3 && !fautes.length, fautes.length ? fautes.join(' · ') : lf.chiffres.slice(0, 4).join(' · '));
 exiger('la feuille : « Continuer » fait 44 px au moins', !!lf.bouton && Math.min(...lf.bouton) >= 44, lf.bouton ? `${lf.bouton[0]} × ${lf.bouton[1]} px` : 'introuvable');
 
 /* ---------- 6. Le dé se décompose : « dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » ---------- */
@@ -251,19 +252,17 @@ await page.waitForTimeout(500);
 await page.click('#menuDepart [data-facon="table"]');
 await page.waitForTimeout(300);
 await page.click('#menuDepart .placard[data-affiche="match"] button.gold');
-await page.waitForSelector('#partieModal [data-opt="format"] button[data-val="EXPRESS"]', { timeout: 20000 });
+await page.waitForSelector(RAPIDE, { timeout: 20000 });
 await page.waitForTimeout(400);
-const lx = await page.evaluate(() => {
-  const b = document.getElementById('npExhibition'), r = b && b.getBoundingClientRect();
-  const pied = document.querySelector('#partieModal .choix-pied'), p = pied && pied.getBoundingClientRect();
-  const second = document.getElementById('npGo').getBoundingClientRect();
-  return r && r.height && p ? { bas: Math.round(r.bottom), pli: innerHeight, avant: r.top < second.top || r.left < second.left, or: getComputedStyle(b).backgroundColor !== getComputedStyle(document.getElementById('npGo')).backgroundColor } : null;
-});
+const pleins = () => page.evaluate(() => [...document.querySelectorAll('#partieModal .cd-pied .go')].map(b => { const r = b.getBoundingClientRect(); return { mot: b.textContent.trim(), bas: Math.round(r.bottom), pli: innerHeight }; }));
+const lx = await pleins();
 await capture('revue-8-nouvelle-partie');
-exiger('Nouvelle partie de Sur table : « Jouer un match rapide » en or au pied, avant le repêchage',
-  !!lx && lx.bas <= lx.pli && lx.avant && lx.or, lx ? `le bouton finit à ${lx.bas} px sur ${lx.pli}` : 'bouton caché');
-await page.click('#partieModal [data-opt="format"] button[data-val="EXPRESS"]');
-await page.click('#npGo');
+await auTournoi(page);
+const auTour = await pleins();
+exiger('Nouvelle partie de Sur table : le match rapide d\'abord, le tournoi à côté, un seul bouton plein chaque fois, au pied',
+  lx.length === 1 && lx[0].mot === 'Au jeu' && auTour.length === 1 && auTour[0].mot === 'Repêcher ton équipe' && [...lx, ...auTour].every(x => x.bas <= x.pli), [...lx, ...auTour].map(x => `« ${x.mot} » finit à ${x.bas} px sur ${x.pli}`).join(' ; '));
+await tourner(page, 'format', 'Express');
+await page.click(LANCER);
 await page.waitForTimeout(1500);
 const prendre = page.locator('#choixModal button:has-text("Prendre")');
 if (await prendre.count()) { await prendre.first().click(); await page.waitForTimeout(1500); }
