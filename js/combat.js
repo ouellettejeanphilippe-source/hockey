@@ -1866,9 +1866,9 @@ function construire(M, x, c) {
   const I = c !== M.humain ? intentionDe(c) : null;
   if (I) options.splice(0, options.length, { cle: 'intention', sorte: 'intention', classe: 'coach', nom: I.nom, ico: I.ico, texte: I.texte, cout: 'rien', lecture: [],
     fx: () => { if (M.intention) leverLIntention(M); M.intention = { jusqu: 20 * (per + 1), retirer: I.poser() }; profiler(M); M.cours.dire(t, c, `${I.ico} ${I.nom} : ${I.texte}`, { carte: I.nom }); } });
-  // La phase : chaque carte dit si l'arrêt se joue dans la sienne, et sa chance de partir affichée est celle qui sera tirée.
+  // La phase : chaque carte dit si l'arrêt se joue dans la sienne, et sa chance de partir affichée (sa chance de but avec elle) est celle qui sera tirée.
   const phase = x.phase ? x.phase[c] : null;
-  for (const y of options) if (y.sorte === 'carte') { const k = forceDePhase(y.carte.cle, phase); y.phase = { sienne: phaseDeCarte(y.carte.cle), k }; if (y.part && k !== 1) y.part = Math.min(0.95, y.part * k); }
+  for (const y of options) if (y.sorte === 'carte') { const k = forceDePhase(y.carte.cle, phase); y.phase = { sienne: phaseDeCarte(y.carte.cle), k }; if (y.part && k !== 1) { const part = Math.min(0.95, y.part * k); if (y.but) y.but *= part / y.part; y.part = part; } }
   for (const y of options) if (y.sorte === 'carte' && (!y.condition || y.condition.ok)) { if (CARTES[y.carte.cle].elan) y.elan = ELAN.CARTE; else if (y.carte.cle === 'arret' && signe(c) * elanDe(M, t) < 0) y.elan = 'coupe'; }
   return { genre, rdv: !!x.rdv, fondus, nom: G.nom + (fondus.length ? ` · ${fondus.map(g => GENRES[g].nom.toLowerCase()).join(' · ')}` : ''), c, t, situation, phase, etat: etatDuChoix(M), options, main };
 }
