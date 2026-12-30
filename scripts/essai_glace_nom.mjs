@@ -64,7 +64,7 @@ async function ouvrir(viewport, camera) {
   }, camera);
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await p.waitForTimeout(300);
-  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
+  for (const pas of ['clubs']) { await p.evaluate(() => document.querySelector('[data-sg="clubs"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   // au tout premier match d'un profil neuf, l'offre des leçons (si elle existe) : on joue
   await p.waitForSelector('[data-sg="jouer-premier"], .sg-canvas', { timeout: 30000 });

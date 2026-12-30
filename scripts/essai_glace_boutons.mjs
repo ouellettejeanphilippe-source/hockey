@@ -86,8 +86,9 @@ async function ouvrirLeMatch() {
   });
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await attendre(300);
-  for (const pas of ['trios', 'match']) { await clic('[data-sg="avance"]'); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
-  const avantMatch = !!(await p.$('[data-sg="placer"]'));
+  await clic('[data-sg="commandes"]'); await p.waitForSelector('.sg-accueil[data-pas="commandes"]');
+  const avantMatch = !!(await p.$('[data-sg="placer"]')); await clic('[data-sg="recule"]'); await p.waitForSelector('.sg-accueil[data-pas="menu"]');
+  for (const pas of ['clubs']) { await clic('[data-sg="clubs"]'); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
   await clic('[data-sg="match"]');
   await p.waitForSelector('[data-sg="jouer-premier"], .sg-canvas', { timeout: 30000 });
   await p.evaluate(() => { const j = document.querySelector('[data-sg="jouer-premier"]'); if (j) j.click(); });

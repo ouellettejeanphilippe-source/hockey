@@ -6631,3 +6631,7 @@ Mesuré sur quatre matchs de l'IA, écran de 412 × 800, les pouces retirés ; �
 ## Sur glace : la manette des jeux d'aujourd'hui (29 déc. 2026)
 
 JP, sur carte, entre trois : le même bâton qu'au téléphone sans toucher aux boutons (recommandé), les boutons des NHL d'aujourd'hui, ou aucun bâton droit. Il a pris le deuxième : RT passe et RB fait le poke check. A et X gardent leur geste. Le bâton droit se lit d'où il est, pas de sa course comme le pouce : il a un ressort, et son retour au centre passait pour un tir.
+
+## Sur glace : les menus dans l'aréna, une saison courte (JP, 29 déc. 2026)
+
+Sur maquettes : « A : dans l'aréna » (écarté : les photos des vedettes). Une vingtaine de matchs tous joués sur la glace (écartés : l'année entière, les gros matchs seulement). « Non, le vrai club jusqu'au bout » : ni renfort ni blessé. *Series Comme irl, mais je peux choisir avant* : le format de l'époque d'office, plus court au choix. Le devis : `docs/refonte-v45-sur-glace-menus.md`.

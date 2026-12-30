@@ -191,7 +191,7 @@ async function ouvrirLeMatch(mains) {
   await p.waitForSelector('.sg-accueil', { timeout: 30000 });
   await attendre(300);
   // l'avant-match en trois pas (19 déc. 2026) : les clubs, les trios, puis « Mise au jeu »
-  for (const pas of ['trios', 'match']) { await clic('[data-sg="avance"]'); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
+  for (const pas of ['clubs']) { await clic('[data-sg="clubs"]'); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`, { timeout: 10000 }); }
   await clic('[data-sg="match"]');
   // LE TOUT PREMIER MATCH (les leçons, 21 déc. 2026) : un navigateur neuf voit d'abord « Ton premier match » (Apprendre d'abord /
   // Jouer) ; un vrai nouveau venu touche « Jouer », qui mène au rideau des partants. Au match suivant, l'offre ne revient pas.

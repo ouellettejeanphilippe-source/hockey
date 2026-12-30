@@ -55,8 +55,8 @@ await dormir(2500);   // le jeu se charge
 await pad([A]);                                               // tenu pendant que l'avant-match s'ouvre
 await p.waitForSelector('.sg-accueil', { timeout: 30000 }); await dormir(700);
 const focus = () => p.evaluate(() => document.activeElement?.dataset?.focus || document.activeElement?.tagName);
-const pasVu = () => p.evaluate(() => document.querySelector('.sg-pas [aria-current]')?.textContent || null);
-exiger('le A qui ouvre Sur glace, encore tenu, ne choisit rien dans l\'avant-match', !!(await pasVu()) && /club/i.test(await pasVu()), await pasVu());
+const pasVu = () => p.evaluate(() => document.querySelector('.sg-accueil')?.dataset.pas || null);
+exiger('le A qui ouvre Sur glace, encore tenu, ne choisit rien au menu', (await pasVu()) === 'menu', await pasVu());
 await pad(); await dormir(100);
 await p.evaluate(() => { window.__vus = new Set(); document.addEventListener('focusin', e => window.__vus.add(e.target.dataset.focus)); });
 await presser(BAS);
@@ -71,7 +71,7 @@ exiger('le B tenu sort de Sur glace, d\'un cran seulement', await p.evaluate(() 
 /* ---------- le match ---------- */
 async function auMatch() {
   await clic('[data-menu="glace"]'); await p.waitForSelector('.sg-accueil', { timeout: 30000 }); await dormir(500);
-  for (let i = 0; i < 8 && !(await p.evaluate(() => !!globalThis.__sg?.())); i++) { if (await p.$('[data-sg="jouer-premier"]')) await clic('[data-sg="jouer-premier"]'); else await clic('.sg-bas-menu .go'); await dormir(900); }
+  for (let i = 0; i < 8 && !(await p.evaluate(() => !!globalThis.__sg?.())); i++) { if (await p.$('[data-sg="jouer-premier"]')) await clic('[data-sg="jouer-premier"]'); else await clic((await p.$('.sg-bas-menu .go')) ? '.sg-bas-menu .go' : '[data-sg="clubs"]'); await dormir(900); }
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 });
   await clic('.sg-rideau [data-rideau]'); await dormir(500);
 }

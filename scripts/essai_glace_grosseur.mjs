@@ -119,7 +119,7 @@ async function mesurer(facteur, lisse) {
     document.querySelector('[data-menu="glace"]').click();
   }, lisse);
   await p.waitForSelector('.sg-accueil', { timeout: 60000 });
-  for (const pas of ['trios', 'match']) { await p.evaluate(() => document.querySelector('[data-sg="avance"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
+  for (const pas of ['clubs']) { await p.evaluate(() => document.querySelector('[data-sg="clubs"]').click()); await p.waitForSelector(`.sg-accueil[data-pas="${pas}"]`); }
   await p.evaluate(() => document.querySelector('[data-sg="match"]').click());
   await p.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 60000 });
   await p.evaluate(() => document.querySelector('[data-rideau]').click());
