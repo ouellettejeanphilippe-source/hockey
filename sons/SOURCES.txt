@@ -18,11 +18,21 @@ coups.mp3          « 100 CC0 metal and wood SFX » et « 100 CC0 SFX », OpenGa
                    « Hockey game_behind goal_wide_2 », fi2lcallpeace  https://freesound.org/people/fi2lcallpeace/sounds/542620
                    « Ice hockey rink, house league game », TRP  https://freesound.org/people/TRP/sounds/616538
                    « Hockey - Huge Body Check Hit Into Boards », producerdan  https://freesound.org/people/producerdan/sounds/161996
-                   Les effets de maison (le canon de Columbus, la foudre de Tampa Bay), OpenGameArt :
+maison.mp3         Le canon de Columbus, la foudre de Tampa Bay, OpenGameArt :
                    « Cannon fire », Thimras  https://opengameart.org/content/cannon-fire
                    « 25 CC0 bang / firework SFX »  https://opengameart.org/content/25-cc0-bang-firework-sfx
                    « Electricity Sound Effects », Brian MacIntosh  https://opengameart.org/content/electricity-sound-effects-0
                    « Rain + Long Thunder »  https://opengameart.org/content/rain-long-thunder
+                   Les autres clubs, la sonothèque de l'USC (USC Cinema, Sunset Editorial), CC0, Internet Archive :
+                   « Hand Cranked siren » (Caroline)  https://archive.org/details/SSE_Library_ALARMS
+                   « Old mechanical police siren » (Washington)  https://archive.org/details/SSE_Library_VEHICLES
+                   « Lion growl & snarl » (Floride)  https://archive.org/details/SSE_Library_ANIMALS
+                   « Flame thrower » (Calgary)  https://archive.org/details/SSE_Library_FIRE
+                   « Sword fight » (Vegas)  https://archive.org/details/SSE_Library_WEAPONS
+                   « Church Bell » (Ottawa)  https://archive.org/details/GOLD_TAPE_19_20_Bells_Buzzers
+                   « Ship Horn » (Seattle)  https://archive.org/details/GOLD_TAPE_37_Horns
+                   « Coyotes Howling » (Phoenix, Arizona), domaine public, NPS & MSU Acoustic Atlas / Jennifer Jerrett
+                   https://archive.org/details/nps-yell-sounds-coyote
 foule-clameur.mp3  « College Football Game », timmyg62, Freesound
 foule-but.mp3, foule-montee.mp3
                    https://freesound.org/people/timmyg62/sounds/328623
