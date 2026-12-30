@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### L'écran des séries du 82-0, à l'ordinateur (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. La carte de ta série était bornée à 56 % de la hauteur : le rapport sur l'adversaire se coupait à la troisième ligne, au-dessus d'une moitié d'écran vide. La borne est maintenant l'écran. La colonne de droite, vide sous ses deux boutons, porte les autres séries de la ronde. Une fois ta série finie, elles restent en grand à gauche, comme avant. Le téléphone et la tablette ne changent pas.
+
 ### Les Lignes et le Classement après la saison, à l'ordinateur (30 déc. 2026)
 
 JP, sur maquette : *Oui, les deux*. À l'ordinateur, les Lignes montraient neuf joueurs sur 23, en longue liste, et le classement neuf clubs dans une petite fenêtre qui défilait. Le téléphone avait déjà ses tuiles par trio : elles deviennent le seul dessin, et la liste est partie. L'ordinateur garde ce que la tuile du téléphone n'écrit pas (les matchs joués, les lancers, le poste, l'écusson).

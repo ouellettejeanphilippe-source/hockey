@@ -561,7 +561,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     const boss = s.A === you ? s.B : s.A;
     const ved = vedetteDe(boss), gar = gardienDe(boss);
     const chim = (you.jourLignes && you.jourLignes[you.jourLignes.length - 1] && you.jourLignes[you.jourLignes.length - 1].chimie) || you.chimie || [0, 0, 0, 0];
-    const homme = (titre, p, note) => (p ? `<div><small>${titre}</small><b>${ctx.esc(p.n)}</b><span>${note}</span></div>` : '');
+    const homme = (titre, p, note) => (p ? `<div><i class="eclaireur-visage">${ctx.mug(p)}</i><small>${titre}</small><b>${ctx.esc(p.n)}</b><span>${note}</span></div>` : '');
     const ligne = u => {
       const a = accordsDeLigne(boss.roster, u), c = chim[u] || 0;
       return `<b>${u + 1}${u ? 'e' : 're'}</b>
@@ -588,6 +588,16 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       ${grande ? lesSept(s) : ''}<div class="hub-serie-etat">${ctx.esc(cap(revele.get(s) ? etatDeSerie(ctx, s, wA, wB) : 'La série commence'))}${!fini ? ` · match ${revele.get(s) + 1}` : ''}</div></div>`;
   };
 
+  /* Les autres séries de la ronde, une rangée chacune : à l'ordinateur seulement, sous les boutons, tant que la tienne se joue. */
+  const autresEnBref = s => {
+    const liste = deRonde(ronde).filter(x => x !== s);
+    if (!liste.length) return '';
+    return `<div class="serie-autres"><h3>Les autres séries</h3>${liste.map(x => {
+      const { wA, wB } = gains(x);
+      const club = t => `<span${complete(x) && x.winner !== t ? ' class="lose"' : ''}>${ctx.logo(t.tag, 26, t)}<span>${ctx.esc(ctx.teamShort(t))}</span></span>`;
+      return `<div class="serie-autre">${club(x.A)}<b>${wA}–${wB}</b>${club(x.B)}</div>`;
+    }).join('')}</div>`;
+  };
   const grilleDe = liste => `<div class="hub-series">${liste.map(s => carteSerie(s, false)).join('')}</div>`;
   const voletSerie = () => {
     const s = maSerie(ronde);
@@ -777,7 +787,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       boutons.push(`<button class="btn go hub-jour" title="${ctx.esc(nomRonde(ronde + 1))}">${ctx.esc(nomRondeCourt(ronde + 1))}</button>`);
     }
     if (plusRienADecider) boutons.push(`<button class="btn hub-fin" title="Jouer toutes les séries et voir le tableau">Passer à la fin</button>`);
-    actions.innerHTML = `<div class="hub-barre">${boutons.join('')}</div>`;
+    actions.innerHTML = `<div class="hub-barre">${boutons.join('')}</div>${s && !complete(s) ? autresEnBref(s) : ''}`;
     boutonFlottant(actions, termine);
     const regarder = actions.querySelector('.hub-regarder');
     if (regarder) regarder.onclick = () => regarderLeMatch();
