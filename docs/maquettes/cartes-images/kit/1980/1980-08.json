@@ -1,0 +1,52 @@
+{
+  "name": "Le filet",
+  "frame": "1980-08.png",
+  "mask": "1980-08-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    65,
+    30,
+    405,
+    640
+  ],
+  "logo": {
+    "x": 80,
+    "y": 620,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Anton-400",
+      "x": 47.6,
+      "y": 310,
+      "w": 432,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": -90,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 320,
+      "y": 647.64,
+      "w": 294,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Linéaire",
+  "frame": "1990-07.png",
+  "mask": "1990-07-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    390,
+    700
+  ],
+  "logo": {
+    "x": 440,
+    "y": 70,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Kanit-900i",
+      "x": 423.58,
+      "y": 395,
+      "w": 427,
+      "h": 60.4,
+      "c": "#10151f",
+      "rot": 90,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BebasNeue-400",
+      "x": 378.66,
+      "y": 370,
+      "w": 271,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 90,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

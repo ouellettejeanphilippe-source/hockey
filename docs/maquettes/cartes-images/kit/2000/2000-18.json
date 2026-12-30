@@ -1,0 +1,52 @@
+{
+  "name": "Point de mire",
+  "frame": "2000-18.png",
+  "mask": "2000-18-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    15,
+    15,
+    670,
+    470
+  ],
+  "logo": {
+    "x": 560,
+    "y": 390,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 280,
+      "y": 437.64,
+      "w": 352,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "Graduate-400",
+      "x": 210,
+      "y": 77.6,
+      "w": 285,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "city": "CALGARY",
+    "logo": "CGY-1980"
+  }
+}

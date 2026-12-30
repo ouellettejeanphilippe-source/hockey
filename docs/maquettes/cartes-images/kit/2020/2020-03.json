@@ -1,0 +1,52 @@
+{
+  "name": "Électrique",
+  "frame": "2020-03.png",
+  "mask": "2020-03-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "logo": {
+    "x": 425,
+    "y": 100,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Exo2-800i",
+      "x": 242.71,
+      "y": 632.09,
+      "w": 353,
+      "h": 62.7,
+      "c": "#ffffff",
+      "rot": -7,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-800",
+      "x": 150,
+      "y": 555.54,
+      "w": 165,
+      "h": 29.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": -8
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "MCDAVID",
+    "logo": "EDM-2017"
+  }
+}

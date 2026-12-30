@@ -1,0 +1,52 @@
+{
+  "name": "Surface",
+  "frame": "2020-28.png",
+  "mask": "2020-28-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    0,
+    0,
+    545,
+    500
+  ],
+  "logo": {
+    "x": 620,
+    "y": 120,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Orbitron-700",
+      "x": 604.88,
+      "y": 330,
+      "w": 245,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 90,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BigShouldersDisplay-700",
+      "x": 546.18,
+      "y": 275,
+      "w": 160,
+      "h": 24.8,
+      "c": "#ffffff",
+      "rot": 90,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "MCDAVID",
+    "logo": "EDM-2017"
+  }
+}

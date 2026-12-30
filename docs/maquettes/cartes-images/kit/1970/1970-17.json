@@ -1,0 +1,52 @@
+{
+  "name": "Grand prix",
+  "frame": "1970-17.png",
+  "mask": "1970-17-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    20,
+    20,
+    460,
+    580
+  ],
+  "logo": {
+    "x": 85,
+    "y": 105,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Graduate-400",
+      "x": 255,
+      "y": 607.64,
+      "w": 343,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "AlfaSlabOne-400",
+      "x": 255,
+      "y": 671.34,
+      "w": 347,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "club": "BUFFALO SABRES",
+    "logo": "BUF-1970"
+  }
+}

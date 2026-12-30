@@ -1,0 +1,52 @@
+{
+  "name": "Réseau",
+  "frame": "2020-20.png",
+  "mask": "2020-20-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    690
+  ],
+  "logo": {
+    "x": 240,
+    "y": 595,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Michroma-400",
+      "x": 250,
+      "y": 74.91,
+      "w": 356,
+      "h": 42,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Teko-500",
+      "x": 380,
+      "y": 639.37,
+      "w": 158,
+      "h": 26.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": -8
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "team": "OILERS",
+    "logo": "EDM-2017"
+  }
+}

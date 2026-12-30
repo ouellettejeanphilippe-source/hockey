@@ -1,0 +1,52 @@
+{
+  "name": "Patinoire",
+  "frame": "1970-04.png",
+  "mask": "1970-04-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    25,
+    30,
+    650,
+    425
+  ],
+  "logo": {
+    "x": 605,
+    "y": 415,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Ultra-400",
+      "x": 290,
+      "y": 461.4,
+      "w": 341,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "BebasNeue-400",
+      "x": 195,
+      "y": 51.34,
+      "w": 227,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "city": "BUFFALO",
+    "logo": "BUF-1970"
+  }
+}

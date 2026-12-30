@@ -1,0 +1,52 @@
+{
+  "name": "Départ",
+  "frame": "1970-08.png",
+  "mask": "1970-08-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    30,
+    25,
+    440,
+    555
+  ],
+  "logo": {
+    "x": 80,
+    "y": 545,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BebasNeue-400",
+      "x": 311.43,
+      "y": 586.32,
+      "w": 312,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": -5,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Ultra-400",
+      "x": 270,
+      "y": 672.64,
+      "w": 334,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

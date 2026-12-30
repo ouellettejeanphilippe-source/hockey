@@ -1,0 +1,52 @@
+{
+  "name": "Étoiles du nord",
+  "frame": "1980-06.png",
+  "mask": "1980-06-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    25,
+    20,
+    450,
+    660
+  ],
+  "logo": {
+    "x": 255,
+    "y": 595,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 250,
+      "y": 66.38,
+      "w": 320,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 250,
+      "y": 681.34,
+      "w": 267,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Repêchage",
+  "frame": "1980-12.png",
+  "mask": "1980-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    40,
+    110,
+    420,
+    560
+  ],
+  "logo": {
+    "x": 90,
+    "y": 105,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Graduate-400",
+      "x": 250,
+      "y": 631.38,
+      "w": 338,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "ArchivoBlack-400",
+      "x": 310,
+      "y": 52.89,
+      "w": 248,
+      "h": 36.3,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

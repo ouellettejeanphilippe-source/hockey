@@ -1,0 +1,52 @@
+{
+  "name": "Allumage",
+  "frame": "1990-04.png",
+  "mask": "1990-04-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    490
+  ],
+  "logo": {
+    "x": 600,
+    "y": 385,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 281.84,
+      "y": 432.48,
+      "w": 386,
+      "h": 49.5,
+      "c": "#ffffff",
+      "rot": -6,
+      "sk": -8
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 380,
+      "y": 483.82,
+      "w": 249,
+      "h": 24.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "team": "PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

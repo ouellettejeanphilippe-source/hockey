@@ -1,0 +1,52 @@
+{
+  "name": "Hors jeu",
+  "frame": "1980-19.png",
+  "mask": "1980-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    20,
+    20,
+    370,
+    660
+  ],
+  "logo": {
+    "x": 435,
+    "y": 625,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 412.32,
+      "y": 285,
+      "w": 441,
+      "h": 63.9,
+      "c": "#ffffff",
+      "rot": 90,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Oswald-500",
+      "x": 210,
+      "y": 613.86,
+      "w": 244,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Le club",
+  "frame": "1970-06.png",
+  "mask": "1970-06-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    30,
+    115,
+    440,
+    555
+  ],
+  "logo": {
+    "x": 70,
+    "y": 80,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 300,
+      "y": 82.64,
+      "w": 303,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "AlfaSlabOne-400",
+      "x": 245,
+      "y": 642.6,
+      "w": 316,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Repères",
+  "frame": "1990-13.png",
+  "mask": "1990-13-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    20,
+    20,
+    460,
+    650
+  ],
+  "logo": {
+    "x": 420,
+    "y": 605,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 200,
+      "y": 622.64,
+      "w": 316,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "BebasNeue-400",
+      "x": 215,
+      "y": 667.56,
+      "w": 329,
+      "h": 21.3,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "club": "PITTSBURGH PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

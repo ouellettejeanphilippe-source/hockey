@@ -1,0 +1,52 @@
+{
+  "name": "Édition privée",
+  "frame": "2010-12.png",
+  "mask": "2010-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    40,
+    140,
+    420,
+    510
+  ],
+  "logo": {
+    "x": 250,
+    "y": 635,
+    "w": 160
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "PlayfairDisplay-700",
+      "x": 250,
+      "y": 75.12,
+      "w": 343,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BarlowCondensed-600",
+      "x": 250,
+      "y": 117.56,
+      "w": 191,
+      "h": 21.3,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

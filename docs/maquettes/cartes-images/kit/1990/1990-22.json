@@ -1,0 +1,52 @@
+{
+  "name": "Élite",
+  "frame": "1990-22.png",
+  "mask": "1990-22-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    30,
+    30,
+    640,
+    435
+  ],
+  "logo": {
+    "x": 355,
+    "y": 420,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "first",
+      "font": "BarlowCondensed-800",
+      "x": 175,
+      "y": 447.6,
+      "w": 191,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "last",
+      "font": "Kanit-900i",
+      "x": 525,
+      "y": 451.38,
+      "w": 187,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

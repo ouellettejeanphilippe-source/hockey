@@ -1,0 +1,52 @@
+{
+  "name": "Convergence",
+  "frame": "2020-04.png",
+  "mask": "2020-04-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    10,
+    0,
+    680,
+    500
+  ],
+  "logo": {
+    "x": 90,
+    "y": 105,
+    "w": 192
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Michroma-400",
+      "x": 395,
+      "y": 446.38,
+      "w": 405,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Teko-500",
+      "x": 590,
+      "y": 95.08,
+      "w": 160,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "team": "OILERS",
+    "logo": "EDM-2017"
+  }
+}

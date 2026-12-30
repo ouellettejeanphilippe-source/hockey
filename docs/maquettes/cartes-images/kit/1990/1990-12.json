@@ -1,0 +1,52 @@
+{
+  "name": "Décibel",
+  "frame": "1990-12.png",
+  "mask": "1990-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "logo": {
+    "x": 70,
+    "y": 85,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Exo2-800i",
+      "x": 251.8,
+      "y": 630.71,
+      "w": 345,
+      "h": 72.6,
+      "c": "#10151f",
+      "rot": -4,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "Kanit-900i",
+      "x": 320.79,
+      "y": 541.31,
+      "w": 214,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": -4,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

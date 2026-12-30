@@ -1,0 +1,52 @@
+{
+  "name": "À la une",
+  "frame": "1970-18.png",
+  "mask": "1970-18-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    20,
+    70,
+    660,
+    405
+  ],
+  "logo": {
+    "x": 620,
+    "y": 75,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Ultra-400",
+      "x": 250,
+      "y": 62.64,
+      "w": 353,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "ArchivoBlack-400",
+      "x": 420,
+      "y": 462.6,
+      "w": 312,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "city": "BUFFALO",
+    "logo": "BUF-1970"
+  }
+}

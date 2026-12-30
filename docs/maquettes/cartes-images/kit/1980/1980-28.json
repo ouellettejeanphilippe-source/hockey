@@ -1,0 +1,52 @@
+{
+  "name": "Coup de patins",
+  "frame": "1980-28.png",
+  "mask": "1980-28-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    130,
+    25,
+    550,
+    450
+  ],
+  "logo": {
+    "x": 70,
+    "y": 255,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 425,
+      "y": 50.12,
+      "w": 392,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 340,
+      "y": 456.38,
+      "w": 307,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

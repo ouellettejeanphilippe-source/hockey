@@ -1,0 +1,52 @@
+{
+  "name": "Panorama",
+  "frame": "2000-25.png",
+  "mask": "2000-25-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    10,
+    10,
+    680,
+    450
+  ],
+  "logo": {
+    "x": 350,
+    "y": 410,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "first",
+      "font": "Exo2-800i",
+      "x": 170,
+      "y": 460.12,
+      "w": 191,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "last",
+      "font": "RussoOne-400",
+      "x": 530,
+      "y": 463.9,
+      "w": 191,
+      "h": 53.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROME",
+    "last": "IGINLA",
+    "logo": "CGY-1980"
+  }
+}

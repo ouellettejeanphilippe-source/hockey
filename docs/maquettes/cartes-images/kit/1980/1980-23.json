@@ -1,0 +1,52 @@
+{
+  "name": "Saison régulière",
+  "frame": "1980-23.png",
+  "mask": "1980-23-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    25,
+    25,
+    450,
+    510
+  ],
+  "logo": {
+    "x": 70,
+    "y": 610,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Oswald-500",
+      "x": 305,
+      "y": 598.86,
+      "w": 303,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BarlowCondensed-800",
+      "x": 310,
+      "y": 666.38,
+      "w": 303,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

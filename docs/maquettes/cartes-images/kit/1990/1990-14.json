@@ -1,0 +1,52 @@
+{
+  "name": "Piste",
+  "frame": "1990-14.png",
+  "mask": "1990-14-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    500
+  ],
+  "logo": {
+    "x": 90,
+    "y": 75,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Kanit-900i",
+      "x": 350,
+      "y": 485.12,
+      "w": 623,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "BigShouldersDisplay-700",
+      "x": 530,
+      "y": 430.08,
+      "w": 263,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "city": "PITTSBURGH",
+    "logo": "PIT-1992"
+  }
+}

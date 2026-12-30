@@ -1,0 +1,52 @@
+{
+  "name": "Club école",
+  "frame": "1970-19.png",
+  "mask": "1970-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    40,
+    30,
+    420,
+    500
+  ],
+  "logo": {
+    "x": 420,
+    "y": 585,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BebasNeue-400",
+      "x": 195,
+      "y": 590.4,
+      "w": 263,
+      "h": 43.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 185,
+      "y": 665.12,
+      "w": 289,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

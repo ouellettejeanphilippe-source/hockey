@@ -1,0 +1,52 @@
+{
+  "name": "Aréna",
+  "frame": "2000-23.png",
+  "mask": "2000-23-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    25,
+    20,
+    450,
+    565
+  ],
+  "logo": {
+    "x": 250,
+    "y": 565,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 250,
+      "y": 666.38,
+      "w": 441,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 175,
+      "y": 67.6,
+      "w": 221,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": -8
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "team": "FLAMES",
+    "logo": "CGY-1980"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Millénaire",
+  "frame": "2000-30.png",
+  "mask": "2000-30-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    20,
+    0,
+    460,
+    700
+  ],
+  "logo": {
+    "x": 250,
+    "y": 595,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Orbitron-700",
+      "x": 250,
+      "y": 75.16,
+      "w": 369,
+      "h": 56.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Exo2-800i",
+      "x": 250,
+      "y": 681.34,
+      "w": 325,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "team": "FLAMES",
+    "logo": "CGY-1980"
+  }
+}

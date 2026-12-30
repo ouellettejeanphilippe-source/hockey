@@ -1,0 +1,52 @@
+{
+  "name": "Suprême",
+  "frame": "2020-12.png",
+  "mask": "2020-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    15,
+    20,
+    470,
+    645
+  ],
+  "logo": {
+    "x": 95,
+    "y": 100,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Orbitron-700",
+      "x": 250,
+      "y": 640.16,
+      "w": 338,
+      "h": 56.8,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "Teko-500",
+      "x": 250,
+      "y": 563.82,
+      "w": 231,
+      "h": 24.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "MCDAVID",
+    "logo": "EDM-2017"
+  }
+}

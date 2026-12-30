@@ -1,0 +1,52 @@
+{
+  "name": "Carrière",
+  "frame": "1980-22.png",
+  "mask": "1980-22-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    25,
+    35,
+    450,
+    565
+  ],
+  "logo": {
+    "x": 410,
+    "y": 575,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 190,
+      "y": 637.64,
+      "w": 285,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "BebasNeue-400",
+      "x": 245,
+      "y": 61.34,
+      "w": 343,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "club": "QUÉBEC NORDIQUES",
+    "logo": "QUE"
+  }
+}

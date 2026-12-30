@@ -1,0 +1,52 @@
+{
+  "name": "Impact",
+  "frame": "1990-02.png",
+  "mask": "1990-02-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    675
+  ],
+  "logo": {
+    "x": 75,
+    "y": 580,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Kanit-900i",
+      "x": 303.17,
+      "y": 614.99,
+      "w": 296,
+      "h": 57,
+      "c": "#ffffff",
+      "rot": -9,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-800",
+      "x": 275,
+      "y": 675.08,
+      "w": 223,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

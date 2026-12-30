@@ -1,0 +1,52 @@
+{
+  "name": "Station",
+  "frame": "1970-13.png",
+  "mask": "1970-13-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    15,
+    15,
+    470,
+    670
+  ],
+  "logo": {
+    "x": 70,
+    "y": 85,
+    "w": 116
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Anton-400",
+      "x": 268.57,
+      "y": 616.32,
+      "w": 365,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 5,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "AlfaSlabOne-400",
+      "x": 270,
+      "y": 92.6,
+      "w": 231,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

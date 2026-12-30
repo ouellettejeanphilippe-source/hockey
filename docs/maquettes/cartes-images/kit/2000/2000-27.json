@@ -1,0 +1,52 @@
+{
+  "name": "Le gant",
+  "frame": "2000-27.png",
+  "mask": "2000-27-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    20,
+    90,
+    460,
+    490
+  ],
+  "logo": {
+    "x": 95,
+    "y": 95,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 310,
+      "y": 70.97,
+      "w": 251,
+      "h": 45,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "Michroma-400",
+      "x": 240,
+      "y": 665.08,
+      "w": 312,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "club": "CALGARY FLAMES",
+    "logo": "CGY-1980"
+  }
+}

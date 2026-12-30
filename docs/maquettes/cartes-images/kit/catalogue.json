@@ -1,0 +1,1622 @@
+[
+  {
+    "id": "1970",
+    "name": "Les gradins",
+    "decade": 1970,
+    "house": "Gradins",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "1970.json"
+  },
+  {
+    "id": "1970-02",
+    "name": "Marquise",
+    "decade": 1970,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-02.json"
+  },
+  {
+    "id": "1970-03",
+    "name": "Radio 76",
+    "decade": 1970,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-03.json"
+  },
+  {
+    "id": "1970-04",
+    "name": "Patinoire",
+    "decade": 1970,
+    "house": "Blason",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1970/1970-04.json"
+  },
+  {
+    "id": "1970-05",
+    "name": "Album vedette",
+    "decade": 1970,
+    "house": "Élan",
+    "rarity": "spéciale",
+    "photo": "portrait",
+    "file": "1970/1970-05.json"
+  },
+  {
+    "id": "1970-06",
+    "name": "Le club",
+    "decade": 1970,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-06.json"
+  },
+  {
+    "id": "1970-07",
+    "name": "Billet",
+    "decade": 1970,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1970/1970-07.json"
+  },
+  {
+    "id": "1970-08",
+    "name": "Départ",
+    "decade": 1970,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-08.json"
+  },
+  {
+    "id": "1970-09",
+    "name": "Les glorieux",
+    "decade": 1970,
+    "house": "Gradins",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "1970/1970-09.json"
+  },
+  {
+    "id": "1970-10",
+    "name": "Rondelle",
+    "decade": 1970,
+    "house": "Boréal",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1970/1970-10.json"
+  },
+  {
+    "id": "1970-11",
+    "name": "Plein air",
+    "decade": 1970,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "1970/1970-11.json"
+  },
+  {
+    "id": "1970-12",
+    "name": "La relève",
+    "decade": 1970,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-12.json"
+  },
+  {
+    "id": "1970-13",
+    "name": "Station",
+    "decade": 1970,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1970/1970-13.json"
+  },
+  {
+    "id": "1970-14",
+    "name": "Affiche étoile",
+    "decade": 1970,
+    "house": "Blason",
+    "rarity": "spéciale",
+    "photo": "portrait",
+    "file": "1970/1970-14.json"
+  },
+  {
+    "id": "1970-15",
+    "name": "La coupe",
+    "decade": 1970,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-15.json"
+  },
+  {
+    "id": "1970-16",
+    "name": "Orbite",
+    "decade": 1970,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1970/1970-16.json"
+  },
+  {
+    "id": "1970-17",
+    "name": "Grand prix",
+    "decade": 1970,
+    "house": "Gradins",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "1970/1970-17.json"
+  },
+  {
+    "id": "1970-18",
+    "name": "À la une",
+    "decade": 1970,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-18.json"
+  },
+  {
+    "id": "1970-19",
+    "name": "Club école",
+    "decade": 1970,
+    "house": "Gradins",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "1970/1970-19.json"
+  },
+  {
+    "id": "1970-20",
+    "name": "Forum",
+    "decade": 1970,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-20.json"
+  },
+  {
+    "id": "1970-21",
+    "name": "Le capitaine",
+    "decade": 1970,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "1970/1970-21.json"
+  },
+  {
+    "id": "1970-22",
+    "name": "Annuaire",
+    "decade": 1970,
+    "house": "Blason",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "1970/1970-22.json"
+  },
+  {
+    "id": "1970-23",
+    "name": "Télésport",
+    "decade": 1970,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-23.json"
+  },
+  {
+    "id": "1970-24",
+    "name": "Panthéon",
+    "decade": 1970,
+    "house": "Objectif",
+    "rarity": "rare",
+    "photo": "portrait",
+    "file": "1970/1970-24.json"
+  },
+  {
+    "id": "1970-25",
+    "name": "Sport express",
+    "decade": 1970,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1970/1970-25.json"
+  },
+  {
+    "id": "1970-26",
+    "name": "Pavillon",
+    "decade": 1970,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-26.json"
+  },
+  {
+    "id": "1970-27",
+    "name": "La presse",
+    "decade": 1970,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-27.json"
+  },
+  {
+    "id": "1970-28",
+    "name": "Crosse",
+    "decade": 1970,
+    "house": "Boréal",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "1970/1970-28.json"
+  },
+  {
+    "id": "1970-29",
+    "name": "Médaillon",
+    "decade": 1970,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1970/1970-29.json"
+  },
+  {
+    "id": "1970-30",
+    "name": "Dernière minute",
+    "decade": 1970,
+    "house": "Blason",
+    "rarity": "prestige",
+    "photo": "match",
+    "file": "1970/1970-30.json"
+  },
+  {
+    "id": "1980",
+    "name": "Nordiques",
+    "decade": 1980,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "1980.json"
+  },
+  {
+    "id": "1980-02",
+    "name": "Ligne rouge",
+    "decade": 1980,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "1980/1980-02.json"
+  },
+  {
+    "id": "1980-03",
+    "name": "Cavalcade",
+    "decade": 1980,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-03.json"
+  },
+  {
+    "id": "1980-04",
+    "name": "Timbre",
+    "decade": 1980,
+    "house": "Platine",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "1980/1980-04.json"
+  },
+  {
+    "id": "1980-05",
+    "name": "Escapade",
+    "decade": 1980,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-05.json"
+  },
+  {
+    "id": "1980-06",
+    "name": "Étoiles du nord",
+    "decade": 1980,
+    "house": "Élan",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "1980/1980-06.json"
+  },
+  {
+    "id": "1980-07",
+    "name": "Grand angle",
+    "decade": 1980,
+    "house": "Blason",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "1980/1980-07.json"
+  },
+  {
+    "id": "1980-08",
+    "name": "Le filet",
+    "decade": 1980,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-08.json"
+  },
+  {
+    "id": "1980-09",
+    "name": "Fin de saison",
+    "decade": 1980,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-09.json"
+  },
+  {
+    "id": "1980-10",
+    "name": "Escalier",
+    "decade": 1980,
+    "house": "Gradins",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "1980/1980-10.json"
+  },
+  {
+    "id": "1980-11",
+    "name": "Surprise",
+    "decade": 1980,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "1980/1980-11.json"
+  },
+  {
+    "id": "1980-12",
+    "name": "Repêchage",
+    "decade": 1980,
+    "house": "Platine",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "1980/1980-12.json"
+  },
+  {
+    "id": "1980-13",
+    "name": "Au centre",
+    "decade": 1980,
+    "house": "Boréal",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1980/1980-13.json"
+  },
+  {
+    "id": "1980-14",
+    "name": "Club sélect",
+    "decade": 1980,
+    "house": "Platine",
+    "rarity": "rare",
+    "photo": "portrait",
+    "file": "1980/1980-14.json"
+  },
+  {
+    "id": "1980-15",
+    "name": "Échappée",
+    "decade": 1980,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-15.json"
+  },
+  {
+    "id": "1980-16",
+    "name": "Le trophée",
+    "decade": 1980,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1980/1980-16.json"
+  },
+  {
+    "id": "1980-17",
+    "name": "Télé match",
+    "decade": 1980,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-17.json"
+  },
+  {
+    "id": "1980-18",
+    "name": "Vitesse",
+    "decade": 1980,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-18.json"
+  },
+  {
+    "id": "1980-19",
+    "name": "Hors jeu",
+    "decade": 1980,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1980/1980-19.json"
+  },
+  {
+    "id": "1980-20",
+    "name": "Le fanion",
+    "decade": 1980,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-20.json"
+  },
+  {
+    "id": "1980-21",
+    "name": "Constellation",
+    "decade": 1980,
+    "house": "Boréal",
+    "rarity": "rare",
+    "photo": "portrait",
+    "file": "1980/1980-21.json"
+  },
+  {
+    "id": "1980-22",
+    "name": "Carrière",
+    "decade": 1980,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1980/1980-22.json"
+  },
+  {
+    "id": "1980-23",
+    "name": "Saison régulière",
+    "decade": 1980,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "1980/1980-23.json"
+  },
+  {
+    "id": "1980-24",
+    "name": "Couloir",
+    "decade": 1980,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-24.json"
+  },
+  {
+    "id": "1980-25",
+    "name": "Les as",
+    "decade": 1980,
+    "house": "Blason",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "1980/1980-25.json"
+  },
+  {
+    "id": "1980-26",
+    "name": "Capitale",
+    "decade": 1980,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-26.json"
+  },
+  {
+    "id": "1980-27",
+    "name": "Autocollant",
+    "decade": 1980,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1980/1980-27.json"
+  },
+  {
+    "id": "1980-28",
+    "name": "Coup de patins",
+    "decade": 1980,
+    "house": "Gradins",
+    "rarity": "prestige",
+    "photo": "match",
+    "file": "1980/1980-28.json"
+  },
+  {
+    "id": "1980-29",
+    "name": "Fiche pro",
+    "decade": 1980,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "1980/1980-29.json"
+  },
+  {
+    "id": "1980-30",
+    "name": "Le chandail",
+    "decade": 1980,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "1980/1980-30.json"
+  },
+  {
+    "id": "1990",
+    "name": "Zone",
+    "decade": 1990,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "1990.json"
+  },
+  {
+    "id": "1990-02",
+    "name": "Impact",
+    "decade": 1990,
+    "house": "Objectif",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "1990/1990-02.json"
+  },
+  {
+    "id": "1990-03",
+    "name": "Studio",
+    "decade": 1990,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-03.json"
+  },
+  {
+    "id": "1990-04",
+    "name": "Allumage",
+    "decade": 1990,
+    "house": "Boréal",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1990/1990-04.json"
+  },
+  {
+    "id": "1990-05",
+    "name": "Power play",
+    "decade": 1990,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-05.json"
+  },
+  {
+    "id": "1990-06",
+    "name": "Collection or",
+    "decade": 1990,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-06.json"
+  },
+  {
+    "id": "1990-07",
+    "name": "Linéaire",
+    "decade": 1990,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1990/1990-07.json"
+  },
+  {
+    "id": "1990-08",
+    "name": "Rafale",
+    "decade": 1990,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-08.json"
+  },
+  {
+    "id": "1990-09",
+    "name": "Négatif",
+    "decade": 1990,
+    "house": "Élan",
+    "rarity": "spéciale",
+    "photo": "portrait",
+    "file": "1990/1990-09.json"
+  },
+  {
+    "id": "1990-10",
+    "name": "Ligue d or",
+    "decade": 1990,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1990/1990-10.json"
+  },
+  {
+    "id": "1990-11",
+    "name": "Instantané",
+    "decade": 1990,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-11.json"
+  },
+  {
+    "id": "1990-12",
+    "name": "Décibel",
+    "decade": 1990,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-12.json"
+  },
+  {
+    "id": "1990-13",
+    "name": "Repères",
+    "decade": 1990,
+    "house": "Gradins",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1990/1990-13.json"
+  },
+  {
+    "id": "1990-14",
+    "name": "Piste",
+    "decade": 1990,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-14.json"
+  },
+  {
+    "id": "1990-15",
+    "name": "Météore",
+    "decade": 1990,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-15.json"
+  },
+  {
+    "id": "1990-16",
+    "name": "Flashback",
+    "decade": 1990,
+    "house": "Blason",
+    "rarity": "spéciale",
+    "photo": "portrait",
+    "file": "1990/1990-16.json"
+  },
+  {
+    "id": "1990-17",
+    "name": "Tempo",
+    "decade": 1990,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-17.json"
+  },
+  {
+    "id": "1990-18",
+    "name": "Capsule",
+    "decade": 1990,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-18.json"
+  },
+  {
+    "id": "1990-19",
+    "name": "Coupure",
+    "decade": 1990,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1990/1990-19.json"
+  },
+  {
+    "id": "1990-20",
+    "name": "Vedette",
+    "decade": 1990,
+    "house": "Objectif",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "1990/1990-20.json"
+  },
+  {
+    "id": "1990-21",
+    "name": "Déclic",
+    "decade": 1990,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-21.json"
+  },
+  {
+    "id": "1990-22",
+    "name": "Élite",
+    "decade": 1990,
+    "house": "Boréal",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "1990/1990-22.json"
+  },
+  {
+    "id": "1990-23",
+    "name": "Prolongation",
+    "decade": 1990,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-23.json"
+  },
+  {
+    "id": "1990-24",
+    "name": "Titan",
+    "decade": 1990,
+    "house": "Blason",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "1990/1990-24.json"
+  },
+  {
+    "id": "1990-25",
+    "name": "Tir foudroyant",
+    "decade": 1990,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1990/1990-25.json"
+  },
+  {
+    "id": "1990-26",
+    "name": "Circuit",
+    "decade": 1990,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-26.json"
+  },
+  {
+    "id": "1990-27",
+    "name": "Réfraction",
+    "decade": 1990,
+    "house": "Élan",
+    "rarity": "prestige",
+    "photo": "match",
+    "file": "1990/1990-27.json"
+  },
+  {
+    "id": "1990-28",
+    "name": "Étoile filante",
+    "decade": 1990,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "1990/1990-28.json"
+  },
+  {
+    "id": "1990-29",
+    "name": "Parallaxe",
+    "decade": 1990,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-29.json"
+  },
+  {
+    "id": "1990-30",
+    "name": "Grand format",
+    "decade": 1990,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "1990/1990-30.json"
+  },
+  {
+    "id": "2000",
+    "name": "Turbine",
+    "decade": 2000,
+    "house": "Blason",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "2000.json"
+  },
+  {
+    "id": "2000-02",
+    "name": "Réacteur",
+    "decade": 2000,
+    "house": "Élan",
+    "rarity": "spéciale",
+    "photo": "portrait",
+    "file": "2000/2000-02.json"
+  },
+  {
+    "id": "2000-03",
+    "name": "Propulsion",
+    "decade": 2000,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-03.json"
+  },
+  {
+    "id": "2000-04",
+    "name": "Mercure",
+    "decade": 2000,
+    "house": "Gradins",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-04.json"
+  },
+  {
+    "id": "2000-05",
+    "name": "Carbone",
+    "decade": 2000,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2000/2000-05.json"
+  },
+  {
+    "id": "2000-06",
+    "name": "Écusson",
+    "decade": 2000,
+    "house": "Platine",
+    "rarity": "spéciale",
+    "photo": "portrait",
+    "file": "2000/2000-06.json"
+  },
+  {
+    "id": "2000-07",
+    "name": "Déviation",
+    "decade": 2000,
+    "house": "Boréal",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-07.json"
+  },
+  {
+    "id": "2000-08",
+    "name": "Platine",
+    "decade": 2000,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-08.json"
+  },
+  {
+    "id": "2000-09",
+    "name": "Inclinaison",
+    "decade": 2000,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-09.json"
+  },
+  {
+    "id": "2000-10",
+    "name": "Vélocité",
+    "decade": 2000,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-10.json"
+  },
+  {
+    "id": "2000-11",
+    "name": "Laser",
+    "decade": 2000,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-11.json"
+  },
+  {
+    "id": "2000-12",
+    "name": "Vortex",
+    "decade": 2000,
+    "house": "Gradins",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "2000/2000-12.json"
+  },
+  {
+    "id": "2000-13",
+    "name": "Équipe type",
+    "decade": 2000,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-13.json"
+  },
+  {
+    "id": "2000-14",
+    "name": "Avant garde",
+    "decade": 2000,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-14.json"
+  },
+  {
+    "id": "2000-15",
+    "name": "Lame",
+    "decade": 2000,
+    "house": "Boréal",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "2000/2000-15.json"
+  },
+  {
+    "id": "2000-16",
+    "name": "Plaque",
+    "decade": 2000,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-16.json"
+  },
+  {
+    "id": "2000-17",
+    "name": "Infra rouge",
+    "decade": 2000,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-17.json"
+  },
+  {
+    "id": "2000-18",
+    "name": "Point de mire",
+    "decade": 2000,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-18.json"
+  },
+  {
+    "id": "2000-19",
+    "name": "Énergie",
+    "decade": 2000,
+    "house": "Blason",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-19.json"
+  },
+  {
+    "id": "2000-20",
+    "name": "Signature",
+    "decade": 2000,
+    "house": "Élan",
+    "rarity": "rare",
+    "photo": "portrait",
+    "file": "2000/2000-20.json"
+  },
+  {
+    "id": "2000-21",
+    "name": "Adrénaline",
+    "decade": 2000,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-21.json"
+  },
+  {
+    "id": "2000-22",
+    "name": "Double jeu",
+    "decade": 2000,
+    "house": "Gradins",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-22.json"
+  },
+  {
+    "id": "2000-23",
+    "name": "Aréna",
+    "decade": 2000,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-23.json"
+  },
+  {
+    "id": "2000-24",
+    "name": "Ion",
+    "decade": 2000,
+    "house": "Platine",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "2000/2000-24.json"
+  },
+  {
+    "id": "2000-25",
+    "name": "Panorama",
+    "decade": 2000,
+    "house": "Boréal",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-25.json"
+  },
+  {
+    "id": "2000-26",
+    "name": "Tricolore",
+    "decade": 2000,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2000/2000-26.json"
+  },
+  {
+    "id": "2000-27",
+    "name": "Le gant",
+    "decade": 2000,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2000/2000-27.json"
+  },
+  {
+    "id": "2000-28",
+    "name": "Fibre",
+    "decade": 2000,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2000/2000-28.json"
+  },
+  {
+    "id": "2000-29",
+    "name": "Accélération",
+    "decade": 2000,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2000/2000-29.json"
+  },
+  {
+    "id": "2000-30",
+    "name": "Millénaire",
+    "decade": 2000,
+    "house": "Gradins",
+    "rarity": "prestige",
+    "photo": "match",
+    "file": "2000/2000-30.json"
+  },
+  {
+    "id": "2010",
+    "name": "Ligne de but",
+    "decade": 2010,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2010.json"
+  },
+  {
+    "id": "2010-02",
+    "name": "Coton",
+    "decade": 2010,
+    "house": "Blason",
+    "rarity": "spéciale",
+    "photo": "portrait",
+    "file": "2010/2010-02.json"
+  },
+  {
+    "id": "2010-03",
+    "name": "Recrue",
+    "decade": 2010,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2010/2010-03.json"
+  },
+  {
+    "id": "2010-04",
+    "name": "Entracte",
+    "decade": 2010,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2010/2010-04.json"
+  },
+  {
+    "id": "2010-05",
+    "name": "Altitude",
+    "decade": 2010,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-05.json"
+  },
+  {
+    "id": "2010-06",
+    "name": "Épreuve",
+    "decade": 2010,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2010/2010-06.json"
+  },
+  {
+    "id": "2010-07",
+    "name": "Héritage",
+    "decade": 2010,
+    "house": "Gradins",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "2010/2010-07.json"
+  },
+  {
+    "id": "2010-08",
+    "name": "Repère",
+    "decade": 2010,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-08.json"
+  },
+  {
+    "id": "2010-09",
+    "name": "Patrimoine",
+    "decade": 2010,
+    "house": "Platine",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "2010/2010-09.json"
+  },
+  {
+    "id": "2010-10",
+    "name": "Contact",
+    "decade": 2010,
+    "house": "Blason",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2010/2010-10.json"
+  },
+  {
+    "id": "2010-11",
+    "name": "Gala",
+    "decade": 2010,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-11.json"
+  },
+  {
+    "id": "2010-12",
+    "name": "Édition privée",
+    "decade": 2010,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2010/2010-12.json"
+  },
+  {
+    "id": "2010-13",
+    "name": "Givre",
+    "decade": 2010,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "2010/2010-13.json"
+  },
+  {
+    "id": "2010-14",
+    "name": "Boutique",
+    "decade": 2010,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-14.json"
+  },
+  {
+    "id": "2010-15",
+    "name": "Au sommet",
+    "decade": 2010,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-15.json"
+  },
+  {
+    "id": "2010-16",
+    "name": "Prestige",
+    "decade": 2010,
+    "house": "Boréal",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "2010/2010-16.json"
+  },
+  {
+    "id": "2010-17",
+    "name": "Grand jeu",
+    "decade": 2010,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-17.json"
+  },
+  {
+    "id": "2010-18",
+    "name": "La loge",
+    "decade": 2010,
+    "house": "Blason",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "2010/2010-18.json"
+  },
+  {
+    "id": "2010-19",
+    "name": "Pavois",
+    "decade": 2010,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2010/2010-19.json"
+  },
+  {
+    "id": "2010-20",
+    "name": "Classique",
+    "decade": 2010,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2010/2010-20.json"
+  },
+  {
+    "id": "2010-21",
+    "name": "Étoffe",
+    "decade": 2010,
+    "house": "Élan",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "2010/2010-21.json"
+  },
+  {
+    "id": "2010-22",
+    "name": "Lueur",
+    "decade": 2010,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2010/2010-22.json"
+  },
+  {
+    "id": "2010-23",
+    "name": "La sélection",
+    "decade": 2010,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2010/2010-23.json"
+  },
+  {
+    "id": "2010-24",
+    "name": "Hors série",
+    "decade": 2010,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-24.json"
+  },
+  {
+    "id": "2010-25",
+    "name": "Bannière",
+    "decade": 2010,
+    "house": "Gradins",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2010/2010-25.json"
+  },
+  {
+    "id": "2010-26",
+    "name": "Escouade",
+    "decade": 2010,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2010/2010-26.json"
+  },
+  {
+    "id": "2010-27",
+    "name": "Souvenir",
+    "decade": 2010,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-27.json"
+  },
+  {
+    "id": "2010-28",
+    "name": "Série noire",
+    "decade": 2010,
+    "house": "Blason",
+    "rarity": "prestige",
+    "photo": "match",
+    "file": "2010/2010-28.json"
+  },
+  {
+    "id": "2010-29",
+    "name": "Tactique",
+    "decade": 2010,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-29.json"
+  },
+  {
+    "id": "2010-30",
+    "name": "Conférence",
+    "decade": 2010,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2010/2010-30.json"
+  },
+  {
+    "id": "2020",
+    "name": "Éclats",
+    "decade": 2020,
+    "house": "Boréal",
+    "rarity": "hors-série",
+    "photo": "portrait",
+    "file": "2020.json"
+  },
+  {
+    "id": "2020-02",
+    "name": "Obsidienne",
+    "decade": 2020,
+    "house": "Platine",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "2020/2020-02.json"
+  },
+  {
+    "id": "2020-03",
+    "name": "Électrique",
+    "decade": 2020,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-03.json"
+  },
+  {
+    "id": "2020-04",
+    "name": "Convergence",
+    "decade": 2020,
+    "house": "Élan",
+    "rarity": "spéciale",
+    "photo": "match",
+    "file": "2020/2020-04.json"
+  },
+  {
+    "id": "2020-05",
+    "name": "Infrarouge",
+    "decade": 2020,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2020/2020-05.json"
+  },
+  {
+    "id": "2020-06",
+    "name": "Luxe noir",
+    "decade": 2020,
+    "house": "Gradins",
+    "rarity": "spéciale",
+    "photo": "portrait",
+    "file": "2020/2020-06.json"
+  },
+  {
+    "id": "2020-07",
+    "name": "Contour",
+    "decade": 2020,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2020/2020-07.json"
+  },
+  {
+    "id": "2020-08",
+    "name": "Fragment",
+    "decade": 2020,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-08.json"
+  },
+  {
+    "id": "2020-09",
+    "name": "Minuit",
+    "decade": 2020,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-09.json"
+  },
+  {
+    "id": "2020-10",
+    "name": "Impact direct",
+    "decade": 2020,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2020/2020-10.json"
+  },
+  {
+    "id": "2020-11",
+    "name": "Halo",
+    "decade": 2020,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-11.json"
+  },
+  {
+    "id": "2020-12",
+    "name": "Suprême",
+    "decade": 2020,
+    "house": "Élan",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "2020/2020-12.json"
+  },
+  {
+    "id": "2020-13",
+    "name": "Flux",
+    "decade": 2020,
+    "house": "Blason",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2020/2020-13.json"
+  },
+  {
+    "id": "2020-14",
+    "name": "Banc des as",
+    "decade": 2020,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "portrait",
+    "file": "2020/2020-14.json"
+  },
+  {
+    "id": "2020-15",
+    "name": "Vitrage",
+    "decade": 2020,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-15.json"
+  },
+  {
+    "id": "2020-16",
+    "name": "Phase",
+    "decade": 2020,
+    "house": "Gradins",
+    "rarity": "rare",
+    "photo": "match",
+    "file": "2020/2020-16.json"
+  },
+  {
+    "id": "2020-17",
+    "name": "Miroir",
+    "decade": 2020,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-17.json"
+  },
+  {
+    "id": "2020-18",
+    "name": "Angle mort",
+    "decade": 2020,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-18.json"
+  },
+  {
+    "id": "2020-19",
+    "name": "Éclipse",
+    "decade": 2020,
+    "house": "Boréal",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2020/2020-19.json"
+  },
+  {
+    "id": "2020-20",
+    "name": "Réseau",
+    "decade": 2020,
+    "house": "Platine",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-20.json"
+  },
+  {
+    "id": "2020-21",
+    "name": "Tirage limité",
+    "decade": 2020,
+    "house": "Blason",
+    "rarity": "rare",
+    "photo": "portrait",
+    "file": "2020/2020-21.json"
+  },
+  {
+    "id": "2020-22",
+    "name": "Patins libres",
+    "decade": 2020,
+    "house": "Élan",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2020/2020-22.json"
+  },
+  {
+    "id": "2020-23",
+    "name": "Sommet",
+    "decade": 2020,
+    "house": "Objectif",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-23.json"
+  },
+  {
+    "id": "2020-24",
+    "name": "Rayonnement",
+    "decade": 2020,
+    "house": "Gradins",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-24.json"
+  },
+  {
+    "id": "2020-25",
+    "name": "Faisceau",
+    "decade": 2020,
+    "house": "Objectif",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2020/2020-25.json"
+  },
+  {
+    "id": "2020-26",
+    "name": "Prélude",
+    "decade": 2020,
+    "house": "Gradins",
+    "rarity": "prestige",
+    "photo": "match",
+    "file": "2020/2020-26.json"
+  },
+  {
+    "id": "2020-27",
+    "name": "Densité",
+    "decade": 2020,
+    "house": "Boréal",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-27.json"
+  },
+  {
+    "id": "2020-28",
+    "name": "Surface",
+    "decade": 2020,
+    "house": "Platine",
+    "rarity": "hors-série",
+    "photo": "match",
+    "file": "2020/2020-28.json"
+  },
+  {
+    "id": "2020-29",
+    "name": "Arctique",
+    "decade": 2020,
+    "house": "Blason",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-29.json"
+  },
+  {
+    "id": "2020-30",
+    "name": "Ultra",
+    "decade": 2020,
+    "house": "Élan",
+    "rarity": "courante",
+    "photo": "match",
+    "file": "2020/2020-30.json"
+  }
+]

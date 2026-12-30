@@ -1,0 +1,52 @@
+{
+  "name": "Les glorieux",
+  "frame": "1970-09.png",
+  "mask": "1970-09-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    55,
+    105,
+    390,
+    500
+  ],
+  "logo": {
+    "x": 250,
+    "y": 565,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "AlfaSlabOne-400",
+      "x": 250,
+      "y": 673.86,
+      "w": 352,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 250,
+      "y": 71.38,
+      "w": 308,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

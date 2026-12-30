@@ -1,0 +1,52 @@
+{
+  "name": "Titan",
+  "frame": "1990-24.png",
+  "mask": "1990-24-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    5,
+    5,
+    490,
+    670
+  ],
+  "logo": {
+    "x": 250,
+    "y": 640,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 250,
+      "y": 542.64,
+      "w": 360,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Kanit-900i",
+      "x": 250,
+      "y": 86.34,
+      "w": 245,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "team": "PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Parallaxe",
+  "frame": "1990-29.png",
+  "mask": "1990-29-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    485
+  ],
+  "logo": {
+    "x": 130,
+    "y": 380,
+    "w": 180
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 461.98,
+      "y": 438.8,
+      "w": 378,
+      "h": 53.2,
+      "c": "#10151f",
+      "rot": -6,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 340,
+      "y": 71.34,
+      "w": 258,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "team": "PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Coupure",
+  "frame": "1990-19.png",
+  "mask": "1990-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    680
+  ],
+  "logo": {
+    "x": 420,
+    "y": 545,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Kanit-900i",
+      "x": 218.06,
+      "y": 622.38,
+      "w": 281,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": -10,
+      "sk": -8
+    },
+    {
+      "key": "club",
+      "font": "BebasNeue-400",
+      "x": 290,
+      "y": 681.34,
+      "w": 347,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "club": "PITTSBURGH PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

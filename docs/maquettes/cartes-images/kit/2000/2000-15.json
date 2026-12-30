@@ -1,0 +1,52 @@
+{
+  "name": "Lame",
+  "frame": "2000-15.png",
+  "mask": "2000-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    660
+  ],
+  "logo": {
+    "x": 80,
+    "y": 530,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Exo2-800i",
+      "x": 293.12,
+      "y": 604.67,
+      "w": 263,
+      "h": 56.1,
+      "c": "#ffffff",
+      "rot": -9,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-800",
+      "x": 295,
+      "y": 666.34,
+      "w": 214,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROME",
+    "last": "IGINLA",
+    "logo": "CGY-1980"
+  }
+}

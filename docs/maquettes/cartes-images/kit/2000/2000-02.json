@@ -1,0 +1,52 @@
+{
+  "name": "Réacteur",
+  "frame": "2000-02.png",
+  "mask": "2000-02-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    20,
+    25,
+    460,
+    570
+  ],
+  "logo": {
+    "x": 250,
+    "y": 590,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 250,
+      "y": 673.86,
+      "w": 387,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Rajdhani-700",
+      "x": 250,
+      "y": 65.08,
+      "w": 267,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "team": "FLAMES",
+    "logo": "CGY-1980"
+  }
+}

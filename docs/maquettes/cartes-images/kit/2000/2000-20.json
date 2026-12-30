@@ -1,0 +1,52 @@
+{
+  "name": "Signature",
+  "frame": "2000-20.png",
+  "mask": "2000-20-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    40,
+    30,
+    420,
+    485
+  ],
+  "logo": {
+    "x": 95,
+    "y": 585,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Kanit-900i",
+      "x": 310,
+      "y": 595.12,
+      "w": 289,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "Rajdhani-700",
+      "x": 310,
+      "y": 642.56,
+      "w": 231,
+      "h": 21.3,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "city": "CALGARY",
+    "logo": "CGY-1980"
+  }
+}

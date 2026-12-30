@@ -1,0 +1,52 @@
+{
+  "name": "Contour",
+  "frame": "2020-07.png",
+  "mask": "2020-07-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    425
+  ],
+  "logo": {
+    "x": 75,
+    "y": 415,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Exo2-800i",
+      "x": 400,
+      "y": 445.62,
+      "w": 390,
+      "h": 44,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "Orbitron-700",
+      "x": 530,
+      "y": 377.6,
+      "w": 191,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "MCDAVID",
+    "logo": "EDM-2017"
+  }
+}

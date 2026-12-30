@@ -1,0 +1,52 @@
+{
+  "name": "Carbone",
+  "frame": "2000-05.png",
+  "mask": "2000-05-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    610
+  ],
+  "logo": {
+    "x": 80,
+    "y": 555,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 302.28,
+      "y": 576.24,
+      "w": 266,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": -8,
+      "sk": -8
+    },
+    {
+      "key": "club",
+      "font": "Michroma-400",
+      "x": 260,
+      "y": 670.08,
+      "w": 369,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "club": "CALGARY FLAMES",
+    "logo": "CGY-1980"
+  }
+}

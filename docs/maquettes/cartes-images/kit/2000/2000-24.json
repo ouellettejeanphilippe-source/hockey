@@ -1,0 +1,52 @@
+{
+  "name": "Ion",
+  "frame": "2000-24.png",
+  "mask": "2000-24-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    5,
+    0,
+    490,
+    680
+  ],
+  "logo": {
+    "x": 415,
+    "y": 125,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Orbitron-700",
+      "x": 250,
+      "y": 644.17,
+      "w": 356,
+      "h": 54,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "RussoOne-400",
+      "x": 150,
+      "y": 67.6,
+      "w": 209,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROME",
+    "last": "IGINLA",
+    "logo": "CGY-1980"
+  }
+}

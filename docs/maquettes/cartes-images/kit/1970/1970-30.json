@@ -1,0 +1,52 @@
+{
+  "name": "Dernière minute",
+  "frame": "1970-30.png",
+  "mask": "1970-30-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    25,
+    20,
+    450,
+    645
+  ],
+  "logo": {
+    "x": 435,
+    "y": 560,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Ultra-400",
+      "x": 208.37,
+      "y": 602.32,
+      "w": 312,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": -11,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "AlfaSlabOne-400",
+      "x": 260,
+      "y": 677.6,
+      "w": 227,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "city": "BUFFALO",
+    "logo": "BUF-1970"
+  }
+}

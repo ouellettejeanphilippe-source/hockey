@@ -1,0 +1,52 @@
+{
+  "name": "Boutique",
+  "frame": "2010-14.png",
+  "mask": "2010-14-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    35,
+    30,
+    630,
+    325
+  ],
+  "logo": {
+    "x": 105,
+    "y": 395,
+    "w": 192
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "PlayfairDisplay-700i",
+      "x": 425,
+      "y": 413.86,
+      "w": 369,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "Michroma-400",
+      "x": 425,
+      "y": 462.56,
+      "w": 205,
+      "h": 21.3,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "city": "MONTRÉAL",
+    "logo": "MTL-1956"
+  }
+}

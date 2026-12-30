@@ -1,0 +1,52 @@
+{
+  "name": "Givre",
+  "frame": "2010-13.png",
+  "mask": "2010-13-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    625
+  ],
+  "logo": {
+    "x": 420,
+    "y": 580,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Rajdhani-700",
+      "x": 180,
+      "y": 615.12,
+      "w": 271,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-600",
+      "x": 235,
+      "y": 665.08,
+      "w": 196,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CAREY",
+    "last": "PRICE",
+    "logo": "MTL-1956"
+  }
+}

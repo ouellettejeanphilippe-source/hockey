@@ -1,0 +1,52 @@
+{
+  "name": "Impact direct",
+  "frame": "2020-10.png",
+  "mask": "2020-10-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    500
+  ],
+  "logo": {
+    "x": 100,
+    "y": 385,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 436.84,
+      "y": 412.48,
+      "w": 341,
+      "h": 49.5,
+      "c": "#10151f",
+      "rot": -6,
+      "sk": -8
+    },
+    {
+      "key": "city",
+      "font": "BarlowCondensed-800",
+      "x": 440,
+      "y": 480.08,
+      "w": 267,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "city": "EDMONTON",
+    "logo": "EDM-2017"
+  }
+}

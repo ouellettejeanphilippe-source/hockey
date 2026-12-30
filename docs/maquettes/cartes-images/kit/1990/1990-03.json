@@ -1,0 +1,52 @@
+{
+  "name": "Studio",
+  "frame": "1990-03.png",
+  "mask": "1990-03-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    35,
+    35,
+    430,
+    540
+  ],
+  "logo": {
+    "x": 250,
+    "y": 570,
+    "w": 160
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BigShouldersDisplay-700",
+      "x": 250,
+      "y": 668.86,
+      "w": 334,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "BarlowCondensed-800",
+      "x": 250,
+      "y": 52.56,
+      "w": 289,
+      "h": 21.3,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "club": "PITTSBURGH PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

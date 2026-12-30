@@ -1,0 +1,52 @@
+{
+  "name": "Circuit",
+  "frame": "1990-26.png",
+  "mask": "1990-26-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    80,
+    0,
+    420,
+    700
+  ],
+  "logo": {
+    "x": 80,
+    "y": 100,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "BebasNeue-400",
+      "x": 62.64,
+      "y": 425,
+      "w": 427,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": -90,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "Exo2-800i",
+      "x": 131.72,
+      "y": 540,
+      "w": 210,
+      "h": 33,
+      "c": "#10151f",
+      "rot": -90,
+      "sk": -8
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

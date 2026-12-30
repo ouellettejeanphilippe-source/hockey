@@ -1,0 +1,52 @@
+{
+  "name": "Vedette",
+  "frame": "1990-20.png",
+  "mask": "1990-20-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    15,
+    105,
+    470,
+    595
+  ],
+  "logo": {
+    "x": 75,
+    "y": 80,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Anton-400",
+      "x": 310,
+      "y": 87.68,
+      "w": 312,
+      "h": 63.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "Kanit-900i",
+      "x": 205,
+      "y": 141.34,
+      "w": 187,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

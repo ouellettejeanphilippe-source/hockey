@@ -1,0 +1,52 @@
+{
+  "name": "Bannière",
+  "frame": "2010-25.png",
+  "mask": "2010-25-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    20,
+    70,
+    460,
+    620
+  ],
+  "logo": {
+    "x": 85,
+    "y": 610,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "PlayfairDisplay-700",
+      "x": 250,
+      "y": 55.12,
+      "w": 401,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Rajdhani-700",
+      "x": 330,
+      "y": 662.6,
+      "w": 267,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

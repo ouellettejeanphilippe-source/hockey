@@ -1,0 +1,52 @@
+{
+  "name": "Propulsion",
+  "frame": "2000-03.png",
+  "mask": "2000-03-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    500
+  ],
+  "logo": {
+    "x": 610,
+    "y": 375,
+    "w": 193
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "RussoOne-400",
+      "x": 307.24,
+      "y": 441.31,
+      "w": 315,
+      "h": 60.4,
+      "c": "#ffffff",
+      "rot": -6,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "Exo2-800i",
+      "x": 271.05,
+      "y": 365.03,
+      "w": 205,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": -6,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROME",
+    "last": "IGINLA",
+    "logo": "CGY-1980"
+  }
+}

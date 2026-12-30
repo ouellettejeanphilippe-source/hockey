@@ -1,0 +1,52 @@
+{
+  "name": "Repère",
+  "frame": "2010-08.png",
+  "mask": "2010-08-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "logo": {
+    "x": 375,
+    "y": 565,
+    "w": 208
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 180,
+      "y": 616.38,
+      "w": 267,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BarlowCondensed-600",
+      "x": 250,
+      "y": 682.6,
+      "w": 445,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

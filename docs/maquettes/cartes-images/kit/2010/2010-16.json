@@ -1,0 +1,52 @@
+{
+  "name": "Prestige",
+  "frame": "2010-16.png",
+  "mask": "2010-16-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    35,
+    15,
+    430,
+    595
+  ],
+  "logo": {
+    "x": 410,
+    "y": 105,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "PlayfairDisplay-700",
+      "x": 250,
+      "y": 665.12,
+      "w": 347,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "season",
+      "font": "BarlowCondensed-600",
+      "x": 87.48,
+      "y": 149.67,
+      "w": 134,
+      "h": 24.8,
+      "c": "#10151f",
+      "rot": -58,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "logo": "MTL-1956",
+    "season": "2014–15"
+  }
+}

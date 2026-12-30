@@ -1,0 +1,52 @@
+{
+  "name": "La presse",
+  "frame": "1970-27.png",
+  "mask": "1970-27-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    20,
+    20,
+    660,
+    430
+  ],
+  "logo": {
+    "x": 350,
+    "y": 400,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 165,
+      "y": 458.31,
+      "w": 227,
+      "h": 37.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "AlfaSlabOne-400",
+      "x": 530,
+      "y": 457.6,
+      "w": 240,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

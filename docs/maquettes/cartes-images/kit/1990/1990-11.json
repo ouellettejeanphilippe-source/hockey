@@ -1,0 +1,52 @@
+{
+  "name": "Instantané",
+  "frame": "1990-11.png",
+  "mask": "1990-11-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    25,
+    30,
+    650,
+    385
+  ],
+  "logo": {
+    "x": 630,
+    "y": 430,
+    "w": 160
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Anton-400",
+      "x": 215,
+      "y": 462.6,
+      "w": 343,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BarlowCondensed-800",
+      "x": 505,
+      "y": 453.82,
+      "w": 138,
+      "h": 24.8,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "team": "PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

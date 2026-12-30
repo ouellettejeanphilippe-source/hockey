@@ -1,0 +1,52 @@
+{
+  "name": "Collection or",
+  "frame": "1990-06.png",
+  "mask": "1990-06-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    45,
+    30,
+    410,
+    545
+  ],
+  "logo": {
+    "x": 410,
+    "y": 570,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 190,
+      "y": 608.86,
+      "w": 271,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BigShouldersDisplay-700",
+      "x": 250,
+      "y": 668.82,
+      "w": 218,
+      "h": 24.8,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "team": "PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

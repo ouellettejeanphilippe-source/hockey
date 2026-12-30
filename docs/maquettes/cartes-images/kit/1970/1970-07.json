@@ -1,0 +1,52 @@
+{
+  "name": "Billet",
+  "frame": "1970-07.png",
+  "mask": "1970-07-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    35,
+    35,
+    510,
+    430
+  ],
+  "logo": {
+    "x": 610,
+    "y": 90,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Graduate-400",
+      "x": 598.56,
+      "y": 305,
+      "w": 280,
+      "h": 46.3,
+      "c": "#ffffff",
+      "rot": 90,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "ArchivoBlack-400",
+      "x": 290,
+      "y": 456.34,
+      "w": 334,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

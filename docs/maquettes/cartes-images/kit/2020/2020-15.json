@@ -1,0 +1,52 @@
+{
+  "name": "Vitrage",
+  "frame": "2020-15.png",
+  "mask": "2020-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    0,
+    10,
+    500,
+    670
+  ],
+  "logo": {
+    "x": 420,
+    "y": 570,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "RussoOne-400",
+      "x": 195,
+      "y": 604.64,
+      "w": 263,
+      "h": 41.3,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "BigShouldersDisplay-700",
+      "x": 255,
+      "y": 673.82,
+      "w": 312,
+      "h": 24.8,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "club": "EDMONTON OILERS",
+    "logo": "EDM-2017"
+  }
+}

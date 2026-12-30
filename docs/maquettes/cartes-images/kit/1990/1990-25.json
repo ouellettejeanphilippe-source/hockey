@@ -1,0 +1,52 @@
+{
+  "name": "Tir foudroyant",
+  "frame": "1990-25.png",
+  "mask": "1990-25-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    500
+  ],
+  "logo": {
+    "x": 610,
+    "y": 90,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Kanit-900i",
+      "x": 296.23,
+      "y": 69.11,
+      "w": 394,
+      "h": 39.9,
+      "c": "#ffffff",
+      "rot": -5,
+      "sk": -8
+    },
+    {
+      "key": "club",
+      "font": "Exo2-800i",
+      "x": 425,
+      "y": 482.6,
+      "w": 441,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "club": "PITTSBURGH PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

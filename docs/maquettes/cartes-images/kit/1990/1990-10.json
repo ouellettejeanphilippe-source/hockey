@@ -1,0 +1,52 @@
+{
+  "name": "Ligue d or",
+  "frame": "1990-10.png",
+  "mask": "1990-10-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "logo": {
+    "x": 425,
+    "y": 600,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "BigShouldersDisplay-700",
+      "x": 213.37,
+      "y": 612.32,
+      "w": 285,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": -11,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "Teko-500",
+      "x": 151.92,
+      "y": 554.9,
+      "w": 151,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": -11,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

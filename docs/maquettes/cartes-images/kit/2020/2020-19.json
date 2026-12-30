@@ -1,0 +1,52 @@
+{
+  "name": "Éclipse",
+  "frame": "2020-19.png",
+  "mask": "2020-19-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    25,
+    20,
+    650,
+    460
+  ],
+  "logo": {
+    "x": 585,
+    "y": 250,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "PlayfairDisplay-700i",
+      "x": 315,
+      "y": 442.6,
+      "w": 374,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "season",
+      "font": "Teko-500",
+      "x": 190,
+      "y": 73.82,
+      "w": 147,
+      "h": 24.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "logo": "EDM-2017",
+    "season": "2024–25"
+  }
+}

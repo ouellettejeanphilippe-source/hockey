@@ -1,0 +1,52 @@
+{
+  "name": "Pavillon",
+  "frame": "1970-26.png",
+  "mask": "1970-26-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    30,
+    30,
+    365,
+    640
+  ],
+  "logo": {
+    "x": 430,
+    "y": 90,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Ultra-400",
+      "x": 414.84,
+      "y": 420,
+      "w": 401,
+      "h": 56.8,
+      "c": "#10151f",
+      "rot": 90,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Anton-400",
+      "x": 220,
+      "y": 632.6,
+      "w": 289,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Énergie",
+  "frame": "2000-19.png",
+  "mask": "2000-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    645
+  ],
+  "logo": {
+    "x": 70,
+    "y": 95,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Kanit-900i",
+      "x": 250,
+      "y": 632.26,
+      "w": 356,
+      "h": 62.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "Exo2-800i",
+      "x": 170,
+      "y": 557.89,
+      "w": 195,
+      "h": 36.3,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": -8
+    }
+  ],
+  "example": {
+    "first": "JAROME",
+    "last": "IGINLA",
+    "logo": "CGY-1980"
+  }
+}

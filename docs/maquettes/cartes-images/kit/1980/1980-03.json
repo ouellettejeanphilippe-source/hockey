@@ -1,0 +1,52 @@
+{
+  "name": "Cavalcade",
+  "frame": "1980-03.png",
+  "mask": "1980-03-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    40,
+    25,
+    445,
+    645
+  ],
+  "logo": {
+    "x": 60,
+    "y": 90,
+    "w": 116
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "RussoOne-400",
+      "x": 282,
+      "y": 91.28,
+      "w": 263,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": -7,
+      "sk": -8
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 320,
+      "y": 662.6,
+      "w": 298,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

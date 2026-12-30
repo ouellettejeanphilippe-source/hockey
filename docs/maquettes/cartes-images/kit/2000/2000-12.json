@@ -1,0 +1,52 @@
+{
+  "name": "Vortex",
+  "frame": "2000-12.png",
+  "mask": "2000-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    45,
+    20,
+    410,
+    530
+  ],
+  "logo": {
+    "x": 255,
+    "y": 545,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "RussoOne-400",
+      "x": 250,
+      "y": 657.64,
+      "w": 356,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "Michroma-400",
+      "x": 250,
+      "y": 58.82,
+      "w": 231,
+      "h": 24.8,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "city": "CALGARY",
+    "logo": "CGY-1980"
+  }
+}

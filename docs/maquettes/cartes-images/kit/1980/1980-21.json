@@ -1,0 +1,52 @@
+{
+  "name": "Constellation",
+  "frame": "1980-21.png",
+  "mask": "1980-21-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    10,
+    70,
+    480,
+    545
+  ],
+  "logo": {
+    "x": 250,
+    "y": 630,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Anton-400",
+      "x": 250,
+      "y": 77.68,
+      "w": 374,
+      "h": 63.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "Graduate-400",
+      "x": 250,
+      "y": 153.86,
+      "w": 236,
+      "h": 39,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "PETER",
+    "last": "STASTNY",
+    "logo": "QUE"
+  }
+}

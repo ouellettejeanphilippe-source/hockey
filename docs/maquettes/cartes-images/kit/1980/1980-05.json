@@ -1,0 +1,52 @@
+{
+  "name": "Escapade",
+  "frame": "1980-05.png",
+  "mask": "1980-05-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    15,
+    25,
+    660,
+    455
+  ],
+  "logo": {
+    "x": 595,
+    "y": 390,
+    "w": 180
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Anton-400",
+      "x": 250,
+      "y": 455.12,
+      "w": 396,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "RussoOne-400",
+      "x": 270,
+      "y": 73.86,
+      "w": 240,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

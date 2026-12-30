@@ -1,0 +1,52 @@
+{
+  "name": "La sélection",
+  "frame": "2010-23.png",
+  "mask": "2010-23-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    35,
+    45,
+    430,
+    445
+  ],
+  "logo": {
+    "x": 90,
+    "y": 55,
+    "w": 128
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "BigShouldersDisplay-700",
+      "x": 250,
+      "y": 617.73,
+      "w": 352,
+      "h": 78.1,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-600",
+      "x": 250,
+      "y": 528.82,
+      "w": 187,
+      "h": 24.8,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CAREY",
+    "last": "PRICE",
+    "logo": "MTL-1956"
+  }
+}

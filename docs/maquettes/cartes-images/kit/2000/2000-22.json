@@ -1,0 +1,52 @@
+{
+  "name": "Double jeu",
+  "frame": "2000-22.png",
+  "mask": "2000-22-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    0,
+    10,
+    500,
+    640
+  ],
+  "logo": {
+    "x": 415,
+    "y": 595,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Teko-500",
+      "x": 200,
+      "y": 641.09,
+      "w": 263,
+      "h": 59.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": -8
+    },
+    {
+      "key": "team",
+      "font": "Michroma-400",
+      "x": 320,
+      "y": 60.08,
+      "w": 271,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "team": "FLAMES",
+    "logo": "CGY-1980"
+  }
+}

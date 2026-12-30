@@ -1,0 +1,52 @@
+{
+  "name": "Platine",
+  "frame": "2000-08.png",
+  "mask": "2000-08-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    25,
+    15,
+    450,
+    660
+  ],
+  "logo": {
+    "x": 100,
+    "y": 545,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Exo2-800i",
+      "x": 300,
+      "y": 638.9,
+      "w": 325,
+      "h": 53.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "Rajdhani-700",
+      "x": 295,
+      "y": 566.34,
+      "w": 200,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROME",
+    "last": "IGINLA",
+    "logo": "CGY-1980"
+  }
+}

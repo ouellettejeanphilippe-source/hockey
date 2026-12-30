@@ -1,0 +1,52 @@
+{
+  "name": "Angle mort",
+  "frame": "2020-18.png",
+  "mask": "2020-18-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    30,
+    0,
+    455,
+    700
+  ],
+  "logo": {
+    "x": 80,
+    "y": 600,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "RussoOne-400",
+      "x": 312.93,
+      "y": 623.51,
+      "w": 270,
+      "h": 52.8,
+      "c": "#ffffff",
+      "rot": -9,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "Teko-500",
+      "x": 305,
+      "y": 683.82,
+      "w": 227,
+      "h": 24.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "MCDAVID",
+    "logo": "EDM-2017"
+  }
+}

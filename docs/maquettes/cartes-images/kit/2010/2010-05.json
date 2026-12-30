@@ -1,0 +1,52 @@
+{
+  "name": "Altitude",
+  "frame": "2010-05.png",
+  "mask": "2010-05-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    10,
+    10,
+    480,
+    680
+  ],
+  "logo": {
+    "x": 70,
+    "y": 610,
+    "w": 160
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "BigShouldersDisplay-700",
+      "x": 290,
+      "y": 651.42,
+      "w": 298,
+      "h": 60.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-600",
+      "x": 230,
+      "y": 575.08,
+      "w": 205,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CAREY",
+    "last": "PRICE",
+    "logo": "MTL-1956"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Prolongation",
+  "frame": "1990-23.png",
+  "mask": "1990-23-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    10,
+    10,
+    480,
+    680
+  ],
+  "logo": {
+    "x": 75,
+    "y": 625,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 310,
+      "y": 650.12,
+      "w": 303,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BarlowCondensed-800",
+      "x": 76.34,
+      "y": 290,
+      "w": 307,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": -90,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "team": "PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

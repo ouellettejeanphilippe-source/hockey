@@ -1,0 +1,52 @@
+{
+  "name": "Phase",
+  "frame": "2020-16.png",
+  "mask": "2020-16-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    10,
+    10,
+    675,
+    475
+  ],
+  "logo": {
+    "x": 360,
+    "y": 415,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "first",
+      "font": "Michroma-400",
+      "x": 170,
+      "y": 432.78,
+      "w": 176,
+      "h": 36,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "last",
+      "font": "Exo2-800i",
+      "x": 545,
+      "y": 434.91,
+      "w": 180,
+      "h": 42,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "MCDAVID",
+    "logo": "EDM-2017"
+  }
+}

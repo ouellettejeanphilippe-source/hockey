@@ -1,0 +1,52 @@
+{
+  "name": "Surprise",
+  "frame": "1980-11.png",
+  "mask": "1980-11-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    20,
+    95,
+    460,
+    520
+  ],
+  "logo": {
+    "x": 85,
+    "y": 560,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 250,
+      "y": 77.64,
+      "w": 334,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 290,
+      "y": 663.86,
+      "w": 338,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Halo",
+  "frame": "2020-11.png",
+  "mask": "2020-11-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    5,
+    15,
+    490,
+    630
+  ],
+  "logo": {
+    "x": 95,
+    "y": 555,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BigShouldersDisplay-700",
+      "x": 280,
+      "y": 650.12,
+      "w": 334,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "Michroma-400",
+      "x": 350,
+      "y": 80.08,
+      "w": 227,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "club": "EDMONTON OILERS",
+    "logo": "EDM-2017"
+  }
+}

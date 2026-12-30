@@ -1,0 +1,52 @@
+{
+  "name": "Réfraction",
+  "frame": "1990-27.png",
+  "mask": "1990-27-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    10,
+    0,
+    480,
+    640
+  ],
+  "logo": {
+    "x": 105,
+    "y": 570,
+    "w": 193
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Kanit-900i",
+      "x": 336.87,
+      "y": 621.34,
+      "w": 271,
+      "h": 60.4,
+      "c": "#ffffff",
+      "rot": -5,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-800",
+      "x": 330,
+      "y": 680.08,
+      "w": 236,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

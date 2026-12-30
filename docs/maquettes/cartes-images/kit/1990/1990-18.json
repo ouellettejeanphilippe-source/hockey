@@ -1,0 +1,52 @@
+{
+  "name": "Capsule",
+  "frame": "1990-18.png",
+  "mask": "1990-18-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    60,
+    10,
+    380,
+    605
+  ],
+  "logo": {
+    "x": 65,
+    "y": 560,
+    "w": 160
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 270,
+      "y": 656.38,
+      "w": 352,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "Anton-400",
+      "x": 451.18,
+      "y": 305,
+      "w": 298,
+      "h": 24.8,
+      "c": "#10151f",
+      "rot": 90,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "city": "PITTSBURGH",
+    "logo": "PIT-1992"
+  }
+}

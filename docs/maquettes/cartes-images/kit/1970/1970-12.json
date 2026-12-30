@@ -1,0 +1,52 @@
+{
+  "name": "La relève",
+  "frame": "1970-12.png",
+  "mask": "1970-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    20,
+    40,
+    460,
+    605
+  ],
+  "logo": {
+    "x": 425,
+    "y": 80,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Graduate-400",
+      "x": 215,
+      "y": 81.4,
+      "w": 255,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "Anton-400",
+      "x": 250,
+      "y": 682.64,
+      "w": 445,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "city": "BUFFALO",
+    "logo": "BUF-1970"
+  }
+}

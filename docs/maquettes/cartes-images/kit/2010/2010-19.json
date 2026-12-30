@@ -1,0 +1,52 @@
+{
+  "name": "Pavois",
+  "frame": "2010-19.png",
+  "mask": "2010-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    20,
+    20,
+    395,
+    660
+  ],
+  "logo": {
+    "x": 430,
+    "y": 620,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Anton-400",
+      "x": 437.36,
+      "y": 240,
+      "w": 329,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 90,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-600",
+      "x": 443.66,
+      "y": 495,
+      "w": 107,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 90,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CAREY",
+    "last": "PRICE",
+    "logo": "MTL-1956"
+  }
+}

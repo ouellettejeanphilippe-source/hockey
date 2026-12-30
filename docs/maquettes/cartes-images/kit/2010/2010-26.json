@@ -1,0 +1,52 @@
+{
+  "name": "Escouade",
+  "frame": "2010-26.png",
+  "mask": "2010-26-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    625
+  ],
+  "logo": {
+    "x": 90,
+    "y": 560,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "BigShouldersDisplay-700",
+      "x": 306.84,
+      "y": 591.01,
+      "w": 278,
+      "h": 59.4,
+      "c": "#10151f",
+      "rot": -5,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-800",
+      "x": 320,
+      "y": 661.34,
+      "w": 214,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CAREY",
+    "last": "PRICE",
+    "logo": "MTL-1956"
+  }
+}

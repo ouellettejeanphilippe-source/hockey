@@ -1,0 +1,52 @@
+{
+  "name": "Arctique",
+  "frame": "2020-29.png",
+  "mask": "2020-29-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    25,
+    25,
+    450,
+    620
+  ],
+  "logo": {
+    "x": 80,
+    "y": 550,
+    "w": 160
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Exo2-800i",
+      "x": 275,
+      "y": 647.64,
+      "w": 360,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Teko-500",
+      "x": 325,
+      "y": 563.82,
+      "w": 271,
+      "h": 24.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "team": "OILERS",
+    "logo": "EDM-2017"
+  }
+}

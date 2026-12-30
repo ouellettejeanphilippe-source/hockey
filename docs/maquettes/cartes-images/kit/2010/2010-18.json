@@ -1,0 +1,52 @@
+{
+  "name": "La loge",
+  "frame": "2010-18.png",
+  "mask": "2010-18-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    40,
+    40,
+    620,
+    435
+  ],
+  "logo": {
+    "x": 355,
+    "y": 425,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "first",
+      "font": "PlayfairDisplay-700",
+      "x": 175,
+      "y": 433.86,
+      "w": 191,
+      "h": 39,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "last",
+      "font": "PlayfairDisplay-700i",
+      "x": 530,
+      "y": 438.9,
+      "w": 196,
+      "h": 53.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CAREY",
+    "last": "PRICE",
+    "logo": "MTL-1956"
+  }
+}

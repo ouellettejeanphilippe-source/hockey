@@ -1,0 +1,52 @@
+{
+  "name": "Au centre",
+  "frame": "1980-13.png",
+  "mask": "1980-13-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    90,
+    20,
+    560,
+    460
+  ],
+  "logo": {
+    "x": 80,
+    "y": 95,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 71.38,
+      "y": 315,
+      "w": 280,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": -90,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 455,
+      "y": 453.86,
+      "w": 343,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Vitesse",
+  "frame": "1980-18.png",
+  "mask": "1980-18-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    0,
+    5,
+    500,
+    675
+  ],
+  "logo": {
+    "x": 85,
+    "y": 595,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "RussoOne-400",
+      "x": 302.72,
+      "y": 641.22,
+      "w": 307,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 8,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Anton-400",
+      "x": 328.21,
+      "y": 67.76,
+      "w": 229,
+      "h": 36.3,
+      "c": "#ffffff",
+      "rot": 8,
+      "sk": -8
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

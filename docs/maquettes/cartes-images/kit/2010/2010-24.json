@@ -1,0 +1,52 @@
+{
+  "name": "Hors série",
+  "frame": "2010-24.png",
+  "mask": "2010-24-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    25,
+    20,
+    650,
+    460
+  ],
+  "logo": {
+    "x": 610,
+    "y": 95,
+    "w": 192
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Oswald-500",
+      "x": 200,
+      "y": 438.86,
+      "w": 338,
+      "h": 39,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BarlowCondensed-600",
+      "x": 515,
+      "y": 438.86,
+      "w": 223,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

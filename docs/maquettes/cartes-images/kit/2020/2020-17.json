@@ -1,0 +1,52 @@
+{
+  "name": "Miroir",
+  "frame": "2020-17.png",
+  "mask": "2020-17-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "logo": {
+    "x": 80,
+    "y": 95,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BigShouldersDisplay-700",
+      "x": 255,
+      "y": 650.12,
+      "w": 378,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Michroma-400",
+      "x": 325,
+      "y": 61.34,
+      "w": 245,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "team": "OILERS",
+    "logo": "EDM-2017"
+  }
+}

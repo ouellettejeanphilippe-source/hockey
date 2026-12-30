@@ -1,0 +1,52 @@
+{
+  "name": "Album vedette",
+  "frame": "1970-05.png",
+  "mask": "1970-05-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    20,
+    75,
+    460,
+    525
+  ],
+  "logo": {
+    "x": 405,
+    "y": 550,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "AbrilFatface-400",
+      "x": 245,
+      "y": 656.38,
+      "w": 330,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Ultra-400",
+      "x": 165,
+      "y": 75.2,
+      "w": 289,
+      "h": 71,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Mercure",
+  "frame": "2000-04.png",
+  "mask": "2000-04-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    0,
+    5,
+    500,
+    690
+  ],
+  "logo": {
+    "x": 410,
+    "y": 110,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Michroma-400",
+      "x": 398.62,
+      "y": 435,
+      "w": 432,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 90,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Rajdhani-700",
+      "x": 185,
+      "y": 656.71,
+      "w": 240,
+      "h": 33,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": -8
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "team": "FLAMES",
+    "logo": "CGY-1980"
+  }
+}

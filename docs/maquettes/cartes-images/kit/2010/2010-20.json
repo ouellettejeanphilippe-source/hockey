@@ -1,0 +1,52 @@
+{
+  "name": "Classique",
+  "frame": "2010-20.png",
+  "mask": "2010-20-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    30,
+    95,
+    440,
+    490
+  ],
+  "logo": {
+    "x": 250,
+    "y": 85,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "PlayfairDisplay-700i",
+      "x": 250,
+      "y": 630.12,
+      "w": 334,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "BarlowCondensed-600",
+      "x": 250,
+      "y": 672.56,
+      "w": 303,
+      "h": 21.3,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "club": "MONTRÉAL CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

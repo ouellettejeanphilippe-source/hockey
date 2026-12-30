@@ -1,0 +1,52 @@
+{
+  "name": "Luxe noir",
+  "frame": "2020-06.png",
+  "mask": "2020-06-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    40,
+    20,
+    420,
+    515
+  ],
+  "logo": {
+    "x": 250,
+    "y": 530,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "PlayfairDisplay-700i",
+      "x": 250,
+      "y": 627.6,
+      "w": 312,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "Teko-500",
+      "x": 250,
+      "y": 672.56,
+      "w": 312,
+      "h": 21.3,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "club": "EDMONTON OILERS",
+    "logo": "EDM-2017"
+  }
+}

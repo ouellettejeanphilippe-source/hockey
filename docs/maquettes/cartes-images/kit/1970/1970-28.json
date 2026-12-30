@@ -1,0 +1,52 @@
+{
+  "name": "Crosse",
+  "frame": "1970-28.png",
+  "mask": "1970-28-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    5,
+    90,
+    490,
+    540
+  ],
+  "logo": {
+    "x": 420,
+    "y": 605,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "AlfaSlabOne-400",
+      "x": 250,
+      "y": 67.64,
+      "w": 353,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 180,
+      "y": 666.38,
+      "w": 294,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

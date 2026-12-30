@@ -1,0 +1,52 @@
+{
+  "name": "Rondelle",
+  "frame": "1970-10.png",
+  "mask": "1970-10-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    30,
+    30,
+    640,
+    375
+  ],
+  "logo": {
+    "x": 95,
+    "y": 395,
+    "w": 180
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 335,
+      "y": 460.12,
+      "w": 289,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "Oswald-500",
+      "x": 590,
+      "y": 460.12,
+      "w": 165,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "city": "BUFFALO",
+    "logo": "BUF-1970"
+  }
+}

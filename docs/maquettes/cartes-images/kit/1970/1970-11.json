@@ -1,0 +1,52 @@
+{
+  "name": "Plein air",
+  "frame": "1970-11.png",
+  "mask": "1970-11-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    20,
+    20,
+    460,
+    545
+  ],
+  "logo": {
+    "x": 415,
+    "y": 615,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Ultra-400",
+      "x": 195,
+      "y": 601.38,
+      "w": 294,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Anton-400",
+      "x": 190,
+      "y": 667.6,
+      "w": 218,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

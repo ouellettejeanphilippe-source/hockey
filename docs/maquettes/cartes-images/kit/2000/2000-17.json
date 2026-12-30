@@ -1,0 +1,52 @@
+{
+  "name": "Infra rouge",
+  "frame": "2000-17.png",
+  "mask": "2000-17-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    10,
+    20,
+    480,
+    665
+  ],
+  "logo": {
+    "x": 410,
+    "y": 115,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 230,
+      "y": 57.69,
+      "w": 266,
+      "h": 35.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "Orbitron-700",
+      "x": 255,
+      "y": 657.6,
+      "w": 325,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "club": "CALGARY FLAMES",
+    "logo": "CGY-1980"
+  }
+}

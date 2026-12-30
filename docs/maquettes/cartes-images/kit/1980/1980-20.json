@@ -1,0 +1,52 @@
+{
+  "name": "Le fanion",
+  "frame": "1980-20.png",
+  "mask": "1980-20-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    20,
+    20,
+    660,
+    455
+  ],
+  "logo": {
+    "x": 610,
+    "y": 425,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BebasNeue-400",
+      "x": 285,
+      "y": 453.74,
+      "w": 379,
+      "h": 52.8,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "ArchivoBlack-400",
+      "x": 170,
+      "y": 61.34,
+      "w": 276,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "city": "QUÉBEC",
+    "logo": "QUE"
+  }
+}

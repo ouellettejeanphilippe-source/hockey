@@ -1,0 +1,52 @@
+{
+  "name": "Forum",
+  "frame": "1970-20.png",
+  "mask": "1970-20-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    25,
+    95,
+    450,
+    580
+  ],
+  "logo": {
+    "x": 65,
+    "y": 110,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Ultra-400",
+      "x": 291.29,
+      "y": 78.49,
+      "w": 316,
+      "h": 52.2,
+      "c": "#10151f",
+      "rot": -4,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "AlfaSlabOne-400",
+      "x": 250,
+      "y": 658.86,
+      "w": 293,
+      "h": 39,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

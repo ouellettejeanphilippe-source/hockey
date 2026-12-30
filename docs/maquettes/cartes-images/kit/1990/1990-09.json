@@ -1,0 +1,52 @@
+{
+  "name": "Négatif",
+  "frame": "1990-09.png",
+  "mask": "1990-09-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    5,
+    10,
+    490,
+    595
+  ],
+  "logo": {
+    "x": 250,
+    "y": 615,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "first",
+      "font": "BarlowCondensed-800",
+      "x": 110,
+      "y": 645.12,
+      "w": 174,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "last",
+      "font": "Kanit-900i",
+      "x": 390,
+      "y": 650.16,
+      "w": 174,
+      "h": 56.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

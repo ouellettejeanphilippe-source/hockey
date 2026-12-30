@@ -1,0 +1,52 @@
+{
+  "name": "Power play",
+  "frame": "1990-05.png",
+  "mask": "1990-05-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    680
+  ],
+  "logo": {
+    "x": 90,
+    "y": 595,
+    "w": 180
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Anton-400",
+      "x": 317.66,
+      "y": 639.03,
+      "w": 251,
+      "h": 54,
+      "c": "#10151f",
+      "rot": 7,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BebasNeue-400",
+      "x": 283.62,
+      "y": 546.26,
+      "w": 205,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 7,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

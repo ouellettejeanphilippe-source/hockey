@@ -1,0 +1,52 @@
+{
+  "name": "Échappée",
+  "frame": "1980-15.png",
+  "mask": "1980-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    10,
+    20,
+    480,
+    660
+  ],
+  "logo": {
+    "x": 435,
+    "y": 570,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BebasNeue-400",
+      "x": 203.06,
+      "y": 627.38,
+      "w": 303,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": -10,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Anton-400",
+      "x": 171.93,
+      "y": 83.73,
+      "w": 276,
+      "h": 39,
+      "c": "#10151f",
+      "rot": -8,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

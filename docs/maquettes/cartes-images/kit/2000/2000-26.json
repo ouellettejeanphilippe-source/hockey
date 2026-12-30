@@ -1,0 +1,52 @@
+{
+  "name": "Tricolore",
+  "frame": "2000-26.png",
+  "mask": "2000-26-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    20,
+    125,
+    460,
+    555
+  ],
+  "logo": {
+    "x": 85,
+    "y": 80,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Graduate-400",
+      "x": 315,
+      "y": 76.38,
+      "w": 298,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Rajdhani-700",
+      "x": 290,
+      "y": 130.08,
+      "w": 240,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "team": "FLAMES",
+    "logo": "CGY-1980"
+  }
+}

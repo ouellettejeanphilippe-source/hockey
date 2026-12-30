@@ -1,0 +1,52 @@
+{
+  "name": "Contact",
+  "frame": "2010-10.png",
+  "mask": "2010-10-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    90,
+    0,
+    410,
+    700
+  ],
+  "logo": {
+    "x": 65,
+    "y": 85,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BigShouldersDisplay-700",
+      "x": 65.16,
+      "y": 425,
+      "w": 414,
+      "h": 56.8,
+      "c": "#10151f",
+      "rot": -90,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Oswald-500",
+      "x": 320,
+      "y": 670.08,
+      "w": 289,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Affiche étoile",
+  "frame": "1970-14.png",
+  "mask": "1970-14-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    25,
+    155,
+    450,
+    410
+  ],
+  "logo": {
+    "x": 250,
+    "y": 625,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Ultra-400",
+      "x": 250,
+      "y": 105.25,
+      "w": 405,
+      "h": 85.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "Graduate-400",
+      "x": 250,
+      "y": 181.34,
+      "w": 267,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "GILBERT",
+    "last": "PERREAULT",
+    "logo": "BUF-1970"
+  }
+}

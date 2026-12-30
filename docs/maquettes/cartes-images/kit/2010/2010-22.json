@@ -1,0 +1,52 @@
+{
+  "name": "Lueur",
+  "frame": "2010-22.png",
+  "mask": "2010-22-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    10,
+    15,
+    480,
+    640
+  ],
+  "logo": {
+    "x": 415,
+    "y": 515,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "BarlowCondensed-600",
+      "x": 217.28,
+      "y": 616.22,
+      "w": 289,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": -8,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "PlayfairDisplay-700",
+      "x": 165,
+      "y": 670.08,
+      "w": 191,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CAREY",
+    "last": "PRICE",
+    "logo": "MTL-1956"
+  }
+}

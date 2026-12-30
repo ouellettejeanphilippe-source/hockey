@@ -1,0 +1,52 @@
+{
+  "name": "Obsidienne",
+  "frame": "2020-02.png",
+  "mask": "2020-02-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    55,
+    15,
+    430,
+    620
+  ],
+  "logo": {
+    "x": 90,
+    "y": 575,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Orbitron-700",
+      "x": 310,
+      "y": 617.04,
+      "w": 266,
+      "h": 48,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "PlayfairDisplay-700i",
+      "x": 305,
+      "y": 680.08,
+      "w": 223,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "MCDAVID",
+    "logo": "EDM-2017"
+  }
+}

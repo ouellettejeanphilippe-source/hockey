@@ -1,0 +1,52 @@
+{
+  "name": "Conférence",
+  "frame": "2010-30.png",
+  "mask": "2010-30-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    30,
+    20,
+    440,
+    615
+  ],
+  "logo": {
+    "x": 75,
+    "y": 90,
+    "w": 160
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BigShouldersDisplay-700",
+      "x": 250,
+      "y": 670.12,
+      "w": 316,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Rajdhani-700",
+      "x": 325,
+      "y": 66.34,
+      "w": 258,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Série noire",
+  "frame": "2010-28.png",
+  "mask": "2010-28-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    40,
+    35,
+    420,
+    550
+  ],
+  "logo": {
+    "x": 90,
+    "y": 565,
+    "w": 192
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-600",
+      "x": 315,
+      "y": 643.86,
+      "w": 294,
+      "h": 39,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "PlayfairDisplay-700",
+      "x": 250,
+      "y": 56.34,
+      "w": 240,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

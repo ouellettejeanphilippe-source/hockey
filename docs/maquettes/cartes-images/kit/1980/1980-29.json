@@ -1,0 +1,52 @@
+{
+  "name": "Fiche pro",
+  "frame": "1980-29.png",
+  "mask": "1980-29-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    30,
+    155,
+    440,
+    515
+  ],
+  "logo": {
+    "x": 75,
+    "y": 80,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Graduate-400",
+      "x": 295,
+      "y": 63.86,
+      "w": 312,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "ArchivoBlack-400",
+      "x": 295,
+      "y": 132.6,
+      "w": 307,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "club": "QUÉBEC NORDIQUES",
+    "logo": "QUE"
+  }
+}

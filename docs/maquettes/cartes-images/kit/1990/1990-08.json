@@ -1,0 +1,52 @@
+{
+  "name": "Rafale",
+  "frame": "1990-08.png",
+  "mask": "1990-08-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    500
+  ],
+  "logo": {
+    "x": 100,
+    "y": 380,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 383.94,
+      "y": 445.14,
+      "w": 353,
+      "h": 42.7,
+      "c": "#ffffff",
+      "rot": 4,
+      "sk": -8
+    },
+    {
+      "key": "team",
+      "font": "Anton-400",
+      "x": 460,
+      "y": 56.34,
+      "w": 338,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "team": "PENGUINS",
+    "logo": "PIT-1992"
+  }
+}

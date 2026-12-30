@@ -1,0 +1,52 @@
+{
+  "name": "Flashback",
+  "frame": "1990-16.png",
+  "mask": "1990-16-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    35,
+    75,
+    430,
+    535
+  ],
+  "logo": {
+    "x": 245,
+    "y": 610,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Anton-400",
+      "x": 250,
+      "y": 67.57,
+      "w": 341,
+      "h": 49.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "BarlowCondensed-800",
+      "x": 250,
+      "y": 683.82,
+      "w": 267,
+      "h": 24.8,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "city": "PITTSBURGH",
+    "logo": "PIT-1992"
+  }
+}

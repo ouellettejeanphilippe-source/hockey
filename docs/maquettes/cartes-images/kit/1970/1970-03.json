@@ -1,0 +1,52 @@
+{
+  "name": "Radio 76",
+  "frame": "1970-03.png",
+  "mask": "1970-03-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    95,
+    25,
+    380,
+    625
+  ],
+  "logo": {
+    "x": 55,
+    "y": 630,
+    "w": 116
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Anton-400",
+      "x": 61.38,
+      "y": 310,
+      "w": 445,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": -90,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 295,
+      "y": 670.12,
+      "w": 307,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

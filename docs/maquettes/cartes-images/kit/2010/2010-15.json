@@ -1,0 +1,52 @@
+{
+  "name": "Au sommet",
+  "frame": "2010-15.png",
+  "mask": "2010-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    0,
+    15,
+    500,
+    650
+  ],
+  "logo": {
+    "x": 80,
+    "y": 585,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BigShouldersDisplay-700",
+      "x": 300,
+      "y": 651.42,
+      "w": 298,
+      "h": 60.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Rajdhani-700",
+      "x": 310,
+      "y": 575.08,
+      "w": 240,
+      "h": 28.4,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

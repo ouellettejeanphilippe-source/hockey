@@ -1,0 +1,52 @@
+{
+  "name": "Le trophée",
+  "frame": "1980-16.png",
+  "mask": "1980-16-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    20,
+    15,
+    560,
+    465
+  ],
+  "logo": {
+    "x": 620,
+    "y": 95,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Oswald-500",
+      "x": 295,
+      "y": 460.12,
+      "w": 360,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 617.36,
+      "y": 310,
+      "w": 263,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 90,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

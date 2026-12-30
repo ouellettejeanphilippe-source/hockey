@@ -1,0 +1,52 @@
+{
+  "name": "Entracte",
+  "frame": "2010-04.png",
+  "mask": "2010-04-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    0,
+    0,
+    510,
+    500
+  ],
+  "logo": {
+    "x": 600,
+    "y": 125,
+    "w": 208
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Oswald-500",
+      "x": 605,
+      "y": 282.64,
+      "w": 151,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "BarlowCondensed-600",
+      "x": 605,
+      "y": 371.34,
+      "w": 142,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "last": "PRICE",
+    "city": "MONTRÉAL",
+    "logo": "MTL-1956"
+  }
+}

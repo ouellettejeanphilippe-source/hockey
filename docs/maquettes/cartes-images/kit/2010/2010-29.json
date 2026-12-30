@@ -1,0 +1,52 @@
+{
+  "name": "Tactique",
+  "frame": "2010-29.png",
+  "mask": "2010-29-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    0,
+    5,
+    500,
+    685
+  ],
+  "logo": {
+    "x": 430,
+    "y": 570,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Oswald-500",
+      "x": 202.84,
+      "y": 631.13,
+      "w": 298,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": -10,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "BarlowCondensed-800",
+      "x": 161.77,
+      "y": 71.2,
+      "w": 271,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": -9,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "club": "MONTRÉAL CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

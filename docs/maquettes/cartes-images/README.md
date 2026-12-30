@@ -1,6 +1,6 @@
 # Référence visuelle retenue pour la suite
 
-[Cadres PNG, masques de couleurs, placements JSON et exemple Canvas](kit/README.md)
+[180 cadres PNG, masques de couleurs, placements JSON et exemple Canvas](kit/README.md)
 
 ![Six cadres assemblés](kit/six.png)
 

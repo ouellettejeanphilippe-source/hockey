@@ -1,0 +1,52 @@
+{
+  "name": "Sport express",
+  "frame": "1970-25.png",
+  "mask": "1970-25-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    0,
+    30,
+    500,
+    640
+  ],
+  "logo": {
+    "x": 70,
+    "y": 595,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 307.54,
+      "y": 628.09,
+      "w": 312,
+      "h": 51.5,
+      "c": "#10151f",
+      "rot": -8,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 177.17,
+      "y": 73.69,
+      "w": 289,
+      "h": 39,
+      "c": "#ffffff",
+      "rot": -9,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

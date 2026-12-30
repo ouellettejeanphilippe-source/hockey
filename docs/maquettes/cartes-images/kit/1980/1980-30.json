@@ -1,0 +1,52 @@
+{
+  "name": "Le chandail",
+  "frame": "1980-30.png",
+  "mask": "1980-30-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    5,
+    20,
+    490,
+    550
+  ],
+  "logo": {
+    "x": 245,
+    "y": 555,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "RussoOne-400",
+      "x": 250,
+      "y": 661.38,
+      "w": 405,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Anton-400",
+      "x": 245,
+      "y": 81.34,
+      "w": 271,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

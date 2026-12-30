@@ -1,0 +1,52 @@
+{
+  "name": "Grand format",
+  "frame": "1990-30.png",
+  "mask": "1990-30-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "logo": {
+    "x": 410,
+    "y": 90,
+    "w": 192
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Kanit-900i",
+      "x": 250,
+      "y": 675.2,
+      "w": 445,
+      "h": 71,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BebasNeue-400",
+      "x": 150,
+      "y": 591.34,
+      "w": 227,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

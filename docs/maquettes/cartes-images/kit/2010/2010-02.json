@@ -1,0 +1,52 @@
+{
+  "name": "Coton",
+  "frame": "2010-02.png",
+  "mask": "2010-02-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#112e58",
+    "#b81737",
+    "#8494ac"
+  ],
+  "photo": [
+    55,
+    30,
+    390,
+    450
+  ],
+  "logo": {
+    "x": 250,
+    "y": 490,
+    "w": 160
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "PlayfairDisplay-700i",
+      "x": 250,
+      "y": 595.12,
+      "w": 347,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "BarlowCondensed-600",
+      "x": 250,
+      "y": 648.82,
+      "w": 280,
+      "h": 24.8,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CAREY PRICE",
+    "club": "MONTRÉAL CANADIENS",
+    "logo": "MTL-1956"
+  }
+}

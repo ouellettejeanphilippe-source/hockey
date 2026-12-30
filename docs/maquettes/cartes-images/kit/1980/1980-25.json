@@ -1,0 +1,52 @@
+{
+  "name": "Les as",
+  "frame": "1980-25.png",
+  "mask": "1980-25-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    30,
+    80,
+    440,
+    595
+  ],
+  "logo": {
+    "x": 415,
+    "y": 620,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "Anton-400",
+      "x": 215,
+      "y": 57.64,
+      "w": 369,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "ArchivoBlack-400",
+      "x": 190,
+      "y": 662.6,
+      "w": 254,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

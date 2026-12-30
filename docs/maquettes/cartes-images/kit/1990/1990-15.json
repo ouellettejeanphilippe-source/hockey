@@ -1,0 +1,52 @@
+{
+  "name": "Météore",
+  "frame": "1990-15.png",
+  "mask": "1990-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "logo": {
+    "x": 400,
+    "y": 565,
+    "w": 224
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "ArchivoBlack-400",
+      "x": 198.86,
+      "y": 624.86,
+      "w": 236,
+      "h": 57,
+      "c": "#ffffff",
+      "rot": -11,
+      "sk": -8
+    },
+    {
+      "key": "first",
+      "font": "Kanit-900i",
+      "x": 157.4,
+      "y": 557.37,
+      "w": 209,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": -11,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "logo": "PIT-1992"
+  }
+}

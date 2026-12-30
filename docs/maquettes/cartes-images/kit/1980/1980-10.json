@@ -1,0 +1,52 @@
+{
+  "name": "Escalier",
+  "frame": "1980-10.png",
+  "mask": "1980-10-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    15,
+    65,
+    470,
+    585
+  ],
+  "logo": {
+    "x": 420,
+    "y": 100,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "RussoOne-400",
+      "x": 210,
+      "y": 75.12,
+      "w": 338,
+      "h": 42.6,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 255,
+      "y": 661.38,
+      "w": 356,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

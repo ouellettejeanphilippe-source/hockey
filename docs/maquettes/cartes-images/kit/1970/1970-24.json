@@ -1,0 +1,52 @@
+{
+  "name": "Panthéon",
+  "frame": "1970-24.png",
+  "mask": "1970-24-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    40,
+    30,
+    420,
+    505
+  ],
+  "logo": {
+    "x": 250,
+    "y": 515,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "AbrilFatface-400",
+      "x": 250,
+      "y": 627.64,
+      "w": 383,
+      "h": 49.7,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "font": "AlfaSlabOne-400",
+      "x": 250,
+      "y": 677.56,
+      "w": 280,
+      "h": 21.3,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "club": "BUFFALO SABRES",
+    "logo": "BUF-1970"
+  }
+}

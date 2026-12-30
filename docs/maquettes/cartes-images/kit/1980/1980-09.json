@@ -1,0 +1,52 @@
+{
+  "name": "Fin de saison",
+  "frame": "1980-09.png",
+  "mask": "1980-09-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    30,
+    20,
+    640,
+    375
+  ],
+  "logo": {
+    "x": 80,
+    "y": 70,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 250,
+      "y": 461.38,
+      "w": 374,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "BebasNeue-400",
+      "x": 575,
+      "y": 453.86,
+      "w": 187,
+      "h": 39,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "city": "QUÉBEC",
+    "logo": "QUE"
+  }
+}

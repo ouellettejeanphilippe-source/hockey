@@ -1,0 +1,52 @@
+{
+  "name": "Télésport",
+  "frame": "1970-23.png",
+  "mask": "1970-23-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    20,
+    25,
+    455,
+    650
+  ],
+  "logo": {
+    "x": 410,
+    "y": 580,
+    "w": 167
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "AlfaSlabOne-400",
+      "x": 213.65,
+      "y": 637.19,
+      "w": 255,
+      "h": 49.5,
+      "c": "#ffffff",
+      "rot": -12,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 350,
+      "y": 62.6,
+      "w": 200,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

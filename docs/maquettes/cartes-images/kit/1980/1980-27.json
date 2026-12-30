@@ -1,0 +1,52 @@
+{
+  "name": "Autocollant",
+  "frame": "1980-27.png",
+  "mask": "1980-27-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    20,
+    30,
+    460,
+    615
+  ],
+  "logo": {
+    "x": 90,
+    "y": 115,
+    "w": 129
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BebasNeue-400",
+      "x": 245,
+      "y": 605.12,
+      "w": 374,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "ArchivoBlack-400",
+      "x": 325,
+      "y": 67.6,
+      "w": 240,
+      "h": 35.5,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "Annuaire",
+  "frame": "1970-22.png",
+  "mask": "1970-22-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    40,
+    50,
+    455,
+    420
+  ],
+  "logo": {
+    "x": 590,
+    "y": 130,
+    "w": 193
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Anton-400",
+      "x": 595,
+      "y": 273.86,
+      "w": 169,
+      "h": 39,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Graduate-400",
+      "x": 590,
+      "y": 365.12,
+      "w": 178,
+      "h": 42.6,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "last": "PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}

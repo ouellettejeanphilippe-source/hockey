@@ -1,0 +1,52 @@
+{
+  "name": "Fragment",
+  "frame": "2020-08.png",
+  "mask": "2020-08-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d2142",
+    "#f45d23",
+    "#1751ae"
+  ],
+  "photo": [
+    45,
+    35,
+    410,
+    635
+  ],
+  "logo": {
+    "x": 420,
+    "y": 595,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "BarlowCondensed-800",
+      "x": 206.71,
+      "y": 626.31,
+      "w": 270,
+      "h": 46.2,
+      "c": "#10151f",
+      "rot": -6,
+      "sk": -8
+    },
+    {
+      "key": "team",
+      "font": "Teko-500",
+      "x": 175,
+      "y": 50.08,
+      "w": 236,
+      "h": 28.4,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "CONNOR MCDAVID",
+    "team": "OILERS",
+    "logo": "EDM-2017"
+  }
+}

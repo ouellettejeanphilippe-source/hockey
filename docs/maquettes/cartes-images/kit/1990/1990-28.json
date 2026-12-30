@@ -1,0 +1,52 @@
+{
+  "name": "Étoile filante",
+  "frame": "1990-28.png",
+  "mask": "1990-28-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#131823",
+    "#ffc530",
+    "#9b763d"
+  ],
+  "photo": [
+    0,
+    10,
+    500,
+    635
+  ],
+  "logo": {
+    "x": 415,
+    "y": 90,
+    "w": 176
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 245,
+      "y": 657.64,
+      "w": 353,
+      "h": 49.7,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "font": "Kanit-900i",
+      "x": 130,
+      "y": 77.6,
+      "w": 200,
+      "h": 35.5,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROMIR JAGR",
+    "city": "PITTSBURGH",
+    "logo": "PIT-1992"
+  }
+}

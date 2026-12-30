@@ -1,0 +1,52 @@
+{
+  "name": "Ligne rouge",
+  "frame": "1980-02.png",
+  "mask": "1980-02-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#064494",
+    "#e62837",
+    "#50aeec"
+  ],
+  "photo": [
+    15,
+    15,
+    470,
+    575
+  ],
+  "logo": {
+    "x": 410,
+    "y": 580,
+    "w": 154
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 195,
+      "y": 651.38,
+      "w": 294,
+      "h": 46.2,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "Oswald-500",
+      "x": 170,
+      "y": 581.34,
+      "w": 245,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  }
+}

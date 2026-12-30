@@ -1,0 +1,52 @@
+{
+  "name": "Inclinaison",
+  "frame": "2000-09.png",
+  "mask": "2000-09-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#970c22",
+    "#ecad35",
+    "#18191e"
+  ],
+  "photo": [
+    5,
+    0,
+    490,
+    695
+  ],
+  "logo": {
+    "x": 430,
+    "y": 555,
+    "w": 141
+  },
+  "labels": [
+    {
+      "key": "last",
+      "font": "Teko-500",
+      "x": 223.72,
+      "y": 616.1,
+      "w": 343,
+      "h": 60.4,
+      "c": "#10151f",
+      "rot": -10,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "font": "BarlowCondensed-800",
+      "x": 281.38,
+      "y": 671.26,
+      "w": 244,
+      "h": 31.9,
+      "c": "#ffffff",
+      "rot": -7,
+      "sk": -8
+    }
+  ],
+  "example": {
+    "first": "JAROME",
+    "last": "IGINLA",
+    "logo": "CGY-1980"
+  }
+}

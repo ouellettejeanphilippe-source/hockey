@@ -1,0 +1,52 @@
+{
+  "name": "La coupe",
+  "frame": "1970-15.png",
+  "mask": "1970-15-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#123363",
+    "#ffbb29",
+    "#ce3b18"
+  ],
+  "photo": [
+    115,
+    20,
+    570,
+    460
+  ],
+  "logo": {
+    "x": 90,
+    "y": 250,
+    "w": 180
+  },
+  "labels": [
+    {
+      "key": "player",
+      "font": "ArchivoBlack-400",
+      "x": 435,
+      "y": 440.23,
+      "w": 334,
+      "h": 42.9,
+      "c": "#ffffff",
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "font": "BebasNeue-400",
+      "x": 330,
+      "y": 46.34,
+      "w": 254,
+      "h": 31.9,
+      "c": "#10151f",
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GILBERT PERREAULT",
+    "team": "SABRES",
+    "logo": "BUF-1970"
+  }
+}
