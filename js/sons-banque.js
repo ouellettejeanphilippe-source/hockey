@@ -27,6 +27,9 @@ const PRISES = {
   rampe: [[40.299, 0.7], [41.119, 0.7], [41.939, 0.7], [42.759, 0.7], [43.579, 0.7], [44.399, 0.7], [45.219, 0.7], [46.039, 0.7], [46.859, 0.7], [47.679, 0.7], [48.499, 0.7]],
   sifflet: [[49.319, 1], [50.439, 1], [51.559, 1], [52.679, 0.7]],
   choc: [[53.499, 0.9]],
+  // les effets de maison (`DE_LA_MAISON`, js/sons-glace.js) : le canon, la foudre
+  canon: [[54.519, 2.4], [57.039, 2.4]],
+  foudre: [[59.559, 3.056], [62.735, 3.119]],
 };
 /* Les clameurs de `foule-but.mp3`, 7 s chacune : où commence chacune, s. */
 const CLAMEURS = [0, 7, 14];

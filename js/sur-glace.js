@@ -1252,7 +1252,7 @@ async function lancer(e, repris = false) {
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
   if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
-  if (e.match && !repris && !lecon) coupDeGlace('orgue', 0.8, { chez: e.equipes[locaux].tag });   // l'orgue ouvre le match
+  if (e.match && !repris && !lecon) { coupDeGlace('maison', 0.2, { chez: e.equipes[locaux].tag }); coupDeGlace('orgue', 0.8, { chez: e.equipes[locaux].tag }); }   // l'orgue ouvre le match
   viderLesPoses();
   el.classList.remove('sg-habille', 'sg-au-but', 'sg-sort');
   el.innerHTML = `
@@ -2339,6 +2339,7 @@ function sonner(v) {
   else if (v.type === 'but') {
     const chezEux = M && v.equipe === locaux;   // le but des locaux : la clameur, l'orgue ; celui des visiteurs : le gémissement
     coupDeGlace('filet', 0, { x }); coupDeGlace('sirene', 0.4);
+    if (chezEux) coupDeGlace('maison', 1, { chez: etat.equipes[locaux].tag });
     if (chezEux || !M) { coupDeGlace('clameur', 0.2); fouleReagit('butLocaux'); } else { coupDeGlace('ohhh', 0, { grave: true }); fouleReagit('butVisiteurs'); }
     if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: chezEux });   // LA CÉLÉBRATION : la foule tape des mains
     if (chezEux && !M.ronde) coupDeGlace('orgue', 3, { moment: 'but', chez: etat.equipes[locaux].tag });   // l'orgue, la sirène éteinte
