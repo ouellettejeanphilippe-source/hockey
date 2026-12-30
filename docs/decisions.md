@@ -5,12 +5,12 @@
 JP : *les buts, dans mode rogue, tu pourrais avoir reprises dans le moteur de sur glace, mais que ça soit lié à comment le moteur statique a fait le but ?* ; *je veux pas que sur glace ait aucun impact sur la simulation* ; *si joueur cause but par for positionnement, erreur, etc, je veux le voir* ; *un but peut aussi être dû à un joueur qui va le chercher, pas juste à qq'un qui rush*. Sur cartes : « Oui, la faute selon les cotes », « Toute seule, à chaque but ».
 
 La feuille dit qui marque, qui passe, qui est sur la glace ; elle ne nomme aucun défenseur en faute et ne dit pas le geste. Le geste vient de la phrase du but, de l'accord du trio et de l'avantage ; le fautif, d'un tirage selon les cotes de défense. On ne pousse pas la rondelle au filet : on place les joueurs, l'IA du jeu mène les figurants, et on recommence la prise jusqu'à ce que le bon marqueur compte avec les bonnes passes. Le premier essai rejouait tout à chaque prise : 22 buts sur 30, souvent 2 à 7 s de calcul. En figeant l'état au tournant (la dernière passe part) et en essayant plusieurs fins de là, 93 sur 93, une demi-seconde d'habitude. Le gardien est ralenti au besoin : il doit être battu.
+
 ### Un seul cadre pour « Un match » (30 déc. 2026)
 
 JP : *uniformiser les ui et ux de tous les modes […] comme les menus d'un NHL, différents d'un mode à l'autre mais cohérents*, puis, sur maquette, *la clarté du nouveau Rogue avec moins d'effets 3D*. Mesuré avant : le bouton principal avait quatre couleurs et deux polices, on sortait par quatre endroits, et trois écrans différents choisissaient deux clubs. Les trois modes se bâtissent maintenant des mêmes morceaux (js/cadre.js, docs/refonte-v46-un-match.md) ; l'image dit le mode.
 
 La cote d'un club, née à Sur glace, se dit aussi à Simulé et À cartes : au moteur de Simulé, son écart suit les victoires à 0,90. **Écarté.** Les panneaux posés sur l'image (A) et les bandes de couleur (B), les deux premières maquettes ; ne changer que les boutons. **Pas touché.** L'écran en match, la tranche suivante, et le Rogue, refait ailleurs.
-
 
 ### Le Bureau du 82-0 avant la saison (30 déc. 2026)
 
