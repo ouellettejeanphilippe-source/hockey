@@ -6428,6 +6428,12 @@ Le frappé à deux doigts se perdait quand l'image tardait de plus que `DOIGT.fe
 ## Sur glace : attaquer en nombre (24 déc. 2026, 4.388.0)
 
 JP, au téléphone, après la 4.383.0 : *pas pire, mais les occasions de bon jeux sont quand même rares ; ya pas de foncer au filet ; les rebonds sont pas pris ; les déf souvent loins ; changements mal timés*. La cause la plus forte était la dernière : un trio fatigué partait au banc dès que la rondelle était à nous dans leur moitié, donc pendant la montée (38 départs par match), et 42 % du temps en zone il manquait quelqu'un. Mesuré avec la main qui bâtit, 12 à 24 matchs : occasions (un coéquipier libre à moins de 10 m du filet, la passe ouverte) 10 → 20 par match, personne de libre en zone 40 → 26 % du temps, retours repris 26 → 40 %, le défenseur le plus près 14 → 11 m, buts 2,6 contre 0,8 → 5,0 contre 1,3. Les retours ne bougeaient ni avec `FONCE` ni avec la lame plus longue (29 %) : c'est la demi-seconde où leurs défenseurs figent (`AIDE.retour`, rien à Difficile) qui les donne. Écarté : `MONTEE` dès notre zone (rien de plus) ; l'homme de devant quand un défenseur porte (l'écran devant le gardien disparaissait, `check_physique`).
+## Sur glace : la fanfare à l'orgue (30 déc. 2026)
+
+JP : *La fanfare de cuivre suce, refaire en orgue*. Même mélodie, même tempo, en accords au clavier du haut, la réponse au clavier
+du bas ; les trompettes, les trombones et la batterie synthétisés sont partis. Devenue un air d'orgue, elle revient chez tous les
+clubs à l'ouverture, au but et à la victoire ; Hartford la joue d'office.
+
 ## Sur glace : le canon de Columbus, la foudre de Tampa Bay (30 déc. 2026)
 
 JP : *Si tu peux avoir vrais effets, genre le canon des jackets, etc, c'est cool*. Deux clubs, parce que le vrai aréna l'a et que de
