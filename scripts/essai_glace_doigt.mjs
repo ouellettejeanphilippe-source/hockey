@@ -41,10 +41,18 @@ const ESSAIS = Number(process.env.ESSAIS || 4);
 const SEUL = process.env.SEUL ? new RegExp(process.env.SEUL) : null;   // `SEUL='tenu|posé'` : seulement ces gestes, pour itérer
 const REFUS = JSON.stringify([30, 50, 30]), TIR = '40';   // les motifs de la vibration du refus et du tir (js/sur-glace.js `HAPTIQUE`)
 
+// CE QUE LE JEU A LU DU DOIGT, image par image, quand ça change : un raté du CI ne se refaisait pas ici (« garder posé harponne », un élan de trop,
+// 0 raté sur 290 essais le 30 déc. 2026) ; imprimé avec le raté, il dit d'où vient le geste. Ton joueur, le pouce droit ou le deuxième doigt (fait, poke, tient, tenu), le geste en route, les élans
+const JOURNAL = `
+globalThis.__lu = [];
+{ const doigtDe = d => d ? ['fait', 'poke', 'tient', 'tenu'].filter(k => d[k]).join('+') || 'posé' : '';
+  const lire = () => { if (etat && !pause) { const l = [etat.controles[etat.humains[0]], doigtDe(droit), doigtDe(second), relachement ? Object.keys(relachement).filter(k => relachement[k] === true).join('+') : '', etat.patineurs.filter(q => q.elan > 0 && q.equipe === etat.humains[0]).map(q => q.id).join('+')].join('/'), L = globalThis.__lu; if (!L.length || L[L.length - 1][1] !== l) L.push([+etat.t.toFixed(2), l]); if (L.length > 60) L.shift(); } requestAnimationFrame(lire); };
+  requestAnimationFrame(lire); }`;
+
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
 // l'état du match, tendu au juge (`poserLaRondelle`) : une ligne ajoutée au module servi, le jeu publié n'en sait rien
-await ctx.route('**/js/sur-glace.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nglobalThis.__sg = () => etat;` }); });
+await ctx.route('**/js/sur-glace.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: `${await r.text()}\nglobalThis.__sg = () => etat;${JOURNAL}` }); });
 await ctx.addInitScript(() => {
   // Le vibreur du téléphone, écouté : chaque motif demandé s'inscrit.
   window.__vib = [];
@@ -245,7 +253,7 @@ async function essai(nom, cond, geste, attendu, volable = false) {
     if (!attendu(f, avant) && !(avant.auSol > 0) && apres.auSol > 0 && reprises++ < 8) { i--; tombes.push(nom); await reprendre(); for (const id of [...poses.keys()]) await lever(id); await attendre(1300); continue; }
     faits++;
     if (attendu(f, avant) && f.pied && !f.change && !f.prise) patins.push(nom);
-    if (attendu(f, avant)) ok++; else rate.push(JSON.stringify({ ...f, avant: { ctl: avant.ctl, recoit: avant.recoit, auSol: avant.auSol }, apres: { ctl: apres.ctl, recoit: apres.recoit, auSol: apres.auSol, harponRepos: apres.harponRepos, porteur: apres.porteur, jeu: apres.jeu, t: +(apres.t - avant.t).toFixed(2) }, vibs }));
+    if (attendu(f, avant)) ok++; else rate.push(JSON.stringify({ ...f, avant: { ctl: avant.ctl, recoit: avant.recoit, auSol: avant.auSol }, apres: { ctl: apres.ctl, recoit: apres.recoit, auSol: apres.auSol, harponRepos: apres.harponRepos, porteur: apres.porteur, jeu: apres.jeu, t: +(apres.t - avant.t).toFixed(2) }, vibs, lu: await p.evaluate(t => globalThis.__lu.filter(l => l[0] >= t - 0.3), avant.t) }));
     await reprendre();
     for (const id of [...poses.keys()]) await lever(id);
     await attendre(1300);   // l'élan et le harpon reposent (`ECHEC.repos` 1,2 s, `HARPON.repos` 0,7 s)
@@ -370,27 +378,26 @@ await essai('À deux doigts, la rondelle gagnée en tenant ne part pas au lever'
   gagnees++; if ((await vibsDepuis(a.vib)).some(v => [TIR, VIB.passe, VIB.frappe].includes(v))) parties++;
 }, () => true);
 if (!SEUL || gagnees) exiger('… et aucun tir ni passe n\'est parti', gagnees > 0 && !parties, `${parties} sur ${gagnees} rondelles gagnées`);
-// et le bâton repart sans relever le pouce : un porteur adverse posé à sa portée, trois fois, une seconde à la fois
+// et le bâton repart sans relever le pouce : un porteur adverse tenu à sa portée, image par image, 3 s de jeu. La rondelle gagnée au premier
+// coup, ce doigt a fini et la suite ne se voyait plus ; posée à l'heure du mur, elle ratait le moment sur une machine lente (1 à 4 coups, au CI le 30 déc. 2026)
 let coups = 0;
 await essai('À deux doigts, le pouce tenu harponne encore', sansRondelle, async () => {
-  await gauche();
-  const deja = await p.evaluate(() => { const e = globalThis.__sg(); return e.patineurs.find(q => q.id === e.controles[e.humains[0]]).harponT; });
-  await poser(2, DROITE.x, DROITE.y); await attendre(300);
-  const vus = new Set();
-  for (let k = 0; k < 3; k++) {
-    await attendre(800);
-    for (let n = 0; n < 4; n++) {
-      const t = await p.evaluate(() => {
-        const e = globalThis.__sg(), R = e.rondelle, s = e.patineurs.find(q => q.id === e.controles[e.humains[0]]), a = e.patineurs.find(q => q.surGlace && q.equipe !== s.equipe && !q.auSol);
-        const c = Math.cos(s.cap), d = Math.sin(s.cap);
-        if (s.harponRepos <= 0) { Object.assign(a, { x: s.x + 2.6 * c, y: s.y + 2.6 * d, vx: s.vx, vy: s.vy, cap: s.cap + Math.PI, lachee: 0 }); Object.assign(R, { porteur: a.id, passeDe: null, passeVers: null, x: s.x + 1.3 * c, y: s.y + 1.3 * d, z: 0 }); }
-        return s.harponT;
-      });
-      if (t != null) vus.add(t);
-      await attendre(60);
-    }
-  }
-  vus.delete(deja); await lever(2); coups = Math.max(coups, vus.size);
+  await gauche(); await poser(2, DROITE.x, DROITE.y);
+  const vus = await p.evaluate(() => new Promise(fini => {
+    const e = globalThis.__sg(), eq = e.humains[0], s = e.patineurs.find(q => q.id === e.controles[eq]), a = e.patineurs.find(q => q.surGlace && q.equipe !== eq && !q.auSol);
+    const t0 = e.t, mur = performance.now(), vus = new Set([s.harponT]);
+    const image = () => {
+      vus.add(s.harponT);
+      if (e.t - t0 > 3 || e.arret || e.mej || performance.now() - mur > 20000) { fini(vus.size - 1); return; }
+      const R = e.rondelle, c = Math.cos(s.cap), d = Math.sin(s.cap);
+      e.controles[eq] = s.id; s.auSol = 0;
+      if (s.harponRepos <= 0 || R.porteur !== a.id) { Object.assign(a, { x: s.x + 2.6 * c, y: s.y + 2.6 * d, vx: s.vx, vy: s.vy, cap: s.cap + Math.PI, lachee: 0, auSol: 0 }); Object.assign(R, { porteur: a.id, passeDe: null, passeVers: null, x: s.x + 1.3 * c, y: s.y + 1.3 * d, z: 0 }); }
+      requestAnimationFrame(image);
+    };
+    requestAnimationFrame(image);
+  }));
+  await lever(2); coups = Math.max(coups, vus);
+  informer('… coups de bâton, un seul pouce posé', `${vus}`);
 }, () => true);
 if (!SEUL || coups) exiger('… au moins deux coups de bâton pour un seul pouce posé', coups >= 2, `${coups} coups`);
 if (DOSSIER) { await gauche(); await poser(2, DROITE.x, DROITE.y); await glisser(2, DROITE.x + 14, DROITE.y - 14); await attendre(80); await p.screenshot({ path: `${DOSSIER}/essai-glace-doigt-deux-doigts.png` }); for (const id of [...poses.keys()]) await lever(id); }

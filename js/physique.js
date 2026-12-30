@@ -1984,7 +1984,8 @@ function but(etat, avantX, ev) {
     // LE MARQUEUR, COMME AU HOCKEY (la revue du 21 déc. 2026 : 4 buts sur 9 sans nom, le dernier toucher étant un défenseur) :
     // un but dans son propre filet va au dernier attaquant qui a touché la rondelle depuis la mise en jeu, sans passe.
     const d = R.dernier, contreSonCamp = !!d && d.equipe !== pour;
-    const marqueur = d && !contreSonCamp ? d.id : (R.parEquipe && R.parEquipe[pour]) || null;   // (ses passes : aucune, son fil est coupé)
+    const auPatineur = d && !contreSonCamp && parId(etat, d.id);   // le dernier toucher est celui de leur gardien (son dégagement qui roule jusqu'au but) : le but plantait le match (30 déc. 2026)
+    const marqueur = auPatineur ? d.id : (R.parEquipe && R.parEquipe[pour]) || null;   // (ses passes : aucune, son fil est coupé)
     marquer(etat, pour, marqueur, ev);
     return true;
   }
