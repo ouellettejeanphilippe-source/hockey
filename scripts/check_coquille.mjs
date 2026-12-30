@@ -125,6 +125,26 @@ exiger('data/seed.json n\'est pas exclu du cache', !seedReseau,
 // Rien dans le tableau ne doit manquer sur le disque : `Promise.allSettled`
 // avale silencieusement un chemin faux.
 const morts = [...FICHIERS].filter(f => { try { lire(f === './' ? 'index.html' : f); return false; } catch { return true; } });
+// Les fiches et les couples de PNG sont demandés à la pièce sous img/.
+// Les vérifier ici sans imposer le téléchargement de 220 dessins au démarrage.
+const dessins = new Set();
+const bris = [];
+for (let an = 1970; an <= 2028; an += 2) {
+  const liste = JSON.parse(lire(`img/collections/${an}.json`));
+  if (liste.length < 6 || liste.length > 8) bris.push(an);
+  for (const f of liste) {
+    dessins.add(f.frame);
+    if (!f.logo || !f.labels.some(a => ['last', 'player'].includes(a.key)) || f.photo.length !== 4) bris.push(f.name);
+    for (const png of [f.frame, f.mask]) {
+      const b = readFileSync(new URL('../img/collections/' + png, import.meta.url));
+      if (b.readUInt32BE(16) !== 500 || b.readUInt32BE(20) !== 700 || b[25] !== 6) bris.push(png);
+    }
+    for (const a of f.labels) if (!FICHIERS.has('fonts/' + a.font + '-latin.woff2')) bris.push(a.font);
+  }
+}
+exiger('les 30 périodes ont leurs cadres, masques et polices', dessins.size === 220 && !bris.length,
+  bris.length ? bris.slice(0, 10).join(', ') : dessins.size + ' dessins');
+
 exiger('aucun chemin mort dans FICHIERS', !morts.length, morts.length ? morts.join(', ') : `${FICHIERS.size} chemins`);
 
 informer('modules suivis', modules.join(' '));

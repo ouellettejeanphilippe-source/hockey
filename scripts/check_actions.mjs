@@ -233,6 +233,37 @@ const charger = async (imagesLa) => {
 }
 
 globalThis.fetch = vraiFetch;
+// Exercer le même élément que le vestiaire, avec les fichiers du dépôt uniquement.
+await page.route('https://cartes.test/**', route => {
+  const fichier = new URL(route.request().url()).pathname.slice(1);
+  if (!fichier) return route.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' });
+  if (fichier === 'style.css') return route.fulfill({ path: path.join(ROOT, fichier) });
+  if (fichier === 'img/actions/absente.webp') return route.fulfill({ status: 404, body: '' });
+  if (!/^(js|data|fonts|img)\/[a-zA-Z0-9_./-]+$/.test(fichier) || fichier.includes('..')) return route.abort();
+  return route.fulfill({ path: path.join(ROOT, fichier) });
+});
+await page.setViewportSize({ width: 390, height: 810 });
+await page.goto('https://cartes.test/');
+await page.evaluate(async () => {
+  const { cartonHtml } = await import('./js/cartes.js');
+  const donnees = {
+    saison: '1976-77', joueur: 'Guy Lafleur', equipe: 'Canadiens de Montréal', cle: '1976-77_MTL_8448624',
+    pos: 'AD', annee: '76-77', encres: ['#af1e2d', '#192168', '#ffffff'],
+    logoHtml: '<img src="img/logos/MTL-1956.svg">', portraitHtml: '<img src="img/mugs/8448624.webp">',
+  };
+  document.body.innerHTML = '<link rel="stylesheet" href="style.css">' +
+    ['', 'img/actions/8448624.webp', 'img/actions/absente.webp'].map(actionSrc =>
+      '<div style="width:150px">' + cartonHtml({ ...donnees, actionSrc }) + '</div>').join('');
+});
+await page.waitForFunction(() => document.querySelectorAll('[data-collection] canvas').length === 3);
+const controle = await page.evaluate(() => {
+  const dessins = [...document.querySelectorAll('[data-collection]')];
+  const images = dessins.map(el => el.querySelector('canvas').toDataURL());
+  return new Set(dessins.map(el => el.dataset.collection)).size === 1 &&
+    images[0] === images[2] && images[0] !== images[1] && document.body.scrollWidth <= 390;
+});
+exiger('même collection en match et en portrait, portrait si le match manque', controle, '390 px');
+
 
 await navigateur.close();
 verdict('Les photos d\'action');

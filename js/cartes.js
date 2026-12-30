@@ -27,6 +27,7 @@ import { NIVEAUX, nomDuNiveau, niveauSur } from './niveaux.js';
 import { actionSrc, cadreAction, actionCouchee, cadreCouche } from './actions.js';
 import { PIECES } from './pieces.js';
 import { esc } from './util.js';
+import { impression } from './impression.js';
 
 /*
  * Les quatre raretés, de la plus commune à la plus rare. La gemme se lit sans
@@ -403,6 +404,7 @@ export function cartonHtml(c) {
     <span class="carton-orne" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="carton-photo">${action}${c.portraitHtml || ''}</span>
     <span class="carton-deco" aria-hidden="true"></span>
+    ${impression(c, EDITIONS.indexOf(r), empreinte(c.cle))}
     ${r === 'rare' || r === 'legendaire' ? '<span class="carton-lueur" aria-hidden="true"></span>' : ''}
     ${brillante(r) ? '<span class="carton-cadre" aria-hidden="true"></span>' : ''}
     ${r === 'rare' ? '<span class="carton-relique" aria-hidden="true"><i>Relique</i></span>' : ''}
