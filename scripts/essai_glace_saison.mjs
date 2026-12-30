@@ -54,7 +54,17 @@ async function une(ou, viewport) {
   await cl('[data-sg="image"]'); await sur('image'); await tient('image'); await cl('[data-sg="recule"]'); await sur('menu');
   await cl('[data-sg="entrainement"]'); await sur('lecons'); await tient('lecons'); await cl('[data-sg="recule"]'); await sur('menu');
   await cl('[data-sg="clubs"]'); await sur('clubs'); await tient('clubs');
-  await cl('[data-sg="choisir"]'); await sur('choix'); await tient('choix'); await cl('[data-sg="recule"]'); await sur('clubs');
+  // changer d'équipe (JP, 30 déc. 2026 : *plus tough choisir équipe*) : les flèches sur place, puis tous les clubs, une décennie, un toucher
+  const affA = () => p.evaluate(() => JSON.parse(localStorage.getItem('cap82_glace')).A), attendA = f => p.waitForFunction(f, null, { timeout: 8000 }).then(() => true, () => false);
+  await cl('[data-sg="voisin"][data-cote="A"][data-v="1"]');
+  exiger(`${ou} : la flèche change de club sans quitter l'écran`, await attendA(() => JSON.parse(localStorage.getItem('cap82_glace')).A.club !== 'MTL' && document.querySelector('.sg-accueil').dataset.pas === 'clubs'));
+  await cl('[data-sg="choisir"]'); await sur('choix'); await tient('choix');
+  exiger(`${ou} : chaque club dit sa cote`, await p.evaluate(() => [...document.querySelectorAll('.sg-ecusson')].every(x => /^\d\d$/.test(x.querySelector('b').textContent))));
+  await cl('[data-sg="saut"][data-focus="saut-1980"]');
+  exiger(`${ou} : une décennie d'un saut, la même année de l'autre`, await attendA(() => JSON.parse(localStorage.getItem('cap82_glace')).A.saison === '1986-87'));
+  await p.waitForSelector('[data-focus="saut-1980"].sg-clos'); await cl('[data-sg="prendre"][data-v="EDM"]'); await sur('clubs');
+  exiger(`${ou} : un toucher prend le club et revient`, (await affA()).club === 'EDM');
+  await cl('[data-sg="choisir"]'); await sur('choix'); await cl('[data-sg="saut"][data-focus="saut-1970"]'); await p.waitForSelector('[data-focus="saut-1970"].sg-clos'); await cl('[data-sg="prendre"][data-v="MTL"]'); await sur('clubs');
   await cl('[data-sg="regles"]'); await sur('regles'); await tient('regles'); await cl('[data-sg="recule"]'); await sur('clubs');
   await cl('[data-sg="trios"]'); await sur('trios'); await tient('trios'); await cl('[data-sg="recule"]'); await sur('clubs');
   await cl('[data-sg="recule"]'); await sur('menu');
