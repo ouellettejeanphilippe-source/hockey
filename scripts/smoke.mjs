@@ -199,8 +199,36 @@ async function memesButs(etiquette) {
   if (faux.length) errors.push(`${etiquette} : ${faux.map(([q, l]) => `${q} (${l.join(' · ')})`).join(' et ')} ne dit pas les mêmes buts que le direct (${vu.buts.join(' · ')})`);
   else console.log(`   ${etiquette} : le direct, ${lus.map(([q]) => q).join(' et ')} disent les mêmes ${vu.buts.length} buts, période, heure et marqueur (${propre(vu.buts.slice(0, 3).join(' · '))}${vu.buts.length > 3 ? ' …' : ''})`);
 }
+/* LE DIRECT AU TÉLÉPHONE DEBOUT : les commandes sur une rangée, la bannière d'un but au-dessus du fil, l'heure et l'écusson dans une colonne. */
+let directVu = false;
+async function directResserre() {
+  if (directVu || page.viewportSize().width !== 390) return;
+  await page.waitForFunction(() => document.querySelector('#liveModal .live-ligne:not(.mineur) > .live-tps') && document.querySelector('#liveModal .live-pause'), null, { timeout: 30000 }).catch(() => {});
+  const v = await page.evaluate(() => {
+    const m = document.querySelector('#liveModal'), q = s => m.querySelector(s), rect = e => e.getBoundingClientRect();
+    const manque = [!q('.live-pause') && 'la pause', !q('.live-glace')?.offsetParent && 'la glace', !q('.live-ligne:not(.mineur) > .live-tps') && 'une ligne du fil'].filter(Boolean);
+    if (manque.length) return { manque };
+    // Une bannière d'essai, au nom long : la vraie ne passe que deux secondes.
+    q('.live-glace').insertAdjacentHTML('beforeend', '<div class="live-banniere essai-ban" style="animation:none"><span class="live-visage"></span><span class="live-ban-txt"><span>BUT GAGNANT · AN</span><b>Pierre-Édouard Bellemare</b></span></div>');
+    const ban = rect(q('.essai-ban')).bottom; q('.essai-ban').remove();
+    const bts = [...m.querySelectorAll('.live-controls button')];
+    return {
+      ban: Math.round(ban), fil: Math.round(rect(q('.live-feed')).top), rangees: new Set(bts.map(b => Math.round(rect(b).top + rect(b).height / 2))).size,
+      petits: bts.filter(b => b.offsetWidth < 44 || b.offsetHeight < 44).map(b => `${b.textContent.trim()} ${b.offsetWidth}×${b.offsetHeight}`),
+      coupes: [...bts, ...m.querySelectorAll('.live-eq-nom, .live-eq-band > span')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent.trim()),
+      texte: Math.round(rect(q('.live-ligne:not(.mineur) > .live-tps ~ span:last-child')).left),
+    };
+  });
+  if (v.manque) { errors.push(`le direct au téléphone n'a pas pu se mesurer : il manque ${v.manque.join(', ')}`); return; }
+  directVu = true;
+  if (v.ban > v.fil + 8) errors.push(`la bannière d'un but cache le fil du direct : elle finit à ${v.ban} px, le fil commence à ${v.fil}`);
+  if (v.rangees !== 1 || v.petits.length || v.coupes.length) errors.push(`les commandes du direct : ${v.rangees} rangée(s), trop petites : ${v.petits.join(', ') || 'aucune'}, coupées : ${v.coupes.join(', ') || 'aucune'}`);
+  if (v.texte < 40 || v.texte > 80) errors.push(`le fil du direct laisse ${v.texte} px à gauche de son texte (80 au plus)`);
+  console.log(`   le direct au téléphone : une rangée de commandes, la bannière finit à ${v.ban} px et le fil commence à ${v.fil}, le texte à ${v.texte} px du bord`);
+}
 /* FINIR UN DIRECT (S70) : « Passer à la fin » va au bout sans pause de période, et le fil se lit tel quel. */
 async function finirDirect() {
+  await directResserre();
   await _click('#liveModal .live-fin');
   await _wait('#liveModal .live-suite', { timeout: 10000 });
   await lireLeDirect();
@@ -1606,9 +1634,15 @@ if (enabled) {
       }
       // Au téléphone couché, la glace à gauche et le fil à droite : empilés, la glace se cachait et le fil gardait 87 px (25 déc. 2026).
       await page.setViewportSize({ width: 844, height: 390 });
-      const couche = await page.evaluate(() => { const b = q => { const r = document.querySelector(`#liveModal ${q}`).getBoundingClientRect(); return { l: Math.round(r.width), h: Math.round(r.height), x: r.left, bas: r.bottom }; }; return { glace: b('.gl-svg'), fil: b('.live-feed'), bas: b('.live-controls') }; });
+      const couche = await page.evaluate(() => { const b = q => { const r = document.querySelector(`#liveModal ${q}`).getBoundingClientRect(); return { l: Math.round(r.width), h: Math.round(r.height), x: r.left, y: r.top, bas: r.bottom }; }; return { glace: b('.gl-svg'), fil: b('.live-feed'), bas: b('.live-controls') }; });
       if (couche.glace.l < 200 || couche.fil.h < 130 || couche.fil.x < 400 || couche.bas.bas > 391) errors.push(`le direct au téléphone couché : glace de ${couche.glace.l} px, fil de ${couche.fil.h} px de haut`);
       else console.log(`   le direct couché : glace de ${couche.glace.l} px, fil de ${couche.fil.h} px de haut à sa droite`);
+      // Couché, la bannière d'un but prend la rangée du filtre, à droite : elle ne couvre ni la glace, ni le fil, ni les commandes.
+      const banC = await page.evaluate(() => {
+        const g = document.querySelector('#liveModal .live-glace'); g.insertAdjacentHTML('beforeend', '<div class="live-banniere" id="essaiBan" style="animation:none"><span class="live-visage"></span><span class="live-ban-txt"><span>BUT</span><b>Pierre-Édouard Bellemare</b></span></div>');
+        const e = document.querySelector('#essaiBan'), r = e.getBoundingClientRect(); e.remove(); return { x: r.left, bas: r.bottom, droite: r.right };
+      });
+      if (banC.x < 400 || banC.droite > 845 || banC.bas > couche.fil.y + 8) errors.push(`le direct couché : la bannière d'un but déborde (${JSON.stringify(banC)}, le fil à ${couche.fil.y})`);
       await page.setViewportSize({ width: 390, height: 844 });
       if (sortis.length) errors.push(`au direct, Tab sort de la fenêtre ${sortis.length} fois sur 12 : ${sortis[0]}`);
       await finirDirect();

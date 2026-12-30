@@ -4432,6 +4432,15 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
   #liveModal > .live-sheet:not(.debout) > .live-filtre { grid-row: 2; }
   #liveModal > .live-sheet:not(.debout) > .live-feed { grid-row: 3; }
   #liveModal > .live-sheet:not(.debout) > .live-controls { grid-row: 4; }
+  #liveModal > .live-sheet:not(.debout) > .live-controls > .btn { min-height: 44px; }
+  /* Le match fini ou en pause : les onglets prennent la rangée du filtre, son bouton reste à droite. */
+  #liveModal > .live-sheet:not(.debout) > .live-onglets { grid-row: 2; align-self: end; margin-right: 128px; }
+  #liveModal > .live-sheet:not(.debout) > .live-stats { grid-row: 3; }
+  #liveModal > .live-sheet:not(.debout) > .live-onglets ~ .live-filtre { justify-self: end; }
+  #liveModal > .live-sheet:not(.debout) > .live-onglets ~ .live-filtre > .live-filtre-mot { display: none; }
+  /* La bannière d'un but prend cette rangée-là, à droite : sous la glace, elle couvrait les commandes. */
+  #liveModal > .live-sheet:not(.debout) > .live-glace > .live-banniere { top: auto; bottom: 100%; left: 100%; right: auto; width: 100%; padding: var(--esp-1) var(--esp-3); }
+  #liveModal > .live-sheet:not(.debout) > .live-glace .live-visage { width: 42px; height: 42px; }
   #liveModal > .live-sheet:not(.debout) .live-eq-buts { min-width: 40px; padding: 0 var(--esp-1); font-size: var(--t-6); }
   #liveModal > .live-sheet:not(.debout) :is(.live-eq-band, .live-eq-nom) { gap: var(--esp-1); padding: var(--esp-1) var(--esp-1) 0; font-size: var(--t-2); letter-spacing: 0; }
   #liveModal > .live-sheet:not(.debout) .live-horloge { min-width: 88px; padding: var(--esp-2) var(--esp-1); }
@@ -4522,6 +4531,28 @@ table.live-face td { text-align: center; white-space: normal; font: 700 var(--t-
 .live-vitesse { flex: none; }
 .live-vitesse button { min-width: 44px; }
 .live-controls .live-suite, .live-controls .live-periode { flex: 1 1 100%; min-height: 56px; font-size: var(--t-4); }
+.fin-courte { display: none; }
+/* LE DIRECT AU TÉLÉPHONE DEBOUT (JP, 30 déc. 2026 : *Oui, resserrer*) : l'état de la série se lit dans ses points, la bannière d'un but
+   tient dans la bande au-dessus du fil, l'heure et l'écusson partagent une colonne, les commandes une rangée. */
+@media (max-width: 639.98px) and (orientation: portrait) {
+  #liveModal .live-top { padding: var(--esp-1) var(--esp-2) var(--esp-1) var(--esp-3); }
+  #liveModal .live-head { gap: var(--esp-1) var(--esp-2); }
+  .live-head:has(> .live-tally) > .live-serie { display: none; }
+  .live-head > .live-tally { flex-basis: 100%; }
+  #liveModal .live-filtre { flex-wrap: nowrap; }
+  .live-eq-nom { letter-spacing: 0; }
+  .live-glace > .live-banniere { padding: var(--esp-1) var(--esp-3); }
+  .live-glace > .live-banniere .live-visage { width: 42px; height: 42px; }
+  .live-ligne:has(> .live-tps) { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; }
+  .live-ligne > .live-tps { grid-area: 1 / 1; }
+  .live-ligne > :is(.team-logo-img, .team-logo-inline) { grid-area: 1 / 1; align-self: start; justify-self: center; width: 20px; height: 20px; margin-top: 22px; }
+  .live-ligne > :is(.team-logo-img, .team-logo-inline) + :is(.team-logo-img, .team-logo-inline) { margin-top: 46px; }
+  .live-ligne > .live-tps ~ span:last-child { grid-area: 1 / 2; }
+  .live-sheet:not(.debout, .tireurs) > .live-controls:has(> .live-vitesse) { flex-wrap: nowrap; gap: var(--esp-1); padding: var(--esp-2); }
+  .live-sheet:not(.debout, .tireurs) > .live-controls > :is(.live-pause, .live-fin) { flex: 1 1 auto; min-width: 44px; min-height: 44px; padding-inline: 2px; font-size: var(--t-2); }
+  .fin-longue { display: none; }
+  .fin-courte { display: inline; }
+}
 /* En pause, « Reprendre » devient l'action : il passe à l'or. */
 #liveModal.en-pause .live-pause { background: var(--or); border-color: var(--or); color: var(--encre-sur-or); }
 
