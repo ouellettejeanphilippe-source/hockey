@@ -3992,7 +3992,8 @@ body.hub-docke:not(.mode-table) .hub-sheet .live-top:has(.hub-close[hidden]) { d
     grid-template-areas: "top top" "carte boite" "volet boite"; column-gap: var(--esp-4);
   }
   body.hub-docke .hub-sheet .live-top { grid-area: top; }
-  body.hub-docke .hub-sheet .hub-carte { grid-area: carte; max-height: 56vh; min-height: 0; overflow-y: auto; padding: var(--esp-4) 0 0 var(--esp-4); }
+  /* La carte prend la hauteur qu'il lui faut : à 56vh, le rapport d'éclaireur se coupait au-dessus d'une moitié d'écran vide (30 déc. 2026). */
+  body.hub-docke .hub-sheet .hub-carte { grid-area: carte; max-height: calc(100dvh - var(--topbar-h)); min-height: 0; overflow-y: auto; padding: var(--esp-4) 0 0 var(--esp-4); }
   body.hub-docke .hub-sheet .hub-volet { grid-area: volet; padding: var(--esp-3) 0 var(--esp-4) var(--esp-4); }
   /* Le panneau de droite : les boutons puis la boîte. `height: 0` pour qu'il ne gonfle pas la rangée de
      l'affiche qu'il enjambe ; `min-height: 100%` le rend à sa hauteur une fois la grille posée. */
@@ -4178,6 +4179,23 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .eclaireur-chimie.basse { color: var(--attention); }
 .boss-eclaireur { display: flex; flex-direction: column; gap: var(--esp-1); font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
 .boss-eclaireur b { color: var(--encre); }
+
+/* À l'ordinateur : le visage de sa vedette et de son gardien, et les autres séries sous les boutons. */
+.eclaireur-visage, .serie-autres { display: none; }
+@media (min-width: 1200px) {
+  body.hub-docke .hub-sheet :is(.hub-carte, .hub-volet) { background-image: none; }
+  .eclaireur-hommes div:has(> .eclaireur-visage) { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: var(--esp-3); align-items: center; }
+  .eclaireur-visage { display: block; position: relative; grid-row: 1 / 4; width: 56px; height: 56px; border-radius: var(--r-1); overflow: hidden; background: var(--fond-3); }
+  .eclaireur-visage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .serie-autres { display: block; flex: 1 1 100%; margin-top: var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); }
+  .serie-autres h3 { margin: 0; padding: var(--esp-3); font: 800 var(--t-2)/1 var(--display); color: var(--encre-2); }
+  .serie-autre { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--esp-3); min-height: 52px; padding: 0 var(--esp-3); border-top: 1px solid var(--filet-2); }
+  .serie-autre > span { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; font: 700 var(--t-2)/1.15 var(--display); }
+  .serie-autre > span:last-child { flex-direction: row-reverse; text-align: right; }
+  .serie-autre > b { font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; }
+  .serie-autre .lose { color: var(--encre-3); }
+  .serie-autre .lose img { opacity: 0.6; }
+}
 
 /* ---- Ton histoire : une ligne par moment, sa journée devant, la rivalité en tête du gros match ---- */
 /* La route de la saison : un filet, ce qui est fait en or, les moments dessus et dessous. */

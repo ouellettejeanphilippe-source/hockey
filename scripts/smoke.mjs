@@ -1705,6 +1705,21 @@ if (enabled) {
       if (v.boutons !== 2 || v.rangees !== 1) errors.push(`les boutons des séries ne tiennent pas sur une rangée : ${v.boutons} boutons, ${v.rangees} rangées`);
       await cibles44('les séries');
       console.log(`   les séries : sept cases, le premier match ${v.joue[0]}, deux boutons sur une rangée`);
+      // À l'ordinateur, le rapport d'éclaireur se lit au complet et les autres séries de la ronde sont sous les boutons (30 déc. 2026).
+      const taille = page.viewportSize();
+      await page.setViewportSize({ width: 1366, height: 768 });
+      await page.waitForTimeout(200);
+      const o = await page.evaluate(() => {
+        const carte = document.querySelector('#hubModal .hub-carte'), autres = [...document.querySelectorAll('#hubModal .serie-autre')];
+        return {
+          cache: carte.scrollHeight - carte.clientHeight, visages: [...document.querySelectorAll('#hubModal .eclaireur-visage')].filter(e => e.offsetWidth >= 48).length,
+          autres: autres.filter(e => e.offsetHeight && e.getBoundingClientRect().bottom <= innerHeight).length,
+          coupes: autres.flatMap(e => [...e.children]).filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()),
+        };
+      });
+      if (o.cache > 1 || o.visages !== 2 || o.autres !== 7 || o.coupes.length) errors.push(`les séries à l'ordinateur : ${JSON.stringify(o)}`);
+      else console.log('   les séries à l\'ordinateur : le rapport entier, deux visages, les sept autres séries à l\'écran');
+      await page.setViewportSize(taille);
     }
 
     /*
