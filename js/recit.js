@@ -288,6 +288,40 @@ export const FILS = {
 /** Le poids d'un fil qui entre dans ton histoire et au bilan : la course, le Cheechoo, le jalon, le duo, une longue séquence. */
 export const FIL_MARQUANT = 5;
 
+/* Cinq fils se disent au compte d'un moment, dans le journal comme au bilan : [la phrase, son poids, ses preuves, ses chiffres], ou rien. */
+// LE FEU : le Cheechoo, plus loin que sa vraie saison.
+function leFeu(e) {
+  const { p, g, gp } = e, vrai = (p.gp || 0) > 0 ? (p.g || 0) / p.gp : 0;
+  if (gp < FILS.feu.matchs || g < FILS.feu.buts || g / gp < FILS.feu.facteur * Math.max(vrai, FILS.feu.plancher)) return null;
+  return [`${nomCourt(p.n)} enfile ${pluriel(g, 'but')} en ${gp} matchs ; sa vraie saison : ${pluriel(p.g || 0, 'but')} en ${p.gp || 0}.`, 5 + g / 5, e.joues.slice(), { g, n: gp }];
+}
+// LA COURSE aux buts.
+function laCourse(e) {
+  const { p, g, gp } = e, r = Math.round(g / gp * 82);
+  if (gp < FILS.course.matchs || r < FILS.course.buts) return null;
+  return [`${nomCourt(p.n)} marque à un rythme de ${r} buts : ${pluriel(g, 'but')} en ${gp} matchs.`, 3 + r / 10, e.joues.slice(), { g, n: gp, rythme: r }];
+}
+// La course aux points, quand celle des buts ne la dit pas déjà.
+function laCourseAuxPoints(e) {
+  const { p, pts, gp } = e, r = Math.round(pts / gp * 82);
+  if (gp < FILS.course.matchs || r < FILS.course.points) return null;
+  return [`${nomCourt(p.n)} produit à un rythme de ${r} points : ${pluriel(pts, 'point')} en ${gp} matchs.`, 3 + r / 25, e.joues.slice(), { pts, n: gp, rythme: r }];
+}
+// LA RECRUE.
+function laRecrue(e) {
+  const { p, pts, gp } = e;
+  if (!p.rk || gp < FILS.recrue.matchs || pts / gp < FILS.recrue.rythme) return null;
+  return [`La recrue ${nomCourt(p.n)} s'impose : ${pluriel(pts, 'point')} en ${gp} matchs.`, 2.5 + pts / 10, e.joues.slice(), { pts, n: gp }];
+}
+// LE DUO : le passeur qui fait la saison du marqueur.
+function leDuo(e) {
+  let meilleur = null;
+  for (const [a, refs] of e.passes) if (!meilleur || refs.length > meilleur[1].length) meilleur = [a, refs];
+  if (!meilleur || e.g < FILS.duo.buts || meilleur[1].length < FILS.duo.passes || meilleur[1].length / e.g < FILS.duo.part) return null;
+  const n = meilleur[1].length;
+  return [`${nomCourt(e.p.n)} doit ${n} de ses ${e.g} buts aux passes ${deNom(nomCourt(meilleur[0].n))}.`, 3 + n / 3, [...new Set(meilleur[1])], { passeur: meilleur[0], n, g: e.g }];
+}
+
 const oublier = (e, sorte) => { for (const c of [...e.crans]) if (c.startsWith(`${sorte}:`)) e.crans.delete(c); };
 
 export function filsDeSaison(calendrier, you, jusqua = Infinity) {
@@ -366,42 +400,28 @@ export function filsDeSaison(calendrier, you, jusqua = Infinity) {
         if (marqueur && e.sansBut.length >= FILS.disette.min) pose(arc('disette', `${nc} cherche son but depuis ${e.sansBut.length} matchs.`, 1 + e.sansBut.length / 8, e.sansBut.slice(), { n: e.sansBut.length }), true, Math.floor(e.sansBut.length / 4));
       }
       if (sesButs.length) {
-        // LE FEU : le Cheechoo, plus loin que sa vraie saison
-        const vrai = (p.gp || 0) > 0 ? (p.g || 0) / p.gp : 0;
-        if (e.gp >= FILS.feu.matchs && e.g >= FILS.feu.buts && e.g / e.gp >= FILS.feu.facteur * Math.max(vrai, FILS.feu.plancher)) {
-          pose(arc('feu', `${nc} enfile ${pluriel(e.g, 'but')} en ${e.gp} matchs ; sa vraie saison : ${pluriel(p.g || 0, 'but')} en ${p.gp || 0}.`, 5 + e.g / 5, e.joues.slice(), { g: e.g, n: e.gp }), true, Math.floor(e.g / 4));
-        }
-        // LA COURSE aux buts
-        if (e.gp >= FILS.course.matchs) {
-          const r = Math.round(e.g / e.gp * 82);
-          if (r >= FILS.course.buts) pose(arc('course', `${nc} marque à un rythme de ${r} buts : ${pluriel(e.g, 'but')} en ${e.gp} matchs.`, 3 + r / 10, e.joues.slice(), { g: e.g, n: e.gp, rythme: r }), true, Math.floor(e.g / 5));
-        }
-        // LE DUO : le passeur qui fait la saison du marqueur
-        let meilleur = null;
-        for (const [a, refs] of e.passes) if (!meilleur || refs.length > meilleur[1].length) meilleur = [a, refs];
-        if (meilleur && e.g >= FILS.duo.buts && meilleur[1].length >= FILS.duo.passes && meilleur[1].length / e.g >= FILS.duo.part
-          && sesButs.some(b => (b.passeurs || []).includes(meilleur[0]))) {
-          const k2 = meilleur[1].length;
-          pose(arc('duo', `${nc} doit ${k2} de ses ${e.g} buts aux passes ${deNom(nomCourt(meilleur[0].n))}.`, 3 + k2 / 3, [...new Set(meilleur[1])], { passeur: meilleur[0], n: k2, g: e.g }), true, Math.floor(k2 / 4));
-        }
+        const feu = leFeu(e), course = laCourse(e), duo = leDuo(e);
+        if (feu) pose(arc('feu', ...feu), true, Math.floor(e.g / 4));
+        if (course) pose(arc('course', ...course), true, Math.floor(e.g / 5));
+        if (duo && sesButs.some(b => (b.passeurs || []).includes(duo[3].passeur))) pose(arc('duo', ...duo), true, Math.floor(duo[3].n / 4));
       }
-      if (point && !(e.gp >= FILS.course.matchs && Math.round(e.g / e.gp * 82) >= FILS.course.buts)) {
-        // La course aux points, quand celle des buts ne la dit pas déjà
-        if (e.gp >= FILS.course.matchs) {
-          const r = Math.round(e.pts / e.gp * 82);
-          if (r >= FILS.course.points) pose(arc('course', `${nc} produit à un rythme de ${r} points : ${pluriel(e.pts, 'point')} en ${e.gp} matchs.`, 3 + r / 25, e.joues.slice(), { pts: e.pts, n: e.gp, rythme: r }), true, `p${Math.floor(e.pts / 10)}`);
-        }
-      }
-      // LA RECRUE
-      if (point && p.rk && e.gp >= FILS.recrue.matchs && e.pts / e.gp >= FILS.recrue.rythme) {
-        pose(arc('recrue', `La recrue ${nc} s'impose : ${pluriel(e.pts, 'point')} en ${e.gp} matchs.`, 2.5 + e.pts / 10, e.joues.slice(), { pts: e.pts, n: e.gp }), true, Math.floor(e.pts / 10));
-      }
+      const points = point && !laCourse(e) && laCourseAuxPoints(e), recrue = point && laRecrue(e);
+      if (points) pose(arc('course', ...points), true, `p${Math.floor(e.pts / 10)}`);
+      if (recrue) pose(arc('recrue', ...recrue), true, Math.floor(e.pts / 10));
       // LE RETOUR
       if (revient && point) {
         pose(arc('retour', `Absent ${revient} matchs, ${nc} ${sesButs.length ? 'marque' : 'récolte un point'} dès son retour au jeu.`, 2.5, [ref], { n: revient }), false);
       }
     }
     if (bougent.length) journal.push({ j, k, fils: bougent.sort((x, y) => y.poids - x.poids) });
+  }
+  // L'état final se redit au compte du dernier match : un fil né au 75e ne garde pas ses 54 buts quand il en a 57. Celui qui ne
+  // tient plus s'efface, et la course aux buts se tait quand le feu dit déjà ces buts-là (30 déc. 2026).
+  const REDIRE = { feu: leFeu, duo: leDuo, recrue: laRecrue, course: e => (leFeu(e) ? null : laCourse(e) || laCourseAuxPoints(e)) };
+  for (const [cle, a] of fils) {
+    if (!REDIRE[a.sorte]) continue;
+    const { sorte, joueur, jour, but } = a, neuf = REDIRE[sorte](etat.get(joueur));
+    if (neuf) fils.set(cle, { sorte, joueur, jour, but, texte: neuf[0], poids: neuf[1], preuves: neuf[2], ...neuf[3] }); else fils.delete(cle);
   }
   return { journal, fils: [...fils.values()].sort((x, y) => y.poids - x.poids) };
 }
