@@ -35,7 +35,7 @@ const C = cadre('exh');
 /* Toi d'abord, comme partout : tu reçois (A, au moteur). Eux visitent. */
 const QUI = { loc: 'Toi', vis: 'Eux' }, enFace = k => (k === 'loc' ? 'vis' : 'loc');
 /* Ce qu'on joue : son mot au choix, et ce que le bouton du résultat dit pour le refaire. */
-const JEUX = { match: ['Un match', 'Rejouer'], serie: ['Série 4 de 7', 'Rejouer la série'], fois: ['100 fois', 'Encore 100 fois'] };
+const JEUX = { match: ['Un match', 'Rejouer le match'], serie: ['Série 4 de 7', 'Rejouer la série'], fois: ['100 fois', 'Encore 100 fois'] };
 const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch { return null; } };
 const ecrire = v => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch { /* stockage fermé : rien à retenir */ } };
 

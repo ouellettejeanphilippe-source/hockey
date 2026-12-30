@@ -32,7 +32,7 @@ Un club sans photo garde sa couleur. Une saison qui se charge éteint « Plan de
 
 - Simulé : `exh-bandeau`, `selecteur`, `saisonVue`, `memoriser`, `exh-feuille`, `exh-tete`, `exh-affiche`, `exh-choix`, `exh-grille`, `exh-actions`, `exh-fermer`, `exh-attente`.
 - À cartes : `av-tete`, `aff-club`, `soir-nom`, `fermerBtn`.
-- Sur glace : `tourneSaison`, `decennies`, `sg-bandeau`, `sg-tourne`, `sg-fleche`, `sg-ecusson`, `sg-lien`, `sg-milieu`, `sg-bas-menu`, `sg-epoque`.
+- Sur glace : `tourneSaison`, `decennies`, `sg-bandeau`, `sg-tourne`, `sg-fleche`, `sg-ecussons`, `sg-lien`, `sg-milieu`, `sg-bas-menu`, `sg-epoque`.
 
 Restent : le face-à-face de Simulé (choisi par JP le même jour), la feuille de match, le plan de cartes, l'aréna peinte, tout l'écran en match.
 
