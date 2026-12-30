@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### 82-0 : la saison par trio, au téléphone (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. Une fois la saison jouée, Lignes redisait en phrases la même liste que Joueurs, et personne ne voyait quel trio avait produit. Chaque unité est maintenant une rangée de tuiles sous son total de points. Dans Joueurs, les boutons prenaient deux rangées et la photo du fond passait sous les chiffres : une rangée, un fond uni.
+
+Le +/− de la feuille est celui de la saison (+45), comme dans Joueurs, et non plus par match (+0,5). La liste reste au grand écran. **Écarté.** Ne refaire que Lignes.
+
 ### Rogue : l'avant-match revient à Ce soir, au téléphone (30 déc. 2026)
 
 JP, capture à l'appui : *Je vois pas mon dernier match, ma forme récente, les stats des équipes?* Tout existait, mais derrière « Leurs lignes › », un nom qui ne le disait pas ; la clé de l'analyste, l'autre porte, était partie en allégeant l'écran le 28 décembre. Sur trois maquettes, JP : *Tout à l'écran*.
