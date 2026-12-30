@@ -1,0 +1,80 @@
+// Le contexte de travail est réservé au cadre. Le résultat peut être mis en cache par palette.
+export function teinter(ctx, fiche, cadre, masque, couleurs = fiche.colors) {
+  const { width: w, height: h } = fiche;
+  const rgb = hex => {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error('Couleur attendue en #RRGGBB');
+    return hex.slice(1).match(/../g).map(v => parseInt(v, 16));
+  };
+  const ecarts = fiche.colors.map((origine, i) => {
+    const base = rgb(origine);
+    return rgb(couleurs[i] ?? origine).map((v, j) => v - base[j]);
+  });
+  ctx.canvas.width = w;
+  ctx.canvas.height = h;
+  ctx.drawImage(masque, 0, 0, w, h);
+  const m = ctx.getImageData(0, 0, w, h).data;
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(cadre, 0, 0, w, h);
+  const image = ctx.getImageData(0, 0, w, h);
+  for (let i = 0; i < m.length; i += 4) {
+    if (!image.data[i + 3]) continue;
+    for (let j = 0; j < 3; j++) {
+      image.data[i + j] += (m[i] * ecarts[0][j] + m[i + 1] * ecarts[1][j] + m[i + 2] * ecarts[2][j]) / 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return ctx.canvas;
+}
+
+export function composer(ctx, fiche, { cadre, photo, logo, textes, couleurs = fiche.colors, encres = {}, foyer = [0.5, 0.5] }) {
+  const { width: w, height: h, logo: l } = fiche;
+  const couleur = c => typeof c === 'number' ? couleurs[c] ?? fiche.colors[c] : c;
+  ctx.save();
+  ctx.scale(ctx.canvas.width / w, ctx.canvas.height / h);
+  ctx.clearRect(0, 0, w, h);
+  if (photo) {
+    ctx.fillStyle = fiche.fond ?? "#acc5d7"; ctx.fillRect(0, 0, w, h);
+    const [x, y, a, b] = fiche.photo;
+    const u = photo.naturalWidth || photo.width, v = photo.naturalHeight || photo.height;
+    const k = Math.max(a / u, b / v);
+    const pos = (longueur, taille, f) => Math.max(longueur - taille, Math.min(0, longueur / 2 - taille * f));
+    ctx.drawImage(photo, x + pos(a, k*u, foyer[0]), y + pos(b, k*v, foyer[1]), k*u, k*v);
+  }
+  ctx.drawImage(cadre, 0, 0, w, h);
+  if (logo) {
+    const u = logo.naturalWidth || logo.width, v = logo.naturalHeight || logo.height;
+    const k = Math.min(l.w / u, l.w * 2 / (3 * v));
+    ctx.drawImage(logo, l.x - u*k/2, l.y - v*k/2, u*k, v*k);
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  for (const a of fiche.labels) {
+    let s = String(textes[a.key] ?? '').trim();
+    if (!s) continue;
+    if (a.spaced) s = [...s].join(' ');
+    ctx.font = a.h + 'px "' + a.font + '"';
+    function ligne(t, x, y, largeur, angle, encre) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle * Math.PI / 180);
+      ctx.transform(1, 0, Math.tan((a.sk || 0) * Math.PI / 180), 1, 0, 0);
+      ctx.scale(largeur / Math.max(1, ctx.measureText(t).width), 1);
+      ctx.fillStyle = couleur(encre);
+      ctx.fillText(t, 0, 0);
+      ctx.restore();
+    }
+    const encre = encres[a.key] ?? a.c;
+    if (!a.arc) ligne(s, a.x, a.y, a.w, a.rot, encre);
+    else {
+      const lettres = [...s];
+      const pas = a.w / lettres.length;
+      lettres.forEach((ch, i) => {
+        const t = (2*i+1)/lettres.length - 1;
+        const x = a.x + t*a.w/2, y = a.y + t*t*a.arc;
+        ligne(ch, x+2, y+4, pas, t*10, a.shadow);
+        ligne(ch, x, y, pas, t*10, encre);
+      });
+    }
+  }
+  ctx.restore();
+}

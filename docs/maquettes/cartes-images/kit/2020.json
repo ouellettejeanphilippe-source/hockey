@@ -1,0 +1,76 @@
+{
+  "frame": "2020.png",
+  "mask": "2020-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#101b3c",
+    "#ed5720",
+    "#224989"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    563
+  ],
+  "logo": {
+    "x": 62,
+    "y": 636,
+    "w": 149
+  },
+  "labels": [
+    {
+      "x": 220,
+      "y": 599,
+      "w": 142,
+      "h": 20,
+      "font": "Michroma-400",
+      "c": "#fff",
+      "rot": -4,
+      "sk": -8,
+      "key": "first"
+    },
+    {
+      "x": 301,
+      "y": 650,
+      "w": 322,
+      "h": 54,
+      "font": "Exo2-800i",
+      "c": "#fff",
+      "rot": -3,
+      "sk": 0,
+      "key": "last"
+    },
+    {
+      "x": 263,
+      "y": 688,
+      "w": 227,
+      "h": 19,
+      "font": "Rajdhani-700",
+      "c": "#fff",
+      "rot": -2,
+      "sk": 0,
+      "key": "club",
+      "spaced": true
+    },
+    {
+      "x": 453,
+      "y": 683,
+      "w": 22,
+      "h": 30,
+      "font": "Orbitron-700",
+      "c": "#fc8038",
+      "rot": 0,
+      "sk": 0,
+      "key": "short"
+    }
+  ],
+  "example": {
+    "logo": "EDM-2017",
+    "first": "CONNOR",
+    "last": "McDAVID",
+    "club": "EDMONTON OILERS",
+    "short": "C"
+  }
+}

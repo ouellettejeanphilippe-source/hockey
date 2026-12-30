@@ -1,8 +1,10 @@
 # Référence visuelle retenue pour la suite
 
-![Première série avec les photos du jeu](originaux.png)
+[Cadres PNG, masques de couleurs, placements JSON et exemple Canvas](kit/README.md)
 
-Les [six originaux](https://github.com/ouellettejeanphilippe-source/hockey/tree/96afd4f/docs/maquettes/cartons/temoins) servent de référence graphique. Cet aperçu utilise les photos disponibles dans le jeu, parfois d’une autre saison. Le médaillon de Québec reçoit l’écusson pour conserver une seule photo. Pour la suite, garder une seule occurrence du logo de Québec.
+![Six cadres assemblés](kit/six.png)
+
+Les [six originaux](https://github.com/ouellettejeanphilippe-source/hockey/tree/96afd4f/docs/maquettes/cartons/temoins) servent de référence graphique. Cet aperçu utilise les photos disponibles dans le jeu, parfois d’une autre saison. Le médaillon de Québec reçoit l’écusson pour conserver une seule photo. Le numéro occupe son ancien emplacement.
 
 Les essais ci-dessous sont conservés pour comparaison.
 

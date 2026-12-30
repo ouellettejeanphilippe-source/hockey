@@ -1,0 +1,87 @@
+{
+  "frame": "1980.png",
+  "mask": "1980-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#074893",
+    "#e32934",
+    "#fffdf2"
+  ],
+  "photo": [
+    30,
+    28,
+    440,
+    525
+  ],
+  "logo": {
+    "x": 109,
+    "y": 507,
+    "w": 188
+  },
+  "labels": [
+    {
+      "x": 334,
+      "y": 604,
+      "w": 252,
+      "h": 48,
+      "font": "Oswald-500",
+      "c": 2,
+      "rot": 0,
+      "sk": -9,
+      "key": "player"
+    },
+    {
+      "x": 326,
+      "y": 661,
+      "w": 177,
+      "h": 40,
+      "font": "BebasNeue-400",
+      "c": "#fff",
+      "rot": 0,
+      "sk": 0,
+      "key": "team"
+    },
+    {
+      "x": 453,
+      "y": 657,
+      "w": 20,
+      "h": 33,
+      "font": "ArchivoBlack-400",
+      "c": "#fff",
+      "rot": 0,
+      "sk": 0,
+      "key": "short"
+    },
+    {
+      "x": 74,
+      "y": 657,
+      "w": 69,
+      "h": 66,
+      "font": "Anton-400",
+      "c": "#fff",
+      "rot": 0,
+      "sk": 0,
+      "key": "number"
+    },
+    {
+      "x": 205,
+      "y": 648,
+      "w": 49,
+      "h": 18,
+      "font": "BarlowCondensed-800",
+      "c": "#fff",
+      "rot": -90,
+      "sk": 0,
+      "key": "city"
+    }
+  ],
+  "example": {
+    "logo": "QUE",
+    "player": "Peter Stastny",
+    "team": "NORDIQUES",
+    "short": "C",
+    "number": "26",
+    "city": "QUÉBEC"
+  }
+}

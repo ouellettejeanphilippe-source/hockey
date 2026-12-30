@@ -1,0 +1,75 @@
+{
+  "frame": "1970.png",
+  "mask": "1970-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#082e69",
+    "#ffb521",
+    "#db481d"
+  ],
+  "photo": [
+    32,
+    93,
+    436,
+    500
+  ],
+  "logo": {
+    "x": 84,
+    "y": 606,
+    "w": 196
+  },
+  "labels": [
+    {
+      "x": 318,
+      "y": 642,
+      "w": 303,
+      "h": 45,
+      "font": "Anton-400",
+      "c": "#fff2cf",
+      "rot": 0,
+      "sk": -6,
+      "key": "player"
+    },
+    {
+      "x": 228,
+      "y": 673,
+      "w": 109,
+      "h": 18,
+      "font": "ArchivoBlack-400",
+      "c": "#241f26",
+      "rot": 0,
+      "sk": 0,
+      "key": "city"
+    },
+    {
+      "x": 421,
+      "y": 673,
+      "w": 85,
+      "h": 18,
+      "font": "ArchivoBlack-400",
+      "c": "#241f26",
+      "rot": 0,
+      "sk": 0,
+      "key": "position"
+    },
+    {
+      "x": 250,
+      "y": 87,
+      "w": 404,
+      "h": 76,
+      "font": "Ultra-400",
+      "c": 0,
+      "arc": 11,
+      "shadow": 2,
+      "key": "team"
+    }
+  ],
+  "example": {
+    "logo": "BUF-1970",
+    "player": "GILBERT PERREAULT",
+    "city": "BUFFALO",
+    "position": "CENTRE",
+    "team": "SABRES"
+  }
+}

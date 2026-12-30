@@ -1,0 +1,87 @@
+{
+  "frame": "2010.png",
+  "mask": "2010-rgb.png",
+  "width": 700,
+  "height": 500,
+  "colors": [
+    "#112e58",
+    "#ac1633",
+    "#eff1f3"
+  ],
+  "photo": [
+    0,
+    0,
+    700,
+    399
+  ],
+  "logo": {
+    "x": 112,
+    "y": 442,
+    "w": 153
+  },
+  "labels": [
+    {
+      "x": 265,
+      "y": 466,
+      "w": 100,
+      "h": 44,
+      "font": "BigShouldersDisplay-700",
+      "c": 0,
+      "rot": 0,
+      "sk": 0,
+      "key": "first"
+    },
+    {
+      "x": 400,
+      "y": 466,
+      "w": 142,
+      "h": 65,
+      "font": "BarlowCondensed-800",
+      "c": 0,
+      "rot": 0,
+      "sk": 0,
+      "key": "last"
+    },
+    {
+      "x": 551,
+      "y": 444,
+      "w": 96,
+      "h": 23,
+      "font": "Rajdhani-700",
+      "c": 0,
+      "rot": 0,
+      "sk": 0,
+      "key": "city"
+    },
+    {
+      "x": 552,
+      "y": 465,
+      "w": 96,
+      "h": 21,
+      "font": "Rajdhani-700",
+      "c": 0,
+      "rot": 0,
+      "sk": 0,
+      "key": "team"
+    },
+    {
+      "x": 667,
+      "y": 488,
+      "w": 22,
+      "h": 40,
+      "font": "Exo2-800i",
+      "c": "#fff",
+      "rot": 0,
+      "sk": 0,
+      "key": "short"
+    }
+  ],
+  "example": {
+    "logo": "MTL-1956",
+    "first": "CAREY",
+    "last": "PRICE",
+    "city": "MONTRÉAL",
+    "team": "CANADIENS",
+    "short": "G"
+  }
+}

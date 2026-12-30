@@ -1,0 +1,89 @@
+{
+  "fond": "#99b0c3",
+  "frame": "1990.png",
+  "mask": "1990-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#0d1113",
+    "#f6bd26",
+    "#323843"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    610
+  ],
+  "logo": {
+    "x": 425,
+    "y": 650,
+    "w": 141
+  },
+  "labels": [
+    {
+      "x": 33.58328562562099,
+      "y": 51.496402047198146,
+      "w": 41,
+      "h": 51,
+      "font": "Kanit-900i",
+      "c": "#ffda64",
+      "rot": -16,
+      "sk": 0,
+      "key": "brand"
+    },
+    {
+      "x": 32.36026277155038,
+      "y": 65.37099087348129,
+      "w": 35,
+      "h": 15,
+      "font": "ArchivoBlack-400",
+      "c": "#fff",
+      "rot": -16,
+      "sk": 0,
+      "key": "sub"
+    },
+    {
+      "x": 113,
+      "y": 647,
+      "w": 154,
+      "h": 36,
+      "font": "Kanit-900i",
+      "c": "#fff",
+      "rot": -5,
+      "sk": 0,
+      "key": "first"
+    },
+    {
+      "x": 273,
+      "y": 639,
+      "w": 137,
+      "h": 50,
+      "font": "Kanit-900i",
+      "c": 1,
+      "rot": -5,
+      "sk": 0,
+      "key": "last"
+    },
+    {
+      "x": 193,
+      "y": 680,
+      "w": 313,
+      "h": 18,
+      "font": "ArchivoBlack-400",
+      "c": "#fff",
+      "rot": -3,
+      "sk": 0,
+      "key": "club",
+      "spaced": true
+    }
+  ],
+  "example": {
+    "logo": "PIT-1992",
+    "brand": "Z",
+    "sub": "ONE",
+    "first": "JAROMIR",
+    "last": "JAGR",
+    "club": "PITTSBURGH PENGUINS"
+  }
+}
