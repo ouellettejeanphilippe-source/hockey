@@ -1634,6 +1634,26 @@ if (saves.resultat) {
     }
     await page.close();
   }
+  // L'avant-match au téléphone (JP, 30 déc. 2026) : ton dernier match, cinq résultats et quatre mesures des deux clubs ; chacun s'ouvre d'un toucher.
+  soir.avant = [];
+  for (const ecran of [[LARGEUR, HAUTEUR], [360, 640]]) {
+    const page = await ouvrir(saves.resultat, null, null, ecran);
+    await geste(page, 'continuer');
+    for (let i = 0; i < 6 && await page.$('#runModal .rn-invite'); i++) await geste(page, 'compris');
+    const lu = await page.evaluate(() => {
+      const vus = q => [...document.querySelectorAll(`#runModal .rn-avant ${q}`)].filter(x => x.offsetHeight > 0), hote = document.querySelector('#runModal .rn-accueil');
+      return { dernier: (vus('.rn-dernier b')[0] || {}).textContent || '', lettres: vus('.rn-mesure:first-child b').map(b => b.querySelectorAll('.rn-vert, .rn-rg, .rn-gris').length), mesures: vus('.rn-mesure:not(:first-child)').filter(x => { const r = x.getBoundingClientRect(), c = x.parentElement.getBoundingClientRect(); return r.left < c.right - 2 && r.bottom <= c.bottom + 1; }).length, // une rangée repliée hors du cadre ne compte pas
+       
+        sous: vus('')[0]?.offsetTop > hote.querySelector('.rn-geste')?.offsetTop, invite: !!hote.querySelector('.rn-invite'), defile: hote.scrollHeight > hote.clientHeight + 1 };
+    });
+    await page.locator('#runModal .rn-dernier').click({ timeout: 6000 }).catch(() => {});
+    lu.feuille = await page.locator('#runModal [data-a="fermer-match-vu"]').first().isVisible();
+    await geste(page, 'fermer-match-vu');
+    await page.locator('#runModal .rn-comparer').click({ timeout: 6000 }).catch(() => {});
+    lu.clubs = await page.locator('#runModal .rn-panneau .rn-mesure').count();
+    soir.avant.push([ecran.join(' × '), lu]);
+    await page.close();
+  }
   // Les pochettes : à la Masse (JP, 28 déc. 2026 : plus à Ce soir), la ligne tant qu'il en reste une ce quart, chacune avec son prix ; plus aucune, plus de ligne.
   soir.pochettes = [];
   for (const ouvertes of [[], ['j:bronze'], Object.keys(RUN.POCHETTES)]) {
@@ -2079,6 +2099,10 @@ exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs a
   const T = SOIRS.map(([nom, mot, n]) => [mot, a(nom, '390 × 844'), n]);
   exiger('à 390 × 844, Ce soir tient sans défiler un soir ordinaire, un soir de duel et un matin d\'une nouvelle', T.every(([, x, n]) => x && x.nouv === n && !x.defile), T.map(([mot, x]) => `${mot} : ${dit(x)}`).join(' · '));
   const haut = x => !!x && x.chance === true && x.filet === true && x.geste === true, plis = x => (x ? ['chance', 'filet', 'geste'].filter(k => x[k] !== true).map(k => ({ chance: 'ta chance', filet: 'le filet', geste: 'le geste du match' }[k])).join(', ') || 'tout au-dessus du pli' : 'pas mesuré');
+  const AV = soir.avant || [], attendus = saves.resultat ? Math.min(5, saves.resultat.matchs.length) : 0;
+  exiger('au téléphone, Ce soir montre ton dernier match, les cinq derniers et quatre mesures des deux clubs (sans défiler à 390 × 844, sous le geste du match à 360 × 640), et chacun s\'ouvre d\'un toucher',
+    AV.length === 2 && AV.every(([, x], i) => /^(Gagné|Perdu) \d+-\d+/.test(x.dernier) && x.lettres.length === 2 && x.lettres[0] === attendus && x.lettres[1] >= 1 && x.mesures === 4 && !x.invite && x.feuille && x.clubs === 7 && (i ? x.sous : !x.sous && !x.defile)),
+    AV.map(([e, x]) => `${e} : ${JSON.stringify(x)}`).join(' · '));
   const D = a('Ce soir, un matin de deux nouvelles', '390 × 844');
   exiger('… un matin de deux nouvelles, ta chance, le filet et le geste du match restent au-dessus du pli', !!D && D.nouv === 2 && haut(D), D ? `${dit(D)} ; sous le pli : ${plis(D) === 'tout au-dessus du pli' ? 'rien' : plis(D)}` : 'pas mesuré');
   const P = SOIRS.map(([nom, mot]) => [mot, a(nom, '360 × 640')]);

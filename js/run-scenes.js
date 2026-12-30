@@ -997,22 +997,38 @@ export function ficheDuJoueur(S, cle) {
  * surveiller, et les clés du match, que l'analyste dit — un fait compté, puis son opinion. Jamais un pronostic.
  */
 const MOTS_DES_MESURES = { bp: 'Buts pour', bc: 'Buts contre', tp: 'Tirs pour', tc: 'Tirs contre', an: 'Avantage %', dn: 'Désavantage %', pun: 'Punitions (min)' };
-/* Les sept chiffres par match, toi et eux, chacun avec son rang dans la ligue : le meilleur des deux en vert. */
-function comparatifHtml(S, T) {
-  const c = S.R.soir, v = x => (x == null ? '—' : virgule(x)), r = x => (x == null ? '' : `<small>${ord(x)}</small>`);
-  const rangee = x => {
-    const mieux = x.rangMoi != null && x.rangEux != null && x.rangMoi !== x.rangEux ? (x.rangMoi < x.rangEux ? 0 : 1) : -1;
-    return `<div class="rn-mesure"><b${mieux === 0 ? ' class="rn-vert"' : ''}>${v(x.moi)}${r(x.rangMoi)}</b><span>${MOTS_DES_MESURES[x.k]}</span><b${mieux === 1 ? ' class="rn-vert"' : ''}>${r(x.rangEux)}${v(x.eux)}</b></div>`;
-  };
-  return `<section class="rn-panneau"><div class="rn-k rn-entete"><span>Par match · le rang dans la ligue</span><span>Toi · ${esc(c.t)}</span></div>
-    ${T.mj[0] && T.mj[1] ? T.lignes.map(rangee).join('') : '<div class="rn-t rn-gris">Rien à comparer avant un premier match de chacun.</div>'}</section>`;
+/* Une mesure des deux clubs, chacune avec son rang dans la ligue : le meilleur des deux en vert. */
+function mesureHtml(x) {
+  const v = n => (n == null ? '—' : virgule(n)), r = n => (n == null ? '' : `<small>${ord(n)}</small>`);
+  const mieux = x.rangMoi != null && x.rangEux != null && x.rangMoi !== x.rangEux ? (x.rangMoi < x.rangEux ? 0 : 1) : -1;
+  return `<div class="rn-mesure"><b${mieux === 0 ? ' class="rn-vert"' : ''}>${v(x.moi)}${r(x.rangMoi)}</b><span>${MOTS_DES_MESURES[x.k]}</span><b${mieux === 1 ? ' class="rn-vert"' : ''}>${r(x.rangEux)}${v(x.eux)}</b></div>`;
+}
+/* Les sept chiffres par match, toi et eux. */
+const comparatifHtml = (S, T) => `<section class="rn-panneau"><div class="rn-k rn-entete"><span>Par match · le rang dans la ligue</span><span>Toi · ${esc(S.R.soir.t)}</span></div>
+    ${T.mj[0] && T.mj[1] ? T.lignes.map(mesureHtml).join('') : '<div class="rn-t rn-gris">Rien à comparer avant un premier match de chacun.</div>'}</section>`;
+/* Une forme en lettres : V, D, ou P pour une défaite en prolongation. */
+const lettresDe = x => (x ? [...x].map(l => `<span class="${l === 'V' ? 'rn-vert' : l === 'D' ? 'rn-rg' : 'rn-gris'}">${l}</span>`).join(' ') : '<span class="rn-gris">—</span>');
+/*
+ * L'AVANT-MATCH, à Ce soir au téléphone (JP, 30 déc. 2026 : *Je vois pas mon dernier match, ma forme récente, les stats des
+ * équipes?*) : ton dernier match, qui rouvre sa feuille ; les cinq derniers et quatre mesures des deux clubs, qui ouvrent
+ * « Les deux clubs ». Dès deux colonnes, tout ça est déjà ouvert à côté. Avant un premier match, rien.
+ */
+const MESURES_DU_SOIR = ['bp', 'bc', 'an', 'dn'];
+function avantMatchHtml(S, T) {
+  const R = S.R, m = R.matchs.at(-1);
+  if (!m) return '';
+  const vu = R.series ? {} : quiRouvre(S, R.matchs.length - 1);
+  const dit = `<small>Ton dernier match</small><span><b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gagne ? 'Gagné' : 'Perdu'} ${m.gf}-${m.ga}${m.ot ? ' P' : ''}</b> ${m.visiteur ? 'chez' : 'contre'} ${esc(leClub(m.t))}</span>`;
+  return `<section class="rn-avant">${vu.a ? `<button type="button" class="rn-dernier" data-a="${vu.a}" data-v="${vu.v}">${dit}<i>›</i></button>` : `<div class="rn-dernier">${dit}</div>`}
+    <button type="button" class="rn-comparer" data-a="vue" data-v="clubs"><div class="rn-mesures"><div class="rn-mesure"><b>${lettresDe(T.forme.moi.slice(-5))}</b><span>5 derniers</span><b>${lettresDe(T.forme.eux.slice(-5))}</b></div>
+      ${T.mj[0] && T.mj[1] ? T.lignes.filter(x => MESURES_DU_SOIR.includes(x.k)).map(mesureHtml).join('') : ''}</div><em>Toutes les stats, l'analyste et leurs lignes ›</em></button></section>`;
 }
 function formeHtml(S, T) {
-  const c = S.R.soir, lettres = x => (x ? [...x].map(l => `<span class="${l === 'V' ? 'rn-vert' : l === 'D' ? 'rn-rg' : 'rn-gris'}">${l}</span>`).join(' ') : '<span class="rn-gris">—</span>');
+  const c = S.R.soir;
   const suite = n => (Math.abs(n) >= 2 ? ` <span class="rn-gris">· ${Math.abs(n)} ${n > 0 ? 'victoires' : 'défaites'} de suite</span>` : '');
   return `<section class="rn-panneau rn-fil2"><div class="rn-k">Les dix derniers</div>
-    <div class="rn-fl"><b>Toi</b><span>${lettres(T.forme.moi)}${suite(T.forme.suiteMoi)}</span></div>
-    <div class="rn-fl"><b>${esc(c.t)}</b><span>${lettres(T.forme.eux)}${suite(T.forme.suiteEux)}</span></div></section>`;
+    <div class="rn-fl"><b>Toi</b><span>${lettresDe(T.forme.moi)}${suite(T.forme.suiteMoi)}</span></div>
+    <div class="rn-fl"><b>${esc(c.t)}</b><span>${lettresDe(T.forme.eux)}${suite(T.forme.suiteEux)}</span></div></section>`;
 }
 /* Ce que l'analyste dit d'une clé : le fait et son chiffre, puis son opinion. */
 const CLES_DITES = {
@@ -1239,7 +1255,9 @@ function accueilDuSoir(S, V) {
   const geste = c.sorte === 'match' ? 'affiche' : c.sorte;
   const inv = !serie && inviteDe(['proprio', trou ? 'ballottage' : null, 'filet', geste, 'pochettes'], V.carnet || [], V.compris === R.matchs.length);
   const aide = inv ? inviteHtml(S, inv) : '';
-  const decide = affrontement(S, V) + feuilleDuQuart(S) + nouvelles(S) + filet.html + gesteDuMatch(S) + ligneDeMission(S);
+  // Au téléphone, l'avant-match suit ta chance ; sur un petit écran, il passe sous ce qui se décide.
+  const avant = etroit(V) ? avantMatchHtml(S, T) : '', dessous = etroit(V) && (V.hauteur === 'petit' || V.hauteur === 'court');
+  const decide = affrontement(S, V) + (dessous ? '' : avant) + feuilleDuQuart(S) + nouvelles(S) + filet.html + gesteDuMatch(S) + (dessous ? avant : '') + ligneDeMission(S);
   if (!etroit(V)) {
     const pc = large(V);
     const gauche = colonne('toi', decide, pc ? aide : joueurs() + banc());

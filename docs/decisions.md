@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Rogue : l'avant-match revient à Ce soir, au téléphone (30 déc. 2026)
+
+JP, capture à l'appui : *Je vois pas mon dernier match, ma forme récente, les stats des équipes?* Tout existait, mais derrière « Leurs lignes › », un nom qui ne le disait pas ; la clé de l'analyste, l'autre porte, était partie en allégeant l'écran le 28 décembre. Sur trois maquettes, JP : *Tout à l'écran*.
+
+La place vient de la photo et des visages des gardiens, passés à gauche de leur nom. **Écarté.** Deux lignes sans les mesures ; attendre la refonte du Rogue. **Pas touché.** La tablette et l'ordinateur, où tout est déjà ouvert à côté.
+
 ### Le match en direct resserré au téléphone (30 déc. 2026)
 
 JP, sur maquette : *Oui, resserrer*. La bannière d'un but cachait la ligne du but qu'elle annonçait, le fil laissait 85 px à gauche de son texte, les commandes prenaient deux rangées et « X contre Y » répétait le tableau. Tout ce qui se lisait reste, sauf cette ligne quand les points de la série la disent.
