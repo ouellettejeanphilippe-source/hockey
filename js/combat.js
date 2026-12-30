@@ -35,7 +35,7 @@ export const REGLE = {
   P_ENFERME: 1 / 3, ENFERME: 15 / 60, ENFERME_VU: 12 / 60, K_PRIS: 2, APPARIE_DETTE: 0.6,
   DUREE_PRESENCE: 50 / 60, COUT_F: 2.3, COUT_D: 1.6, SEUIL_A_BOUT: 30, P_GEL: 0.12,
   Q_BASE: 1.3, Q_MISE: 1.3, Q_ECRAN_SEUL: 1.15, K_FERME: 0.7, K_FERME_EUX: 0.7, K_DN_MEILLEURS: 0.8, K_BLOC: 0.7, K_OMBRE: 0.65, K_DUR: 1.6, K_DUR_EUX: 0.85, K_POLICIER: 0.85, POLICIER_ELAN: 0.5,
-  K_ETOUFFE: 0.5, K_SERRE: 0.8, K_OUVERT: 1.05, K_SIX: 1.6, K_ARBITRES: 1.35,
+  K_ETOUFFE: 0.5, K_SERRE: 0.8, K_OUVERT: 1.05, K_SIX: 1.6, SIX_MIN: 2, K_ARBITRES: 1.35,
   PRESSION_MAX: 3, PHASE_FORTE: 1.5, PHASE_CONTRE: 0.75, P_DEPART: 0.65, P_DEPART_ECHAPPEE: 0.7, P_BLOQUE: 0.65, FORME_PRESENCE: 4,
   // La qualité d'une chance (le facteur de `jouerCote` sur la finition) et son plafond ; calées par robots.
   Q_CQ: 1.6, Q_FORTE: 1.2, P_MAX_CQ: 0.55, Q_ECHAPPEE: 2.2, Q_ECHAPPEE_FORTE: 2.6, P_MAX_ECHAPPEE: 0.6,   JAMBES_A_BOUT: 1, JAMBES_CARTE_A_BOUT: 6, JAMBES_BLOC: 4, JAMBES_PHYSIO: 6,
@@ -177,7 +177,7 @@ export const CARTES = {
   presenceenergie: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['domine'], si: 'un Plombier ou ton 4e trio saute', siCourt: 'Plombier ou 4e trio', nom: 'Ça brasse', ico: '⚡', cout: 1, badges: null, qui: 'un Plombier ou ton 4e trio', vise: 'ton unité', duree: '2 min', texte: `Leurs tirs ${plage(0.85)}` },
   demonblond: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['reponse'], si: 'un attaquant des années 1970 sur la glace', siCourt: 'Un attaquant 1970', nom: 'Le Démon blond', ico: '🌪', cout: 0, badges: null, qui: 'un attaquant des années 1970', vise: 'un joueur', duree: 'un tir', texte: 'Seul : ×2,2, part 55 %' },
   /* ---------- la fin de match, de l'arrière ---------- */
-  gardiensorti: { sorte: 'jeu', famille: 'att', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'Six patineurs', ico: '🚨', cout: 0, badges: null, qui: 'ton meilleur tireur', vise: 'un joueur', duree: 'un tir', texte: 'Six : chance ×2,0, part 45 %' },
+  gardiensorti: { sorte: 'cond', famille: 'att', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['finserree-', 'derniere'], si: 'tu tires de l\'arrière', siCourt: 'Un but de retard', nom: 'Six patineurs', ico: '🚨', cout: 0, badges: null, qui: 'ton meilleur tireur', vise: 'un joueur', duree: 'un tir', texte: 'Chance ×2,0, part 45 % · filet désert' },
   discours: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 3, usage: 'unefois', moments: ['finserree-', 'derniere'], si: 'ton capitaine en uniforme', siCourt: 'Ton capitaine', nom: 'Le discours', ico: '🗯', cout: 0, badges: null, qui: 'ton capitaine', elan: true, vise: 'tout ton club', duree: '4 min', texte: 'Tes tirs ×1,2 · élan +15' },
   mesurepalette: { sorte: 'jeu', famille: 'rob', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'La mesure', ico: '📏', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'eux', duree: 'une mineure', texte: 'Mineure à eux 60 %, à toi 40 %' },
   pacte: { sorte: 'jeu', famille: 'att', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['finserree-', 'derniere'], nom: 'Le pacte', ico: '📜', cout: 0, badges: null, qui: 'ton meilleur tireur', vise: 'un joueur', duree: 'un tir', texte: '×2,6, part 85 % · une maudite' },
@@ -1198,6 +1198,7 @@ function presenceSpeciale(M) {
 /* UNE PRÉSENCE À FORCES ÉGALES : l'unité de la rotation (ou celle d'un ordre), jusqu'au changement, à la sirène ou au sifflet. */
 function presenceEgale(M) {
   const C = M.cours, J = M.journal, a = M.horloge, de = MOTEUR.de;
+  for (const c of ['A', 'B']) if (M[c].six && M[c].sixJusqu <= a + EPS) M[c].six = false;
   for (const c of [autre(M.local), M.local]) deployer(M, c, a);
   const borne = borneApres(M, a), b = Math.min(borne, Math.max(a + REGLE.SEGMENT_MIN, ...[0].map(() => Math.min(M.A.glace.finF, M.A.glace.finD, M.B.glace.finF, M.B.glace.finD))));
   const auSifflet = M.sifflet; M.sifflet = false;
@@ -1421,7 +1422,7 @@ function baseDe(M, S, genre) {
     case 'finserree': return d > 0
       ? { cle: 'fermer', nom: 'Fermer le jeu', effets: [{ qui: 'toi', k: REGLE.K_FERME, min: 5 }, { qui: 'eux', k: REGLE.K_FERME_EUX, min: 5 }], texte: 'Cinq derrière la rondelle jusqu\'à la sirène : moins de lancers des deux côtés.', cout: 'tu lances moins toi aussi', lecture: [['ta défense', defenseDe(S.U.D.flat())], ['leur attaque', attaqueDe(O.U.F[0])]], fx: () => { effet(M, c, REGLE.K_FERME, 5, 'Fermer le jeu'); effet(M, o, REGLE.K_FERME_EUX, 5, 'Fermer le jeu'); } }
       : { cle: 'court', nom: 'Raccourcir le banc', bref: 'Tes 2 meilleurs trios, jusqu\'à la fin', texte: 'Tes deux meilleurs trios jouent la fin du match.', cout: 'ils se vident', lecture: lire(T[0]), fx: () => { S.court = { trios: T.slice(0, 2), jusqu: 60 }; S.suivante = null; } };
-    case 'derniere': return { cle: 'filet', nom: 'Retirer le gardien', bref: 'Six patineurs, filet désert', texte: 'Six patineurs : tu lances beaucoup plus.', cout: 'un lancer adverse sur deux et demi finit dans ton filet désert', lecture: lire(T[0]), fx: () => { S.six = true; S.court = { trios: T.slice(0, 2), jusqu: 60 }; S.suivante = null; } };
+    case 'derniere': return { cle: 'filet', nom: 'Retirer le gardien', bref: 'Six patineurs, filet désert', texte: 'Six patineurs : tu lances beaucoup plus.', cout: 'un lancer adverse sur deux et demi finit dans ton filet désert', lecture: lire(T[0]), fx: () => { S.six = true; S.sixJusqu = Infinity; S.court = { trios: T.slice(0, 2), jusqu: 60 }; S.suivante = null; } };
     default: return null;
   }
 }
@@ -1623,7 +1624,8 @@ const JEUX = {
     const p = chanceDe(X.jeu(T), X.defEux, 0.55);
     return [{ nom: '', condition: { dit: `${X.n(T)}, des années 1970, sur la glace`, ok: true }, texte: `${X.n(T)}, sans casque, les cheveux au vent : il déjoue tout le monde et file seul.`, porteur: T, lecture: [[`${X.n(T)} · Jeu`, X.jeu(T)], ['leur défense', X.defEux]], part: p, classe: 'att', go: X.chance(T, 2.2, p, { seul: true, dit: `Le Démon blond : ${X.n(T)} file seul` }) }]; },
   /* ---------- la fin de match, de l'arrière ---------- */
-  gardiensorti: X => { const p = chanceDe(X.tir(X.T), X.defEux, 0.45); return [{ nom: '', texte: `Tu retires ton gardien : un attaquant de plus, une chance pour ${X.n(X.T)}.`, porteur: X.T, lecture: [[`${X.n(X.T)} · Tir`, X.tir(X.T)], ['leur défense', X.defEux]], part: p, classe: 'att', go: X.chance(X.T, 2.0, p, { dit: 'Six patineurs' }) }]; },
+  gardiensorti: X => { const p = chanceDe(X.tir(X.T), X.defEux, 0.45); return [{ nom: '', condition: { dit: 'tirer de l\'arrière', ok: X.d < 0 }, texte: `Ton gardien sort deux minutes : un attaquant de plus, plus de lancers et une chance pour ${X.n(X.T)}. Ton filet est désert.`, porteur: X.T, lecture: [[`${X.n(X.T)} · Tir`, X.tir(X.T)], ['leur défense', X.defEux]], part: p, classe: 'att',
+    go: X.suite(X.chance(X.T, 2.0, p, { dit: 'Six patineurs' }), () => { X.S.six = true; X.S.sixJusqu = X.t + REGLE.SIX_MIN; X.M.cours.dire(X.t, X.c, `${nomCourt(X.S.G)} rentre au banc : six patineurs`, { carte: 'Six patineurs' }); }) }]; },
   discours: X => (!X.cap ? nonOfferte('se joue avec ton capitaine en uniforme') : [{ nom: '', condition: { dit: `${X.n(X.cap)} en uniforme`, ok: true }, texte: `${X.n(X.cap)} se lève au banc : le doute tombe, tout ton club lance plus, quatre minutes.`, lecture: [['écart', X.d], ['ton capitaine', X.n(X.cap)]], classe: 'repos', go: X.plus(1.2, 4) }]),
   mesurepalette: X => [{ nom: '', texte: 'Tu demandes la mesure de leur palette. Illégale, la mineure est à eux ; légale, c\'est toi qui écopes.', porteur: X.R, lecture: [['leur meilleur tireur', X.n(X.vedette)], ['fin de match', `écart ${X.d}`]], classe: 'dur', vuDit: 'Leur palette est légale', go: X.mesure(REGLE.PALETTE_LEGALE, X.mineureEux(null)) }],
   pacte: X => [{ nom: '', texte: `${X.n(X.T)} a une chance énorme tout de suite. Le pacte se brise et une carte maudite entre dans tes cartes, pour la run.`, porteur: X.T, lecture: [...X.vsG(X.T), ['le prix', 'une maudite']], part: 0.85, classe: 'att', go: X.suite(X.chance(X.T, 2.6, 0.85, { dit: `Le pacte : ${X.n(X.T)} a la chance de sa vie` }), () => maudire(X.M, X.S, 'pacte')) }],

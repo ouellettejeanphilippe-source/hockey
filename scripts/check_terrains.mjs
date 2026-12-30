@@ -20,7 +20,8 @@ const attendre = (quoi, cas) => {
   exiger(quoi, !fautes.length, fautes.join(' ; ') || `${Object.keys(cas).length} fichiers`);
 };
 attendre('Sur glace seule', { 'js/sur-glace.js': 'glace', 'js/physique.js': 'glace', 'js/glace-ia.js': 'glace', 'js/sons-glace.js': 'glace', 'data/glace-lisse.bin': 'glace', 'sons/coups.mp3': 'glace', 'scripts/check_physique.mjs': 'glace', 'scripts/essai_glace_nom.mjs': 'glace' });
-attendre('Sur table, et ce qu\'elle partage avec Sur glace', { 'js/plateau.js': 'table', 'js/tournoi.js': 'table', 'js/table.js': 'glace+table', 'js/formation.js': 'glace+table' });
+// js/table.js et js/formation.js : la cote d'un club les lit, et Simulé et À cartes la montrent depuis le 30 déc. 2026 ; y toucher lance tout.
+attendre('Sur table, et ce que la cote d\'un club en lit', { 'js/plateau.js': 'table', 'js/tournoi.js': 'table', 'js/table.js': 'tout', 'js/formation.js': 'tout' });
 attendre('le Rogue', { 'js/run.js': 'rogue', 'js/run-scenes.js': 'rogue', 'js/packs.js': 'rogue', 'scripts/check_scene.mjs': 'rogue' });
 attendre('l\'écran', { 'style.css': 'ecran', 'index.html': 'ecran', 'favicon.svg': 'ecran' });
 attendre('rien de plus que le commun', { 'docs/decisions.md': 'rien', 'CLAUDE.md': 'rien', 'sw.js': 'rien', 'js/version.js': 'rien', 'scripts/check_mort.mjs': 'rien' });

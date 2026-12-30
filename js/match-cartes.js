@@ -14,7 +14,9 @@ import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { couleurVive } from './logos.js';
 import { creerMatch, jouerLeMatchACartes, lectureDuJeu, feuilleDeFin, identiteDe, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN, MOMENTS_DU_PLAN } from './combat.js';
 import { chargerOrigines } from './origines.js';
-import { actionsDisponibles, faceAFaceHtml } from './actions.js';
+import { actionsDisponibles } from './actions.js';
+import { cadre, eq, imageDesClubs, page, peindre } from './cadre.js';
+import { lireLeClub, motDesCotes } from './cotes-sur-100.js';
 import { coupDEnvoi } from './mouvement.js';
 import { diffuserMatch } from './direct.js';
 import { planHtml, choixHtml, gestesDuPlan, suivreLePlan } from './plan.js';
@@ -45,7 +47,7 @@ export function ouvrirMatchCartes(c) {
   document.body.classList.add('cartes-ouvert');
   el.addEventListener('click', surClic);
   window.addEventListener('keydown', surTouche);
-  E = { phase: 'avant', moi: 0, lui: 1, aMort: true, M: null, plan: {}, vu: null, feuille: null, local: 'A', graine: null, soir: null, charge: true };
+  E = { phase: 'avant', moi: 0, lui: 1, aMort: true, M: null, plan: {}, vu: null, feuille: null, local: 'A', graine: null, soir: null };
   nouveauSoir(false);
   rendre();
   chargerLesClubs([E.moi, E.lui]);
@@ -63,28 +65,26 @@ function surClic(ev) {
   if (!b || !b.dataset.a || b.disabled) return;
   const g = GESTES[b.dataset.a];
   if (!g) return;
-  if (g(b.dataset.v) !== true) rendre();
+  if (g(b.dataset.v, b.dataset.cote) !== true) rendre();
 }
 function surTouche(ev) {
   if (ev.key !== 'Escape' || !E) return;
   if (E.feuille || E.vu) { GESTES.fermer(); rendre(); }
   else if (E.phase === 'plan') { GESTES.changer(); rendre(); }
+  else if (E.phase === 'choix') { GESTES.recule(); rendre(); }
   else if (E.phase === 'avant') fermerMatchCartes();
 }
 
 /* ---------- les clubs : leur saison chargée par le jeu ---------- */
 async function chargerLesClubs(ks) {
   const saisons = [...new Set(ks.map(k => CLUBS[k].saison))].filter(s => !SHARDS.has(s));
-  if (!saisons.length) { if (E && E.charge) { E.charge = false; rendre(); } return; }
-  E.charge = true;
   try {
-    await actionsDisponibles();   // les photos du face-à-face
-    for (const s of saisons) SHARDS.set(s, await ctx.shard(s));
+    await actionsDisponibles();   // les photos des deux clubs
+    for (const s of saisons) { SHARDS.set(s, await ctx.shard(s)); if (E?.phase === 'choix') rendre(); }
   } catch {
-    if (E) { E.erreur = true; rendre(); }
-    return;
+    if (E) E.erreur = true;
   }
-  if (E) { E.charge = false; rendre(); }
+  if (E && (E.phase === 'avant' || E.phase === 'choix')) rendre();
 }
 const pret = k => SHARDS.has(CLUBS[k].saison);
 const poolDe = k => SHARDS.get(CLUBS[k].saison).byTeam[CLUBS[k].tag] || [];
@@ -94,33 +94,34 @@ const indexDuTag = tag => CLUBS.findIndex(c => c.tag === tag);
 /* ---------- les petits outils de l'écran ---------- */
 const ecusson = (k, t = 28) => ctx.logo(CLUBS[k].tag, t, CLUBS[k].saison);
 const vifDe = c => CLUBS[c === 'A' ? E.moi : E.lui].vif;
-const fermerBtn = '<button type="button" class="aide-b" data-a="quitter" aria-label="Retour au menu">✕</button>';
 /* Les faits d'un club (sa saison, dans le shard) : la fiche et les tendances. */
 function faitsHtml(k) {
   if (!pret(k)) return '<p class="rien">Sa saison se charge…</p>';
   return `<ul class="faits">${identiteDe(CLUBS[k].saison, CLUBS[k].tag).faits.map(f => `<li><span>${esc(f.titre)}</span><b>${esc(f.texte)}</b><em>${esc(f.chiffre)}</em></li>`).join('')}</ul>`;
 }
 /* ---------- avant le match ---------- */
-/*
- * Les deux clubs face à face, leur meilleur pointeur en photo : ce qui donne le goût. Sous l'affiche, le soir et le
- * lieu, les faits de l'adversaire (ce qu'on aura à déjouer), puis le choix des clubs et la règle « À mort ».
- */
+/* Les deux clubs, le soir, le lieu et « À mort » (le cadre des menus, js/cadre.js) ; dessous, ce qu'on sait de l'adversaire. */
+const C = cadre('a'), LUS = new Map();
+const cotesDe = k => { if (!LUS.has(k)) LUS.set(k, lireLeClub(SHARDS.get(CLUBS[k].saison), CLUBS[k].tag).cotes); return LUS.get(k); };
 function avantHtml() {
-  const cote = (k, qui) => { const c = CLUBS[k]; return `<div class="aff-club" style="--vif:${c.vif}"><span class="et">${qui}</span>${ecusson(k, 54)}<b>${esc(c.court)}</b><small>${esc(c.saison)}</small></div>`; };
-  const liste = (qui, choisi, autre) => CLUBS.map((c, k) => `<button type="button" class="club ${k === choisi ? 'choisi' : ''}" data-a="${qui}" data-v="${k}" ${k === autre ? 'disabled' : ''} aria-pressed="${k === choisi}" style="--vif:${c.vif}">${ecusson(k, 26)}<span><b>${esc(c.tag)}</b><small>${c.saison}</small></span></button>`).join('') + `<button type="button" class="club hasard" data-a="hasard" data-v="${qui}" aria-label="${qui === 'moi' ? 'Ton club au hasard' : 'L\'adversaire au hasard'}"><span><b>Au hasard</b><small>un des ${CLUBS.length}</small></span></button>`;
   const soir = SOIRS[E.soir], dom = E.local === 'A';
-  return `<div class="avant">
-    <header class="av-tete"><h1>Le match à cartes <small>un essai</small></h1><span class="av-b"><button type="button" class="aide-b" data-a="collection" aria-label="Ta collection">🃏</button><button type="button" class="aide-b" data-a="regles" aria-label="Les règles">?</button>${fermerBtn}</span></header>
-    ${E.erreur ? '<p class="aide">Une saison n\'a pas pu se charger. Vérifie la connexion, puis rouvre le mode.</p>' : ''}
-    <section class="affiche">${faceAFaceHtml([E.moi, E.lui].map(k => ({ joueurs: pret(k) ? poolDe(k) : [], vif: CLUBS[k].vif })))}${cote(E.moi, dom ? 'Toi, à domicile' : 'Toi, sur la route')}<span class="vs">contre</span>${cote(E.lui, dom ? 'Eux, en visite' : 'Eux, chez eux')}</section>
-    <section class="bloc soir"><h2>Ce soir <small>une situation par match</small></h2><p class="soir-nom"><b>${esc(soir.nom)}</b><em>${esc(soir.chiffre)}</em></p><p class="note">${esc(soir.texte)}</p>
-      <div class="lieu" role="group" aria-label="Où se joue le match"><button type="button" class="${dom ? 'choisi' : ''}" data-a="lieu" data-v="A" aria-pressed="${dom}">À domicile</button><button type="button" class="${dom ? '' : 'choisi'}" data-a="lieu" data-v="B" aria-pressed="${!dom}">Sur la route</button></div>
-      <p class="note">${dom ? 'À domicile, ton coach répond à leur carte en la voyant.' : 'Sur la route, leur coach répond à ta carte en la voyant.'} Le lieu alterne d'un match à l'autre.</p></section>
-    <section class="bloc"><h2>Ce qu'on sait d'eux <small>${esc(CLUBS[E.lui].court)} ${esc(CLUBS[E.lui].saison)}</small></h2>${faitsHtml(E.lui)}<p class="note">Un club joue comme il a joué : ces faits pèsent sur la façon dont son coach répond.</p></section>
-    <section class="bloc"><h2>Ton club</h2><div class="clubs">${liste('moi', E.moi, E.lui)}</div><h2>L'adversaire</h2><div class="clubs">${liste('lui', E.lui, E.moi)}</div></section>
-    <label class="amort"><input type="checkbox" data-a="amort" ${E.aMort ? 'checked' : ''}><span><b>À mort</b><small>Un joueur usé qui se blesse peut être perdu pour la saison, deux fois plus souvent qu'en match ordinaire.</small></span></label>
-  </div>
-  <div class="bas"><button type="button" class="btn go" data-a="partir" ${E.charge ? 'disabled' : ''}>${E.charge ? 'Les saisons se chargent…' : 'Ton plan de match'}</button></div>`;
+  const camp = (qui, mot) => {
+    const c = CLUBS[E[qui]], cotes = pret(E[qui]) ? cotesDe(E[qui]) : null;
+    return { k: qui, qui: mot, nom: `${c.court} ${c.saison}`, saison: '', ecu: ecusson(E[qui], 38), ov: cotes?.ov, dit: cotes ? `${mot}, ${motDesCotes(cotes)}` : `${mot}, sa saison se charge`, band: ctx.band(c.tag, c.saison) };
+  };
+  return C.tete({ retour: 'quitter', dit: 'Retour au menu', titre: 'Un match', sous: 'À cartes', aide: { geste: 'regles', dit: 'Les règles' } })
+    + `<div class="cd-corps">${page(imageDesClubs([E.moi, E.lui].map(k => ({ joueurs: pret(k) ? poolDe(k) : [], vif: CLUBS[k].vif }))), (E.erreur ? '<p class="aide">Une saison n\'a pas pu se charger. Vérifie la connexion, puis rouvre le mode.</p>' : '')
+      + C.clubs([camp('moi', 'Toi'), camp('lui', 'Eux')]) + C.ligne(soir.nom, soir.texte)
+      + C.ligne('Où', dom ? 'Ton coach répond à leur carte en la voyant' : 'Leur coach répond à ta carte en la voyant', dom ? 'À domicile' : 'Sur la route', 'lieu'),
+    `<h2>Ce qu'on sait d'eux</h2>${faitsHtml(E.lui)}<p class="note">Un club joue comme il a joué : ces faits pèsent sur la façon dont son coach répond.</p>
+      ${C.ligne('À mort', 'Un joueur usé qui se blesse peut être perdu pour la saison, deux fois plus souvent', E.aMort ? 'Oui' : 'Non', 'amort')}${C.porte('collection', 'Ta collection', 'Toutes les cartes du mode')}`)}</div>`
+    + C.pied(C.bouton('hasard', 'Au hasard'), C.bouton('partir', pret(E.moi) && pret(E.lui) ? 'Plan de match' : 'La saison se charge…', { plein: true, eteint: !pret(E.moi) || !pret(E.lui) }));
+}
+/* Les treize clubs du mode ; un toucher prend et revient. */
+function choixDuClub() {
+  const k = E.cote, b = CLUBS[E[k]];
+  return C.tete({ retour: 'recule', dit: 'Revenir', titre: k === 'moi' ? 'Ton club' : 'Leur club', sous: 'À cartes' })
+    + `<div class="cd-corps" style="${eq(ctx.band(b.tag, b.saison))}"><div class="cd-lecture">${C.grille(k, CLUBS.map((c, i) => ({ v: i, nom: c.court, dit: c.saison, ov: pret(i) ? cotesDe(i).ov : '', ecu: ecusson(i, 40), ici: i === E[k], pris: i === E[k === 'moi' ? 'lui' : 'moi'] })), 'Les clubs du mode')}</div></div>`;
 }
 
 const REGLES = () => [
@@ -186,8 +187,8 @@ function collectionHtml() {
 
 /* Ton plan, avant de jouer : le même qu'au Rogue. */
 function planDuSoir(M) {
-  return `<header class="pm-tete"><button type="button" class="aide-b" data-a="changer" aria-label="Changer de clubs">‹</button><span><b>Ce soir · contre ${esc(CLUBS[E.lui].court)}</b><small>Une carte par moment. Elle part toute seule.</small></span>${ecusson(E.lui, 38)}</header>
-    <div class="pm-milieu">${planHtml(M, ctx.mug)}</div><div class="bas"><button type="button" class="btn go" data-a="jouer-plan">Jouer le match</button></div>${E.vu ? choixHtml(M, E.vu, ctx.mug) : ''}`;
+  return C.tete({ retour: 'changer', dit: 'Changer de clubs', titre: 'Plan de match', sous: `Contre ${CLUBS[E.lui].court}, une carte par moment`, aide: { geste: 'regles', dit: 'Les règles' } })
+    + `<div class="cd-corps"><div class="cd-lecture pm-milieu">${planHtml(M, ctx.mug)}</div></div>` + C.pied(C.bouton('jouer-plan', 'Jouer le match', { plein: true })) + (E.vu ? choixHtml(M, E.vu, ctx.mug) : '');
 }
 
 /* ---------- le rendu ---------- */
@@ -195,10 +196,10 @@ function rendre() {
   if (!el) return;
   const M = E.M, f = E.feuille, defile = el.querySelector('.pm-choix'), ou = defile ? defile.scrollTop : 0;
   el.style.setProperty('--club-vif', CLUBS[E.moi].vif);
-  el.className = { avant: 'av', plan: 'av', match: 'surdirect', fin: 'fn' }[E.phase];
+  el.className = { avant: 'av cd', choix: 'av cd', plan: 'av cd', match: 'surdirect', fin: 'fn' }[E.phase];
   if (E.phase === 'match') { el.innerHTML = ''; return; }
-  el.innerHTML = (E.phase === 'avant' ? avantHtml() : E.phase === 'plan' ? planDuSoir(M) : finHtml(M))
-    + (f ? `<div class="mc-voile" data-a="fermer"></div>${f === 'regles' ? reglesHtml() : collectionHtml()}` : '');
+  peindre(el, E.phase, (E.phase === 'avant' ? avantHtml() : E.phase === 'choix' ? choixDuClub() : E.phase === 'plan' ? planDuSoir(M) : finHtml(M))
+    + (f ? `<div class="mc-voile" data-a="fermer"></div>${f === 'regles' ? reglesHtml() : collectionHtml()}` : ''));
   const la = el.querySelector('.pm-choix');
   if (la) la.scrollTop = ou;
 }
@@ -211,12 +212,17 @@ function nouveauSoir(alterner) {
 }
 /* Le match de ce soir, prêt et pas joué, avec ton plan ; il se prépare de nouveau à chaque carte posée. */
 const preparer = () => { E.M = creerMatch({ clubA: clubDe(E.moi), clubB: clubDe(E.lui), graine: E.graine, aMort: E.aMort, local: E.local, soir: E.soir, humain: 'A', plans: { A: E.plan } }); };
+/* Ton plan est fait pour ton club : un autre repart sans plan. */
+function prendreLeClub(k, i) { E[k] = i; if (k === 'moi') E.plan = {}; chargerLesClubs([i]); }
 const GESTES = {
   quitter() { fermerMatchCartes(); return true; },
-  moi(v) { E.moi = Number(v); E.plan = {}; chargerLesClubs([E.moi]); }, lui(v) { E.lui = Number(v); chargerLesClubs([E.lui]); },
+  choisir(_, k) { E.cote = k; E.phase = 'choix'; chargerLesClubs(CLUBS.map((c, i) => i)); },
+  recule() { E.phase = 'avant'; },
+  prendre(v, k) { E.phase = 'avant'; prendreLeClub(k, Number(v)); },
+  voisin(v, k) { const n = CLUBS.length; let i = E[k]; do i = (i + Number(v) + n) % n; while (i === E.moi || i === E.lui); prendreLeClub(k, i); },
   amort() { E.aMort = !E.aMort; },
-  lieu(v) { E.local = v; },
-  hasard(v) { let k; do k = Math.floor(Math.random() * CLUBS.length); while (k === E.moi || k === E.lui); E[v] = k; chargerLesClubs([k]); },
+  lieu() { E.local = E.local === 'A' ? 'B' : 'A'; },
+  hasard() { const i = Math.floor(Math.random() * CLUBS.length); prendreLeClub('moi', i); prendreLeClub('lui', (i + 1 + Math.floor(Math.random() * (CLUBS.length - 1))) % CLUBS.length); },
   partir() {
     if (!pret(E.moi) || !pret(E.lui)) return true;
     if (!E.origines) { chargerOrigines().then(() => { if (!E) return; E.origines = true; GESTES.partir(); }); return true; }

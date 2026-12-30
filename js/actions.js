@@ -51,12 +51,12 @@ let surLeWeb = false;        // les fichiers img/actions/ répondent
  * une, par `actionSrc` — la même que sur sa carte, img/actions. Jamais la LNH depuis la page (le smoke
  * le refuse). Rend son adresse, ou null.
  */
-const enPhoto = joueurs => {
+export const meilleurEnPhoto = joueurs => {
   const pts = p => (p.pt ?? ((p.g || 0) + (p.a || 0))) || 0;
   return liste ? joueurs.filter(x => x && actionSrc(x.id, x.s, x.t)).sort((a, b) => pts(b) - pts(a))[0] || null : null;
 };
 export function photoDeFond(joueurs) {
-  const p = enPhoto(joueurs);
+  const p = meilleurEnPhoto(joueurs);
   return p && actionSrc(p.id, p.s, p.t);
 }
 /*
@@ -66,7 +66,7 @@ export function photoDeFond(joueurs) {
  */
 export function faceAFaceHtml(cotes) {
   return `<div class="face-a-face" aria-hidden="true">${cotes.map(({ joueurs, vif }) => {
-    const p = enPhoto(joueurs), c = p && cadreAction(p.id, p.s, p.t);
+    const p = meilleurEnPhoto(joueurs), c = p && cadreAction(p.id, p.s, p.t);
     return `<span style="--vif:${vif}">${p ? `<img src="${actionSrc(p.id, p.s, p.t)}" alt="" decoding="sync"${c ? ` style="object-position:${Math.round(100 * c[0])}% ${Math.round(100 * c[1])}%"` : ''}>` : ''}</span>`;
   }).join('')}</div>`;
 }

@@ -4,11 +4,12 @@
  * l'état, les gestes et l'aréna derrière restent à js/sur-glace.js. Chaque bouton porte `data-sg`, ce qui se tourne porte `data-gd`.
  */
 import { avecArticle, cap, esc, ord, pluriel } from './util.js';
+import { cadre, eq, page } from './cadre.js';
 import { SAISON, SERIES, classement, formatDesSeries, gagner, matchsDe, prochain } from './glace-saison.js';
 
-const eq = b => `--eq-bg:${b.bg};--eq-ink:${b.ink}`;
-export const lien = (sg, mot, plus = '') => `<button type="button" class="sg-lien" data-sg="${sg}" data-focus="${sg}"${plus}>${mot}</button>`;
-const liens = l => `<div class="sg-liens">${l.join('')}</div>`;
+/* Le cadre des menus (js/cadre.js), à l'écoute de `data-sg` ; la fenêtre sur l'aréna tient la place de l'image. */
+export const C = cadre('sg', { tourne: true });
+const ARENE = '<div class="cd-image" aria-hidden="true"></div>', lien = (g, mot) => [g, null, mot];
 
 /* L'ACCUEIL : un match, une saison, l'entraînement ; un match gardé passe devant. `band` : les couleurs du club choisi. */
 export function ecranDuMenu({ affiche, band, garde, saison, lecons }) {
@@ -16,42 +17,17 @@ export function ecranDuMenu({ affiche, band, garde, saison, lecons }) {
     ...(garde ? [['reprendre', 'Reprendre', garde]] : []),
     ['clubs', 'Un match', affiche], ['saison', 'Une saison', saison], ['entrainement', 'L\'entraînement', lecons],
   ];
-  return `<nav class="sg-entrees" aria-label="Sur glace">${entrees.map(([sg, mot, dit], i) => `<button type="button" class="sg-entree${i ? '' : ' sg-devant'}" data-sg="${sg}" data-focus="${sg}"${i ? '' : ` data-focus-premier style="${eq(band)}"`}><b>${mot}</b><small>${esc(dit)}</small></button>`).join('')}</nav>
-    ${liens([lien('commandes', 'Commandes'), lien('image', 'Caméra et image')])}`;
+  return page(ARENE, `<nav class="sg-entrees" aria-label="Sur glace">${entrees.map(([sg, mot, dit], i) => `<button type="button" class="sg-entree${i ? '' : ' sg-devant'}" data-sg="${sg}" data-focus="${sg}"${i ? '' : ` data-focus-premier style="${eq(band)}"`}><b>${mot}</b><small>${esc(dit)}</small></button>`).join('')}</nav>${C.rangee([lien('commandes', 'Commandes'), lien('image', 'Caméra et image')], 'L\'appareil')}`);
 }
-/* LES DEUX CLUBS : une bande chacun ; ses flèches changent de club et de saison sur place (JP, 30 déc. 2026 : *plus tough choisir équipe avec nouveau menu*), la toucher les montre tous. `c` : { k, qui, nom, ecu, ov, cotes, band, saison }. */
-export function ecranDesClubs(cotes) {
-  const bande = c => `<section class="sg-bandeau" style="${eq(c.band)}" aria-label="${esc(c.qui)}">
-      <button type="button" class="sg-bandeau-club" data-sg="choisir" data-cote="${c.k}" data-gd="club" data-focus="club-${c.k}" aria-label="${esc(`${c.qui} : ${c.nom} ${c.saison}, ${c.ov}. Changer de club`)}">
-        <span class="sg-ecu-carre">${c.ecu}</span><span class="sg-bandeau-mots"><b>${esc(c.nom)}</b><small>${esc(c.qui)}, ${esc(c.cotes)}</small></span><b class="sg-bandeau-ov">${c.ov}</b></button>
-      <div class="sg-tourne"><div class="sg-saison">${fleche('voisin', c.k, -1, 'Le club d\'avant')}<button type="button" class="sg-saison-choix" data-sg="choisir" data-cote="${c.k}" data-focus="tous-${c.k}" tabindex="-1">Les clubs</button>${fleche('voisin', c.k, 1, 'Le club suivant')}</div>${tourneSaison(c.k, c.qui, c.saison)}</div>
-    </section>`;
-  return `<div class="sg-bandeaux">${cotes.map(bande).join('')}</div>
-    ${liens([lien('hasard', 'Les deux au hasard'), lien('trios', 'Tes trios'), lien('regles', 'Règles')])}`;
-}
+/* LES DEUX CLUBS, sur le cadre commun : ses flèches changent de club et de saison sur place (JP, 30 déc. 2026 : *plus tough choisir équipe avec nouveau menu*). */
+export const ecranDesClubs = cotes => page(ARENE, C.clubs(cotes, saisons) + C.rangee([lien('trios', 'Tes trios'), lien('regles', 'Réglages')], 'Avant le match'));
 let saisons = [];
 export const poserLesSaisons = L => { saisons = L; };
-const fleche = (sg, k, v, mot) => `<button type="button" class="sg-fleche" data-sg="${sg}" data-cote="${k}" data-v="${v}" tabindex="-1" aria-label="${mot}">${v < 0 ? '‹' : '›'}</button>`;
-function tourneSaison(k, qui, ici) {
-  return `<div class="sg-saison">${fleche('annee', k, -1, 'La saison d\'avant')}
-      <select class="sg-saison-choix" data-saison="${k}" data-gd="annee" data-cote="${k}" data-focus="saison-${k}" aria-label="La saison de ${esc(qui)}">${saisons.map(x => `<option value="${x}"${x === ici ? ' selected' : ''}>${x}</option>`).join('')}</select>
-      ${fleche('annee', k, 1, 'La saison suivante')}</div>`;
-}
-/* Les décennies : d'un saut, la même année de l'autre (1984 → 1994), ou la plus proche. */
-function decennies(k, ici) {
-  const dix = x => Math.floor(parseInt(x, 10) / 10) * 10, an = parseInt(ici, 10) % 10;
-  return `<div class="sg-decennies" role="group" aria-label="La décennie">${[...new Set(saisons.map(dix))].sort((a, b) => a - b).map(d => {
-    const v = saisons.filter(x => dix(x) === d).reduce((a, b) => (Math.abs(parseInt(b, 10) - d - an) < Math.abs(parseInt(a, 10) - d - an) ? b : a));
-    return `<button type="button" class="sg-verrou${d === dix(ici) ? ' sg-clos' : ''}" data-sg="saut" data-cote="${k}" data-v="${v}" data-focus="saut-${d}" aria-pressed="${d === dix(ici)}">${d}</button>`;
-  }).join('')}</div>`;
-}
 /* LE CHOIX D'UN CLUB : la saison, tous ses clubs, le dé et ce qu'il garde. un toucher le prend et revient. `clubs` : [{ code, nom, ov, ecu, ici }]. */
-export function ecranDuChoix({ k, qui, band, saison, clubs, verrous, eteint, memeAnnee, series }) {
+export function ecranDuChoix({ k, qui, saison, clubs, verrous, memeAnnee, series }) {
   const tenu = (sg, v, mot, oui) => `<button type="button" class="sg-verrou${oui ? ' sg-clos' : ''}" data-sg="${sg}" data-cote="${k}" data-v="${v}" data-focus="${sg}-${v}" aria-pressed="${oui}">${mot}</button>`;
-  return `<div class="sg-choix${series ? ' sg-choix-saison' : ''}" style="${eq(band)}"><div class="sg-epoque">${decennies(k, saison)}${tourneSaison(k, qui, saison)}</div>
-    <div class="sg-ecussons" role="group" aria-label="Les clubs de ${esc(saison)}">${clubs.map(c => `<button type="button" class="sg-ecusson${c.ici ? ' sg-ici' : ''}" data-sg="prendre" data-cote="${k}" data-v="${esc(c.code)}" data-focus="prendre-${esc(c.code)}"${c.ici ? ' data-focus-premier' : ''} aria-pressed="${c.ici}">${c.ecu}<small>${esc(c.nom)}</small><b>${c.ov}</b></button>`).join('')}</div>
-    ${series ? `<div class="sg-hasard"><span id="sg-longueur">Les séries</span><div class="sg-verrous" role="group" aria-labelledby="sg-longueur">${Object.entries(SERIES).map(([v, [mot, dit]]) => tenu('longueur', v, `${mot}<small>${dit}</small>`, v === series)).join('')}</div><span>${motDuFormat(formatDesSeries(saison, series))}</span></div>` : `<div class="sg-hasard"><span id="sg-garde">Le hasard garde</span><div class="sg-verrous" role="group" aria-labelledby="sg-garde">${verrous.map(([v, mot, oui]) => tenu('verrou', v, mot, oui)).join('')}${tenu('meme-annee', '', 'Même année', memeAnnee)}</div></div>`}
-    ${lien('de', eteint ? 'Rien à tirer : l\'année et le club sont tenus' : 'Un club au hasard', ` data-cote="${k}"${eteint ? ' disabled' : ''}`)}</div>`;
+  return `${C.epoque(k, qui, saison, saisons)}${C.grille(k, clubs, `Les clubs de ${saison}`)}
+    ${series ? `<div class="sg-hasard"><span id="sg-longueur">Les séries</span><div class="sg-verrous" role="group" aria-labelledby="sg-longueur">${Object.entries(SERIES).map(([v, [mot, dit]]) => tenu('longueur', v, `${mot}<small>${dit}</small>`, v === series)).join('')}</div><span>${motDuFormat(formatDesSeries(saison, series))}</span></div>` : `<div class="sg-hasard"><span id="sg-garde">Le hasard garde</span><div class="sg-verrous" role="group" aria-labelledby="sg-garde">${verrous.map(([v, mot, oui]) => tenu('verrou', v, mot, oui)).join('')}${tenu('meme-annee', '', 'Même année', memeAnnee)}</div></div>`}`;
 }
 
 /* ---------- la saison ---------- */
@@ -123,10 +99,10 @@ export function ecranDeLaSaison(S, nu, entier) {
   const p = prochain(S), contre = `contre ${avecArticle('le', nu(p.contre))}`;
   const debut = !S.tiens.length;   // rien de joué : pas de classement à montrer
   const quand = p.ronde ? `${cap(rondeDe(S))}, match ${p.partie}` : `Match ${p.match} de ${SAISON.matchs}`;
-  return `<section class="sg-prochain"><small>${quand}, ${p.lieu === 'dehors' ? 'sous les étoiles' : p.chez ? 'chez toi' : 'chez eux'}</small>
+  return page(ARENE, `<div class="sg-saison"><section class="sg-prochain"><small>${quand}, ${p.lieu === 'dehors' ? 'sous les étoiles' : p.chez ? 'chez toi' : 'chez eux'}</small>
       <h2 tabindex="-1">${esc(p.lieu === 'dehors' ? `Dehors, ${contre}` : cap(contre))}</h2><p>${esc(enjeu(S, nu))}</p></section>
-    ${p.ronde ? '' : bandeDesSoirs(S)}${p.ronde ? tableauDesSeries(S, nu) : debut ? '' : tableauDuClassement(S, nu, entier)}
-    ${liens([lien('trios', 'Tes trios'), ...(p.ronde || debut ? [] : [lien('classement', entier ? 'Classement court' : 'Tout le classement')]), lien('nouvelle-saison', 'Recommencer')])}`;
+    ${p.ronde ? '' : bandeDesSoirs(S)}${p.ronde ? tableauDesSeries(S, nu) : debut ? '' : tableauDuClassement(S, nu, entier)}</div>
+    ${C.rangee([lien('trios', 'Tes trios'), ...(p.ronde || debut ? [] : [lien('classement', entier ? 'En court' : 'Classement')]), lien('nouvelle-saison', 'Recommencer')], 'Ta saison')}`);
 }
 function ecranDeLaFin(S, nu, entier) {
   const F = S.fin, moi = S.fiches[S.toi], gagne = F.coupe === S.toi;
@@ -134,6 +110,6 @@ function ecranDeLaFin(S, nu, entier) {
   const buts = S.tiens.reduce((a, t) => a + t.bp, 0), series = S.tiens.filter(t => t.ronde);
   const dit = gagne ? `${series.filter(t => t.bp > t.bc).length} victoires et ${pluriel(series.filter(t => t.bp < t.bc).length, 'défaite')} en séries, ${buts} buts depuis le premier match.`
     : `${F.dedans ? '' : `${ord(F.place)} sur ${S.clubs.length}. `}La Coupe va ${avecArticle('à', nu(F.coupe))}.`;
-  return `<section class="sg-prochain"><small>${esc(S.annee)}, ${fiche(moi)} en ${matchsDe(moi)} matchs</small><h2 tabindex="-1">${titre}</h2><p>${esc(dit)}</p></section>
-    ${bandeDesSoirs(S)}${tableauDuClassement(S, nu, entier)}${liens([lien('classement', entier ? 'Classement court' : 'Tout le classement')])}`;
+  return page(ARENE, `<div class="sg-saison"><section class="sg-prochain"><small>${esc(S.annee)}, ${fiche(moi)} en ${matchsDe(moi)} matchs</small><h2 tabindex="-1">${titre}</h2><p>${esc(dit)}</p></section>
+    ${bandeDesSoirs(S)}${tableauDuClassement(S, nu, entier)}</div>${C.rangee([lien('classement', entier ? 'En court' : 'Tout le classement')], 'Ta saison')}`);
 }
