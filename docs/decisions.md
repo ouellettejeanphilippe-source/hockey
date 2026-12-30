@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Les Équipes en rangées, les trophées avec un visage (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. Six clubs sur trente-deux tenaient à l'écran du téléphone, et les gagnants des trophées n'étaient que des noms. L'équipe d'étoiles était un tableau de six lignes ; elle tient en deux rangées de trois, sur tous les appareils.
+
+En chemin : « 1 de tes joueurs y sont » s'accorde, et un joueur qui gagne deux trophées ne compte plus pour deux.
+
 ### Un seul cadre pour « Un match » (30 déc. 2026)
 
 JP : *uniformiser les ui et ux de tous les modes […] comme les menus d'un NHL, différents d'un mode à l'autre mais cohérents*, puis, sur maquette, *la clarté du nouveau Rogue avec moins d'effets 3D*. Mesuré avant : le bouton principal avait quatre couleurs et deux polices, on sortait par quatre endroits, et trois écrans différents choisissaient deux clubs. Les trois modes se bâtissent maintenant des mêmes morceaux (js/cadre.js, docs/refonte-v46-un-match.md) ; l'image dit le mode.
