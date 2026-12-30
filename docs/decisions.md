@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Le match en direct resserré au téléphone (30 déc. 2026)
+
+JP, sur maquette : *Oui, resserrer*. La bannière d'un but cachait la ligne du but qu'elle annonçait, le fil laissait 85 px à gauche de son texte, les commandes prenaient deux rangées et « X contre Y » répétait le tableau. Tout ce qui se lisait reste, sauf cette ligne quand les points de la série la disent.
+
+Trouvé en codant, réparé : couché, la bannière couvrait les vitesses et la pause, et les onglets de la fin tombaient sous « Continuer ». Écarté : ne corriger que la bannière. Pas touché : l'arrêt du match à cartes et les tirs au but, qui ont leur mise en page.
+
 ### 82-0 : les séries en sept cases (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. À 390 × 844, le compte de la série se disait quatre fois (chiffres, points, phrase, barres de vie), le nom de l'adversaire trois fois, « + 5 accords » et « 1••• » ne se lisaient pas, et la liste des matchs passait sous les boutons.
@@ -33,6 +39,16 @@ JP : *moins de lag sur tablette ou cell*. Garder plus d'images de joueurs n'aura
 ### 82-0 et Sur table : le vestiaire au téléphone, les joueurs d'abord (29 déc. 2026)
 
 JP a choisi sur maquettes « Oui, debout et couché ». Six bandes s'empilaient avant le premier joueur : trois rangées entières à 390 × 844, aucune à 844 × 390. Rien n'est retiré : le plafond monte à côté du menu, le salaire entre dans le bouton « Signer », la recherche et le tri passent derrière une loupe, au prix d'un toucher. Écarté : la recherche toujours visible (une demi-rangée de joueurs de moins). Couché, la bascule « Par poste » cède aux filtres de poste, comme debout.
+
+### Rogue : de vraies situations de coach, et l'effet d'une carte suit les cotes (30 déc. 2026)
+
+**Décidé.** JP : *effet des cartes (ombre) selon les cotes des joueurs, les jeux préparés d'avance par période peuvent être joués à un moment x de la période, pas juste le début* ; sur carte, *Le match choisit* ; puis *même chose pour on se fait scorer ou etc, changer par mener ou se faire mener ou égal* ; *je veux des vraies situations où un coach réagirait* ; *bataille, blessure, coup dur, séquence sans tirs, domination, etc*.
+
+**Les situations.** Les trois périodes, « Tu marques », « Ils marquent » et « Ça brasse » laissent la place à Tu mènes, Tu tires de l'arrière, C'est égal, Ils te dominent (5 tirs à 1 en 5 minutes), Plus un tir (6 minutes), Leur gros trio, Une bataille et Un coup dur (un blessé, ou deux buts contre en 5 minutes). Chacune une fois par période ; les cartes d'ouverture d'une période se posent à égalité, les générales aux trois pointages et quand tu n'as plus un tir. Un blessé tout seul arrive une fois aux vingt matchs : il partage donc sa carte avec les deux buts rapides. Fréquences mesurées par club et par match : gros trio 2,9 ; égal 1,4 ; mènes et arrière 1,2 ; dominé 1,0 ; plus un tir 0,9 ; coup dur 0,3 ; bataille 0,4.
+
+**L'effet.** 17 cartes montraient un duel de cotes qui ne comptait pas : L'ombre valait ×0,80 peu importe qui la portait. Leur effet va maintenant de la moitié à une fois et demie, 5 % par point d'écart, autour de l'écart médian de la ligue (une attaque de trio est plus cotée qu'une défense complète : à zéro, Bloquer aurait toujours été faible).
+
+**Choix de Claude, à faire juger.** Les seuils ci-dessus, le pas de 5 %, et le regroupement blessé et buts rapides.
 
 ### Rogue : cartes et fiche dans l’Album (28 déc. 2026)
 
