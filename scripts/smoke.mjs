@@ -1524,6 +1524,33 @@ if (enabled) {
         if (m.rangees < 10) errors.push(`un club de ma ligue n'a que ${m.rangees} rangées`);
         console.log(`   ma ligue : ${clubsLigue} clubs, un club rend ${m.rangees} rangées à deux nombres, la vraie saison au bandeau`);
       }
+      // Au téléphone (lot 51) : la barre sur une rangée, dix joueurs à l'écran avec leur visage, la loupe qui ouvre, filtre et rend la liste.
+      {
+        const lire = () => page.evaluate(() => {
+          const q = s => document.querySelector(`#pageEquipes ${s}`), bas = document.querySelector('#navbar').getBoundingClientRect().top;
+          const l = [...document.querySelectorAll('#pageEquipes .eq-table tbody tr')];
+          return { barre: Math.round(q('.eq-barre').getBoundingClientRect().height), n: l.length, vus: l.filter(e => e.getBoundingClientRect().bottom <= bas).length, sansVisage: l.filter(e => !e.querySelector('.rond-visage')).length, champ: !!q('.eq-cherche').offsetParent };
+        });
+        const m0 = await lire();
+        await cibles44('un club ouvert');
+        await page.click('#pageEquipes .eq-loupe');
+        await page.keyboard.type('zzzz');
+        const m1 = await page.evaluate(() => document.querySelectorAll('#pageEquipes .eq-joueur').length);
+        await page.click('#pageEquipes .eq-loupe');
+        const m2 = await lire();
+        const vue = page.viewportSize();
+        await page.setViewportSize({ width: 360, height: 640 });
+        await page.click('#pageEquipes [data-source="saisons"]');
+        await page.waitForTimeout(600);
+        await page.click('#pageEquipes .eq-carte');
+        await page.waitForTimeout(400);
+        const etroit = await lire();
+        await sansDebordement('un club ouvert à 360 px');
+        await page.setViewportSize(vue);
+        if (m0.barre > 50 || etroit.barre > 50 || m0.vus < 9 || m0.sansVisage || m0.champ) errors.push(`un club ouvert au téléphone : barre de ${m0.barre} px (${etroit.barre} à 360 px), ${m0.vus} joueurs à l'écran, ${m0.sansVisage} sans visage`);
+        else if (m1 !== 0 || m2.n !== m0.n || m2.champ) errors.push(`la loupe des équipes : ${m1} joueur(s) pour « zzzz », ${m2.n} sur ${m0.n} une fois refermée`);
+        else console.log(`   un club ouvert : ${m0.vus} joueurs à l'écran, la barre sur une rangée, la loupe ouvre et se referme`);
+      }
       await sansDebordement('un club de ma ligue');
     }
     await aller('match');

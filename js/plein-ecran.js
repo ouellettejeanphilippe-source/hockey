@@ -13,8 +13,10 @@ let voulu = false, refuse = false, branche = false;
 export const pleinEcranPossible = () => typeof document !== 'undefined'
   && typeof document.documentElement.requestFullscreen === 'function' && document.fullscreenEnabled !== false;
 
-/** Le jeu installé s'est ouvert en plein écran : le réglage n'a rien à faire. */
-export const installeEnPleinEcran = () => typeof matchMedia === 'function' && matchMedia('(display-mode: fullscreen)').matches;
+/** Le jeu installé s'est ouvert en plein écran : le réglage n'a rien à faire. Une page mise en plein écran répond aussi
+ *  `display-mode: fullscreen` : elle a un `fullscreenElement`, le jeu installé n'en a pas. */
+export const installeEnPleinEcran = () => typeof matchMedia === 'function' && matchMedia('(display-mode: fullscreen)').matches
+  && !(typeof document !== 'undefined' && document.fullscreenElement);
 
 function entrer(ev) {
   if (!voulu || refuse || document.fullscreenElement) return;

@@ -16,6 +16,7 @@ import { MODES, modeDe, casesDuMode, REROLLS } from './sim.js';
 import { ouvrirChoix } from './gerant.js';
 import { identitesOffertes, IDENTITES } from './identites.js';
 import { auHasard as rnd, money, pluriel } from './util.js';
+import { rangeeInstaller, installer, surInvite } from './garde.js';
 import { pleinEcranPossible, installeEnPleinEcran } from './plein-ecran.js';
 import { $, G, closeModal, demarrerPartie, normRepechage, openModal, render, saveGame, saveOpts, setOption, signes, toast } from './game.js';
 
@@ -254,8 +255,21 @@ export function choisirIdentite() {
   });
 }
 
+/* « Installer le jeu » (js/garde.js) : le bouton, ou le geste à faire ; cachée dans le jeu installé. */
+function majInstaller() {
+  const r = rangeeInstaller(), rangee = $('installerRow'), b = $('installerBtn');
+  rangee.hidden = !r;
+  if (!r) return;
+  rangee.querySelector('span').textContent = r.texte;
+  b.hidden = !r.bouton;
+  b.onclick = installer;
+}
+surInvite(majInstaller);
+
+
 /* Les segments des options et de l'alignement montrent la valeur en cours. */
 export function syncOptionsUI() {
+  majInstaller();
   const cur = {
     stats: G.statsProrata ? 'prorata' : 'real',
     salary: G.salaryMode,

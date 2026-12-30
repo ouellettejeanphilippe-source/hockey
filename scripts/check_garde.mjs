@@ -37,6 +37,13 @@ exiger('sans partie, la ligne n\'existe pas', G.consigneHtml(false) === '');
 G.fermerLaConsigne();
 exiger('fermée, elle est gardée à l\'appareil (cap82_consigne) et ne se redessine plus', localStorage.getItem('cap82_consigne') === '1' && G.consigneHtml(true) === '');
 
+// « Installer le jeu », dans les Options : là même fermée et sans partie ; le bouton seulement quand il peut servir.
+const r = o => G.rangeeInstaller({ ua: PC, tactile: 0, autonome: false, invite: false, installe: false, ...o });
+exiger('les Options : le bouton quand le navigateur offre son invite', r({ invite: true }).bouton === true);
+exiger('… sinon le geste, sans bouton mort : le menu du navigateur, ou Partager sur l\'iPhone et l\'iPad', !r({}).bouton && /menu du navigateur/.test(r({}).texte) && [r({ ua: IPHONE }), r({ ua: IPAD, tactile: 5 })].every(x => !x.bouton && /Partager/.test(x.texte)));
+exiger('… installé à l\'instant, elle le dit ; dans le jeu installé, elle n\'existe pas', /installé/.test(r({ installe: true }).texte) && r({ autonome: true, invite: true }) === null);
+exiger('… et la consigne du titre fermée ne l\'éteint pas', G.rangeeInstaller() !== null);
+
 // Le stockage persistant : demandé une fois par page, pas redemandé s'il est déjà là.
 exiger('un navigateur qui ne le connaît pas : rien ne casse', await G.protegerLaSauvegarde(null) === 'absent' && await G.protegerLaSauvegarde({}) === 'absent');
 exiger('déjà accordé : il ne se redemande pas', await G.protegerLaSauvegarde(faux({ deja: true })) === 'deja' && persistes.length === 0);
