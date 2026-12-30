@@ -553,12 +553,23 @@ function suivreLesChapitres(nav) {
     if (g < nav.scrollLeft + 8 || d > nav.scrollLeft + nav.clientWidth - 40) nav.scrollTo({ left: Math.max(0, g - 16), behavior: mouvementReduit() ? 'auto' : 'smooth' });
   };
   allumer(boutons[0] && boutons[0].dataset.blSaut);
+  // Au bout du défilement, les derniers chapitres ne montent plus jusqu'à la barre : c'est celui qu'on a touché qui s'allume, sinon le dernier (30 déc. 2026).
+  let vise = null;
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-bl-saut]'); if (b) { vise = b.dataset.blSaut; allumer(vise); } });
   // Le chapitre lu : le dernier dont le haut a passé le bas de la barre, à chaque défilement (en capture : la page ou le volet qui défile).
   const lire = e => {
     if (!nav.isConnected) { document.removeEventListener('scroll', lire, true); return; }
     if (e && e.target === nav) return;
-    const haut = nav.getBoundingClientRect().bottom + 80;
-    const lu = [...hote.querySelectorAll('[data-bl]')].filter(x => x.getBoundingClientRect().top <= haut).pop();
+    const bas = nav.getBoundingClientRect().bottom, chapitres = [...hote.querySelectorAll('[data-bl]')];
+    const page = !e || e.target === document ? document.scrollingElement : e.target;
+    if (page.contains(hote) && page.scrollTop > 0 && page.scrollTop + page.clientHeight >= page.scrollHeight - 2) {
+      const touche = chapitres.find(x => x.dataset.bl === vise);
+      allumer((touche && touche.getBoundingClientRect().top >= bas - 40 ? touche : chapitres[chapitres.length - 1]).dataset.bl);
+      return;
+    }
+    const passes = chapitres.filter(x => x.getBoundingClientRect().top <= bas + 80), dernier = passes[passes.length - 1];
+    // Deux chapitres côte à côte : celui qu'on a touché.
+    const lu = passes.find(x => x.dataset.bl === vise && Math.abs(x.getBoundingClientRect().top - dernier.getBoundingClientRect().top) < 8) || dernier;
     if (lu) allumer(lu.dataset.bl);
   };
   document.addEventListener('scroll', lire, { capture: true, passive: true });
@@ -712,7 +723,9 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     // carte du joueur en vignette — son visage, le métal de sa variante (S78,
     // js/rarete.js : la carte que la saison a posée sur lui).
     const rar = (p._carte && p._carte.rar) || 'commune';
-    return `<div class="rrow">
+    // Un nom de onze lettres et plus se plie sur deux lignes au lieu de se couper.
+    const long = p.n.split(' ').slice(1).join(' ').length > 10;
+    return `<div class="rrow${long ? ' nom-long' : ''}">
       <span class="rr-carte cj-mini tc-${rar}" style="--team-band:${getTeamBand(p.t, p).bg}" title="${esc(sensRarete(rar))}">${headshotHtml(p)}</span>
       <div class="rn">${getTeamLogoHtml(p.t, 15, p)} ${lienJoueur(p, you, 'saison', `<span>${formatName(p.n)}</span>`)}</div>
       <div class="rs">${stats}</div>
