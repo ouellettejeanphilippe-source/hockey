@@ -84,6 +84,14 @@ JP a choisi sur maquettes « Oui, debout et couché ». Six bandes s'empilaient 
 
 **Choix de Claude, à faire juger.** Les seuils ci-dessus, le pas de 5 %, et le regroupement blessé et buts rapides.
 
+### Rogue : Six patineurs sort le gardien pour vrai (30 déc. 2026)
+
+**Trouvé.** La carte disait « tu retires ton gardien », et il restait dans son filet : une chance de plus, aucun risque, même à égalité.
+
+**Fait.** À un but de retard seulement, le gardien sort deux minutes (`SIX_MIN`) : un sixième patineur, tes lancers ×1,6, la chance d'avant, et quatre de leurs lancers sur dix entrent. Un but de n'importe qui le ramène ; à égalité, la carte attend et le dit.
+
+**Mesuré**, sur 510 matchs perdus par un but à cinq minutes de la fin : 13 % rattrapés sans carte, 22 % avec la carte d'avant, 21 % avec le gardien sorti deux minutes, 22 % à trois ou quatre. Autant de matchs rattrapés, plus de filets déserts.
+
 ### Rogue : les cartes du match passées au banc d'essai (30 déc. 2026)
 
 **Demandé.** JP : *continuer d'auditer, améliorer, autant les cartes, le sur glace*. Chaque carte jouée à son moment, contre le même moment vide, même graine, comptée en buts attendus (504 matchs, `scripts/mesure_plan.mjs`).
