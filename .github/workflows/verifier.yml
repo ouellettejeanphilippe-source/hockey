@@ -37,6 +37,7 @@ jobs:
       commun: ${{ steps.terrain.outputs.commun }}
       glace: ${{ steps.terrain.outputs.glace }}
       moteur: ${{ steps.terrain.outputs.moteur }}
+      reprises: ${{ steps.terrain.outputs.reprises }}
       rogue: ${{ steps.terrain.outputs.rogue }}
       table: ${{ steps.terrain.outputs.table }}
       navigateur: ${{ steps.terrain.outputs.navigateur }}
@@ -98,6 +99,19 @@ jobs:
         with:
           node-version: "20"
       - run: node scripts/tout.mjs moteur
+
+  # Les buts du Rogue en reprise, joués par la physique de Sur glace.
+  reprises:
+    needs: terrain
+    if: needs.terrain.outputs.reprises == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node scripts/tout.mjs reprises
 
   # Le Rogue et ses cartes, sans navigateur.
   rogue:
@@ -253,7 +267,7 @@ jobs:
 
   # LE VERDICT : vert si chaque travail l'est. Un travail sauté ne passe que si le tri a dit qu'il n'avait rien à juger.
   verifier:
-    needs: [terrain, commun, glace, moteur, rogue, table, navigateur, glace-ecran, table-ecran, rogue-ecran, rogue-mesure]
+    needs: [terrain, commun, glace, moteur, reprises, rogue, table, navigateur, glace-ecran, table-ecran, rogue-ecran, rogue-mesure]
     if: always() && !cancelled()
     runs-on: ubuntu-latest
     steps:

@@ -75,6 +75,7 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Un trophée a un visage** (`tropheesHtml`, js/bilan.js) : toute la tuile ouvre la fiche ; l'équipe d'étoiles en six tuiles ; « de tes joueurs » compte des personnes — `smoke`.
 - **La fiche d'un joueur au téléphone** (JP, 30 déc. 2026, *Oui, comme sur l'image*) : la carte à 176 px à gauche, le salaire et les cotes en barres à droite, les chiffres dessous, sans défiler ; toucher la carte l'agrandit, « Verso » l'ouvre grande sur son dos, « Réduire » la ramène. Dès 680 px, la grande carte et l'hexagone restent — `smoke`.
 - **Un club ouvert au téléphone** (JP, 30 déc. 2026, *Oui, comme sur l'image*) : retour, source, saison et loupe sur une rangée, même à 360 px ; refermer la loupe efface la recherche ; un visage par joueur ; le tableau sur un fond uni — `smoke`.
+- **Les Lignes et le Classement après la saison** (JP, 30 déc. 2026, *Oui, les deux*) : une tuile par joueur sur tous les écrans, la défense et les gardiens à droite des trios dès 1 100 px, les 23 sans défiler à 1366 × 768 ; le classement coule dans la page ; « Jouer les séries » à côté de la fiche — `smoke`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
 

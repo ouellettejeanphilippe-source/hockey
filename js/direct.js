@@ -48,6 +48,7 @@ const tempsDeJeu = instant => tempsRestant(instant, otLongue);
 /* Une graine, un générateur (celui de js/util.js, V25 A2), assez pour des instants de tirs. */
 const rng = generateur;
 
+const AVANT_REPRISE = 1200;   // ms : la bannière du but, avant sa reprise
 const VITESSES = [0.5, 1, 2, 4, 8];  // minutes de jeu par seconde réelle
 const ETIQ_VITESSE = { 0.5: '×½', 1: '×1', 2: '×2', 4: '×4', 8: '×8' };
 const CLE_VITESSE = 'cap82_direct_vitesse';
@@ -214,7 +215,7 @@ export const pastilles = w => `<span class="live-pastilles">${'●'.repeat(w)}${
  * touche. Rien ne s'y décide : la feuille est jouée. Le Rogue s'en sert pour ses gros matchs (le rival, une affiche, une
  * élite avec son enjeu, les séries) depuis le 25 nov. 2026, où son match est revenu au direct (js/run-jeu.js).
  */
-export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null, tireurs = false, aSurveiller = '' }) {
+export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null, reprises = null, tireurs = false, aSurveiller = '' }) {
   const modal = document.getElementById('liveModal');
   if (!modal || !f) { onTermine(); return; }
   const $ = id => modal.querySelector(id);
@@ -229,7 +230,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   let vitesse = Number(localStorage.getItem(CLE_VITESSE)) || 2;
   if (!VITESSES.includes(vitesse)) vitesse = 2;
 
-  let timer = null, termine = false, enPause = false, fini = false, enArret = false, rapide = false, pauseDePeriode = false, arret = null;
+  let timer = null, termine = false, enPause = false, fini = false, enArret = false, rapide = false, pauseDePeriode = false, arret = null, aRevoir = null, enReprise = false;
   const stop = () => { if (timer) { cancelAnimationFrame(timer); timer = null; } };
   const cartes = !!(moteur && moteur.jeu);
   const onglets = ongletsDuMatch(modal, { match: () => statsDuMatch(), stats: () => statsDuMatch(), etoiles: () => etoilesDuSoir(), buts: () => butsDuSoir(), reglages: () => bascule('tous', 'Tous les tirs', 'sinon, le fil garde les buts, les gros arrêts et la défense', tous) });
@@ -247,6 +248,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     if (termine) return;
     termine = true;
     stop();
+    reprises?.fermer();
     window.removeEventListener('keydown', clavier);
     modal.style.display = 'none';
     document.body.style.overflow = '';
@@ -596,6 +598,13 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
     const dt = Math.min(0.1, (now - dernier) / 1000);
     dernier = now;
     if (pause > 0) { pause -= dt * 1000; timer = requestAnimationFrame(tick); return; }
+    // LA REPRISE DU BUT (js/reprises.js), toute seule : la bannière d'abord, puis l'horloge attend qu'elle finisse ou qu'on la passe.
+    if (aRevoir) {
+      const b = aRevoir;
+      aRevoir = null; enReprise = true;
+      reprises.montrer(b).catch(() => { /* sans reprise, le match continue */ }).then(() => { enReprise = false; if (!termine && !fini && !enPause) { dernier = performance.now(); timer = requestAnimationFrame(tick); } });
+      return;
+    }
     t += dt * vitesse;
     while (iEv < ev.length && ev[iEv].instant <= t && !fini && !enArret) {
       const e = ev[iEv++];
@@ -603,6 +612,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
       // Au match à cartes, la glace joue et nomme le moment : l'horloge l'attend (JP, 16 déc. 2026 : chaque geste nommé, tenu plus longtemps).
       if (cartes && p && glace && vitesse < 4 && !muet && !fini) p = Math.max(p, glace.tenue(e));
       if (cartes) onglets.rafraichir();
+      if (p && e.type === 'but' && reprises) { aRevoir = e.but; p = Math.min(p, AVANT_REPRISE); }
       if (p) { pause = p; t = Math.max(t, ev[iEv - 1].instant); break; }
     }
     if (enArret) { t = arret; majBoard(); return; }
@@ -611,6 +621,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
 
   const jusquAuBout = () => {
     stop();
+    aRevoir = null; reprises?.fermer();
     // « Passer à la fin » va au bout : les pauses de période (V25) ne retiennent que l'horloge qui tourne.
     rapide = true;
     pauseDePeriode = enArret = enPause = false; arret = null;
@@ -646,7 +657,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
    * pas de retour en dehors du match*) : pas de « Quitter ».
    */
   const pauser = oui => {
-    if (termine || fini || enPause === oui) return;
+    if (termine || fini || enReprise || enPause === oui) return;
     enPause = oui;
     if (!oui) { repartir(); return; }
     stop();

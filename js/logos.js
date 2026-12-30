@@ -90,6 +90,8 @@ const INLINE_LOGOS = {
 
 /* L'écusson de TON club (js/club.js) : celui des NHL Stars au départ, celui qu'on a choisi ensuite. */
 export function poserEcussonDuClub(svg) { INLINE_LOGOS.YOU = svg; }
+/* Le dessin d'un écusson qu'on trace nous-mêmes (le tien, ceux des vieux clubs sans fichier), ou null. */
+export const dessinDuClub = code => INLINE_LOGOS[code] || null;
 
 export const TEAM_COLORS = {
   // Les NHL Stars, ton équipe : noir, blanc, orange, comme les vieux chandails du match des étoiles.

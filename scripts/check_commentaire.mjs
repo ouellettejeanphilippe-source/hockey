@@ -79,7 +79,7 @@ for (const [nom, obj] of Object.entries(C).filter(([, v]) => v && typeof v === '
 {
   const n = l => l.length;
   const arrets = (n(C.CRI_ARRET) + 1) * n(C.ACTION_TIREUR) * n(C.LIEN_ARRET) * n(C.ISSUE_GARDIEN) * 2 * (n(C.CHUTE_ARRET) + 1);
-  const buts = n(C.CRI_BUT) * Object.values(GESTES).reduce((a, l) => a + l.length, 0) * (n(C.APPUI_SOLO) + n(C.APPUI_SEQUENCE) + 1)
+  const buts = n(C.CRI_BUT) * Object.values(GESTES).reduce((a, l) => a + l.length, 0)
     * Object.values(C.CONTEXTE_BUT).reduce((a, l) => a + l.length, 0);
   const defense = (n(C.CRI_DEFENSE) + 1) * n(C.ACTION_DEFENSE) * 2 * (n(C.CHUTE_DEFENSE) + 1);
   const punitions = n(C.PHRASE_PUNITION) * n(C.INFRACTIONS) * n(C.PHRASE_AVANTAGE) * (n(C.COULEUR_PUNITION) + 1);

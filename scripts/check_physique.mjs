@@ -2114,6 +2114,25 @@ const harponDuPlot = (graine, cap, x, y, avant = null, regler = null) => {
 /* Une glace de match où personne ne bouge : chacun reçoit un bâton au neutre (`immobiles`), sauf ceux qu'on joue. */
 const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).map(s => [s.id, { x: 0, y: 0 }]));
 {
+  // SANS PERSONNE SUR LUI, IL RELANCE (`GARDIEN.relance`, JP, 30 déc. 2026) : le même tir à la mitaine, l'adversaire à 9 m ou à 2 m.
+  const mitaine = pres => {
+    const e = enScene('relance', null, 18), Gd = e.gardiens.find(g => g.equipe === 'B'), s = Gd.sens, n = { arrets: 0, gele: 0, aux: 0 }, im = immobilesDe(e), D = surGlace(e, 'B').find(q => q.poste === 'D');
+    for (let i = 0; i < 80; i++) {
+      Object.assign(e, { arret: null, enJeu: true, mej: null }); e.match.enAttente = null;
+      surGlace(e, 'A').forEach((q, k) => Object.assign(q, { x: s * (LIGNE_BUT - (k ? 20 : pres)), y: k ? k * 2 - 6 : -2, vx: 0, vy: 0, auSol: 0 }));
+      surGlace(e, 'B').forEach((q, k) => Object.assign(q, { x: q === D ? s * (LIGNE_BUT - 5) : 0, y: q === D ? 8 : k * 2 - 5, vx: 0, vy: 0, auSol: 0, lachee: 0 }));
+      Object.assign(Gd, { x: s * (LIGNE_BUT - 1), y: 0, vx: 0, vy: 0, memoire: [], papillon: 0, plonge: 0, auSol: 0, tient: 0, trouPour: null, p: { ...Gd.p, main: -1 } });
+      Object.assign(e.rondelle, { x: s * (LIGNE_BUT - 3), y: 0.5, z: 1.1, vz: G * 2 / 25 / 2, vx: s * 25, vy: 0, porteur: null, passeDe: null, passeVers: null, dernier: { equipe: 'A', id: surGlace(e, 'A')[0].id, t: e.t, x: 0, lance: true, tir: true } });
+      const ev = jouer(e, im, 1.5);
+      if (ev.some(x => x.type === 'arret')) n.arrets++;
+      if (ev.some(x => x.gele || x.type === 'gel')) n.gele++; else if (ev.some(x => x.type === 'jeuDuGardien') && e.rondelle.porteur === D.id) n.aux++;
+    }
+    return n;
+  };
+  const seul = mitaine(9), presse = mitaine(2);
+  exiger('personne à 3 m, la mitaine relance à son défenseur au lieu de geler ; pressé, il gèle', seul.arrets > 60 && !seul.gele && seul.aux > 0.4 * seul.arrets && presse.gele > 0.4 * presse.arrets, `seul : ${seul.gele} gels, ${seul.aux} relances prises sur ${seul.arrets} ; pressé : ${presse.gele} gels sur ${presse.arrets}`);
+}
+{
   // SOULEVER LE BÂTON : A porte la rondelle, lent, et la protège de B collé à lui ; B presse X. De côté, c'est le bâton
   // soulevé ; dans son dos, le harpon (qui doit passer par son corps).
   const essai = (graine, dx, dy) => {

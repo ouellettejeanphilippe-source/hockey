@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Les Lignes et le Classement après la saison, à l'ordinateur (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. À l'ordinateur, les Lignes montraient neuf joueurs sur 23, en longue liste, et le classement neuf clubs dans une petite fenêtre qui défilait. Le téléphone avait déjà ses tuiles par trio : elles deviennent le seul dessin, et la liste est partie. L'ordinateur garde ce que la tuile du téléphone n'écrit pas (les matchs joués, les lancers, le poste, l'écusson).
+
 ### Un club ouvert dans les Équipes (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Au téléphone, le retour, la source, la saison et la recherche prenaient chacun leur rangée, et le tableau commençait à mi-écran, ses chiffres posés sur la photo du fond. Tout tient sur une rangée, la recherche derrière une loupe comme au vestiaire, et chaque joueur a son visage. La barre n'avait plus de mise en page à elle, sur aucun écran : à l'ordinateur aussi, elle revient sur une rangée.
@@ -29,6 +33,14 @@ JP : *je veux aussi que les in games soient plus proches*, puis, sur maquette, �
 JP : *uniformiser les ui et ux de tous les modes […] comme les menus d'un NHL, différents d'un mode à l'autre mais cohérents*, puis, sur maquette, *la clarté du nouveau Rogue avec moins d'effets 3D*. Mesuré avant : le bouton principal avait quatre couleurs et deux polices, on sortait par quatre endroits, et trois écrans différents choisissaient deux clubs. Les trois modes se bâtissent maintenant des mêmes morceaux (js/cadre.js, docs/refonte-v46-un-match.md) ; l'image dit le mode.
 
 La cote d'un club, née à Sur glace, se dit aussi à Simulé et À cartes : au moteur de Simulé, son écart suit les victoires à 0,90. **Écarté.** Les panneaux posés sur l'image (A) et les bandes de couleur (B), les deux premières maquettes ; ne changer que les boutons. **Pas touché.** L'écran en match, la tranche suivante, et le Rogue, refait ailleurs.
+
+### Les buts du Rogue en reprise dans la physique de Sur glace (30 déc. 2026)
+
+JP : *les buts, dans mode rogue, tu pourrais avoir reprises dans le moteur de sur glace, mais que ça soit lié à comment le moteur statique a fait le but ?* ; *je veux pas que sur glace ait aucun impact sur la simulation* ; *si joueur cause but par for positionnement, erreur, etc, je veux le voir* ; *un but peut aussi être dû à un joueur qui va le chercher, pas juste à qq'un qui rush*. Sur cartes : « Oui, la faute selon les cotes », « Toute seule, à chaque but ».
+
+**La phrase du sommaire commande.** La première version ne lisait de la phrase qu'une sorte de but, et tournait sans hors-jeu. JP, sur la vidéo : *ça doit respecter les règles, genre offside, et être 100 % raccord avec la feuille de match et ce qui est écrit* ; *tu dois refaire ce qui est dans le texte du sommaire*. Mesuré : 9 reprises sur 27 avec un attaquant entré avant la rondelle, et des « se faufile » montrés en tir sur réception. Depuis, chaque phrase de but porte ses preuves (`BANQUE`, js/recit.js : d'où il tire, comment, ce qui se passe avant), la reprise les commande et les relit sur la glace (`PREUVES`, js/mise-en-scene.js), et une prise à qui il en manque une n'est pas montrée. Les phrases qui se contredisaient ne se combinent plus (« fait dévier la rondelle, en solo »), cinq que la physique ne pouvait pas montrer sont récrites (la barre, le patin, la feinte de passe, la passe sur la bande, le gardien qui se couche), et le commentateur du direct dit la phrase du sommaire : il en tirait une autre au hasard.
+
+Le fautif vient d'un tirage selon les cotes de défense : la feuille n'en nomme aucun. On place les joueurs, l'IA du jeu mène les figurants, et on recommence la prise jusqu'à ce que tout y soit ; l'état figé au tournant (la rondelle s'en vient au marqueur) laisse essayer plusieurs fins sans rejouer le début. Une demi-seconde d'habitude. **Les coups de pouce**, pour l'œil seulement : le gardien est ralenti au besoin, les bâtons d'en face laissent filer une rondelle libre après quelques prises manquées, le vol et le tir à dévier sont redressés vers le bon bâton.
 
 ### Le Bureau du 82-0 avant la saison (30 déc. 2026)
 

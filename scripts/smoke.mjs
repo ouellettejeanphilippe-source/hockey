@@ -1286,6 +1286,25 @@ if (enabled) {
         faux: trios.filter((t, i) => t.reduce((n, r) => n + chiffre(r.querySelector('.rr-cle')), 0) !== chiffre(unites[i].querySelector('h4 b'))).length,
         coupes: [...document.querySelectorAll('#resultHost .rr-rang :is(.rr-cle, .rr-ba, .rr-pm, .inj)')].filter(e => { const r = e.getBoundingClientRect(), t = e.closest('.rrow').getBoundingClientRect(); return r.width && (r.left < t.left || r.right > t.right + 1); }).length };
     });
+    /* À L'ORDINATEUR (lot 52) : les 23 tuiles sur un écran, la défense à droite des trios, aucun nom coupé, même à la tablette ; « Jouer les séries » à côté de la fiche. */
+    {
+      const vue = page.viewportSize(), vus = {};
+      for (const [w, h] of [[1366, 768], [768, 1024]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(250);
+        vus[w] = await page.evaluate(() => {
+          const l = [...document.querySelectorAll('#resultHost .rrow')], b = e => e.getBoundingClientRect(), nom = l.map(e => e.querySelector('.lien-joueur > span'));
+          const s = b(document.querySelector('#playoffsBtn')), f = b(document.querySelector('#resultHost .score'));
+          return { n: l.length, vus: l.filter(e => b(e).bottom <= innerHeight).length, coupes: nom.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent.trim()), droite: b(document.querySelector('#resultHost .rr-droite')).top === b(document.querySelector('#resultHost .rr-unite')).top, cote: s.top < f.bottom && s.left > f.right };
+        });
+        await sansDebordement(`Lignes après la saison à ${w} px`);
+      }
+      await page.setViewportSize(vue);
+      await page.waitForTimeout(250);
+      const [o, t] = [vus[1366], vus[768]];
+      if (o.vus !== o.n || !o.droite || o.coupes.length || !o.cote || t.coupes.length || !t.cote) errors.push(`Lignes après la saison, à l'ordinateur et à la tablette : ${JSON.stringify(vus)}`);
+      else console.log(`   la saison par trio, à l'ordinateur : ${o.vus} joueurs sur ${o.n} à l'écran`);
+    }
     await page.locator('#resultHost .rrow').first().click({ position: { x: 6, y: 6 } });
     const fiche = await page.waitForSelector('#hockeyCardModal', { state: 'visible', timeout: 5000 }).then(() => true, () => false);
     await page.keyboard.press('Escape');
