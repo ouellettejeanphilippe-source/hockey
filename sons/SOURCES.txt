@@ -18,6 +18,11 @@ coups.mp3          « 100 CC0 metal and wood SFX » et « 100 CC0 SFX », OpenGa
                    « Hockey game_behind goal_wide_2 », fi2lcallpeace  https://freesound.org/people/fi2lcallpeace/sounds/542620
                    « Ice hockey rink, house league game », TRP  https://freesound.org/people/TRP/sounds/616538
                    « Hockey - Huge Body Check Hit Into Boards », producerdan  https://freesound.org/people/producerdan/sounds/161996
+                   Les effets de maison (le canon de Columbus, la foudre de Tampa Bay), OpenGameArt :
+                   « Cannon fire », Thimras  https://opengameart.org/content/cannon-fire
+                   « 25 CC0 bang / firework SFX »  https://opengameart.org/content/25-cc0-bang-firework-sfx
+                   « Electricity Sound Effects », Brian MacIntosh  https://opengameart.org/content/electricity-sound-effects-0
+                   « Rain + Long Thunder »  https://opengameart.org/content/rain-long-thunder
 foule-clameur.mp3  « College Football Game », timmyg62, Freesound
 foule-but.mp3, foule-montee.mp3
                    https://freesound.org/people/timmyg62/sounds/328623

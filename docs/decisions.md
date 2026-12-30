@@ -6428,6 +6428,13 @@ Le frappé à deux doigts se perdait quand l'image tardait de plus que `DOIGT.fe
 ## Sur glace : attaquer en nombre (24 déc. 2026, 4.388.0)
 
 JP, au téléphone, après la 4.383.0 : *pas pire, mais les occasions de bon jeux sont quand même rares ; ya pas de foncer au filet ; les rebonds sont pas pris ; les déf souvent loins ; changements mal timés*. La cause la plus forte était la dernière : un trio fatigué partait au banc dès que la rondelle était à nous dans leur moitié, donc pendant la montée (38 départs par match), et 42 % du temps en zone il manquait quelqu'un. Mesuré avec la main qui bâtit, 12 à 24 matchs : occasions (un coéquipier libre à moins de 10 m du filet, la passe ouverte) 10 → 20 par match, personne de libre en zone 40 → 26 % du temps, retours repris 26 → 40 %, le défenseur le plus près 14 → 11 m, buts 2,6 contre 0,8 → 5,0 contre 1,3. Les retours ne bougeaient ni avec `FONCE` ni avec la lame plus longue (29 %) : c'est la demi-seconde où leurs défenseurs figent (`AIDE.retour`, rien à Difficile) qui les donne. Écarté : `MONTEE` dès notre zone (rien de plus) ; l'homme de devant quand un défenseur porte (l'écran devant le gardien disparaissait, `check_physique`).
+## Sur glace : le canon de Columbus, la foudre de Tampa Bay (30 déc. 2026)
+
+JP : *Si tu peux avoir vrais effets, genre le canon des jackets, etc, c'est cool*. Deux clubs, parce que le vrai aréna l'a et que de
+vrais enregistrements CC0 existent : le canon (deux détonations et le grave d'un tir de canon), les bobines Tesla (un vrai petit
+générateur, puis un vrai tonnerre). À l'entrée des équipes et une seconde après le klaxon à chaque but des locaux. Écarté : la sirène de tempête de la
+Caroline, la seule trouvée est noyée dans le vent. Pas vérifié : à l'oreille.
+
 ## Sur glace : du vrai hockey dans les sons (29 déc. 2026)
 
 JP : *Meilleur son*. Le tir, la passe, la bande étaient des bruits de bois et de métal ; ils viennent maintenant de cinq
