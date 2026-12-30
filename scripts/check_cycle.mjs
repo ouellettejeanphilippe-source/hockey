@@ -139,7 +139,7 @@ if (isMainThread) {
   const ecarts = toi.places.flatMap((p, g) => p.map((m, i) => hyp(m[0] - ordi.places[g][i][0], m[1] - ordi.places[g][i][1]))).sort((x, y) => x - y);
   borne('… que tu le tiennes ou que l\'ordinateur le tienne, ses quatre coéquipiers vont à la même place : l\'écart, médiane', ecarts[ecarts.length >> 1], 0, 1.5, ' m');
   const filet = derriereLeFilet();
-  borne('tu passes derrière leur filet : tes deux avants se présentent devant', filet.deux, 0.7, 1, ` sur ${filet.essais} fois`);
+  borne('tu passes derrière leur filet : tes deux avants se présentent devant', filet.deux, 0.8, 1, ` sur ${filet.essais} fois`);
   borne('pris derrière le filet, il en sort par le côté en deux secondes', filet.sortis, 0.9, 1, ` sur ${filet.essais} fois`);
   juger(await Promise.all(parts));
   verdict('Sur glace : le cycle');
