@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr-CA"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cartons de hockey · Atelier des séries</title>
+<style>
+body{margin:3vw;color:CanvasText;font:16px system-ui;color-scheme:light dark}
+h1{font:700 clamp(24px,4vw,44px) Georgia;margin:.35em 0}
+header{margin-bottom:32px} label{display:inline-grid;font-size:14px;gap:4px;margin:4px}
+input,select,button{font:inherit;padding:8px;max-width:160px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,44%),1fr));gap:28px 16px}
+figure{margin:0;min-width:0}svg{width:100%;height:auto;display:block}
+figcaption{font-size:13px;margin-top:8px}a{color:inherit}
+</style>
+<header><small>CAP 82-0　 /　 ÉTUDES DE CARTES</small><h1></h1>
+<label>Années<select id="annees"></select></label>
+<label>Nom<input maxlength="38" id="nom" value="NOM DU JOUEUR"></label>
+<label>Club<input maxlength="24" id="club" value="MONTRÉAL"></label>
+<label>Poste<input size="3" maxlength="2" id="poste" value="C"></label>
+<label>Saison<input size="9" maxlength="9" id="saison" placeholder="Ex. 1978–79"></label>
+<label>Lettrage<select id="texte"><option>Avec</option><option>Sans</option></select></label></header>
+<main></main>
+<script src="atelier.js"></script>
+<script>
+const champ=id=>document.getElementById(id)
+const polices=[...epoques.map(e=>e[1]),'BarlowCondensed-700']
+const feuille=document.createElement('style')
+feuille.textContent=polices.map(f=>'@font-face{font-family:'+f+';src:url(../../../fonts/'+f+'-latin.woff2)}').join('')
+document.head.append(feuille)
+epoques.forEach((e,d)=>champ('annees').add(new Option(1920+10*d,d)))
+const grille=document.querySelector('main')
+function dessiner(){
+ const d=+champ('annees').value
+ document.querySelector('h1').textContent=(1920+d*10)+' · '+epoques[d][0]
+ grille.replaceChildren()
+ formes.forEach((_,i)=>{
+  const {svg,id,modele}=carton(d,i,...['nom','club','poste','saison'].map(k=>champ(k).value))
+  const fig=document.createElement('figure')
+  fig.innerHTML=svg
+  if(champ('texte').selectedIndex)fig.querySelector('#texte'+id).remove()
+  const legende=document.createElement('figcaption')
+  const lien=document.createElement('a')
+  lien.download=id+'.svg'
+  lien.href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(fig.querySelector('svg').outerHTML)
+  lien.textContent=id+' · '+modele+' ↓ SVG'
+  legende.append(lien)
+  fig.append(legende)
+  grille.append(fig)
+ })
+}
+document.querySelector('header').oninput=dessiner
+dessiner()
+</script></html>
