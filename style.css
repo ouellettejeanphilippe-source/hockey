@@ -6043,6 +6043,11 @@ body.sur-glace { overflow: hidden; }
 /* Passer la reprise : son bouton, le temps de la carte et de la reprise, en haut, loin des deux pouces qui jouaient encore. */
 .sg-passer { display: none; position: absolute; z-index: 1; right: calc(var(--esp-2) + var(--safe-d)); top: calc(var(--esp-2) + var(--safe-top)); min-height: 44px; padding: 0 var(--esp-2); border: 1px solid var(--blanc); border-radius: var(--r-1); background: var(--noir); color: var(--blanc); font: 800 var(--t-3)/1 var(--display); }
 .sg.sg-habille:not(.sg-au-but) .sg-passer { display: block; }
+/* Un but du Rogue en reprise (js/reprises.js) : les tirs du match ne sont pas ceux de la prise. */
+.sg.sg-cinema { z-index: 445; } /* par-dessus le direct (430) */
+.sg-cinema .sg-tirs { display: none; }
+.sg.sg-cinema .sg-tableau { height: 68px; }
+.sg.sg-cinema .sg-tableau > :not(.sg-tirs) { height: 100%; }
 /* LE BALAYAGE (JP, 24 déc. 2026 : *plus belles, modernes, très comme à la télé*) : trois lames en biais se suivent, la noire, celle du trait, celle
    du club ; à 0,3 s, tout est couvert et l'image change dessous. Que du mouvement, rien à repeindre. `--dure` : js/glace-tele.js. */
 .sg-balai { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

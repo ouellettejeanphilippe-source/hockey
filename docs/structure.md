@@ -44,6 +44,9 @@ js/combat.js          le match à cartes (essai du menu, déc. 2026) : le match 
 js/geographie.js      la géographie des clubs (V35) : la ville, la région, l'altitude et le fuseau de chaque franchise, le voisin et la distance ; pur
 js/origines.js        le pays de naissance et les matchs en carrière d'un joueur (V35), lus dans data/origines.json (scripts/origines.mjs)
 js/match-cartes.js    l'écran du match à cartes, chargé au clic du menu : l'avant-match, les arrêts sur le direct, le sommaire, la mini-saison de cinq matchs (le comptoir, l'atelier)
+js/reprises.js        les buts du Rogue en reprise : de la feuille du match à la fiche de tournage (la sorte de but, le fautif selon les cotes), et la reprise montrée au direct (30 déc. 2026)
+js/mise-en-scene.js   la mise en scène d'un but par la physique de Sur glace : placer les dix, leurs rôles, recommencer la prise jusqu'au bon marqueur et aux bonnes passes ; rien n'en sort que l'image
+js/mise-en-scene-fil.js  ces prises tournées dans un fil à part, un but à la fois
 js/plan.js            le plan de match, partagé par l'essai du menu (js/match-cartes.js) et le Rogue · bêta (js/run-jeu.js) : avant, les douze moments et le choix d'une carte (`planHtml`, `choixHtml`, `gestesDuPlan`) ; pendant, la carte partie et les pastilles sous la glace (`suivreLePlan`) — `check_plan`, `essai_plan`
 js/collection.js      la collection du match à cartes (V35, partie 5) : le lot de départ, les pochettes qui versent, le paquet bâti dans la collection, les bonus ; pure, gardée au cartable (js/cartable.js `jeuDuCartable`, `garderLeJeu`)
 js/glace.js           la patinoire où les tirs apparaissent : la position d'un tir (illustrative) lue de la feuille — le danger, les icônes du tireur, l'accord de son trio, le texte du sommaire — `check_glace`

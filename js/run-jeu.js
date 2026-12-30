@@ -35,7 +35,7 @@ import { ouvertureNeuve, gesteDOuverture, jusDeLOuverture } from './ouverture.js
 import { diffuserMatch } from './direct.js';
 import { teamLabel, teamShort, tagCourt } from './bilan.js';
 import { brancherEntractes } from './entracte.js';
-import { getTeamBand, getTeamLogoHtml, couleurVive } from './logos.js';
+import { getTeamBand, getTeamLogoHtml, couleurVive, ecussonDe, dessinDuClub } from './logos.js';
 import { showPlayerModal } from './fiche.js';
 import { VERSION } from './version.js';
 import { RATINGS_VERSION } from './ratings.js';
@@ -708,6 +708,12 @@ async function compterLaChance() {
 /* Au bandeau du direct, à 390 px : le sigle du club (« ANA »), et sous lui son nom court avec sa saison (« Ducks 2001-02 »). */
 const CTX_DU_DIRECT = { esc, teamLabel: t => (t.isPlayer ? teamLabel(t) : teamShort(t)), teamShort, tagCourt: t => (t.isPlayer ? tagCourt(t) : t.tag), logo: getTeamLogoHtml, band: getTeamBand, mug: headshotHtml,
   fiche: (p, t, html) => nomQuiOuvre(p, html) };
+/* Les buts du match en reprise (js/reprises.js), tournés à part pendant qu'il se regarde. Sans le module (hors ligne), le direct s'en passe. */
+const lesReprises = (feuille, A, B) => {
+  const module = import('./reprises.js').then(m => m.preparerLesReprises({ feuille, A, B, shard: getShard, tagCourt: CTX_DU_DIRECT.tagCourt,
+    ctx: { ...CTX_DU_DIRECT, saisons: state.index.seasons, ecusson: ecussonDe, dessinDuClub } })).catch(() => null);
+  return { montrer: async b => (await module)?.montrer(b), fermer: () => module.then(m => m?.fermer()) };
+};
 function lancerLeMatch() {
   const R = S.R, seance = S;
   // Ce que le bandeau du direct dit de ce soir se lit avant que le match compte : le rang et la série d'avant.
@@ -720,7 +726,7 @@ function lancerLeMatch() {
   if (calme) return apresLeMatch(res);
   V = { ecran: 'direct', intention: V.intention };
   rendre();
-  diffuserMatch({ feuille: M.f, A: M.A, B: M.B, ...affiche, graine: `direct:${R.graine}:${R.matchs.length}`, avant: M.avant, ctx: CTX_DU_DIRECT, tireurs: true, aSurveiller: duelsDuSoirHtml(M),
+  diffuserMatch({ feuille: M.f, A: M.A, B: M.B, ...affiche, graine: `direct:${R.graine}:${R.matchs.length}`, avant: M.avant, ctx: CTX_DU_DIRECT, reprises: lesReprises(M.f, M.A, M.B), tireurs: true, aSurveiller: duelsDuSoirHtml(M),
     pauses: res.duel ? [20, 40] : null, sansSortie: res.duel, passeFerme: !res.duel, onTermine: () => { if (S === seance) apresLeMatch(res); } });
   envoi(M.A, M.B);
 }
@@ -761,7 +767,7 @@ function lancerAuxCartes() {
   V = { ecran: 'direct', intention: V.intention };
   rendre();
   const plan = suivreLePlan(M, { mug: headshotHtml, vif: c => couleurVive(M[c].T.tag, M[c].T) });
-  diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, graine, ctx: CTX_DU_DIRECT, sansSortie: res.duel, passeFerme: !res.duel,
+  diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, graine, ctx: CTX_DU_DIRECT, reprises: lesReprises(M.journal, M.A.T, M.B.T), sansSortie: res.duel, passeFerme: !res.duel,
     onTermine: () => { if (S === seance) apresLeMatch(res); },
     moteur: { carton: () => cartonDeFin(S.R.apres, M, S.R.apres && S.R.apres.sorte === 'serie' && S.R.series ? S.R.series.moi : null), lignes: plan.lignes, surTemps: plan.surTemps, jeu: t => lectureDuJeu(M, t), humain: M.humain } });
   envoi(M.A.T, M.B.T);

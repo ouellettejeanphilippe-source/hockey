@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Les buts du Rogue en reprise dans la physique de Sur glace (30 déc. 2026)
+
+JP : *les buts, dans mode rogue, tu pourrais avoir reprises dans le moteur de sur glace, mais que ça soit lié à comment le moteur statique a fait le but ?* ; *je veux pas que sur glace ait aucun impact sur la simulation* ; *si joueur cause but par for positionnement, erreur, etc, je veux le voir* ; *un but peut aussi être dû à un joueur qui va le chercher, pas juste à qq'un qui rush*. Sur cartes : « Oui, la faute selon les cotes », « Toute seule, à chaque but ».
+
+La feuille dit qui marque, qui passe, qui est sur la glace ; elle ne nomme aucun défenseur en faute et ne dit pas le geste. Le geste vient de la phrase du but, de l'accord du trio et de l'avantage ; le fautif, d'un tirage selon les cotes de défense. On ne pousse pas la rondelle au filet : on place les joueurs, l'IA du jeu mène les figurants, et on recommence la prise jusqu'à ce que le bon marqueur compte avec les bonnes passes. Le premier essai rejouait tout à chaque prise : 22 buts sur 30, souvent 2 à 7 s de calcul. En figeant l'état au tournant (la dernière passe part) et en essayant plusieurs fins de là, 93 sur 93, une demi-seconde d'habitude. Le gardien est ralenti au besoin : il doit être battu.
+
 ### Le Bureau du 82-0 avant la saison (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Pendant le repêchage, le Bureau n'avait qu'une phrase et un bouton, et rien ne disait où le club était faible avant de lancer la saison. Les forces sont la moyenne des cotes qu'on lit déjà sur les fiches, sans les réservistes : ce n'est pas une prédiction.

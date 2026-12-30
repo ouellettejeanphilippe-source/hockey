@@ -14,9 +14,10 @@ import { GROUPES } from './groupes.mjs';
 
 export const RACINE = fileURLToPath(new URL('../../', import.meta.url));
 
+/* Les buts du Rogue en reprise (js/reprises.js) sont une porte de Sur glace : c'est sa physique qui les joue. */
 /* La page (index.html) : ce qu'on n'atteint que par elle est partagé. Puis par où l'on entre dans chaque mode. */
 const PAGE = 'js/game.js';
-const PORTES = { 'js/sur-glace.js': 'glace', 'js/charge-table.js': 'table', 'js/run-jeu.js': 'rogue' };
+const PORTES = { 'js/sur-glace.js': 'glace', 'js/reprises.js': 'glace', 'js/charge-table.js': 'table', 'js/run-jeu.js': 'rogue' };
 
 /* « N=20:check_x » : { nom, env }. */
 export function lireJuge(mot) {
