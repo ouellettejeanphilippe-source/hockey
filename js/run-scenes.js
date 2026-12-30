@@ -31,7 +31,7 @@ import { motDuRang, niveauDuCoach } from './coachs-reels.js';
 import { nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './niveaux.js';
 import { PRIX_PIECE } from './actes.js';
 import { lignesDeLaPiece, motsDeStats } from './impact.js';
-import { cartonDe, varsEquipe } from './repechage.js';
+import { cartonDe, imprimeDe, varsEquipe } from './repechage.js';
 import { carteHtml, carteDePiece, pochetteHtml, dosDeJeu, dosDeCarton, serieDe, photoAction, photoCouchee, cadrePhoto, cadrePhotoCouchee } from './cartes.js';
 import { troisEtoiles } from './entracte.js';
 import { getTeamBand, getTeamLogoHtml, couleurVive } from './logos.js';
@@ -76,7 +76,7 @@ const maj = s => s.charAt(0).toUpperCase() + s.slice(1);
 const jambes = ps => (ps.length ? Math.round(ps.reduce((a, p) => a + energieDe(p), 0) / ps.length) : 100);
 const jambesDe = p => Math.round(p.p === 'G' ? jambesGardien(p) : energieDe(p));
 const carteJ = p => `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: editionDe(p) })}</span>`;
-const carteP = cle => `<span class="rn-c">${carteDePiece(cle, { lecture: true, statique: true })}</span>`;
+const carteP = (cle, texteHtml = '') => `<span class="rn-c">${carteDePiece(cle, { lecture: true, statique: true, texteHtml })}</span>`;
 /* Les trois marches d'une pièce, en points. */
 const points = marche => `<span class="rn-or">${'●'.repeat(marche)}</span><span class="rn-gris">${'○'.repeat(3 - marche)}</span>`;
 /* Le même compte au demi-point, du premier choix au résultat. */
@@ -137,7 +137,7 @@ export const sceneAttente = (mot, fait = null) => `<main class="rn-milieu rn-att
 export const sceneHorsReseau = () => `<main class="rn-milieu rn-attente rn-hors-reseau" role="alert"><span>Pas de réseau : des saisons manquent pour ouvrir les vestiaires.</span><small class="rn-gris">Ça repart seul quand le réseau revient.</small></main>${bas(bt('Menu', 'quitter'), bt('Réessayer', 'reessayer', { cls: 'go' }))}`;
 /* La même carte au départ, dans le tirage du Club et à l'Album. */
 const clubDuCoach = x => esc(clubMot({ t: x.tag, s: x.saison }));
-const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: clubDuCoach(x),
+const carteDuCoachHtml = (x, lire = false) => carteHtml({ cle: 'coach', illustration: x.cle, texteHtml: lire ? esc(COACHS[x.cle].mot) : '', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: clubDuCoach(x),
   statique: true, lecture: true, style: varsCarton(getTeamBand(x.tag, x)) });
 /* Une lecture d'un trait : le bilan et le solde. */
 const trait = (nom, html) => milieu(html, 'rn-lecture rn-trait', nom);
@@ -478,7 +478,7 @@ function pieceDuPlan(S, k, { n, marche, compte, seuil, effet }, retenue) {
   if (!retenue) return { bouton };
   const joueurs = signesDe(S).map(p => [p, apportDe(k, p)]).filter(([, a]) => a > 0).sort((a, b) => b[1] - a[1]);
   const liste = joueurs.map(([p, a]) => `<span>${esc(p.n)}<b>+${chiffre(a)}</b></span>`).join('');
-  const fiche = `<section class="rn-detail-plan rn-t" aria-live="polite"><div>${carteP(k)}<div><h2>${esc(P.nom)}</h2>${impact}
+  const fiche = `<section class="rn-detail-plan rn-t" aria-live="polite"><div>${carteP(k, `${compte} · ${manque}<br>${impact}`)}<div><h2>${esc(P.nom)}</h2>${impact}
     <div>${compte} · ${manque}</div></div></div><h3>Compte ${esc(P.qui)}</h3>${liste || 'Personne chez toi ne compte encore.'}</section>`;
   return { bouton, fiche };
 }
@@ -1620,7 +1620,7 @@ const enveloppe = (t, mot, metal, saison) => `<span class="rn-c rn-env" style="-
 export function ceQuiSort(S, V) {
   const R = S.R, O = V.ouverture, a = R.apres;
   const joueur = p => { const ed = editionDe(p), niv = Math.max(0, niveauDe(p, S.donnees.shard(p.s).players));
-    return { palier: Math.min(4, Math.max(EDITIONS.indexOf(ed), niv)), mot: `${esc(nomDuNiveau(niv))} · ${esc(NOM_VARIANTE[ed])}`, face: carteJ(p), dos: `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${dosDeCarton(serieDe(p.s), ed)}</span>` }; };
+    return { palier: Math.min(4, Math.max(EDITIONS.indexOf(ed), niv)), mot: `${esc(nomDuNiveau(niv))} · ${esc(NOM_VARIANTE[ed])}`, face: carteJ(p), dos: `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${dosDeCarton(serieDe(p.s), ed, false, imprimeDe(p))}</span>` }; };
   const piece = k => { const m = marcheDe(k, compteDe(k, signesDe(S))), P = PIECES[k];
     return { palier: m ? m + 1 : 0, mot: m ? `Chez toi : ${points(m)}` : `Compte ${esc(P.qui)}`, face: carteP(k), dos: `<span class="rn-c">${dosDeJeu({ niveau: P.cadre, genreCarte: P.genre })}</span>` }; };
   if (R.phase === 'portes' && R.portes.pochette) {
@@ -1852,7 +1852,7 @@ function philosophiesDuClub(m, voie) {
 function tirageDuClub(C, choisi) {
   const { actuel, apres, voie, achat, exemples } = C, nom = esc(COACHS[voie].nom);
   const effet = x => `${esc(COACHS[x.cle].nom)} · ×${virgule(x.maitrise)}<br>${esc(PIECES[PIECE_DU_COACH[x.cle]].nom)}`;
-  const carte = x => `<div class="ct-carte" data-coach="${esc(x.id)}"><span class="rn-c">${carteDuCoachHtml(x)}</span><div><b>${esc(x.n)}</b><small>${clubDuCoach(x)}<br>${effet(x)}</small></div></div>`;
+  const carte = x => `<div class="ct-carte" data-coach="${esc(x.id)}"><span class="rn-c">${carteDuCoachHtml(x, true)}</span><div><b>${esc(x.n)}</b><small>${clubDuCoach(x)}<br>${effet(x)}</small></div></div>`;
   if (!actuel) {
     const exemple = exemples?.[voie]?.exemple;
     return titreDuClub(`Exemple · ${nom}`, 'Tirage au départ') + (exemple ? carte(exemple) : exemples === false

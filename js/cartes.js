@@ -71,12 +71,35 @@ const icoDeJeu = c => (c.ico ? `<span class="tcj-ico" aria-hidden="true">${c.ico
  * LE RECTO D'UNE CARTE DE JEU, seul : le carton de la glace aux couleurs de son genre (le genre se pose sur un parent
  * `.tc.tc-g-…`). `carteHtml` l'habille d'un choix .
  */
+const VIGNETTES = {
+  essaim: 0, rapaces: 1, tortue: 2, rhinos: 3, souffle: 4, choeur: 5, profondeur: 6, etoiles: 7, tireurs: 8,
+  passeurs: 9, gros: 10, lignebleue: 11, manieurs: 12, deuxsens: 13, etouffoir: 14, colsbleus: 15,
+  muraille: 91, video: 16, physio: 17, gardiens: 18, avantage: 19, desavantage: 20, mises: 21, eclaireur: 22,
+  contesteur: 23, motivateur: 24, replacement: 25, defenseurs: 26, habiletes: 27, tableau: 28, medecin: 29,
+  avants: 30, tir: 32, passe: 33, coin: 34, ombre: 35, bloc: 36, mise: 37, ecran: 38, echappee: 39,
+  policier: 40, vol: 41, reservoir: 42, arret: 43, deuxun: 44, entree: 45, sortie: 46, pointe: 47,
+  relais: 48, echecavant: 49, contre: 50, plombier: 51, quatretrios: 52, premiere: 53, chacunmetier: 54,
+  coachchiffres: 55, hymne: 56, decalage: 57, bataille: 58, duelcapitaines: 59, gloria: 60, palette93: 61,
+  jambieres: 62, polissage: 63, aumonier: 64, rival: 65, barbe: 66, oxygene: 67, miseenjeu: 68, chimie: 69,
+  batonchanceux: 70, europeens: 71, bousculer: 72, butgarage: 73, couvrir: 74, hommeconfiance: 75,
+  quartarriere: 76, deviation: 77, degagement: 78, butdesav: 79, coudetete: 80, echecderriere: 81, feu: 82,
+  djarena: 83, riposte: 84, presenceenergie: 85, demonblond: 86, gardiensorti: 87, discours: 88,
+  mesurepalette: 89, pacte: 90, couvercle: 92, chronomaison: 93, gardienmarque: 94, vieuxrouteurs: 95,
+  herosobscur: 96, butenvol: 97, mauvaisbond: 98, crampe: 99,
+  pari: 103, contrat: 104, strategie: 101, mystere: 111,
+};
+
+function vignette(c) {
+  const n = VIGNETTES[c.illustration || c.cle] ?? 102;
+  const x = n % 4, y = Math.floor(n / 4) % 4;
+  return `<span class="tcj-dessin" aria-hidden="true" style="background-image:url(img/illustrations/${Math.floor(n / 16)}.webp);background-position:${x * 100 / 3}% ${y * 100 / 3}%"></span>`;
+}
 function rectoDeJeu(c) {
   const k = niveauSur(c.niveau), r = NIVEAUX[k].cadre;
   const nomTexte = String(c.nomHtml || '').replace(/<[^>]*>/g, '');
   return `<span class="carton cs-glace cs-jeu tc-${r}">
       ${r === 'peu' ? '<span class="carton-fini" aria-hidden="true"></span>' : ''}
-      <span class="carton-photo"><span class="tcj-art">${artDeJeu(c)}</span></span>
+      <span class="carton-photo"><span class="tcj-art">${artDeJeu(c)}${vignette(c)}</span></span>
       <span class="carton-deco" aria-hidden="true"></span>
       ${brille(r) ? '<span class="carton-lueur" aria-hidden="true"></span><span class="carton-cadre" aria-hidden="true"></span>' : ''}
       <span class="cj-gemme" title="${nomDuNiveau(k)}">${gemmeDuNiveau(k)}</span>
@@ -94,7 +117,7 @@ export function carteHtml(c) {
    * lieu d'un club ; son icône dans la fenêtre et dans le médaillon, son niveau dans le coin, son nom sur la plaque.
    * Son niveau fait son cadre : le métal, l'or, le prisme (V25 B1).
    */
-  const ico = icoDeJeu(c);
+  const ico = vignette(c);
   /*
    * CE QU'ELLE FAIT SE LIT À SON VERSO (JP : *mettre les stats derrière la carte*). Le recto est la carte, rien d'autre ;
    * la toucher la retourne (`brancherInclinaison`). Toucher ne prend plus : « Prendre », dessous, prend. Le verso est le
@@ -120,7 +143,7 @@ export function carteHtml(c) {
 export function dosDeJeu(c) {
   const k = niveauSur(c.niveau), r = NIVEAUX[k].cadre, genre = GENRES.includes(c.genreCarte) ? c.genreCarte : '';
   return `<div class="choix-option tc tc-${r}${genre ? ` tc-g-${genre}` : ''} lecture" aria-hidden="true"><span class="tc-face au-verso"><span class="carton cs-glace cs-jeu tc-${r}"></span>
-    <span class="carton cs-glace cs-jeu tc-${r} tc-verso">${brille(r) ? '<span class="carton-lueur"></span><span class="carton-cadre"></span>' : ''}<span class="tcv-corps"><span class="tcv-pied"><b>Cap 82-0</b></span></span></span></span></div>`;
+    <span class="carton cs-glace cs-jeu tc-${r} tc-verso">${brille(r) ? '<span class="carton-lueur"></span><span class="carton-cadre"></span>' : ''}<span class="tcv-corps">${vignette({ cle: 'mystere' })}<span class="tcv-pied"><b>Cap 82-0</b></span></span></span></span></div>`;
 }
 
 /*
@@ -374,20 +397,21 @@ export function tirageLimite(cle, num = '/99') {
  * deux bords*). Le verso pose son texte sur la même coque que le recto — le carton de la série, son cadre, ses ornements,
  * le métal de son édition, aux couleurs du club — sans la photo ni la plaque : le pourtour d'un dos est celui de sa face.
  */
-export function dosDeCarton(serie, editionDe, couchee = false) {
+export function dosDeCarton(serie, editionDe, couchee = false, c = {}) {
+  const dessin = impression({ ...c, dos: true, couchee }, EDITIONS.indexOf(edition(editionDe)), empreinte(c.cle));
   const s = SERIES[serie] ? serie : serieDe('');
   const r = edition(editionDe);
   // Le dos d'une carte couchée est couché aussi : le carton de sa série, à plat, son métal.
   if (couchee) return aPlat(`<span class="carton carton-couchee tc-${r} carton-dos" aria-hidden="true"><span class="cc-carte cs-${s} tc-${r}">
     ${r === 'peu' ? '<span class="carton-fini"></span>' : ''}
-    <span class="carton-deco"></span>
+    <span class="carton-deco"></span>${dessin}
     ${r === 'rare' || r === 'legendaire' ? '<span class="carton-lueur"></span>' : ''}
     ${brillante(r) ? '<span class="carton-cadre"></span>' : ''}
   </span></span>`);
   return `<span class="carton cs-${s} tc-${r} carton-dos" aria-hidden="true">
     ${r === 'peu' ? '<span class="carton-fini"></span>' : ''}
     <span class="carton-orne"><i></i><i></i><i></i></span>
-    <span class="carton-deco"></span>
+    <span class="carton-deco"></span>${dessin}
     ${r === 'rare' || r === 'legendaire' ? '<span class="carton-lueur"></span>' : ''}
     ${brillante(r) ? '<span class="carton-cadre"></span>' : ''}
   </span>`;
@@ -429,6 +453,7 @@ export function cartonHtml(c) {
  */
 function carteCouchee(c, serie, r) {
   const carte = `<span class="carton carton-couchee tc-${r}"><span class="cc-carte cs-${serie} tc-${r}">
+    ${impression(c, EDITIONS.indexOf(r), empreinte(c.cle))}
     ${r === 'peu' ? '<span class="carton-fini" aria-hidden="true"></span>' : ''}
     <span class="carton-orne" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="carton-photo"><img class="carton-action photo-couchee" src="${esc(c.couchee)}"${styleCadre(c.cadreCouche)} alt="" loading="lazy" decoding="async" onerror="this.remove()">${c.portraitHtml || ''}</span>

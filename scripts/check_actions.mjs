@@ -245,7 +245,8 @@ await page.route('https://cartes.test/**', route => {
 await page.setViewportSize({ width: 390, height: 810 });
 await page.goto('https://cartes.test/');
 await page.evaluate(async () => {
-  const { cartonHtml } = await import('./js/cartes.js');
+  const { cartonHtml, dosDeCarton } = await import('./js/cartes.js');
+  document.body.style.cssText = 'display:flex;flex-wrap:wrap;align-content:start';
   const donnees = {
     saison: '1976-77', joueur: 'Guy Lafleur', equipe: 'Canadiens de Montréal', cle: '1976-77_MTL_8448624',
     pos: 'AD', annee: '76-77', encres: ['#af1e2d', '#192168', '#ffffff'],
@@ -253,14 +254,18 @@ await page.evaluate(async () => {
   };
   document.body.innerHTML = '<link rel="stylesheet" href="style.css">' +
     ['', 'img/actions/8448624.webp', 'img/actions/absente.webp'].map(actionSrc =>
-      '<div style="width:150px">' + cartonHtml({ ...donnees, actionSrc }) + '</div>').join('');
+      '<div style="width:150px">' + cartonHtml({ ...donnees, actionSrc }) + '</div>').join('') +
+    '<div style="width:150px">' + dosDeCarton('fanion', 'commune', false, donnees) + '</div>' +
+    '<div style="width:150px">' + cartonHtml({ ...donnees, couchee: 'img/actions/8448624.webp', logoHtml: '' }) + '</div>';
 });
-await page.waitForFunction(() => document.querySelectorAll('[data-collection] canvas').length === 3);
+await page.waitForFunction(() => document.querySelectorAll('[data-collection] canvas').length === 4 && document.querySelector('[data-verso] canvas') !== null);
 const controle = await page.evaluate(() => {
   const dessins = [...document.querySelectorAll('[data-collection]')];
   const images = dessins.map(el => el.querySelector('canvas').toDataURL());
   return new Set(dessins.map(el => el.dataset.collection)).size === 1 &&
-    images[0] === images[2] && images[0] !== images[1] && document.body.scrollWidth <= 390;
+    document.querySelector('[data-verso]').dataset.verso === dessins[0].dataset.collection &&
+    !document.querySelector('[data-verso]').innerHTML.includes('Lafleur') &&
+    dessins[3].querySelector('canvas').width === 700 && images[0] === images[2] && images[0] !== images[1] && document.body.scrollWidth <= 390;
 });
 exiger('même collection en match et en portrait, portrait si le match manque', controle, '390 px');
 

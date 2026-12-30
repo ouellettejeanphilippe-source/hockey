@@ -17,7 +17,7 @@ import { NOM_VARIANTE, numeroEdition } from './rarete.js';
 import { motDeClub } from './equipes.js';
 import { axesDe, surTable, tableStats, tagsTableHtml } from './alignement.js';
 import { LEGENDES, legendesDe } from './cartable.js';
-import { cartonDe, destinationFor, identiteTag, mesure, rareteJoueur, sectionMods, signPlayer, slotShort, traitsAEdition, varsEquipe, lesCotes } from './repechage.js';
+import { cartonDe, imprimeDe, destinationFor, identiteTag, mesure, rareteJoueur, sectionMods, signPlayer, slotShort, traitsAEdition, varsEquipe, lesCotes } from './repechage.js';
 import { $, G, capLeft, chiffreCle, closeModal, displayStats, formatName, ico, isPicked, maxForPick, openModal, ouvrirModale, positionLabel, realTag, slotsLeft, traitTags, zoneEcart, zoneTag, coachTag } from './game.js';
 
 /* =====================================================================
@@ -665,6 +665,9 @@ function serrerVerso(dos) {
 const TELEPHONE = matchMedia('(max-width: 679.98px), (orientation: landscape) and (max-height: 500px)');
 function brancherRetournement(carte) {
   if (!carte) return;
+  carte.addEventListener('dos-imprime', ev => {
+    if (carte.classList.contains('au-verso')) serrerVerso(ev.target);
+  });
   if (!carte.querySelector('.fc-recto') || !carte.querySelector('.fc-verso')) return;
   let enCours = false;
   const changer = () => montrerFace(carte, !carte.classList.contains('au-verso'));
@@ -788,7 +791,7 @@ function versoDeCarte(p, rarete, milieu, serie, num = null) {
   // Une carte couchée (`photoCouchee`) a un dos couché, de sa série : le texte en deux colonnes sur sa coque.
   const couchee = !!photoCouchee(p);
   return `<div class="fc-face fc-verso cj-verso cs-${serie} ${couchee ? 'couchee' : SERIES[serie].dos || ''} tc-${rarete} ${dosDeLEpoque(p.s)} fc-cachee" aria-hidden="true">
-    ${dosDeCarton(serie, rarete, couchee)}
+    ${dosDeCarton(serie, rarete, couchee, imprimeDe(p))}
     <div class="cjv-panneau">
     <div class="cjv-tete"><span class="cjv-nom">${esc(p.n)}</span><span class="cjv-pos">${esc(POSTE_MOT[prim] || 'Joueur')}</span><span class="cjv-logo">${getTeamLogoHtml(p.t, 22, p)}</span></div>
     ${vit.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${vit.map(([k]) => `<th scope="col">${k}</th>`).join('')}</tr></thead><tbody><tr>${vit.map(([, v]) => `<td>${esc(v)}</td>`).join('')}</tr></tbody></table></div>` : ''}

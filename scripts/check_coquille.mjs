@@ -145,6 +145,9 @@ for (let an = 1970; an <= 2028; an += 2) {
 exiger('les 30 périodes ont leurs cadres, masques et polices', dessins.size === 220 && !bris.length,
   bris.length ? bris.slice(0, 10).join(', ') : dessins.size + ' dessins');
 
+const planches = Array.from({ length: 7 }, (_, i) => readFileSync(new URL('../img/illustrations/' + i + '.webp', import.meta.url)));
+exiger('les illustrations du banc et du match sont présentes', planches.every(b => b.toString('ascii', 8, 12) === 'WEBP'), '7 planches');
+
 exiger('aucun chemin mort dans FICHIERS', !morts.length, morts.length ? morts.join(', ') : `${FICHIERS.size} chemins`);
 
 informer('modules suivis', modules.join(' '));
