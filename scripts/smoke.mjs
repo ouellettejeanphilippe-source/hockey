@@ -1525,6 +1525,23 @@ if (enabled) {
     await page.waitForSelector('#hubModal .hub-jour', { timeout: 20000 });
     await page.click('#hubModal .hub-jour');
     await page.waitForTimeout(300);
+    {
+      // Ta série en sept cases, un score par match joué ; rien de coupé ; « Regarder » et « Match suivant » sur une rangée.
+      const v = await page.evaluate(() => {
+        const cases = [...document.querySelectorAll('#hubModal .serie-case')], joue = cases.filter(c => c.dataset.sommaire);
+        const hauts = [...document.querySelectorAll('#hubModal .hub-barre .btn')].map(b => b.offsetTop);   // sans le survol, qui lève un bouton de 2 px
+        return {
+          cases: cases.length, joue: joue.map(c => c.querySelector('b').textContent),
+          coupes: [...cases, ...document.querySelectorAll('#hubModal .hub-barre .btn, #hubModal .eclaireur-lignes > *')].filter(c => c.scrollWidth > c.clientWidth + 1 && c.clientWidth).map(c => c.textContent.trim()),
+          rangees: new Set(hauts).size, boutons: hauts.length,
+        };
+      });
+      if (v.cases !== 7 || v.joue.length !== 1 || !/^\d+–\d+$/.test(v.joue[0])) errors.push(`la série n'est pas en sept cases avec le score du premier match : ${JSON.stringify(v)}`);
+      if (v.coupes.length) errors.push(`les séries coupent un texte : ${v.coupes.join(' · ')}`);
+      if (v.boutons !== 2 || v.rangees !== 1) errors.push(`les boutons des séries ne tiennent pas sur une rangée : ${v.boutons} boutons, ${v.rangees} rangées`);
+      await cibles44('les séries');
+      console.log(`   les séries : sept cases, le premier match ${v.joue[0]}, deux boutons sur une rangée`);
+    }
 
     /*
      * LES SÉRIES SURVIVENT À UN RAFRAÎCHISSEMENT, comme la saison. Elles se

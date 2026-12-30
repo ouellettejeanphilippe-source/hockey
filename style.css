@@ -3800,8 +3800,6 @@ i.badge, b.badge, .puce.badge { font-variant-emoji: text; }
 
 .gl-k { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
 /* Le résumé des lignes sur l'affiche du match : le rang et la chimie en points. */
-.gl-resume { display: inline-flex; align-items: baseline; gap: 1px; margin-right: var(--esp-2); font-size: var(--t-3); }
-.gl-resume small { font: 700 var(--t-1)/1 var(--display); color: var(--encre-3); }
 
 /* ---- Les points de rupture ---- */
 @media (hover: none) { .slot-remove { opacity: 1; } }
@@ -3939,10 +3937,14 @@ body.hub-docke:not(.mode-table) .hub-sheet .live-top:has(.hub-close[hidden]) { d
   body.hub-docke .hub-sheet .hub-barre { order: 10; flex: 0 0 auto; position: sticky; bottom: 0; z-index: 4; margin-top: auto; padding: var(--esp-2) var(--esp-3) calc(var(--esp-2) + var(--safe-bas)); border-top: 1px solid var(--filet); background: var(--fond-1); }
         /* Sous 1200 px, l'affiche tient en un écran : le dépistage, la préparation et le sommaire sont des pages (les liens
      du bureau y mènent) ; ce qu'elles portent ne s'empile plus dans l'affiche. */
-  .hub-carte .hub-match .hub-match-note, .hub-carte .hub-match .hub-lignes { display: none; }
+  .hub-carte .hub-match .hub-match-note { display: none; }
   body.hub-docke:not(.mode-table) .hub-sheet .live-top { padding: 2px var(--esp-3); }
       .hub-match-titre { padding: var(--esp-1) var(--esp-3); }
-      .hub-barre .hub-jour, .hub-barre .hub-suite { min-height: 48px; font-size: var(--t-3); }
+  /* Regarder et passer côte à côte (29 déc. 2026) : le pouce les trouve sur une rangée. */
+  body.hub-docke .hub-barre .btn { flex: 1 1 0; min-width: 0; min-height: 52px; padding-inline: var(--esp-2); font-size: var(--t-3); }
+  body.hub-docke .hub-barre .hub-regarder { flex-grow: 1.5; }
+  /* Éliminé, il y a trois boutons : le point rouge laisse sa place au texte. */
+  body.hub-docke .hub-barre:has(.hub-fin) .hub-jour::before { display: none; }
     /* Sous le volet, la place du bouton flottant (`.hub-flottant`) : défilé au bout, le dernier rang se lit. */
   body.hub-docke .hub-sheet .hub-volet { order: 1; flex: 0 0 auto; overflow: visible; padding-bottom: 0; }
   /* V23, la nouvelle interface : au Rogue, hier soir se lit entre l'affiche et ta main, comme une émission d'avant-match. */
@@ -3995,7 +3997,7 @@ body.hub-docke .hub-sheet[data-page-ailleurs] > .hub-page { display: none; }
 
 /* ---- Les notes de la carte ---- */
 .hub-note, .hub-carte-note { font-size: var(--t-2); color: var(--encre-2); line-height: 1.5; }
-.hub-carte-note { padding: var(--esp-2) 0; }
+.hub-carte-note { padding: var(--esp-2) var(--esp-3); }
 
 /* ---- L'affiche du match : un bandeau bicolore, les deux clubs face à face, VS au centre ---- */
 .hub-match { animation: panneau-monte 200ms var(--e-sortie) backwards; display: flex; flex-direction: column; border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); overflow: hidden; }
@@ -4014,7 +4016,6 @@ table.hub-duel { display: table; width: 100%; table-layout: fixed; border-collap
 /* En barres face à face (E5) : chaque club pousse sa barre vers le centre, la couleur de son côté de l'affiche. */
 .hub-match-note { padding: var(--esp-2) var(--esp-3); font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
 /* « Soir éreintant » : le seul badge, en or, parce qu'il change les règles du soir. */
-.hub-lignes { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) var(--esp-3); border-top: 1px solid var(--filet-2); }
 /* Un seul bouton plein par écran : les seconds rôles en or sont en contour. */
 .hub-actions > .btn.gold:not(.hub-suite) { background: transparent; border-color: var(--or); color: var(--or); }
 .hub-actions > .btn.gold:not(.hub-suite):hover:not(:disabled) { background: color-mix(in srgb, var(--or) 12%, transparent); }
@@ -4099,18 +4100,6 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .hub-chips button:hover { color: var(--encre); }
 .hub-chips button.on { color: var(--encre); border-bottom-color: var(--or); }
 
-/* ---- Tes matchs, un par bande : la journée, le verdict, le pointage, l'adversaire ---- */
-.hub-jeux { display: flex; flex-direction: column; border-top: 1px solid var(--filet-2); }
-.hub-jeu { display: flex; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 0 var(--esp-2); border-bottom: 1px solid var(--filet-2); border-left: 3px solid transparent; font-size: var(--t-2); cursor: pointer; transition: background var(--t-vite); }
-.hub-jeu:hover, .hub-jeu:focus-visible { background: var(--fond-1); }
-.hub-jeu.v { border-left-color: var(--bon); }
-.hub-jeu.d { border-left-color: var(--mauvais); }
-.hub-jeu.or { border-left-color: var(--or); }
-.hub-jeu-n { flex: none; min-width: 30px; font: 700 var(--t-1)/1 var(--display); color: var(--encre-3); }
-.hub-jeu-score { flex: none; font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
-.hub-jeu-adv { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hub-jeu em { flex: none; font: 800 var(--t-1)/1 var(--display); font-style: normal; color: var(--attention); }
-.hub-jeu-serie { flex: none; font: 700 var(--t-2)/1 var(--display); color: var(--encre-3); }
 
 /* ---- Une série, en tableau indicateur : deux rangées, les victoires en gros ---- */
 .hub-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--esp-2); }
@@ -4129,19 +4118,31 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .hub-serie.grande .hub-sr-nom { font-size: var(--t-3); white-space: normal; text-wrap: balance; }
 .hub-serie-etat { padding: var(--esp-2) var(--esp-3); border-top: 1px solid var(--filet-2); font: 700 var(--t-2)/1.3 var(--display); color: var(--encre-2); }
 
-/* ---- Le combat de boss (les séries) : deux barres de vie, le rapport d'éclaireur ---- */
-.boss { margin-top: var(--esp-3); padding: var(--esp-3); border: 1px solid var(--filet); border-left: 3px solid var(--mauvais); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); }
-.boss-tete { font: 800 var(--t-3)/1.2 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
-.boss-vies { display: flex; justify-content: space-between; gap: var(--esp-3); margin: var(--esp-2) 0; font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
-.boss-vie { display: inline-flex; gap: 3px; vertical-align: middle; margin: 0 var(--esp-1); }
-.boss-vie i { width: 16px; height: 8px; border-radius: var(--r-1); background: var(--fond-3); }
-.boss-vie.toi i.plein { background: var(--bon); }
-.boss-vie.lui i.plein { background: var(--mauvais); }
+/* ---- Ta série en sept cases, puis le rapport d'éclaireur en tableau ---- */
+.serie-cases { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: var(--esp-2) var(--esp-1); }
+.serie-case { display: grid; align-content: center; justify-items: center; gap: var(--esp-1); min-height: 48px; border-radius: var(--r-1); }
+.serie-case[data-sommaire] { background: var(--fond-2); cursor: pointer; transition: background var(--t-vite); }
+.serie-case[data-sommaire]:hover { background: var(--fond-3); }
+.serie-case small { font: 700 var(--t-1)/1 var(--display); color: var(--encre-3); }
+.serie-case b { font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.serie-case.v { box-shadow: inset 0 -3px 0 var(--bon); }
+.serie-case.d { box-shadow: inset 0 -3px 0 var(--mauvais); }
+.serie-case.d b { color: var(--encre-2); }
+.serie-case.ici { box-shadow: inset 0 0 0 1px var(--or); }
+.serie-case.ici b { font-size: var(--t-1); color: var(--or); }
+.boss { margin-top: var(--esp-3); padding: var(--esp-3); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); }
+.eclaireur-hommes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3); padding-bottom: var(--esp-3); border-bottom: 1px solid var(--filet-2); }
+.eclaireur-hommes div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.eclaireur-hommes b { font: 800 var(--t-4)/1.1 var(--display); overflow-wrap: anywhere; }
+.eclaireur-hommes small, .eclaireur-lignes small { font: 700 var(--t-1)/1.2 var(--display); color: var(--encre-3); }
+.eclaireur-lignes { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--esp-2) var(--esp-3); align-items: baseline; padding-top: var(--esp-2); }
+.eclaireur-lignes b { font: 800 var(--t-3)/1 var(--display); }
+.eclaireur-lignes > :nth-child(3n) { max-width: 96px; text-align: right; }
+.eclaireur-chimie { font: 700 var(--t-2)/1.1 var(--display); }
+.eclaireur-chimie.haute { color: var(--bon); }
+.eclaireur-chimie.basse { color: var(--attention); }
 .boss-eclaireur { display: flex; flex-direction: column; gap: var(--esp-1); font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
 .boss-eclaireur b { color: var(--encre); }
-.boss-lignes { display: flex; flex-wrap: wrap; gap: var(--esp-1) var(--esp-3); }
-.boss-lignes small { color: var(--bon); }
-.boss .hub-lignes { padding: var(--esp-2) 0 0; border-top: 0; }
 
 /* ---- Ton histoire : une ligne par moment, sa journée devant, la rivalité en tête du gros match ---- */
 /* La route de la saison : un filet, ce qui est fait en or, les moments dessus et dessous. */
