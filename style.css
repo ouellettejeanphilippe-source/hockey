@@ -6993,11 +6993,39 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-filet .rn-vis { width: 44px; height: 44px; }
 .rn-filet b { font: 700 var(--t-4)/1.1 var(--display); }
 .rn-filet em { font: 600 var(--t-2)/1.1 var(--display); }
+/* L'avant-match (30 déc. 2026) : ton dernier match, puis la forme et les mesures des deux clubs, d'un seul toucher. */
+.rn-avant { flex: none; padding: 0 10px; border-radius: var(--r-1); background: var(--panneau); }
+.rn-dernier, .rn-racine button.rn-dernier { display: flex; flex: none; align-items: baseline; gap: 8px; width: 100%; min-height: 44px; padding-top: 13px; text-align: left; color: var(--encre); font: 500 var(--t-2)/1.2 var(--corps); }
+.rn-dernier small { flex: none; font: 700 var(--t-1)/1.2 var(--display); color: var(--encre-3); }
+.rn-dernier > span { flex: 1; min-width: 0; }
+.rn-dernier b { font: 700 var(--t-3)/1 var(--display); }
+.rn-dernier i { font: 400 var(--t-4)/1 var(--corps); color: var(--encre-3); }
+.rn-racine button.rn-comparer { display: block; width: 100%; padding: 0; color: var(--encre); }
+.rn-comparer .rn-mesure { flex: none; width: 100%; min-height: 22px; }
+.rn-comparer .rn-mesure b { font-size: var(--t-3); }
+.rn-comparer > em { display: block; flex: none; padding: 4px 0 5px; border-top: 1px solid color-mix(in srgb, var(--blanc) 7%, transparent); font: 700 var(--t-1)/1.2 var(--display); letter-spacing: 0.02em; text-align: center; color: var(--or); }
+/*
+ * Sur un téléphone assez haut, le bloc donne ce qui manque aux soirs chargés : ses rangées sont une colonne qui se replie,
+ * et une rangée qui n'entre plus en entier passe hors du cadre (jamais une rangée coupée en deux). La forme reste toujours.
+ * Le visage des gardiens passe à gauche de leur nom.
+ */
+@media (min-height: 751px) {
+  .rn-avant { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 88px; }
+  .rn-racine button.rn-comparer { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 44px; }
+  .rn-mesures { flex: 0 1 auto; display: flex; flex-flow: column wrap; width: 100%; min-height: 22px; overflow: hidden; }
+  .rn-accueil:has(> .rn-avant) .rn-filet button { grid-template-columns: 34px minmax(0, 1fr); justify-items: start; column-gap: 9px; padding-inline: 8px 4px; text-align: left; }
+  .rn-accueil:has(> .rn-avant) .rn-filet .rn-vis { grid-row: 1 / 3; width: 34px; height: 34px; }
+  .rn-accueil:has(> .rn-avant) .rn-filet b { font-size: var(--t-3); }
+  .rn-accueil:has(> .rn-avant) .rn-filet button[aria-pressed=true]::after { top: calc(50% + 4px); right: auto; left: 31px; width: 14px; height: 14px; border-radius: 50%; background: var(--club-vif); color: var(--noir-pur); font: 800 var(--t-1)/1.2 var(--display); text-align: center; }
+  /* Un mot « Nouveau » prend cent points, le temps de quelques soirs : on resserre autour, le bloc entier se touche encore. */
+  .rn-accueil:has(> .rn-avant):has(> .rn-invite) { gap: 5px; }
+  .rn-accueil:has(> .rn-invite) .rn-comparer > em { display: none; }
+}
 /* Un duel avec des nouvelles : garder le coût du duel et le choix du gardien en entier. */
 @media (max-height: 900px) {
   .rn-accueil:has(.rn-nouv):has(.rn-porte) { gap: 5px; }
-  .rn-accueil:has(.rn-nouv):has(.rn-porte) .rn-filet .rn-vis { display: none; }
-  .rn-accueil:has(.rn-nouv):has(.rn-porte) .rn-filet b { padding-inline: 12px; }
+  .rn-accueil:has(.rn-nouv):has(.rn-porte):not(:has(> .rn-avant)) .rn-filet .rn-vis { display: none; }
+  .rn-accueil:has(.rn-nouv):has(.rn-porte):not(:has(> .rn-avant)) .rn-filet b { padding-inline: 12px; }
 }
 @media (max-height: 750px) {
   .rn-filet .rn-vis { display: none; }
@@ -7041,7 +7069,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-mesure b:last-child { justify-content: flex-end; }
 .rn-mesure b.rn-vert { color: var(--bon); }
 .rn-mesure small { font: 600 var(--t-1)/1 var(--display); color: var(--encre-3); }
-.rn-mesure span { font: 600 var(--t-2)/1 var(--corps); text-align: center; color: var(--encre-2); }
+.rn-mesure > span { font: 600 var(--t-2)/1 var(--corps); text-align: center; color: var(--encre-2); }
 .rn-banc.rn-petit { max-width: 230px; }
 .rn-leurs { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; }
 .rn-leurs .rn-tetiere { padding: 0; }
