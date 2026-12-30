@@ -1685,6 +1685,20 @@ a.spin-club:hover { background: var(--fond-2); }
   .pcard.locked .pcard-mug { opacity: 0.45; }
   .pcard.signed .pcard-mug { outline: 2px solid var(--bon); }
 }
+/* La Loto au téléphone debout : trois choix, trois vraies cartes de front, sous leurs trois clubs (JP, 30 déc. 2026, sur
+   maquette ; la liste laissait la moitié de l'écran vide). Couché, la liste reste : une carte y serait plus haute que l'écran. */
+@media (max-width: 679.98px) and (orientation: portrait) {
+  .pane-pool.loto .pool { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; border-top: 0; align-items: stretch; }
+  .loto .pcard { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; border: 1px solid var(--filet-2); border-radius: var(--r-1); }
+  .loto .pcard > .carton { display: block; }
+  .loto .pcard-rangee { display: none; }
+  .loto .pcard-fiche { position: relative; display: flex; flex: 1; flex-direction: column; gap: 6px; padding: var(--esp-2) var(--esp-1) var(--esp-1); text-align: center; }
+  .loto .pcard-big { justify-content: center; }
+  .loto .pcard-big b { font-size: var(--t-6); }
+  .loto .pcard .tags { flex-wrap: wrap; justify-content: center; }
+  .loto .pcard .btn-sign { flex: none; align-self: auto; margin-top: auto; min-height: 60px; }
+  .loto .pcard-price { position: absolute; inset: auto 0 38px; margin: 0; font-size: var(--t-4); }
+}
 @media (orientation: landscape) and (min-width: 680px) and (max-height: 500px) { .pane-pool .pool, .pane-pool.loto .pool { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--esp-3); } }
 
 /* =====================================================================
@@ -5430,14 +5444,14 @@ body.exh-ouverte { overflow: hidden; }
 .exh.occupe { cursor: progress; }
 .exh.occupe .exh-actions .btn { opacity: 0.6; }
 .exh-feuille { max-width: 760px; margin: 0 auto; padding: calc(var(--esp-3) + var(--safe-top)) var(--esp-4) calc(var(--esp-6) + var(--safe-bas)); }
-.exh-tete { position: relative; isolation: isolate; min-height: 250px; margin-inline: calc(-1 * var(--esp-4)); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--esp-3); padding: var(--esp-4); margin-bottom: var(--esp-3); }
+.exh-tete { position: relative; isolation: isolate; min-height: 180px; margin-inline: calc(-1 * var(--esp-4)); display: flex; justify-content: space-between; align-items: flex-end; gap: var(--esp-3); padding: var(--esp-4); margin-bottom: var(--esp-3); }
 @media (orientation: landscape) and (max-height: 560px) { .exh-tete { min-height: 130px; } }
 .exh-titre { margin: 0; font: 800 var(--t-6)/1 var(--display); letter-spacing: 0.03em; text-transform: uppercase; }
 .exh-sous { margin: var(--esp-2) 0 0; font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
 .exh-fermer { position: static; flex: none; align-self: flex-start; background: color-mix(in srgb, var(--noir) 70%, transparent); }
-/* L'affiche : les deux clubs, le « @ » entre eux ; côte à côte dès 640 px. */
+/* L'affiche : les deux clubs ; dès 640 px, côte à côte, le « @ » entre eux. */
 .exh-affiche { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--esp-2); align-items: start; }
-.exh-at { justify-self: center; align-self: center; font: 800 var(--t-4)/1 var(--display); color: var(--encre-3); }
+.exh-at { display: none; justify-self: center; align-self: center; font: 800 var(--t-4)/1 var(--display); color: var(--encre-3); }
 .exh-cote { min-width: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
 .exh-cote-t { font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-3); }
 .exh-bandeau {
@@ -5463,6 +5477,25 @@ body.exh-ouverte { overflow: hidden; }
 .exh-actions .exh-jouer { grid-column: 1 / -1; }
 .exh-actions .btn { min-height: 48px; }
 .exh-encore { grid-template-columns: 1fr; }
+/* Le face-à-face : quatre chiffres en miroir (en or, celui qui mène), puis trois pointeurs et le gardien de chaque côté. */
+.exh-duel { margin-top: var(--esp-4); }
+.exh-duel h3 { margin: 0 0 var(--esp-2); text-align: center; }
+.exh-duel ul { display: grid; gap: 7px; margin: 0 0 var(--esp-3); padding: 0; list-style: none; }
+.exh-duel li { display: grid; grid-template-columns: 40px minmax(0, 1fr) 126px minmax(0, 1fr) 40px; align-items: center; gap: var(--esp-2); text-align: center; font: 600 var(--t-2)/1 var(--display); color: var(--encre-2); }
+.exh-duel li b { font: 800 var(--t-3)/1 var(--display); font-variant-numeric: tabular-nums; color: var(--encre); }
+.exh-duel li b:first-child { text-align: left; }
+.exh-duel li b:last-child { text-align: right; }
+.exh-duel i { height: 6px; border-radius: var(--r-1); background: linear-gradient(var(--ton, var(--encre-3)), var(--ton, var(--encre-3))) 0 / var(--part) 100% no-repeat var(--fond-3); }
+.exh-duel b:first-child + i { background-position: 100% 0; }
+.exh-duel i.mene { --ton: var(--or); }
+.exh-vedettes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.exh-vedette { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; overflow: hidden; border-radius: var(--r-1); border-bottom: 3px solid var(--ton); background: var(--fond-1); }
+.exh-vedette:nth-child(even) { flex-direction: row-reverse; text-align: right; }
+.exh-visage { position: relative; flex: none; width: 44px; height: 48px; background: var(--fond-3); }
+.exh-visage > * { position: absolute; inset: 0; display: grid; place-items: center; }
+.exh-visage img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.exh-vedette b { display: block; font: 800 var(--t-3)/1.1 var(--display); }
+.exh-vedette small { font: 600 var(--t-1)/1.2 var(--display); color: var(--encre-2); }
 .exh-attente { padding: var(--esp-6) var(--esp-3); text-align: center; font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-2); }
 .exh-aide { margin: var(--esp-3) 0; font-size: var(--t-2); line-height: 1.45; color: var(--encre-2); }
 /* La feuille d'un match : le pointage en gros, puis le tableau par période, les étoiles, les buts, les gardiens. */
@@ -5520,7 +5553,7 @@ body.exh-ouverte { overflow: hidden; }
 .exh-fois-noms small { color: var(--encre-2); }
 @media (min-width: 640px) {
   .exh-affiche { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: var(--esp-3); }
-  .exh-at { padding-top: 18px; }
+  .exh-at { display: block; padding-top: 18px; }
   .exh-actions { grid-template-columns: 2fr 1fr 1fr; }
   .exh-actions .exh-jouer { grid-column: auto; }
   .exh-encore { grid-template-columns: 1fr; }

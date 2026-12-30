@@ -58,6 +58,14 @@ console.log('3. l\'affiche :', affiche);
 verifier(/Oilers/.test(affiche) && /Canadiens/.test(affiche), `l'affiche choisie n'est pas là (${affiche})`);
 
 // Un match.
+/* Le face-à-face (lot 47) : quatre chiffres en miroir, l'or à celui qui mène, quatre joueurs par côté. */
+const duel = await page.evaluate(() => ({
+  lignes: [...document.querySelectorAll('.exh-duel li')].map(l => { const [x, y] = [...l.querySelectorAll('b')].map(b => parseFloat(b.textContent.replace(',', '.'))), [g, d] = [...l.querySelectorAll('i')].map(i => i.classList.contains('mene')); return { x, y, g, d }; }),
+  joueurs: [...document.querySelectorAll('.exh-vedette')].map(v => v.textContent.replace(/\s+/g, ' ').trim()),
+}));
+console.log('   face-à-face :', JSON.stringify(duel));
+verifier(duel.lignes.length === 4 && duel.lignes.every(l => Number.isFinite(l.x) && Number.isFinite(l.y) && !(l.g && l.d) && (l.x === l.y || l.g === l.x > l.y)), 'le face-à-face ne met pas l\'or au club qui mène');
+verifier(duel.joueurs.length === 8 && duel.joueurs.every(t => /\d/.test(t) && !/NaN|undefined/.test(t)), 'le face-à-face ne nomme pas quatre joueurs par club');
 await page.click('.exh-actions [data-exh="match"]');
 await page.waitForSelector('.exh-boite .exh-tableau', { timeout: 20000 });
 const match = await page.evaluate(() => {

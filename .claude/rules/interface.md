@@ -62,6 +62,8 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Après la saison, les mêmes tuiles disent ce que chacun a fait** (JP, 30 déc. 2026, *Oui, les deux* ; `rangee`, js/bilan.js) : chaque trio sous son total de points, un visage, ses points, ses buts et ses passes, son +/− de la saison, 🩹 et les matchs ratés ; toute la tuile ouvre la fiche. Les matchs joués et les lancers sont dans Joueurs, dont les deux choix tiennent sur une rangée, sur un fond uni — `smoke`.
 - **Le Calendrier s'ouvre sur tes 82 matchs** (JP, 30 déc. 2026, *Oui, les deux* ; `mesMatchsHtml`, js/bilan.js) : une case par match, l'écusson de l'autre, le pointage, un trait vert, rouge ou gris (une défaite en prolongation) ; la toucher ouvre le sommaire. « La ligue, jour par jour » est à côté — `smoke`.
 - **Ton impact se lit en barres**, à la même échelle dans les trois listes ; le mot gris dit si la cause a fait marquer, empêché, fait rater ou accordé — `smoke`.
+- **La Loto offre trois cartes de front** au téléphone debout, sous leurs trois clubs, le salaire dans « Signer » ; couché, la liste en deux colonnes (JP, 30 déc. 2026, *Oui, les deux*) — `smoke`.
+- **L'exhibition compare avant de jouer** (`faceAFace`, js/exhibition.js) : quatre chiffres de la vraie saison en miroir, puis trois pointeurs et le gardien par club ; ses trois boutons restent au-dessus — `essai_exhibition`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
 
