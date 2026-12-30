@@ -57,11 +57,24 @@ import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLE
 const hyp = Math.hypot;
 
 /*
+ * LE FILET EST DANS LE CHEMIN (30 déc. 2026) : derrière lui, visant droit au travers, il poussait dedans sans avancer (7,7 s mesurées,
+ * et le hors-jeu avec). Il passe par le poteau le plus court.
+ */
+const DETOUR_FILET = { large: FILET.large / 2 + 0.7, fond: 0.3 };
+function parLeFilet(s, tx, ty) {
+  const g = Math.sign(s.x), x = s.x * g, dos = LIGNE_BUT + FILET.profond;
+  if (x < dos + DETOUR_FILET.fond || tx * g > LIGNE_BUT || Math.abs(s.y) >= DETOUR_FILET.large) return null;
+  const y = s.y + (ty - s.y) * (x - dos) / (x - tx * g);
+  return Math.abs(y) < DETOUR_FILET.large ? { x: g * (dos + DETOUR_FILET.fond), y: (Math.sign(s.y + ty) || 1) * (DETOUR_FILET.large + 0.3) } : null;
+}
+/*
  * Aller vers un point : à fond loin, en douceur près. AVEC L'ERRE (18 déc. 2026, la glisse de NHL 94) : lâcher le bâton
  * ne ralentit plus guère ; lancé vers le point (sa vitesse vers lui, moins celle du point `cv` s'il bouge), il freine
  * — le bâton à l'envers, comme toi — dès que l'arrêt (`distanceDArret`) prendrait ce qui reste avant d'y être.
  */
 function vers(s, tx, ty, arrivee = 1.5, cv = null) {
+  const coin = parLeFilet(s, tx, ty);
+  if (coin) { const x = coin.x - s.x, y = coin.y - s.y, n = hyp(x, y) || 1; return { x: x / n, y: y / n }; }
   const dx = tx - s.x, dy = ty - s.y, d = hyp(dx, dy);
   const v = hyp(s.vx, s.vy), vr = ((s.vx - (cv ? cv.vx : 0)) * dx + (s.vy - (cv ? cv.vy : 0)) * dy) / (d || 1);
   const stop = distanceDArret(vr) * ARRET_IA + arrivee * 0.3;
