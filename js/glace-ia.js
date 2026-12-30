@@ -863,7 +863,10 @@ function placeDuJeu(J, s, porteur, a) {
 const AVEC_TOI = { lent: 5, large: 5.5, bas: 4, tient: 0.5, bouge: 3, places: { descente: [[2.8, -2.6], [9, -1]], frein: [[3, -1], [7.5, -2]], filet: [[4, -2.2], [6.5, 2.5]] } };
 function placeAvecToi(etat, s, porteur, a, u, miens, adv) {
   const E = etat.equipes[s.equipe], av = miens.filter(m => m !== porteur && m.poste !== 'D' && m.auSol <= 0 && !(m.memo && m.memo.banc));
-  if (av.length !== 2 || !av.includes(s) || miens.length !== adv.length || porteur.poste === 'D' || cycleDe(etat, porteur, a)) return null;   // au cycle, le relais au coin passe devant
+  if (av.length !== 2 || !av.includes(s) || miens.length !== adv.length || porteur.poste === 'D') return null;
+  // tu remontes la bande : le relais au coin (`CYCLE`) passe devant
+  const C = u(porteur.x) < LIGNE_BUT && Math.abs(porteur.y) > AVEC_TOI.large && cycleDe(etat, porteur, a);
+  if (C && C.sens < 0) return null;
   let J = E.avecToi;
   if (!J || J.t !== etat.t) {
     const genre = u(porteur.x) > LIGNE_BUT - AVEC_TOI.bas ? 'filet' : Math.abs(porteur.y) > AVEC_TOI.large && hyp(porteur.vx, porteur.vy) < AVEC_TOI.lent ? 'frein' : 'descente';

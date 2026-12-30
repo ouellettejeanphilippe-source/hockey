@@ -58,6 +58,33 @@ function avecToi(humain) {
   return { relais, enclave: enclave / tenue, essais, places };
 }
 
+/*
+ * TES COÉQUIPIERS JOUENT AVEC TOI (30 déc. 2026 ; `AVEC_TOI`) : tu passes derrière leur filet, les deux avants partis du haut de la zone se
+ * présentent devant ; et un joueur pris derrière le filet en sort par le côté au lieu de pousser dedans (`parLeFilet`).
+ */
+function derriereLeFilet() {
+  let deux = 0, sortis = 0; const essais = 40;
+  for (let g = 0; g < essais; g++) {
+    const e = match(`filet-toi-${g}`, 'A');
+    for (let k = 0; k < 3600 && (e.mej || !e.enJeu); k++) avancer(e, {}, DT);
+    const a = e.equipes.A.attaque, c = g % 2 ? 1 : -1, A = surGlace(e, 'A'), B = surGlace(e, 'B'), toi = A.find(s => s.poste === 'C');
+    const poser = (s, u, y) => Object.assign(s, { x: a * u, y, vx: 0, vy: 0, auSol: 0, memo: {} });
+    const F = A.filter(s => s !== toi && s.poste !== 'D'), D = A.filter(s => s.poste === 'D');
+    poser(toi, LIGNE_BUT + 1, c * 5); poser(F[0], BLEUE + 3, 0); poser(F[1], BLEUE + 3, -c * 6); poser(D[0], BLEUE + 1, c * 5); poser(D[1], BLEUE + 1, -c * 5);
+    B.forEach((o, i) => poser(o, BLEUE - 4 - i, (i - 2) * 3));
+    e.controles.A = toi.id;
+    const l = lame(toi); Object.assign(e.rondelle, { x: l.x, y: l.y, vx: 0, vy: 0, porteur: toi.id });
+    for (let k = 0; k < 150; k++) avancer(e, { [toi.id]: { x: 0, y: -c * 0.15 } }, DT);
+    if (F.every(m => hyp(a * LIGNE_BUT - m.x, m.y) < 9 && Math.abs(m.y) < 6)) deux++;
+    // l'autre club repart avec la rondelle : le coéquipier derrière le filet doit revenir
+    poser(F[0], LIGNE_BUT + 2.3, 0.1 * c); poser(toi, 0, 0); poser(B[0], -5, 4);
+    const m = lame(B[0]); Object.assign(e.rondelle, { x: m.x, y: m.y, vx: 0, vy: 0, porteur: B[0].id });
+    for (let k = 0; k < 120 && F[0].x * a > LIGNE_BUT - 1; k++) avancer(e, {}, DT);
+    if (F[0].x * a <= LIGNE_BUT - 1) sortis++;
+  }
+  return { deux: deux / essais, sortis: sortis / essais, essais };
+}
+
 /* ---------- l'ordinateur ---------- */
 /* Les matchs `fil`, `fil + FILS`, `fil + 2 FILS`… : ce qu'on y compte. */
 function jouer(fil) {
@@ -111,6 +138,9 @@ if (isMainThread) {
   // UNE SEULE IA (JP, 27 déc. 2026 : *l'ia de l'équipe joueur et équipe ordi pareils*) : le même porteur, tenu par toi ou par l'ordinateur
   const ecarts = toi.places.flatMap((p, g) => p.map((m, i) => hyp(m[0] - ordi.places[g][i][0], m[1] - ordi.places[g][i][1]))).sort((x, y) => x - y);
   borne('… que tu le tiennes ou que l\'ordinateur le tienne, ses quatre coéquipiers vont à la même place : l\'écart, médiane', ecarts[ecarts.length >> 1], 0, 1.5, ' m');
+  const filet = derriereLeFilet();
+  borne('tu passes derrière leur filet : tes deux avants se présentent devant', filet.deux, 0.8, 1, ` sur ${filet.essais} fois`);
+  borne('pris derrière le filet, il en sort par le côté en deux secondes', filet.sortis, 0.9, 1, ` sur ${filet.essais} fois`);
   juger(await Promise.all(parts));
   verdict('Sur glace : le cycle');
 } else parentPort.postMessage(jouer(workerData));
