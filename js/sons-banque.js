@@ -1,7 +1,7 @@
 /**
- * LA BANQUE DE SONS DE SUR GLACE (24 déc. 2026). JP : *Faut vraiment améliorer le son*. De vrais enregistrements, tous CC0
- * (sons/SOURCES.txt), montés par scripts/sons_glace.py : une planche de coups (`coups.mp3`, `PRISES` dit où est chacun) et
- * six foules ; et l'orgue (`orgue.mp3`, scripts/sons_orgue.py). Tout se décode une fois, sans attendre un geste ; un son pas encore décodé se tait.
+ * LA BANQUE DE SONS DE SUR GLACE (24 déc. 2026). JP : *Faut vraiment améliorer le son*. De vrais enregistrements, CC0 ou du domaine public
+ * (sons/SOURCES.txt), montés par scripts/sons_glace.py : une planche de coups (`coups.mp3`, `PRISES` dit où est chacun), une planche
+ * d'effets de maison (`maison.mp3`, `EFFETS`), six foules ; et l'orgue (`orgue.mp3`, scripts/sons_orgue.py). Tout se décode une fois, sans attendre un geste ; un son pas encore décodé se tait.
  */
 import { filtre } from './sons.js';
 
@@ -27,16 +27,26 @@ const PRISES = {
   rampe: [[40.299, 0.7], [41.119, 0.7], [41.939, 0.7], [42.759, 0.7], [43.579, 0.7], [44.399, 0.7], [45.219, 0.7], [46.039, 0.7], [46.859, 0.7], [47.679, 0.7], [48.499, 0.7]],
   sifflet: [[49.319, 1], [50.439, 1], [51.559, 1], [52.679, 0.7]],
   choc: [[53.499, 0.9]],
-  // les effets de maison (`DE_LA_MAISON`, js/sons-glace.js) : le canon, la foudre
-  canon: [[54.519, 2.4], [57.039, 2.4]],
-  foudre: [[59.559, 3.056], [62.735, 3.119]],
+};
+/* Les effets de maison (`DE_LA_MAISON`, js/sons-glace.js), sur leur planche à eux (`maison.mp3`) : seul un match chez un de ces clubs la décode. */
+const EFFETS = {
+  canon: [[0.1, 2.4], [2.62, 2.4]],
+  foudre: [[5.14, 3.056], [8.316, 3.119]],
+  sireneAMain: [[11.555, 5.5]],
+  sirenePolice: [[17.175, 4.8], [22.095, 4.8]],
+  fauve: [[27.015, 3.9], [31.035, 4.4]],
+  coyotes: [[35.555, 4.4], [40.075, 4.2]],
+  flammes: [[44.395, 3.1], [47.615, 3.2]],
+  bourdon: [[50.935, 5.0], [56.055, 4.6]],
+  epees: [[60.775, 4.8]],
+  traversier: [[65.695, 4.15]],
 };
 /* Les clameurs de `foule-but.mp3`, 7 s chacune : où commence chacune, s. */
 const CLAMEURS = [0, 7, 14];
 let clameur = 0;
 const FICHIERS = ['coups', 'foule-murmure', 'foule-clameur', 'foule-but', 'foule-mains', 'foule-montee', 'foule-partisans', 'orgue'];
 const tampons = new Map();
-let demande = null;
+let demande = null, demandeMaison = null;
 
 /** Charge et décode la banque, une fois. */
 export function chargerLaBanque() {
@@ -50,14 +60,24 @@ export function chargerLaBanque() {
   })().catch(() => { demande = null; });   // hors ligne sans la coquille, ou un navigateur sans décodeur : le match se joue sans elle
   return demande;
 }
+/** La planche des effets de maison, une fois, au premier match qui en a besoin. */
+export function chargerLesEffets() {
+  demandeMaison ||= (async () => {
+    const r = await fetch(new URL('../sons/maison.mp3', import.meta.url));
+    if (r.ok) tampons.set('maison', await new OfflineAudioContext(1, 1, 32000).decodeAudioData(await r.arrayBuffer()));
+  })().catch(() => { demandeMaison = null; });
+  return demandeMaison;
+}
+/** La plus longue prise d'un effet, s. */
+export const dureeDeLEffet = nom => Math.max(...EFFETS[nom].map(q => q[1]));
 /* Les deux dernières prises de chaque groupe : le même coup ne revient jamais deux fois de suite, ni un coup sur deux. */
 const dernieres = new Map();
 /** Un coup du groupe `nom`, une de ses prises au hasard, à `t`, vers `ou`. */
 export function coupReel(c, ou, t, nom, { gain = 1, vitesse = 1, passeBas = null, duree = null } = {}) {
-  const b = tampons.get('coups');
+  const b = tampons.get(EFFETS[nom] ? 'maison' : 'coups'), prises = EFFETS[nom] || PRISES[nom];
   if (!b) return;
-  const vues = dernieres.get(nom) || [], choix = PRISES[nom].filter(q => !vues.includes(q)), prise = choix[Math.floor(Math.random() * choix.length)];
-  dernieres.set(nom, [prise, ...vues].slice(0, Math.min(2, PRISES[nom].length - 1)));
+  const vues = dernieres.get(nom) || [], choix = prises.filter(q => !vues.includes(q)), prise = choix[Math.floor(Math.random() * choix.length)];
+  dernieres.set(nom, [prise, ...vues].slice(0, Math.min(2, prises.length - 1)));
   const s = c.createBufferSource(), g = c.createGain();
   s.buffer = b; s.playbackRate.value = vitesse; g.gain.value = gain;
   if (passeBas) { const f = filtre(c, 'lowpass', passeBas); s.connect(f); f.connect(g); } else s.connect(g);

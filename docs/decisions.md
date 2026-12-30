@@ -6456,6 +6456,21 @@ JP : *La fanfare de cuivre suce, refaire en orgue*. Même mélodie, même tempo,
 du bas ; les trompettes, les trombones et la batterie synthétisés sont partis. Devenue un air d'orgue, elle revient chez tous les
 clubs à l'ouverture, au but et à la victoire ; Hartford la joue d'office.
 
+## Sur glace : les effets de huit autres clubs (30 déc. 2026)
+
+JP : *Ajouter effets sonores d'autres équipes*. Un club entre dans `DE_LA_MAISON` (js/sons-glace.js) si une source dit que son aréna
+joue l'effet, et si un enregistrement libre existe. **La Caroline** : la sirène à manivelle, à l'entrée et au retour de l'entracte
+(NHL.com). **Washington** : la sirène de police après le klaxon (SI, 2017). **La Floride** : le grognement après le klaxon (relevé de
+2012 ; un lion, aucune panthère libre assez propre). **Phoenix et l'Arizona** : les hurlements de coyotes (vidéos de 2015-2016).
+**Calgary** : les flammes du plafond au but (Visit Calgary). **Ottawa** : la cloche de ralliement avant l'entrée (NHL.com, aux séries).
+**Vegas** : le duel d'épées d'avant-match (NHL.com). **Seattle** : la corne du traversier MV Hyak est leur klaxon (NHL.com) ; une vraie corne de
+navire remplace le nôtre chez eux, la seule exception à *garde s'en un*.
+
+Les effets ont leur planche (`maison.mp3`), décodée seulement quand un de ces clubs reçoit : ailleurs, rien de plus en mémoire. À
+l'entrée, l'orgue attend que l'effet s'éteigne. Écarté : les klaxons « de train » (Los Angeles, Winnipeg, Edmonton), la sirène de
+Dallas et le raid aérien de Winnipeg (une seule source, ou contredits) ; BigSoundBank, dont le site ne veut pas de téléchargement
+par script. Pas vérifié : à l'oreille.
+
 ## Sur glace : le canon de Columbus, la foudre de Tampa Bay (30 déc. 2026)
 
 JP : *Si tu peux avoir vrais effets, genre le canon des jackets, etc, c'est cool*. Deux clubs, parce que le vrai aréna l'a et que de

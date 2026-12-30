@@ -67,7 +67,7 @@ import { PATINEURS, DROITIERS, GARDIENS, LARGEUR, HAUTEUR, ANCRE } from './sprit
 import { cellules, lignes } from './formation.js';
 import { nouvelleGraine, copieDeJoueur } from './sim.js';
 import { alignementDeGlace, unitesParDefaut, lireLAlignement, lireLeJoueur, joueurSur100, ficheDuJoueur, traitsDeGlace, clubSur100, surCent, NB_TRIOS, NB_PAIRES } from './cotes-sur-100.js';
-import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue } from './sons-glace.js';
+import { coupDeGlace, fouleReagit, ambianceFoule, couperLaGlace, rangerLOrgue, preparerLaMaison } from './sons-glace.js';
 import { chargerLaBanque } from './sons-banque.js';
 import { esc, deNom, estD, entierDeGraine, hache, poser, mouvementReduit, borne as clampN, vibrer as vibrerLeTelephone, essayerLaVibration, nomCourt, ord } from './util.js';
 import { VERSION } from './version.js';
@@ -1254,7 +1254,10 @@ async function lancer(e, repris = false) {
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
   if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
-  if (e.match && !repris && !lecon) { coupDeGlace('maison', 0.2, { chez: e.equipes[locaux].tag }); coupDeGlace('orgue', 0.8, { chez: e.equipes[locaux].tag }); }   // l'orgue ouvre le match
+  if (e.match) {   // l'effet de la maison à l'entrée des équipes, puis l'orgue ouvre le match, quand l'effet s'éteint
+    const chez = e.equipes[locaux].tag, ouvre = !repris && !lecon;
+    preparerLaMaison(chez).then(s => { if (ouvre && etat === e) { coupDeGlace('maison', 0.2, { chez, moment: 'entree' }); coupDeGlace('orgue', Math.max(0.8, s - 1), { chez }); } });
+  }
   viderLesPoses();
   el.classList.remove('sg-habille', 'sg-au-but', 'sg-sort');
   el.innerHTML = `
@@ -2340,8 +2343,8 @@ function sonner(v) {
   else if (v.type === 'tirpunition' || v.type === 'fusillade') coupDeGlace('sifflet', 0, { duree: 0.9 });
   else if (v.type === 'but') {
     const chezEux = M && v.equipe === locaux;   // le but des locaux : la clameur, l'orgue ; celui des visiteurs : le gémissement
-    coupDeGlace('filet', 0, { x }); coupDeGlace('sirene', 0.4);
-    if (chezEux) coupDeGlace('maison', 1, { chez: etat.equipes[locaux].tag });
+    coupDeGlace('filet', 0, { x }); coupDeGlace('sirene', 0.4, { chez: chezEux && etat.equipes[locaux].tag });
+    if (chezEux) coupDeGlace('maison', 1, { chez: etat.equipes[locaux].tag, moment: 'but' });
     if (chezEux || !M) { coupDeGlace('clameur', 0.2); fouleReagit('butLocaux'); } else { coupDeGlace('ohhh', 0, { grave: true }); fouleReagit('butVisiteurs'); }
     if (M && !M.fini && !M.ronde) coupDeGlace('ovation', 0.9, { fort: chezEux });   // LA CÉLÉBRATION : la foule tape des mains
     if (chezEux && !M.ronde) coupDeGlace('orgue', 3, { moment: 'but', chez: etat.equipes[locaux].tag });   // l'orgue, la sirène éteinte
@@ -4296,6 +4299,7 @@ function changerDePlan(oui, dt) {
 }
 function fermerRideau() {
   const final = rideau === 'apres';
+  if (rideau === 'entracte') coupDeGlace('maison', 0.2, { chez: etat.equipes[locaux].tag, moment: 'periode' });
   el.querySelector('.sg-rideau').hidden = true; montrerLArene(null);
   rideau = antenne = null;
   dernier = performance.now();

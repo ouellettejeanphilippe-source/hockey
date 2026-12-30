@@ -7,7 +7,7 @@ Chaque coup est coupé à son attaque et mis au même niveau au-dessus de 300 Hz
 redressée vers un même spectre, celui d'une foule qui crie de loin, et sa boucle se referme en fondu. À la fin, la table
 `PRISES` à recopier dans js/sons-banque.js.
 """
-import glob, json, os, subprocess, sys, urllib.request, zipfile
+import glob, json, os, subprocess, sys, urllib.parse, urllib.request, zipfile
 import numpy as np
 import py7zr
 
@@ -15,6 +15,7 @@ SR = 48000
 S = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sons')
 OGA = 'https://opengameart.org/sites/default/files/'
+USC = 'https://archive.org/download/'   # la sonothèque de l'USC (CC0) et celle du parc de Yellowstone (domaine public)
 SOURCES = [OGA + '100-CC0-wood-metal-SFX.zip', OGA + '100-CC0-SFX_0.zip', OGA + 'ding_-_starninjas.zip', OGA + 'crowd_shouting_0.ogg',
            OGA + 'applause-clapping-church-crowd-immersive.wav', OGA + 'thwack-1.0.zip', OGA + 'sfx_breaking_and_falling.zip', OGA + 'sfx_100_v2.zip',
            OGA + '52_cc0_drums_and_synths_.zip', OGA + 'swoshes.7z', OGA + 'corsica_s-snow_shoes.7z', OGA + 'independent_nu_ljudbank-hits_and_punches.7z',
@@ -22,10 +23,14 @@ SOURCES = [OGA + '100-CC0-wood-metal-SFX.zip', OGA + '100-CC0-SFX_0.zip', OGA + 
            'https://cdn.freesound.org/previews/328/328623_5649321-hq.mp3', 'https://cdn.freesound.org/previews/464/464364_9739291-hq.mp3',
            'https://cdn.freesound.org/previews/161/161996_2115985-hq.mp3', 'https://cdn.freesound.org/previews/416/416981_2780774-hq.mp3',
            'https://cdn.freesound.org/previews/542/542614_4175983-hq.mp3', 'https://cdn.freesound.org/previews/542/542620_4175983-hq.mp3',
-           'https://cdn.freesound.org/previews/616/616538_97550-hq.mp3']
+           'https://cdn.freesound.org/previews/616/616538_97550-hq.mp3',
+           USC + 'SSE_Library_ALARMS/SIREN/ALRMSirn_Hand%20Cranked%20siren_CS_USC.wav', USC + 'SSE_Library_VEHICLES/SIREN/VEHSirn_Old%20mechanical%20police%20siren_CS_USC.wav',
+           USC + 'SSE_Library_ANIMALS/CAT%20WILD/ANMLWcat_Lion%20growl%20%26%20snarl_CS_USC.wav', USC + 'SSE_Library_FIRE/BURST/FIREBrst_Flame%20thrower_CS_USC.wav',
+           USC + 'SSE_Library_WEAPONS/SWORD/WEAPSwrd_Sword%20fight_CS_USC.wav', USC + 'GOLD_TAPE_19_20_Bells_Buzzers/G20-07-Church%20Bell.wav',
+           USC + 'GOLD_TAPE_37_Horns/G37-08-Ship%20Horn.wav', USC + 'nps-yell-sounds-coyote/02-Coyotes-Howling.mp3']
 os.makedirs(S, exist_ok=True)
 for u in SOURCES:
-    f = os.path.join(S, os.path.basename(u))
+    f = os.path.join(S, urllib.parse.unquote(os.path.basename(u)))
     if not os.path.exists(f):
         with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'sons-glace/1.0'}), timeout=60) as r: donnees = r.read()
         with open(f, 'wb') as g: g.write(donnees)
@@ -89,21 +94,31 @@ for n,(L,d) in VRAI.items():
         ajoute(n,propre(arenas[k],t,dd,(3.5,4.1) if k==161996 else (t-.35,t-.04)),dd*.45)
 # LES EFFETS DE MAISON (JP, 30 déc. 2026 : *Si tu peux avoir vrais effets, genre le canon des jackets*) : de vraies détonations, un vrai
 # générateur Tesla et un vrai tonnerre, superposés ; chaque couche : (le fichier, sa seconde de départ, sa durée, où elle tombe, son niveau).
-def couches(L, d):
+def couches(L, d, grave=1):   # `grave` : ce qui reste sous 300 Hz
     o=np.zeros(int(d*SR))
     for f,de,n,ou,k in L:
         a=lire(trouver(f))[int(de*SR):int((de+n)*SR)]; a=a[:len(o)-int(ou*SR)].copy(); q=min(len(a),int(.02*SR)); a[-q:]*=np.linspace(1,0,q)
         i=int(ou*SR); o[i:i+len(a)]+=a*k/np.abs(a).max()
+    if grave < 1: F=np.fft.rfft(o); q=np.fft.rfftfreq(len(o),1/SR); o=np.fft.irfft(F*(grave+(1-grave)*np.clip((q-150)/300,0,1)),len(o))
     return o
+b=np.zeros(int((pos+.1)*SR),np.float32)
+for i,a in morceaux: b[i:i+len(a)]+=a
+coups=b; pos=.1; morceaux=[]; prises=table; table={}   # une planche à part : seul un match chez un de ces clubs la décode
 for c in ('cannon_02','cannon_04'): ajoute('canon',couches([(c,0,1.8,.01,1),('cannon_fire_0',0,2.6,0,.8),('bang_10',0,1.3,.05,.35)],2.4),1.2)
 for g in (3,8):   # des arcs qui claquent, de plus en plus serrés, puis la foudre
     r=np.random.default_rng(g); t=np.cumsum(.17*.86**np.arange(9)*r.uniform(.8,1.2,9)); ajoute('foudre',couches([('spark',.08,.26,x,r.uniform(.5,.9)) for x in t]+[('continuousspark',0,.22,x,.35) for x in t]+[('rain-thunder',22.1,2.2,t[-1]+.08,1)],t[-1]+2.2),1.3)
+# JP, le même jour : *Ajouter effets sonores d'autres équipes*. Une prise d'un seul enregistrement : (le fichier, sa seconde, sa durée, son fondu, ce qui reste du grave).
+for n,f,de,d,fin,grave in [('sireneAMain','ALRMSirn_Hand Cranked siren_CS_USC',0,5.5,1.6,1), ('sirenePolice','VEHSirn_Old mechanical police siren_CS_USC',1.85,4.8,1.2,1), ('sirenePolice','VEHSirn_Old mechanical police siren_CS_USC',13.6,4.8,1.2,1),
+                           ('fauve','ANMLWcat_Lion growl & snarl_CS_USC',3.4,3.9,.4,1), ('fauve','ANMLWcat_Lion growl & snarl_CS_USC',11.2,4.4,.6,1), ('coyotes','02-Coyotes-Howling.mp3',2.65,4.4,.8,1), ('coyotes','02-Coyotes-Howling.mp3',19,4.2,1.2,1),
+                           ('flammes','FIREBrst_Flame thrower_CS_USC',17.45,3.1,.6,.3), ('flammes','FIREBrst_Flame thrower_CS_USC',25.05,3.2,.6,.3), ('bourdon','G20-07-Church Bell',2.98,5,1.5,1), ('bourdon','G20-07-Church Bell',10.25,4.6,1.5,1),
+                           ('epees','WEAPSwrd_Sword fight_CS_USC',0,4.8,.2,1), ('traversier','G37-08-Ship Horn',6.5,4.15,.12,1)]:
+    ajoute(n,couches([(f,de,d,0,1)],d,grave),fin)
 b=np.zeros(int((pos+.1)*SR),np.float32)
 for i,a in morceaux: b[i:i+len(a)]+=a
 def ecrire(n,b,ch,k):
     subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ar',str(SR),'-ac',str(ch),'-i','-','-c:a','libmp3lame','-b:a',k,'-ar','44100',f'{OUT}/{n}.mp3'],input=b.astype(np.float32).tobytes(),check=True)
     print(n,round(len(b)/SR,1),'s',os.path.getsize(f'{OUT}/{n}.mp3')//1024,'ko')
-ecrire('coups',b,1,'112k')
+ecrire('coups',coups,1,'112k'); ecrire('maison',b,1,'80k')
 def boucle(a,x=1.2): # fondu à puissance constante, fin -> début
     n=int(x*SR); w=np.linspace(0,np.pi/2,n)[:,None]; r=a[:-n].copy(); r[:n]=a[:n]*np.sin(w)+a[-n:]*np.cos(w); return r
 def cible(f): # une foule qui crie, de loin : pleine de 250 à 1500 Hz, puis -10 dB par octave
@@ -124,4 +139,4 @@ ecrire('foule-montee',norm(stade[int(28.8*SR):int(36*SR)]),2,'96k')
 t=lire(trouver('464364_9739291-hq.mp3'),2); ecrire('foule-partisans',norm(t[int(66.3*SR):int(71.2*SR)]),2,'80k')
 m=lire(trouver('crowd_shouting_0.ogg'),2); ecrire('foule-murmure',norm(boucle(m[int(1*SR):int(20*SR)])),2,'80k')
 c=lire(trouver('applause-clapping-church-crowd-immersive.wav'),2); ecrire('foule-mains',norm(c[int(6*SR):int(13*SR)]),2,'80k')
-print('PRISES de js/sons-banque.js :'); [print(f'  {n}: {json.dumps(v)},') for n, v in table.items()]
+for t, T in (('PRISES', prises), ('EFFETS', table)): print(f'{t} de js/sons-banque.js :'); [print(f'  {n}: {json.dumps(v)},') for n, v in T.items()]

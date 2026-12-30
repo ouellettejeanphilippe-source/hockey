@@ -24,7 +24,7 @@
  * Tout passe par un compresseur de sortie. Le hasard d'ici ne touche pas au moteur.
  */
 import { contexte, filtre, enveloppe, sonsActifs, bruit as bruitVers, note as noteVers } from './sons.js';
-import { coupReel, fouleReelle, prochaineClameur } from './sons-banque.js';
+import { coupReel, fouleReelle, prochaineClameur, chargerLesEffets, dureeDeLEffet } from './sons-banque.js';
 import { AIRS, MESURE, REPONSE, prochainAir } from './orgue.js';
 
 const al = (p = 0.08) => 1 + (Math.random() * 2 - 1) * p;   // ±p autour de 1 : chaque coup un peu différent
@@ -266,8 +266,25 @@ function piece(c, nom, t) {
 }
 
 /* ---------- les coups ---------- */
-/* Les clubs qui ont un effet à eux dans leur vrai aréna (JP, 30 déc. 2026 : *vrais effets, genre le canon des jackets*) : le canon de Columbus, la foudre de Tampa Bay. */
-const DE_LA_MAISON = { CBJ: 'canon', TBL: 'foudre' };
+/*
+ * Les clubs qui ont un effet à eux dans leur vrai aréna, au moment où le vrai le joue (JP, 30 déc. 2026 : *vrais effets, genre
+ * le canon des jackets* ; *Ajouter effets sonores d'autres équipes* ; les sources : docs/decisions.md). `entree` : les équipes sautent sur
+ * la glace ; `periode` : au retour de l'entracte ; `but` : un but des locaux ; `klaxon` : leur vrai klaxon, à la place du nôtre.
+ */
+const DE_LA_MAISON = {
+  CBJ: { son: 'canon', quand: ['entree', 'but'] }, TBL: { son: 'foudre', quand: ['entree', 'but'] },
+  FLA: { son: 'fauve', quand: ['entree', 'but'] }, PHX: { son: 'coyotes', quand: ['entree', 'but'] }, ARI: { son: 'coyotes', quand: ['entree', 'but'] },
+  CGY: { son: 'flammes', quand: ['but'] }, WSH: { son: 'sirenePolice', quand: ['but'] }, SEA: { son: 'traversier', quand: ['klaxon'] },
+  CAR: { son: 'sireneAMain', quand: ['entree', 'periode'] }, OTT: { son: 'bourdon', quand: ['entree'] }, VGK: { son: 'epees', quand: ['entree'] },
+};
+const effetDe = (chez, moment) => DE_LA_MAISON[chez]?.quand.includes(moment) ? DE_LA_MAISON[chez].son : null;
+/** L'effet du club `chez` décodé, s'il en a un ; rend les secondes que dure son entrée. */
+export async function preparerLaMaison(chez) {
+  if (!DE_LA_MAISON[chez]) return 0;
+  await chargerLesEffets();
+  const e = effetDe(chez, 'entree');
+  return e ? dureeDeLEffet(e) : 0;
+}
 const COUPS = {
   tir(c, t, { v = 25 } = {}) {   // le frappé : le bâton fend l'air, la vraie claque, son corps dessous ; le poignet : la lame et un souffle
     const frappe = v > 22, k = Math.min(1.3, 0.5 + v / 40);
@@ -304,9 +321,9 @@ const COUPS = {
   sifflet(c, t, { duree = 0.35, coups = 1 } = {}) {   // un vrai arbitre ; court ou long selon ce qu'il siffle
     for (let k = 0; k < coups; k++) reel(c, t + k * (duree + 0.14), 'sifflet', { gain: 0.75, duree });
   },
-  sirene(c, t) { piece(c, 'sirene', t); },
-  // L'EFFET DE LA MAISON, avec le klaxon à chaque but des locaux et à l'entrée des équipes ; rien chez les autres
-  maison(c, t, { chez } = {}) { if (DE_LA_MAISON[chez]) reel(c, t, DE_LA_MAISON[chez], { gain: 1.5 }); },
+  sirene(c, t, { chez } = {}) { const e = effetDe(chez, 'klaxon'); if (e) reel(c, t, e, { gain: 1.5 }); else piece(c, 'sirene', t); },
+  // L'EFFET DE LA MAISON, au `moment` où leur vrai aréna le joue ; rien chez les autres
+  maison(c, t, { chez, moment } = {}) { const e = effetDe(chez, moment); if (e) reel(c, t, e, { gain: 1.5 }); },
   miseEnJeu(c, t) {   // la rondelle sur la glace, puis deux ou trois coups de bâtons qui se croisent
     reel(c, t, 'mat', { gain: 0.5, vitesse: 0.9 });
     const n = Math.random() < 0.5 ? 2 : 3;
@@ -386,7 +403,7 @@ export function coupDeGlace(nom, delai = 0, opts = {}) {
     const t = c.currentTime + Math.max(0, delai);
     prise = ouvrirUnePrise(c, opts.x || 0, LOIN[nom] ?? 0.22, DES_GRADINS.has(nom) ? 'gradins' : 'gain');
     COUPS[nom](c, t, opts);
-    if (CREUX[nom]) creuser(maitre, t, nom === 'bande' && !(opts.v > 10) ? 0.9 : CREUX[nom]);
+    if (CREUX[nom] && (nom !== 'maison' || effetDe(opts.chez, opts.moment))) creuser(maitre, t, nom === 'bande' && !(opts.v > 10) ? 0.9 : CREUX[nom]);
   } catch { /* un son qui casse ne casse pas le match */ } finally { prise = null; }
 }
 /* Ce que le match fait à la foule : une bosse d'intensité qui retombe. */
