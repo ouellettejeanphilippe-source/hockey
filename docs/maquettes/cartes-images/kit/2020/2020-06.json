@@ -18,30 +18,34 @@
   "logo": {
     "x": 250,
     "y": 530,
-    "w": 141
+    "w": 126
   },
   "labels": [
     {
       "key": "player",
       "font": "PlayfairDisplay-700i",
       "x": 250,
-      "y": 627.6,
-      "w": 312,
-      "h": 35.5,
+      "y": 627.25,
+      "w": 301,
+      "h": 34.5,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "club",
       "font": "Teko-500",
       "x": 250,
-      "y": 672.56,
-      "w": 312,
-      "h": 21.3,
+      "y": 672.35,
+      "w": 301,
+      "h": 20.7,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
     }
   ],
   "example": {

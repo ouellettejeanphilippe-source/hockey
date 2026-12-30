@@ -49,7 +49,7 @@ export function composer(ctx, fiche, { cadre, photo, logo, textes, couleurs = fi
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   for (const a of fiche.labels) {
-    let s = String(textes[a.key] ?? '').trim();
+    let s = String(textes[a.key] ?? "").trim().normalize("NFC");
     if (!s) continue;
     if (a.spaced) s = [...s].join(' ');
     ctx.font = a.h + 'px "' + a.font + '"';
@@ -58,9 +58,36 @@ export function composer(ctx, fiche, { cadre, photo, logo, textes, couleurs = fi
       ctx.translate(x, y);
       ctx.rotate(angle * Math.PI / 180);
       ctx.transform(1, 0, Math.tan((a.sk || 0) * Math.PI / 180), 1, 0, 0);
-      ctx.scale(largeur / Math.max(1, ctx.measureText(t).width), 1);
-      ctx.fillStyle = couleur(encre);
-      ctx.fillText(t, 0, 0);
+      const mesures = ctx.measureText(t);
+      const avance = Math.max(1, mesures.width);
+      if (a.fit) {
+        const titre = a.fit === 'titre';
+        const lettres = Array.from(t);
+        const taille = lettres.reduce((s, ch) => s + ctx.measureText(ch).width, 0);
+        const pas = Math.max(0, Math.min((largeur - taille) / Math.max(1, lettres.length - 1), a.h * (titre ? .085 : .19)));
+        const suivi = pas > .3 && lettres.length > 1;
+        const total = suivi ? taille + pas * (lettres.length - 1) : avance;
+        const sx = Math.min(titre ? 1.14 : 1.06, largeur / total);
+        const sy = Math.min(1, .72 * a.h / Math.max(1, mesures.actualBoundingBoxAscent));
+        ctx.scale(sx, sy);
+        if (Number.isInteger(a.fond) && encres[a.key] == null) {
+          const [r,g,b] = couleur(a.fond).slice(1).match(/../g).map(x => parseInt(x,16));
+          encre = .26*r + .60*g + .14*b > 149 ? '#10151f' : '#fff';
+        }
+        ctx.fillStyle = couleur(encre);
+        if (suivi) {
+          let pos = -total / 2;
+          for (const ch of lettres) {
+            const largeurLettre = ctx.measureText(ch).width;
+            ctx.fillText(ch, pos + largeurLettre / 2, 0);
+            pos += largeurLettre + pas;
+          }
+        } else ctx.fillText(t, 0, 0);
+      } else {
+        ctx.scale(largeur / avance, 1);
+        ctx.fillStyle = couleur(encre);
+        ctx.fillText(t, 0, 0);
+      }
       ctx.restore();
     }
     const encre = encres[a.key] ?? a.c;

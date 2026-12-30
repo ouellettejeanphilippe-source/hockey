@@ -2,6 +2,10 @@
 
 [Catalogue des 180 cartes](catalogue.json) · [Utilisation dans le jeu](#assemblage)
 
+![Détails des nouvelles finitions](planches/details.png)
+
+Comparer les deux rendus avec la même photo, ancienne version à gauche et révision à droite. [Buffalo](planches/compare-1970.png) · [Pittsburgh](planches/compare-1990.png) · [Montréal](planches/compare-2010.png)
+
 Chaque planche se lit de gauche à droite sur six rangées de cinq. Le numéro 01 conserve la carte témoin. Les 29 autres cadres sont inédits. Le portrait ou l’action, le logo et les lettres sont ajoutés à l’affichage. Les images de démonstration proviennent du jeu et peuvent dater d’une autre saison.
 
 Pour la revue, comparer le cadrage, les marges du nom et l’emplacement du logo avec les voisins. Les noms des maisons et les niveaux de rareté du catalogue sont des suggestions de classement. Ils ne changent ni le tirage ni les règles du jeu. Le champ photo du catalogue est une préférence de cadrage. Les deux types de photos restent possibles.
@@ -56,6 +60,10 @@ Les graphismes des nouvelles cartes sont composés par programme avec des matiè
 [01 · Éclats](2020.json) · [02 · Obsidienne](2020/2020-02.json) · [03 · Électrique](2020/2020-03.json) · [04 · Convergence](2020/2020-04.json) · [05 · Infrarouge](2020/2020-05.json) · [06 · Luxe noir](2020/2020-06.json) · [07 · Contour](2020/2020-07.json) · [08 · Fragment](2020/2020-08.json) · [09 · Minuit](2020/2020-09.json) · [10 · Impact direct](2020/2020-10.json) · [11 · Halo](2020/2020-11.json) · [12 · Suprême](2020/2020-12.json) · [13 · Flux](2020/2020-13.json) · [14 · Banc des as](2020/2020-14.json) · [15 · Vitrage](2020/2020-15.json) · [16 · Phase](2020/2020-16.json) · [17 · Miroir](2020/2020-17.json) · [18 · Angle mort](2020/2020-18.json) · [19 · Éclipse](2020/2020-19.json) · [20 · Réseau](2020/2020-20.json) · [21 · Tirage limité](2020/2020-21.json) · [22 · Patins libres](2020/2020-22.json) · [23 · Sommet](2020/2020-23.json) · [24 · Rayonnement](2020/2020-24.json) · [25 · Faisceau](2020/2020-25.json) · [26 · Prélude](2020/2020-26.json) · [27 · Densité](2020/2020-27.json) · [28 · Surface](2020/2020-28.json) · [29 · Arctique](2020/2020-29.json) · [30 · Ultra](2020/2020-30.json)
 
 ## Assemblage
+
+Sur les variantes 02 à 30, le champ fit distingue le titre des précisions. Le module limite l’étirement des noms courts et répartit le blanc entre les lettres. Il comprime les noms longs dans la largeur fournie. Pour une lisibilité optimale sur téléphone, vérifier le résultat avec les noms composés. Quand fond est un indice de palette sur un libellé, la couleur du texte suit la clarté du bandeau. Une couleur explicite dans encres garde la priorité.
+
+Les fiches qui utilisent number attendent le numéro du chandail du joueur pour la saison choisie. Le numéro d’exemple sert à la démonstration. Les six cadres témoins conservent leur typographie initiale.
 
 ![Même cadre pour deux équipes](duo.png)
 

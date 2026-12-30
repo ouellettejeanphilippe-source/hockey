@@ -18,28 +18,43 @@
   "logo": {
     "x": 75,
     "y": 595,
-    "w": 129
+    "w": 115
   },
   "labels": [
     {
       "key": "player",
       "font": "Anton-400",
       "x": 305,
-      "y": 625.12,
-      "w": 303,
-      "h": 42.6,
+      "y": 624.7,
+      "w": 292,
+      "h": 41.4,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "club",
       "font": "BarlowCondensed-600",
       "x": 305,
-      "y": 667.56,
-      "w": 223,
-      "h": 21.3,
+      "y": 667.35,
+      "w": 215,
+      "h": 20.7,
       "c": "#10151f",
+      "rot": 0,
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
+    },
+    {
+      "key": "number",
+      "font": "PlayfairDisplay-700",
+      "x": 450,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#ffe49d",
       "rot": 0,
       "sk": 0
     }
@@ -47,6 +62,7 @@
   "example": {
     "player": "CAREY PRICE",
     "club": "MONTRÉAL CANADIENS",
+    "number": "31",
     "logo": "MTL-1956"
   }
 }

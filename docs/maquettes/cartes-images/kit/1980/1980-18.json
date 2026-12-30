@@ -18,35 +18,51 @@
   "logo": {
     "x": 85,
     "y": 595,
-    "w": 129
+    "w": 101
   },
   "labels": [
     {
       "key": "player",
       "font": "RussoOne-400",
-      "x": 302.72,
-      "y": 641.22,
-      "w": 307,
-      "h": 46.2,
+      "x": 302.78,
+      "y": 640.77,
+      "w": 297,
+      "h": 44.8,
       "c": "#ffffff",
       "rot": 8,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": 0
     },
     {
       "key": "team",
       "font": "Anton-400",
-      "x": 328.21,
-      "y": 67.76,
-      "w": 229,
-      "h": 36.3,
+      "x": 328.18,
+      "y": 67.95,
+      "w": 226,
+      "h": 36.9,
       "c": "#ffffff",
       "rot": 8,
-      "sk": -8
+      "sk": -7,
+      "fit": "detail",
+      "fond": 1
+    },
+    {
+      "key": "number",
+      "font": "Graduate-400",
+      "x": 50,
+      "y": 142,
+      "w": 38,
+      "h": 27,
+      "c": "#fffdf4",
+      "rot": 0,
+      "sk": 0
     }
   ],
   "example": {
     "player": "PETER STASTNY",
     "team": "NORDIQUES",
+    "number": "26",
     "logo": "QUE"
   }
 }

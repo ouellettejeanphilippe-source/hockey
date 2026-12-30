@@ -18,30 +18,34 @@
   "logo": {
     "x": 250,
     "y": 515,
-    "w": 129
+    "w": 115
   },
   "labels": [
     {
       "key": "player",
       "font": "AbrilFatface-400",
       "x": 250,
-      "y": 627.64,
-      "w": 383,
-      "h": 49.7,
+      "y": 627.15,
+      "w": 370,
+      "h": 48.3,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "club",
-      "font": "AlfaSlabOne-400",
+      "font": "ArchivoBlack-400",
       "x": 250,
-      "y": 677.56,
-      "w": 280,
-      "h": 21.3,
+      "y": 677.35,
+      "w": 271,
+      "h": 20.7,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
     }
   ],
   "example": {

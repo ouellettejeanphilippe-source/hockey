@@ -18,35 +18,51 @@
   "logo": {
     "x": 75,
     "y": 580,
-    "w": 154
+    "w": 138
   },
   "labels": [
     {
       "key": "last",
       "font": "Kanit-900i",
-      "x": 303.17,
-      "y": 614.99,
-      "w": 296,
-      "h": 57,
+      "x": 308.32,
+      "y": 605.99,
+      "w": 285,
+      "h": 59.9,
       "c": "#ffffff",
       "rot": -9,
-      "sk": -8
+      "sk": -7,
+      "fit": "titre",
+      "fond": 0
     },
     {
       "key": "first",
       "font": "BarlowCondensed-800",
-      "x": 275,
-      "y": 675.08,
-      "w": 223,
-      "h": 28.4,
+      "x": 296.53,
+      "y": 662.18,
+      "w": 211,
+      "h": 27.6,
       "c": "#10151f",
-      "rot": 0,
+      "rot": -9,
+      "sk": 0,
+      "fit": "detail",
+      "fond": 1
+    },
+    {
+      "key": "number",
+      "font": "Kanit-900i",
+      "x": 450,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#ffe49d",
+      "rot": -8,
       "sk": 0
     }
   ],
   "example": {
     "first": "JAROMIR",
     "last": "JAGR",
+    "number": "68",
     "logo": "PIT-1992"
   }
 }

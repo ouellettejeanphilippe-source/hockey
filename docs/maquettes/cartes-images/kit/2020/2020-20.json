@@ -18,35 +18,51 @@
   "logo": {
     "x": 240,
     "y": 595,
-    "w": 154
+    "w": 138
   },
   "labels": [
     {
       "key": "player",
       "font": "Michroma-400",
       "x": 250,
-      "y": 74.91,
-      "w": 356,
-      "h": 42,
+      "y": 75.9,
+      "w": 352,
+      "h": 44.8,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "team",
       "font": "Teko-500",
       "x": 380,
-      "y": 639.37,
-      "w": 158,
-      "h": 26.4,
+      "y": 639.51,
+      "w": 155,
+      "h": 26.8,
       "c": "#ffffff",
       "rot": 0,
-      "sk": -8
+      "sk": -7,
+      "fit": "detail",
+      "fond": 0
+    },
+    {
+      "key": "number",
+      "font": "Orbitron-700",
+      "x": 50,
+      "y": 647,
+      "w": 38,
+      "h": 27,
+      "c": "#f2faff",
+      "rot": 0,
+      "sk": 0
     }
   ],
   "example": {
     "player": "CONNOR MCDAVID",
     "team": "OILERS",
+    "number": "97",
     "logo": "EDM-2017"
   }
 }

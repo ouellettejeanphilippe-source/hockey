@@ -18,34 +18,50 @@
   "logo": {
     "x": 255,
     "y": 580,
-    "w": 141
+    "w": 126
   },
   "labels": [
     {
       "key": "player",
       "font": "BigShouldersDisplay-700",
       "x": 250,
-      "y": 677.64,
-      "w": 427,
-      "h": 49.7,
+      "y": 677.15,
+      "w": 413,
+      "h": 48.3,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": 1
     },
     {
       "key": "season",
       "font": "Teko-500",
-      "x": 65.08,
+      "x": 64.8,
       "y": 295,
-      "w": 249,
-      "h": 28.4,
+      "w": 241,
+      "h": 27.6,
       "c": "#ffffff",
       "rot": -90,
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
+    },
+    {
+      "key": "number",
+      "font": "Orbitron-700",
+      "x": 50,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#f2faff",
+      "rot": 0,
       "sk": 0
     }
   ],
   "example": {
     "player": "CONNOR MCDAVID",
+    "number": "97",
     "logo": "EDM-2017",
     "season": "2024–25"
   }

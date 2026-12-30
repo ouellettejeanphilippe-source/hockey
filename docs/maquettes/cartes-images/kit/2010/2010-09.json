@@ -18,28 +18,43 @@
   "logo": {
     "x": 250,
     "y": 515,
-    "w": 154
+    "w": 138
   },
   "labels": [
     {
       "key": "player",
       "font": "PlayfairDisplay-700",
       "x": 250,
-      "y": 626.38,
-      "w": 334,
-      "h": 46.2,
+      "y": 625.92,
+      "w": 323,
+      "h": 44.8,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "city",
       "font": "BarlowCondensed-600",
       "x": 250,
-      "y": 672.56,
-      "w": 227,
-      "h": 21.3,
+      "y": 672.35,
+      "w": 219,
+      "h": 20.7,
       "c": "#ffffff",
+      "rot": 0,
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
+    },
+    {
+      "key": "number",
+      "font": "PlayfairDisplay-700",
+      "x": 50,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#ffe49d",
       "rot": 0,
       "sk": 0
     }
@@ -47,6 +62,7 @@
   "example": {
     "player": "CAREY PRICE",
     "city": "MONTRÉAL",
+    "number": "31",
     "logo": "MTL-1956"
   }
 }

@@ -18,35 +18,51 @@
   "logo": {
     "x": 70,
     "y": 95,
-    "w": 141
+    "w": 126
   },
   "labels": [
     {
       "key": "last",
       "font": "Kanit-900i",
       "x": 250,
-      "y": 632.26,
-      "w": 356,
-      "h": 62.7,
+      "y": 634.6,
+      "w": 352,
+      "h": 69.3,
       "c": "#10151f",
       "rot": 0,
-      "sk": -8
+      "sk": -7,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "first",
       "font": "Exo2-800i",
       "x": 170,
-      "y": 557.89,
-      "w": 195,
-      "h": 36.3,
+      "y": 558.08,
+      "w": 192,
+      "h": 36.9,
       "c": "#ffffff",
       "rot": 0,
-      "sk": -8
+      "sk": -7,
+      "fit": "detail",
+      "fond": 0
+    },
+    {
+      "key": "number",
+      "font": "Exo2-800i",
+      "x": 450,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#f9fbff",
+      "rot": 0,
+      "sk": 0
     }
   ],
   "example": {
     "first": "JAROME",
     "last": "IGINLA",
+    "number": "12",
     "logo": "CGY-1980"
   }
 }

@@ -18,30 +18,34 @@
   "logo": {
     "x": 360,
     "y": 415,
-    "w": 141
+    "w": 126
   },
   "labels": [
     {
       "key": "first",
       "font": "Michroma-400",
       "x": 170,
-      "y": 432.78,
-      "w": 176,
-      "h": 36,
+      "y": 433.63,
+      "w": 174,
+      "h": 38.4,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "last",
       "font": "Exo2-800i",
       "x": 545,
-      "y": 434.91,
-      "w": 180,
-      "h": 42,
+      "y": 435.9,
+      "w": 178,
+      "h": 44.8,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "detail",
+      "fond": 1
     }
   ],
   "example": {

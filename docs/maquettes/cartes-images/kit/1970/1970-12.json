@@ -18,30 +18,34 @@
   "logo": {
     "x": 425,
     "y": 80,
-    "w": 129
+    "w": 115
   },
   "labels": [
     {
       "key": "player",
       "font": "Graduate-400",
       "x": 215,
-      "y": 81.4,
-      "w": 255,
-      "h": 46.2,
+      "y": 81.9,
+      "w": 252,
+      "h": 47.6,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "city",
-      "font": "Anton-400",
+      "font": "Graduate-400",
       "x": 250,
-      "y": 682.64,
-      "w": 445,
-      "h": 49.7,
+      "y": 682.15,
+      "w": 430,
+      "h": 48.3,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "detail",
+      "fond": 2
     }
   ],
   "example": {

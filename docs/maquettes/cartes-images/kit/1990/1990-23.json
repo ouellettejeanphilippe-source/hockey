@@ -18,35 +18,51 @@
   "logo": {
     "x": 75,
     "y": 625,
-    "w": 176
+    "w": 151
   },
   "labels": [
     {
       "key": "player",
       "font": "Exo2-800i",
       "x": 310,
-      "y": 650.12,
-      "w": 303,
-      "h": 42.6,
+      "y": 649.7,
+      "w": 292,
+      "h": 41.4,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "team",
       "font": "BarlowCondensed-800",
-      "x": 76.34,
+      "x": 76.02,
       "y": 290,
-      "w": 307,
-      "h": 31.9,
+      "w": 297,
+      "h": 31,
       "c": "#10151f",
       "rot": -90,
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
+    },
+    {
+      "key": "number",
+      "font": "Kanit-900i",
+      "x": 50,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#ffe49d",
+      "rot": -8,
       "sk": 0
     }
   ],
   "example": {
     "player": "JAROMIR JAGR",
     "team": "PENGUINS",
+    "number": "68",
     "logo": "PIT-1992"
   }
 }

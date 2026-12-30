@@ -18,28 +18,43 @@
   "logo": {
     "x": 355,
     "y": 425,
-    "w": 129
+    "w": 115
   },
   "labels": [
     {
       "key": "first",
       "font": "PlayfairDisplay-700",
       "x": 175,
-      "y": 433.86,
-      "w": 191,
-      "h": 39,
+      "y": 433.47,
+      "w": 185,
+      "h": 38,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "last",
-      "font": "PlayfairDisplay-700i",
+      "font": "PlayfairDisplay-700",
       "x": 530,
-      "y": 438.9,
-      "w": 196,
-      "h": 53.2,
+      "y": 438.37,
+      "w": 189,
+      "h": 51.8,
       "c": "#ffffff",
+      "rot": 0,
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
+    },
+    {
+      "key": "number",
+      "font": "PlayfairDisplay-700",
+      "x": 650,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#ffe49d",
       "rot": 0,
       "sk": 0
     }
@@ -47,6 +62,7 @@
   "example": {
     "first": "CAREY",
     "last": "PRICE",
+    "number": "31",
     "logo": "MTL-1956"
   }
 }

@@ -18,35 +18,51 @@
   "logo": {
     "x": 70,
     "y": 595,
-    "w": 141
+    "w": 126
   },
   "labels": [
     {
       "key": "player",
       "font": "ArchivoBlack-400",
-      "x": 307.54,
-      "y": 628.09,
-      "w": 312,
-      "h": 51.5,
+      "x": 307.56,
+      "y": 628.19,
+      "w": 301,
+      "h": 51.8,
       "c": "#10151f",
       "rot": -8,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": 1
     },
     {
       "key": "team",
-      "font": "BebasNeue-400",
-      "x": 177.17,
-      "y": 73.69,
-      "w": 289,
-      "h": 39,
+      "font": "AlfaSlabOne-400",
+      "x": 177.11,
+      "y": 73.31,
+      "w": 280,
+      "h": 38,
       "c": "#ffffff",
       "rot": -9,
+      "sk": 0,
+      "fit": "detail",
+      "fond": 0
+    },
+    {
+      "key": "number",
+      "font": "AlfaSlabOne-400",
+      "x": 450,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#10151f",
+      "rot": 0,
       "sk": 0
     }
   ],
   "example": {
     "player": "GILBERT PERREAULT",
     "team": "SABRES",
+    "number": "11",
     "logo": "BUF-1970"
   }
 }

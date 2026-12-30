@@ -18,30 +18,34 @@
   "logo": {
     "x": 415,
     "y": 620,
-    "w": 154
+    "w": 121
   },
   "labels": [
     {
       "key": "player",
       "font": "Anton-400",
       "x": 215,
-      "y": 57.64,
-      "w": 369,
-      "h": 49.7,
+      "y": 57.15,
+      "w": 357,
+      "h": 48.3,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": 0
     },
     {
       "key": "team",
       "font": "ArchivoBlack-400",
       "x": 190,
-      "y": 662.6,
-      "w": 254,
-      "h": 35.5,
+      "y": 662.25,
+      "w": 245,
+      "h": 34.5,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
     }
   ],
   "example": {

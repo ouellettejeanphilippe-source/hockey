@@ -18,35 +18,51 @@
   "logo": {
     "x": 90,
     "y": 75,
-    "w": 141
+    "w": 126
   },
   "labels": [
     {
       "key": "player",
       "font": "Kanit-900i",
       "x": 350,
-      "y": 485.12,
-      "w": 623,
-      "h": 42.6,
+      "y": 484.7,
+      "w": 602,
+      "h": 41.4,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "city",
       "font": "BigShouldersDisplay-700",
       "x": 530,
-      "y": 430.08,
-      "w": 263,
-      "h": 28.4,
+      "y": 429.8,
+      "w": 254,
+      "h": 27.6,
       "c": "#10151f",
       "rot": 0,
+      "sk": 0,
+      "fit": "detail",
+      "fond": 1
+    },
+    {
+      "key": "number",
+      "font": "Kanit-900i",
+      "x": 650,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#ffe49d",
+      "rot": -8,
       "sk": 0
     }
   ],
   "example": {
     "player": "JAROMIR JAGR",
     "city": "PITTSBURGH",
+    "number": "68",
     "logo": "PIT-1992"
   }
 }

@@ -18,30 +18,34 @@
   "logo": {
     "x": 630,
     "y": 90,
-    "w": 176
+    "w": 151
   },
   "labels": [
     {
       "key": "player",
       "font": "Exo2-800i",
-      "x": 621.1,
+      "x": 621.63,
       "y": 315,
-      "w": 303,
-      "h": 53.2,
+      "w": 292,
+      "h": 51.8,
       "c": "#ffffff",
       "rot": 90,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "club",
       "font": "Rajdhani-700",
       "x": 310,
-      "y": 442.6,
-      "w": 378,
-      "h": 35.5,
+      "y": 442.25,
+      "w": 366,
+      "h": 34.5,
       "c": "#10151f",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
     }
   ],
   "example": {

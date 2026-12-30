@@ -18,35 +18,51 @@
   "logo": {
     "x": 90,
     "y": 245,
-    "w": 167
+    "w": 149
   },
   "labels": [
     {
       "key": "player",
       "font": "Orbitron-700",
       "x": 410,
-      "y": 449.06,
-      "w": 371,
-      "h": 39.6,
+      "y": 449.27,
+      "w": 366,
+      "h": 40.2,
       "c": "#10151f",
       "rot": 0,
-      "sk": -8
+      "sk": -7,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "team",
       "font": "RussoOne-400",
       "x": 470,
-      "y": 57.6,
-      "w": 263,
-      "h": 35.5,
+      "y": 57.25,
+      "w": 259,
+      "h": 34.5,
       "c": "#ffffff",
       "rot": 0,
-      "sk": -8
+      "sk": -7,
+      "fit": "detail",
+      "fond": 0
+    },
+    {
+      "key": "number",
+      "font": "Exo2-800i",
+      "x": 50,
+      "y": 447,
+      "w": 38,
+      "h": 27,
+      "c": "#f9fbff",
+      "rot": 0,
+      "sk": 0
     }
   ],
   "example": {
     "player": "JAROME IGINLA",
     "team": "FLAMES",
+    "number": "12",
     "logo": "CGY-1980"
   }
 }

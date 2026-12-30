@@ -18,28 +18,43 @@
   "logo": {
     "x": 90,
     "y": 575,
-    "w": 154
+    "w": 138
   },
   "labels": [
     {
       "key": "last",
       "font": "Orbitron-700",
       "x": 310,
-      "y": 617.04,
-      "w": 266,
-      "h": 48,
+      "y": 618.18,
+      "w": 263,
+      "h": 51.2,
       "c": "#ffffff",
       "rot": 0,
-      "sk": 0
+      "sk": 0,
+      "fit": "titre",
+      "fond": null
     },
     {
       "key": "first",
-      "font": "PlayfairDisplay-700i",
+      "font": "BarlowCondensed-800",
       "x": 305,
-      "y": 680.08,
-      "w": 223,
-      "h": 28.4,
+      "y": 679.8,
+      "w": 215,
+      "h": 27.6,
       "c": "#ffffff",
+      "rot": 0,
+      "sk": 0,
+      "fit": "detail",
+      "fond": null
+    },
+    {
+      "key": "number",
+      "font": "Orbitron-700",
+      "x": 450,
+      "y": 62,
+      "w": 38,
+      "h": 27,
+      "c": "#f2faff",
       "rot": 0,
       "sk": 0
     }
@@ -47,6 +62,7 @@
   "example": {
     "first": "CONNOR",
     "last": "MCDAVID",
+    "number": "97",
     "logo": "EDM-2017"
   }
 }
