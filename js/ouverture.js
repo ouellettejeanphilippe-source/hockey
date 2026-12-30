@@ -90,7 +90,7 @@ export function jusDeLOuverture(r, racine) {
 const palierDeChance = p => (p <= 0.04 ? 3 : p <= 0.06 ? 2 : p <= 0.1 ? 1 : 0);
 export function carteDeLaPochette(x) {
   if (x.adjoint) {
-    const A = ADJOINTS[x.adjoint], chance = (CHANCES_DU_BANC.find(([k]) => k === x.adjoint) || [0, 1])[1], palier = palierDeChance(chance), c = { niveau: palier, genreCarte: 'synergie' };
+    const A = ADJOINTS[x.adjoint], chance = (CHANCES_DU_BANC.find(([k]) => k === x.adjoint) || [0, 1])[1], palier = palierDeChance(chance), c = { niveau: palier, genreCarte: 'synergie', adjoint: true };
     return { palier, mot: `Une charge · ×${x.n}`, dos: dosDeJeu(c), face: carteHtml({ cle: x.adjoint, ...c, ico: A.ico, nomHtml: esc(A.nom), typeHtml: 'Adjoint', lecture: true, statique: true }) };
   }
   const C = CARTES[x.cle], c = { niveau: (x.niv || C.niveau || 1) - 1, genreCarte: GENRE_DE_FAMILLE[FAMILLE[x.cle]] || 'tactique' };

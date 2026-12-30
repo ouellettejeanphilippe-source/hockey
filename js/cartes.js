@@ -86,13 +86,16 @@ const VIGNETTES = {
   djarena: 83, riposte: 84, presenceenergie: 85, demonblond: 86, gardiensorti: 87, discours: 88,
   mesurepalette: 89, pacte: 90, couvercle: 92, chronomaison: 93, gardienmarque: 94, vieuxrouteurs: 95,
   herosobscur: 96, butenvol: 97, mauvaisbond: 98, crampe: 99,
-  pari: 103, contrat: 104, strategie: 101, mystere: 111,
+  pari: 103, contrat: 104, strategie: 101, mystere: 111, banc: 31,
 };
 
 function vignette(c) {
   const n = VIGNETTES[c.illustration || c.cle] ?? 102;
   const x = n % 4, y = Math.floor(n / 4) % 4;
-  return `<span class="tcj-dessin" aria-hidden="true" style="background-image:url(img/illustrations/${Math.floor(n / 16)}.webp);background-position:${x * 100 / 3}% ${y * 100 / 3}%"></span>`;
+  const planche = n < 16 ? 'banc' : n < 32 ? 'personnel' : Math.floor(n / 16);
+  const portrait = Number.isInteger(c.portrait)
+    ? `<img src="img/mugs/${c.portrait}.webp" alt="" title="Photo comme joueur" loading="lazy" onerror="this.remove()">` : '';
+  return `<span class="tcj-dessin" aria-hidden="true" style="background-image:url(img/illustrations/${planche}.webp);background-position:${x * 100 / 3}% ${y * 100 / 3}%">${portrait}</span>`;
 }
 function rectoDeJeu(c) {
   const k = niveauSur(c.niveau), r = NIVEAUX[k].cadre;
@@ -143,7 +146,7 @@ export function carteHtml(c) {
 export function dosDeJeu(c) {
   const k = niveauSur(c.niveau), r = NIVEAUX[k].cadre, genre = GENRES.includes(c.genreCarte) ? c.genreCarte : '';
   return `<div class="choix-option tc tc-${r}${genre ? ` tc-g-${genre}` : ''} lecture" aria-hidden="true"><span class="tc-face au-verso"><span class="carton cs-glace cs-jeu tc-${r}"></span>
-    <span class="carton cs-glace cs-jeu tc-${r} tc-verso">${brille(r) ? '<span class="carton-lueur"></span><span class="carton-cadre"></span>' : ''}<span class="tcv-corps">${vignette({ cle: 'mystere' })}<span class="tcv-pied"><b>Cap 82-0</b></span></span></span></span></div>`;
+    <span class="carton cs-glace cs-jeu tc-${r} tc-verso">${brille(r) ? '<span class="carton-lueur"></span><span class="carton-cadre"></span>' : ''}<span class="tcv-corps">${vignette({ cle: c.adjoint ? 'banc' : 'mystere' })}<span class="tcv-pied"><b>Cap 82-0</b></span></span></span></span></div>`;
 }
 
 /*
@@ -398,7 +401,7 @@ export function tirageLimite(cle, num = '/99') {
  * le métal de son édition, aux couleurs du club — sans la photo ni la plaque : le pourtour d'un dos est celui de sa face.
  */
 export function dosDeCarton(serie, editionDe, couchee = false, c = {}) {
-  const dessin = impression({ ...c, dos: true, couchee }, EDITIONS.indexOf(edition(editionDe)), empreinte(c.cle));
+  const dessin = impression({ saison: c.saison, encres: c.encres, dos: true, couchee }, EDITIONS.indexOf(edition(editionDe)), empreinte(c.cle));
   const s = SERIES[serie] ? serie : serieDe('');
   const r = edition(editionDe);
   // Le dos d'une carte couchée est couché aussi : le carton de sa série, à plat, son métal.
