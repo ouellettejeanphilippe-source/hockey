@@ -46,14 +46,15 @@ const CLES = Object.keys(ZONES);
  * tir des poignets ») ne dit rien : la zone vient alors du modèle.
  */
 const MOTS = [
+  ['crease', /quitte la ligne bleue/i],
   ['echappee', /échappée|file seul|défensive de vitesse|passe la défense|en solo devant|pleine course|rondelle libre|zone neutre|remonte (toute|la rondelle)|entre les deux défenseurs/i],
   ['pointe', /pointe|boulet|canonne|lancer frappé|tir sec de loin/i],
   ['ligneBleue', /ligne bleue|entrée de zone/i],
   ['cercle', /cercle/i],
   ['aile', /sur l'aile|à l'aile|sur la bande|la bande|par l'extérieur/i],
   ['angle', /angle fermé|petit côté|contourne le filet|derrière le filet|deuxième poteau|au poteau|d'un côté/i],
-  ['crease', /bout portant|devant le filet|mêlée|cohue|retour|dévi|s'acharne|circulation|pousse la rondelle|se libère devant|forêt de jambes|lucarne|barre horizontale|jambières|se couche/i],
-  ['enclave', /enclave|deuxième vague|se démarque|seul devant|se présente seul|devant|sur réception|prend son temps|feinte|revirement|garde la rondelle|termine lui-même/i],
+  ['crease', /bout portant|devant le filet|mêlée|cohue|retour|dévi|s'acharne|circulation|pousse la rondelle|se libère devant|forêt de jambes|jambières|se couche/i],
+  ['enclave', /enclave|lucarne|barre horizontale|deuxième vague|se démarque|seul devant|se présente seul|devant|sur réception|prend son temps|feinte|revirement|garde la rondelle|termine lui-même/i],
 ];
 /* Le côté que le texte dit, vu du tireur qui regarde le filet : −1 la gauche, +1 la droite, 0 rien. */
 export function coteDuTexte(texte) {
