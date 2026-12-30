@@ -1,0 +1,113 @@
+{
+  "foyer": [
+    0.5,
+    0.5
+  ],
+  "name": "Optique",
+  "frame": "1997.png",
+  "mask": "1997-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#003572",
+    "#e3ecfa",
+    "#80a3bc"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 446,
+      "y": 47.16,
+      "w": 54.08,
+      "h": 16.64,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": -8,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.9
+    },
+    {
+      "key": "first",
+      "x": 81,
+      "y": 603,
+      "w": 110,
+      "h": 19,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.135,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "last",
+      "x": 163,
+      "y": 647,
+      "w": 281,
+      "h": 56,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.04,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 2
+    },
+    {
+      "key": "team",
+      "x": 142,
+      "y": 683,
+      "w": 232,
+      "h": 16,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.24,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "MATS",
+    "last": "SUNDIN",
+    "team": "MAPLE LEAFS     /     C",
+    "logo": "TOR-1987",
+    "brand": "OPTIK"
+  },
+  "logo": {
+    "x": 432,
+    "y": 643,
+    "w": 94,
+    "halo": "#fff"
+  }
+}

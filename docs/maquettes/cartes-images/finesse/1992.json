@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.5
+  ],
+  "name": "Tribune",
+  "frame": "1992.png",
+  "mask": "1992-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#e54a16",
+    "#1e1e20",
+    "#265c4e"
+  ],
+  "photo": [
+    25,
+    24,
+    450,
+    603
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 66,
+      "y": 68.84,
+      "w": 51.839999999999996,
+      "h": 12.48,
+      "font": "ArchivoBlack-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 287,
+      "y": 668,
+      "w": 257,
+      "h": 40,
+      "font": "PlayfairDisplay-700i",
+      "c": 1,
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": -7
+    },
+    {
+      "key": "team",
+      "x": 288,
+      "y": 688,
+      "w": 194,
+      "h": 15,
+      "font": "ArchivoBlack-400",
+      "c": 1,
+      "fit": "titre",
+      "tracking": 0.19,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Eric Lindros",
+    "team": "FLYERS   •   C",
+    "logo": "PHI-1967",
+    "brand": "TRIBUNE"
+  },
+  "logo": {
+    "x": 78,
+    "y": 646,
+    "w": 100
+  }
+}

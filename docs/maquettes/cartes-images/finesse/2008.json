@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.5
+  ],
+  "name": "Réserve",
+  "frame": "2008.png",
+  "mask": "2008-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#081f41",
+    "#bda77e",
+    "#ad2039"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 42,
+      "y": 51.6,
+      "w": 33.349999999999994,
+      "h": 18.4,
+      "font": "PlayfairDisplay-700i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 178,
+      "y": 622,
+      "w": 288,
+      "h": 30,
+      "font": "PlayfairDisplay-700",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "club",
+      "x": 175,
+      "y": 682,
+      "w": 287,
+      "h": 15,
+      "font": "BarlowCondensed-800",
+      "c": 0,
+      "fit": "titre",
+      "tracking": 0.31,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "ALEX OVECHKIN",
+    "club": "WASHINGTON CAPITALS",
+    "logo": "WSH",
+    "brand": "RS"
+  },
+  "logo": {
+    "x": 423,
+    "y": 660,
+    "w": 116
+  }
+}

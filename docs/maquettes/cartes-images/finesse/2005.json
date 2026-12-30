@@ -1,0 +1,94 @@
+{
+  "foyer": [
+    0.5,
+    0.5
+  ],
+  "name": "Sillage",
+  "frame": "2005.png",
+  "mask": "2005-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#a70e25",
+    "#171619",
+    "#edaa3b"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 51.7,
+      "y": 47.4,
+      "w": 36.300000000000004,
+      "h": 24.200000000000003,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": -10,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.9
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 663,
+      "w": 315,
+      "h": 31,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.17,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#d9bd88",
+        "#fff6d8",
+        "#f9dfa5",
+        "#cfb57a"
+      ],
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "club",
+      "x": 250,
+      "y": 688,
+      "w": 301,
+      "h": 15,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.2,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "club": "CALGARY FLAMES   /   RW",
+    "logo": "CGY-1980",
+    "brand": "SL"
+  },
+  "logo": {
+    "x": 250,
+    "y": 609,
+    "w": 88,
+    "halo": "#fffefa"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "foyer": [
+    0.5,
+    0.5
+  ],
+  "name": "Première",
+  "frame": "2007.png",
+  "mask": "2007-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#252224",
+    "#a79367",
+    "#d46a1b"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 47,
+      "y": 52.75,
+      "w": 31.25,
+      "h": 36.25,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.9
+    },
+    {
+      "key": "player",
+      "x": 275,
+      "y": 655,
+      "w": 269,
+      "h": 38,
+      "font": "PlayfairDisplay-700",
+      "c": 0,
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#fffefa",
+      "trait": 1.7
+    },
+    {
+      "key": "club",
+      "x": 249,
+      "y": 693,
+      "w": 273,
+      "h": 16,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.275,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 437,
+      "y": 656,
+      "w": 34,
+      "h": 18,
+      "font": "PlayfairDisplay-700",
+      "c": 0,
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Teemu Selänne",
+    "club": "ANAHEIM DUCKS",
+    "pos": "RW",
+    "logo": "ANA-2006",
+    "brand": "P"
+  },
+  "logo": {
+    "x": 65,
+    "y": 638,
+    "w": 113,
+    "halo": "#fffefa"
+  }
+}
