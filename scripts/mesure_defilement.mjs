@@ -21,6 +21,7 @@
  */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
+import { LANCER } from './lib/nouvelle_partie.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -42,8 +43,8 @@ await page.reload({ waitUntil: 'networkidle' });
 // Depuis le menu de départ (S77), une nouvelle partie passe par lui ; la modale « Nouvelle partie » ne s'ouvre plus seule.
 await page.waitForSelector('#menuDepart');
 await page.click('.placard[data-affiche="saison"] [data-menu="nouvelle"]');
-await page.waitForSelector('#npGo', { timeout: 30000 });
-await page.evaluate(() => document.getElementById('npGo').click());
+await page.waitForSelector(LANCER, { timeout: 30000 });
+await page.evaluate(() => document.querySelector('#partieModal [data-np="lancer"]').click());
 await page.waitForSelector('#choixModal:not([hidden]) .tc', { timeout: 10000 });
 await page.evaluate(() => document.querySelector('#choixModal .tc [data-choix]').click());
 await page.waitForSelector('.pcard', { timeout: 30000 });

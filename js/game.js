@@ -47,7 +47,7 @@ import { brancherInclinaison } from './cartes.js';
 import { afficherMenu, fermerMenu } from './menu.js';
 import { ouvrirLeMode, direHorsReseau } from './hors-reseau.js';
 import { MT, chargerTable } from './charge-table.js';
-import { ouvrirChoix, titreDuBadge, motDuBadge } from './gerant.js';
+import { titreDuBadge, motDuBadge } from './gerant.js';
 import { poserClubLu } from './impact.js';
 import { hubActif, voletPour, surCoquille } from './coquille.js';
 import { brancherEntractes } from './entracte.js';
@@ -56,7 +56,7 @@ import { ouvrirEquipes } from './equipes.js';
 import { ajusterCartes, carteMiniHtml, clesDesMods, compteSignables, getShard, nextSpin, playerCardEl, poserCartes, renderCap, renderDash, renderFilters, renderPool, renderPoolMeta, renderSpin, syncAgeControls, rareteJoueur } from './repechage.js';
 import { ballottageVu, connaitreBallottages, personneDeCle, reprendreSeries, runSeason, sousVoile } from './banc.js';
 import { lienEquipe, lienJoueur, ouvrirFiche, porteeRevele, showPlayerModal, statsSim } from './fiche.js';
-import { actionDuBouton, choisirIdentite, majPiedPartie, oublierBrouillon, ouvrirNouvellePartie, poserBrouillon, resoudreHasard, semerBrouillon, syncOptionsUI } from './partie.js';
+import { brancherNouvellePartie, jouerRapide, ouvrirNouvellePartie, syncOptionsUI } from './partie.js';
 import { avantSaisonHtml, brancherAvantSaison, renderMain, renderRoster, renderTeamSummary } from './alignement.js';
 import { remplirJoueurs } from './joueurs.js';
 
@@ -299,10 +299,6 @@ export function saisonDeFranchise(fr, sauf = null) {
 }
 /** Les cases que TU combles : les 23 d'habitude, six en express. */
 const casesActives = () => casesDuMode(G.mode);
-/** Les cinq réglages qui définissent LA PARTIE : ils n'existent que sur #partieModal. */
-const REGLAGES_PARTIE = new Set(['format', 'tirage', 'ligue', 'repechage', 'bonus']);
-/** Un démarrage à la fois : deux clics ne doivent pas mettre deux roulettes en vol. */
-let demarrageEnCours = false;
 /** Le premier vestiaire sorti — celui qui colore l'interface en tirage VESTIAIRE. */
 export const vestiaire = () => G.tirage[0] || null;
 /** Un renfort est fourni par le mode express : il occupe une case, ne coûte rien. */
@@ -1228,7 +1224,7 @@ async function continuerBoot(apres = null) {
   if (restored && restored.reprise) await restored.reprise();
   if (suite === 'nouvelle-saison') ouvrirNouvellePartie('SAISON');
   else if (suite === 'nouvelle-table') ouvrirNouvellePartie('TABLE');
-  else if (suite === 'rapide-table') { ouvrirNouvellePartie('TABLE'); (await chargerTable(suite)).jouerExhibition(); }
+  else if (suite === 'rapide-table') { ouvrirNouvellePartie('TABLE'); await jouerRapide(); }
 }
 /*
  * LES RUNS DE L'ANCIEN ROGUE (V28, tranche 4 ; JP, 9 nov. 2026 : *les runs en cours perdues, les médailles et le cartable
@@ -1335,7 +1331,7 @@ function setupEvents() {
   bindModal('synchroModal', null, 'closeSynchroBtn');
   bindModal('synchroQrModal', null, 'closeSynchroQrBtn', null, () => { $('synchroQr').innerHTML = ''; });
   // Un mode choisi au Menu ouvre l'écran « Nouvelle partie », réglé sur ce mode (S79).
-  bindModal('partieModal', null, 'closePartieBtn', semerBrouillon, oublierBrouillon);
+  brancherNouvellePartie(() => afficherMenu(contexteDuMenu({ enJeu: false })));
   const menuBtn = $('menuBtn');
   if (menuBtn) menuBtn.onclick = () => { saveGame(); afficherMenu(contexteDuMenu({ enJeu: true })); };
   // MES LIGNES AU REPÊCHAGE (S68) : réglées avant la saison, elles entrent
@@ -1348,92 +1344,12 @@ function setupEvents() {
   document.querySelectorAll('.seg').forEach(seg => {
     seg.querySelectorAll('button').forEach(b => {
       b.onclick = () => {
-        // Un réglage de PARTIE ne fait que garnir le brouillon : pas de
-        // newGame, et pas de render() non plus — reconstruire le bassin
-        // derrière une modale ouverte coûte un `ajusterCartes` pour rien.
-        if (REGLAGES_PARTIE.has(seg.dataset.opt)) { poserBrouillon(seg.dataset.opt, b.dataset.val); return; }
         setOption(seg.dataset.opt, b.dataset.val);
         syncOptionsUI();
         render();
       };
     });
   });
-
-  /*
-   * LE BOUTON DU PIED. C'est le SEUL endroit d'où part une partie neuve, et il
-   * ne peut pas partir deux fois : `demarrageEnCours` tient la porte pendant
-   * que les shards chargent. L'écran reste OUVERT pendant ce temps — il bloque
-   * le reste de l'interface, et si un shard ne répond pas on a encore un
-   * endroit où revenir.
-   */
-  // L'exhibition ne passe PAS par le pied : elle n'applique rien, elle ouvre
-  // un match. C'est un deuxième bouton, avec sa propre porte.
-  const ex = $('npExhibition');
-  if (ex) ex.onclick = () => chargerTable('rapide-table').then(m => m.jouerExhibition());
-  /*
-   * COMMENT ON JOUE, EN CINQ CARTES (S74). Pour un kid qui ouvre le jeu : la
-   * boucle entière, une carte par étape, en plein écran — à lire, pas à
-   * prendre. Par-dessus « Nouvelle partie », qui reste là dessous.
-   */
-  const aide = $('npAide');
-  if (aide) aide.onclick = () => ouvrirChoix({
-    ico: '❓', titre: 'Comment on joue', cartes: true, lecture: true, genre: 'aide', fermable: true, motFermer: 'Compris !',
-    recit: 'Cap 82-0, c\'est bâtir une équipe de vrais joueurs et aller chercher la Coupe. Balaie les cartes.',
-    options: [
-      { cle: 'a1', niveau: 1, ico: '🎰', nom: '1. Repêche', type: 'La roulette', texte: 'Elle sort une saison et un vrai club de la LNH. Dans son vestiaire, tu piges un joueur.' },
-      { cle: 'a2', niveau: 2, ico: '💰', nom: '2. Le plafond', type: '23 joueurs', texte: 'Signe-les tous sous le plafond salarial : trouver les aubaines, c\'est le métier.' },
-      { cle: 'a3', niveau: 2, ico: '🏒', nom: '3. Tes lignes', type: 'L\'alignement', texte: 'Chaque joueur à sa case. Les badges qui s\'accordent font une ligne qui joue ensemble ; un joueur mal placé rend moins.' },
-      { cle: 'a4', niveau: 3, ico: '⏩', nom: '4. La saison', type: '82 matchs', texte: 'Elle se joue d\'un coup. Ton classement dit si ton équipe tient.' },
-      { cle: 'a5', niveau: 4, ico: '🏆', nom: '5. La Coupe', type: 'Le but', texte: 'Les séries se regardent match par match. La Coupe est le vrai but ; le 82-0, le Graal.' },
-    ],
-    onChoix: () => {},
-  });
-
-  const go = $('npGo');
-  if (go) {
-    go.onclick = async () => {
-      if (demarrageEnCours || !G.brouillon) return;
-      const b = { ...G.brouillon };
-      // Le dé se jette ici, une fois : une partie « au hasard » repart toujours.
-      const auHasard = resoudreHasard(b);
-      const act = auHasard.length ? 'DEMARRER' : actionDuBouton(b);
-      if (act === 'RIEN') { closeModal('partieModal'); return; }
-      if (act === 'BONUS') {
-        // Le mode bonus ne touche pas au repêchage : c'est le seul réglage de
-        // partie qu'on bascule l'alignement à moitié bâti, et il le reste.
-        G.bonus = b.bonus;
-        closeModal('partieModal');
-        // Tout se redessine, pas seulement le bouton : depuis que le
-        // repêchage montre les nombres du plateau en Sur table, la carte, le
-        // tri, la case et les tuiles dépendent du mode bonus.
-        saveOpts(); saveGame(); syncOptionsUI(); render();
-        toast(b.bonus === 'TABLE'
-          ? 'Sur table : ton alignement ira jouer un tournoi de six clubs sur un plateau.'
-          : 'Le 82-0 : 82 matchs d\'un coup, puis les séries.');
-        return;
-      }
-      demarrageEnCours = true;
-      go.disabled = true;
-      try {
-        // Le toast ne dit que ce qu'on ne voit pas (1.0, J2-6g) : le hasard qui
-        // a choisi, ou une partie en cours qu'on vient d'effacer. Au premier tour
-        // d'une partie neuve, la roulette à l'écran suffit.
-        const effacee = !G.done && signes().length > 0;
-        // L'identité se choisit AVANT la roulette, par-dessus cet écran.
-        // Le 82-0 classique, c'est juste les joueurs : pas de carte d'identité (elle reste à Sur table).
-        const choix = b.bonus === 'TABLE' ? await choisirIdentite() : null;
-        await demarrerPartie({ ...b, identite: choix });
-        closeModal('partieModal');
-        if (auHasard.length || effacee) toast(`${auHasard.length ? `🎲 Le hasard a choisi ${auHasard.join(' et ')}. ` : ''}${MODES[b.mode].nom}${b.epoque ? ` · ${b.epoque}` : ''}${b.repechage === 'FRANCHISE' && FRANCHISES[b.franchise] ? ` · ${FRANCHISES[b.franchise].nom}` : ''} : la roulette repart à zéro.`);
-      } catch {
-        toast('Impossible de charger cette saison. Réessaie ou change de ligue.');
-      } finally {
-        demarrageEnCours = false;
-        go.disabled = false;
-        majPiedPartie();
-      }
-    };
-  }
 
   /*
    * LE RETOUR, UN NIVEAU À LA FOIS (1.0, R1, js/pile.js) : Échap, B, le bouton
@@ -2406,7 +2322,7 @@ async function reprendreAlignement(entree) {
  * renfort (il écrit dans le roster), puis la roulette. L'inverse écraserait
  * des signatures.
  */
-async function demarrerPartie(r = {}) {
+export async function demarrerPartie(r = {}) {
   if (r.mode && MODES[r.mode]) G.mode = r.mode;
   // La saison se valide ICI aussi : `boot` en était le seul garde-fou, et une
   // saison absente de l'index donne ZÉRO adversaire à `buildOpponents` — la

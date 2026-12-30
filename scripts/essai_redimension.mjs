@@ -12,6 +12,7 @@
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { exiger, informer, verdict } from './verdict.mjs';
+import { RAPIDE } from './lib/nouvelle_partie.mjs';
 const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright'); }
@@ -27,8 +28,8 @@ await page.goto(BASE + '/', { waitUntil: 'networkidle' });
 await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
 await page.click('#menuDepart [data-facon="table"]');
 await page.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]');
-await page.waitForSelector('#partieModal #npExhibition', { state: 'visible', timeout: 30000 });
-await page.click('#npExhibition');
+await page.waitForSelector(RAPIDE, { state: 'visible', timeout: 30000 });
+await page.click(RAPIDE);
 await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
 await page.waitForTimeout(1500);
 

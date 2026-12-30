@@ -353,7 +353,7 @@ const pct = x => nombre(Math.abs(x - 1) * 100);
     // Simulé : un match, une série, cent matchs (js/exhibition.js).
     [`une série 4 de 7, ou ${Number((src('js/exhibition.js').match(/jouerExhibition\(\[loc, vis\], graine, quoi, (\d+)\)/) || [])[1])} matchs`, /serie: \['Série 4 de 7'/.test(src('js/exhibition.js')), 'ce que Simulé joue'],
     // Sur table : le match au plateau s'appelle « match rapide » ; « exhibition » est à Simulé.
-    ['« Jouer un match rapide », dans sa Nouvelle partie', />Jouer un match rapide</.test(html) && /titre: 'Match rapide'/.test(src('js/modes-table.js')), 'le match rapide'],
+    ['« Match rapide », le premier choix de son menu', /C\.rangee\(\[\['facon', 'rapide', 'Match rapide'/.test(src('js/partie.js')) && /titre: 'Match rapide'/.test(src('js/modes-table.js')), 'le match rapide'],
   ];
   const faux = faitsVrais.filter(([t, ok]) => !brut.includes(t) || !ok).map(([t, ok, nom]) => `${nom} (${!brut.includes(t) ? `la page ne dit pas « ${t.slice(0, 60)} »` : 'le code ne le fait plus'})`);
   exiger('chaque phrase qui dit un fait est liée au code qui la rend vraie', faux.length === 0, faux.join(' · ') || `${faitsVrais.length} phrases`);

@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { autoRoster, registerHiddenRatings } from '../js/sim.js';
 import { equipeDeTable, nouveauMatch, eqDe, appliquerVol, appliquerEchec, iaTour, porteur } from '../js/table.js';
+import { LANCER, RAPIDE, tourner, auTournoi } from './lib/nouvelle_partie.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
@@ -251,19 +252,17 @@ await page.waitForTimeout(500);
 await page.click('#menuDepart [data-facon="table"]');
 await page.waitForTimeout(300);
 await page.click('#menuDepart .placard[data-affiche="match"] button.gold');
-await page.waitForSelector('#partieModal [data-opt="format"] button[data-val="EXPRESS"]', { timeout: 20000 });
+await page.waitForSelector(RAPIDE, { timeout: 20000 });
 await page.waitForTimeout(400);
-const lx = await page.evaluate(() => {
-  const b = document.getElementById('npExhibition'), r = b && b.getBoundingClientRect();
-  const pied = document.querySelector('#partieModal .choix-pied'), p = pied && pied.getBoundingClientRect();
-  const second = document.getElementById('npGo').getBoundingClientRect();
-  return r && r.height && p ? { bas: Math.round(r.bottom), pli: innerHeight, avant: r.top < second.top || r.left < second.left, or: getComputedStyle(b).backgroundColor !== getComputedStyle(document.getElementById('npGo')).backgroundColor } : null;
-});
+const pleins = () => page.evaluate(() => [...document.querySelectorAll('#partieModal .cd-pied .go')].map(b => { const r = b.getBoundingClientRect(); return { mot: b.textContent.trim(), bas: Math.round(r.bottom), pli: innerHeight }; }));
+const lx = await pleins();
 await capture('revue-8-nouvelle-partie');
-exiger('Nouvelle partie de Sur table : « Jouer un match rapide » en or au pied, avant le repêchage',
-  !!lx && lx.bas <= lx.pli && lx.avant && lx.or, lx ? `le bouton finit à ${lx.bas} px sur ${lx.pli}` : 'bouton caché');
-await page.click('#partieModal [data-opt="format"] button[data-val="EXPRESS"]');
-await page.click('#npGo');
+await auTournoi(page);
+const auTour = await pleins();
+exiger('Nouvelle partie de Sur table : le match rapide d\'abord, le tournoi à côté, un seul bouton plein chaque fois, au pied',
+  lx.length === 1 && lx[0].mot === 'Au jeu' && auTour.length === 1 && auTour[0].mot === 'Repêcher ton équipe' && [...lx, ...auTour].every(x => x.bas <= x.pli), [...lx, ...auTour].map(x => `« ${x.mot} » finit à ${x.bas} px sur ${x.pli}`).join(' ; '));
+await tourner(page, 'format', 'Express');
+await page.click(LANCER);
 await page.waitForTimeout(1500);
 const prendre = page.locator('#choixModal button:has-text("Prendre")');
 if (await prendre.count()) { await prendre.first().click(); await page.waitForTimeout(1500); }

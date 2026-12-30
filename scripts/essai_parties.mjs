@@ -17,6 +17,7 @@
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { exiger, informer, verdict } from './verdict.mjs';
+import { RAPIDE } from './lib/nouvelle_partie.mjs';
 
 const require = createRequire(import.meta.url);
 let pw;
@@ -44,7 +45,7 @@ const auMenu = () => p.evaluate(() => { const b = document.querySelector('#menuD
 async function commencerSurTable() {
   await p.click('#menuDepart [data-facon="table"]');
   await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]');
-  await p.waitForSelector('#partieModal #npExhibition', { state: 'visible', timeout: 30000 });
+  await p.waitForSelector(RAPIDE, { state: 'visible', timeout: 30000 });
 }
 
 await p.goto(BASE + '/');
@@ -64,7 +65,7 @@ exiger('son résumé compte les cases que tu signes, pas le renfort : 0 signé, 
 
 /* ---------- 4 : rechargé en plein match rapide ---------- */
 await commencerSurTable();
-await p.click('#npExhibition');
+await p.click(RAPIDE);
 await p.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
 const avant = (await index()).parties.length;
 await p.reload();

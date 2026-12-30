@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### « Nouvelle partie » en lignes (30 déc. 2026)
+
+JP, sur maquette : « Oui, comme sur l'image ». Le 82-0 et Sur table étalaient onze à treize gros boutons, orange pour l'un et rouges pour l'autre, avec deux boutons de départ au bas de Sur table. Chaque réglage est maintenant une ligne à flèches, comme dans « Un match », et l'image du mode prend la place gagnée. Écarté : garder tous les choix côte à côte (l'image rapetissait), offert sur la carte. Le bouton qui efface une partie n'est plus rouge : il porte le nombre de joueurs, à côté de « Reprendre ». Le devis : docs/refonte-v48-nouvelle-partie.md.
+
 ### Le même match partout (30 déc. 2026)
 
 JP : *je veux aussi que les in games soient plus proches*, puis, sur maquette, « Oui, partout ». Mesuré avant : trois pointages (le direct, Sur table, Sur glace, de 44 à 108 px), trois pauses et trois fins, chacune son HTML et son CSS. Une seule maison maintenant (js/pointage.js, docs/refonte-v47-le-meme-match.md). Le pointage de Sur glace passe de 100 à 48 px et ses tirs vont à la pause : ça défait *plus visible les stats in gameplay* (24 déc.), dit sur la carte. La stat en jeu vivait dans la rangée des tirs ; elle se colle sous le pointage et finit plus haut que l'ancien tableau. **Écarté.** Garder à Sur glace son tableau à deux rangées ; une pause en rail à gauche, au téléphone couché, pour elle seule. **Pas touché.** La glace, les boutons au doigt et leur place, les onglets du match à cartes pendant le jeu.

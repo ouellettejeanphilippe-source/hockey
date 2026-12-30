@@ -898,9 +898,8 @@ body .seg-wrap button em { font: 600 var(--t-1)/1.1 var(--display); letter-spaci
 .search .ico { width: 18px; height: 18px; }
 .search input { flex: 1; align-self: stretch; min-width: 0; background: none; border: 0; outline: none; padding: 0; font-size: var(--t-2); color: var(--encre); }
 .search input::placeholder { color: var(--encre-3); }
-.select, .opt-select { flex: 0 1 auto; min-height: 44px; padding: 0 var(--esp-3); border-radius: var(--r-1); border: 1px solid transparent; background: var(--fond-2); color: var(--encre); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; }
-.select:focus, .opt-select:focus { border-color: var(--choisi); outline: none; }
-.opt-select { flex: 1 1 100%; }
+.select { flex: 0 1 auto; min-height: 44px; padding: 0 var(--esp-3); border-radius: var(--r-1); border: 1px solid transparent; background: var(--fond-2); color: var(--encre); font: 700 var(--t-2)/1 var(--display); letter-spacing: 0.04em; }
+.select:focus { border-color: var(--choisi); outline: none; }
 input[type="range"] { accent-color: var(--or); }
 /* Une rangée d'option : le mot, la phrase, le réglage. */
 .options { display: flex; flex-direction: column; gap: var(--esp-3); }
@@ -1345,36 +1344,12 @@ body.menu-ouvert { overflow: hidden; }
 .synchro-qr { justify-self: center; width: min(100%, 300px); aspect-ratio: 1; border-radius: var(--r-1); overflow: hidden; }
 .synchro-qr svg { display: block; width: 100%; height: 100%; }
 
-/* ---- « Nouvelle partie » (#partieModal) : une feuille de réglages, le pied toujours en vue ---- */
-#partieModal .modal-sheet { max-width: 620px; }
-/* L'image du mode en bannière, celle de son affiche au titre : à droite, elle fond dans la feuille avant le nom. */
-#partieModal .choix-tete { position: relative; isolation: isolate; min-height: 104px; align-items: flex-end; overflow: hidden; }
-#partieModal .choix-tete::before { content: ""; position: absolute; z-index: -1; inset: 0 0 0 30%; background: center 24% / cover; -webkit-mask: linear-gradient(90deg, transparent, var(--noir-pur) 55%); mask: linear-gradient(90deg, transparent, var(--noir-pur) 55%); }
-#partieModal .choix-tete[data-mode="saison"]::before { background-image: url("img/actions/8475167.webp"); }
-#partieModal .choix-tete[data-mode="table"]::before { background-image: url("img/affiches/table.webp"); background-position: center 42%; }
-@media (orientation: landscape) and (max-height: 560px) { #partieModal .choix-tete { min-height: 60px; padding-block: var(--esp-2); } }
-#partieModal .choix-titre { font-size: var(--t-6); }
-#partieModal .choix-fermer { align-self: flex-start; background: color-mix(in srgb, var(--noir) 70%, transparent); }
-.np-body { flex: 1 1 auto; min-height: 0; gap: var(--esp-4); }
-.np-reprise { margin: 0; padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--or); color: var(--encre-2); font-size: var(--t-2); line-height: 1.45; }
-.np-aide { align-self: flex-start; background: var(--fond-2); border-color: transparent; font-size: var(--t-2); }
-/* Une rangée d'option : l'étiquette en capitales, le segment dessous, la liste sur sa propre ligne. */
+/* ---- « Nouvelle partie » (js/partie.js) : le cadre des menus (`.cd`), plein écran ---- */
+#partieModal { inset: 0; padding: 0; background: var(--ardoise); }
+.np { flex: 1 1 auto; align-self: stretch; min-width: 0; }
+.np [aria-busy="true"] { cursor: progress; }
 .opt-modes { flex-wrap: wrap; }
-.np-body .opt-text strong, #optionsModal .opt-text strong { font: 800 var(--t-1)/1.2 var(--display); letter-spacing: 0.12em; color: var(--encre-3); }
-.np-body .seg button:disabled { cursor: default; opacity: 0.4; }
-.np-lignee { display: block; flex: 1 1 100%; min-height: 1em; margin-top: var(--esp-1); color: var(--encre-2); font-size: var(--t-1); line-height: 1.4; }
-/* Le pied (`.choix-pied`) est un frère de .modal-body : seul le corps défile, le résumé et le verbe restent en vue. */
-.np-resume { font: 600 var(--t-2)/1.3 var(--display); letter-spacing: 0.02em; }
-.np-go { flex-direction: column; gap: 2px; background: var(--or); border-color: var(--or); color: var(--encre-sur-or); font-size: var(--t-4); letter-spacing: 0.08em; }
-.np-go:hover:not(:disabled) { background: color-mix(in srgb, var(--or) 88%, var(--encre)); }
-.np-go.second { background: var(--fond-2); border-color: var(--filet); color: var(--encre); font-size: var(--t-3); }
-.np-go.second:hover:not(:disabled) { background: var(--fond-3); }
-@media (min-width: 640px) { .choix-pied > #npExhibition { flex: 1 1 100%; margin-left: 0; } }
-.np-go-note { font: 600 var(--t-1)/1 var(--display); letter-spacing: 0; text-transform: none; opacity: 0.8; white-space: nowrap; }
-/* Le bouton qui efface le dit en rouge (ce qui coûte), jamais en vert. */
-.np-go.efface { background: var(--mauvais); border-color: var(--mauvais); color: var(--noir); }
-.np-go.efface:hover:not(:disabled) { background: color-mix(in srgb, var(--mauvais) 88%, var(--encre)); }
-.np-go:disabled { background: var(--fond-2); border-color: var(--filet); color: var(--encre-3); }
+#optionsModal .opt-text strong { font: 800 var(--t-1)/1.2 var(--display); letter-spacing: 0.12em; color: var(--encre-3); }
 
 /* ---- Les options (#optionsModal) : les mêmes rangées, le même segment ---- */
 #optionsModal .modal-sheet { max-width: 620px; }
@@ -5481,6 +5456,7 @@ button.ov-carte { cursor: pointer; }
 .cd-fleche { height: 44px; font: 700 var(--t-5)/1 var(--display); text-align: center; color: var(--or); }
 .cd-tourne > :is(select, .cd-tous) { min-width: 0; height: 44px; font-weight: 600; text-align: center; text-align-last: center; appearance: none; }
 .cd-tourne option { background: var(--fond-1); color: var(--encre); }
+.cd-ligne select { font: 700 var(--t-4)/1.1 var(--display); }
 .cd-tourne > b { font: 700 var(--t-4)/1.1 var(--display); }
 /* Une ligne d'option, une porte, une rangée de choix. */
 .cd-ligne { width: calc(100% - 2 * var(--esp-4)); min-height: 62px; margin: 0 var(--esp-4); padding: var(--esp-2) 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--esp-2); align-items: center; border-bottom: 1px solid var(--filet); }
@@ -5510,6 +5486,7 @@ button.ov-carte { cursor: pointer; }
 .cd .cd-pied .btn { flex: 1 1 0; min-height: 54px; padding: 0 var(--esp-2); border: 0; border-radius: var(--r-2); background: var(--fond-2); font: 700 var(--t-4)/1.1 var(--corps); letter-spacing: 0; }
 .cd .cd-pied .go { flex-grow: 2; background: var(--bon); color: var(--ardoise); }
 .cd .cd-pied .btn:active { transform: none; }
+.cd-pied .btn small { display: block; margin-top: 2px; font: 500 var(--t-2)/1.1 var(--corps); }
 /* En largeur (un téléphone couché, une tablette, l'ordinateur) : l'image à gauche, le menu à droite. */
 @media (orientation: landscape) and (min-width: 560px) {
   .cd { --menu: min(54%, 500px); }

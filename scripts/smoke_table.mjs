@@ -17,6 +17,7 @@
 
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
+import { LANCER, RAPIDE, auTournoi, tourner, valeur } from './lib/nouvelle_partie.mjs';
 import '../js/greffes.js';   // V25 : les greffes du Rogue se branchent sur le moteur
 
 const require = createRequire(import.meta.url);
@@ -126,8 +127,8 @@ console.log('1. #game visible');
    vient d'être vidé), il tire deux vrais clubs et ouvre le plateau tout de
    suite ; fermer le match le laisse se finir, et le mot du résultat offre un
    autre match. La partie en cours n'est pas touchée : zéro signé après. */
-await page.waitForSelector('#partieModal #npExhibition', { state: 'visible', timeout: 30000 });
-await page.click('#npExhibition');
+await page.waitForSelector(RAPIDE, { state: 'visible', timeout: 30000 });
+await page.click(RAPIDE);
 await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
 {
   // Au téléphone couché, la glace prend la hauteur à gauche : empilée sous l'en-tête, elle n'avait que 47 px de large (25 déc. 2026).
@@ -354,9 +355,24 @@ await page.waitForSelector('#menuDepart [data-facon="table"]', { timeout: 10000 
 await page.click('#menuDepart [data-facon="table"]');
 await page.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]');
 await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 });
-const choisi = await page.$eval('#partieModal [data-opt="bonus"] button[data-val="TABLE"]', b => b.classList.contains('on'));
+const choisi = /^Sur table/.test(await page.textContent('#partieModal h2'));
+await auTournoi(page);
+/*
+ * LE FORMAT : ÉCLAIR PAR DÉFAUT, ET CE TOURNOI-CI EN COMPLET, CHOISI (JP, 21 déc. 2026 : Éclair d'office). Un appareil neuf arrive en Éclair
+ * (essai_eclair le prouve aussi, sauvegardes comprises). Puis on tourne à « Complet » : les lancers de la Recrue plus bas (« il attaque
+ * encore », au moins 3) sont pensés pour un match de trois périodes, et la borne ne bouge pas.
+ */
+{
+  const lireFormat = async () => ({ format: await page.evaluate(async () => (await import('/js/game.js')).G.formatTable), dit: await valeur(page, 'taille') });
+  const d = await lireFormat();
+  if (d.format !== 'ECLAIR' || d.dit !== 'Éclair') errors.push(`un appareil neuf ne joue pas le tournoi sur table en Éclair : ${JSON.stringify(d)}`);
+  await tourner(page, 'taille', 'Complet');
+  const c = await lireFormat();
+  if (c.format !== 'COMPLET') errors.push(`choisir « Complet » ne donne pas Complet : ${JSON.stringify(c)}`);
+  console.log(`   le format : ${d.format} d'office, ${c.format} choisi pour ce tournoi`);
+}
 if (!choisi) errors.push('« Sur table » choisi au menu n\'arrive pas réglé dans l\'écran « Nouvelle partie »');
-await page.click('#npGo');
+await page.click(LANCER);
 // L'identité de départ (S73) : trois cartes avant la première roulette ; on prend la première.
 await page.waitForSelector('#choixModal:not([hidden]) .choix-sheet[data-genre="identite"] .tc', { timeout: 10000 });
 await page.click('#choixModal .tc [data-choix]');
@@ -407,26 +423,6 @@ console.log(`2. ${signed}/23 signés`);
 const libelle = await page.$eval('#mainBtn', b => b.textContent.trim());
 console.log(`3. le bouton dit : « ${libelle} »`);
 if (!/table/i.test(libelle)) errors.push('le bouton ne mène pas au tournoi sur table');
-
-/*
- * LE FORMAT : ÉCLAIR PAR DÉFAUT, ET CE MATCH-CI EN COMPLET, CHOISI (JP, 21 déc. 2026 : Éclair d'office). Un appareil neuf
- * doit arriver en Éclair, bouton allumé (essai_eclair le prouve aussi, sauvegardes comprises). Puis on touche
- * « Complet », comme un joueur aux options : les lancers de la Recrue plus bas (« il attaque encore », au moins 3)
- * sont pensés pour un match de trois périodes, et la borne ne bouge pas.
- */
-{
-  const lireFormat = () => page.evaluate(async () => {
-    const { G } = await import('/js/game.js');
-    const on = document.querySelector('[data-opt="formatTable"] button.on');
-    return { format: G.formatTable, bouton: on ? on.dataset.val : null };
-  });
-  const d = await lireFormat();
-  if (d.format !== 'ECLAIR' || d.bouton !== 'ECLAIR') errors.push(`un appareil neuf ne joue pas le tournoi sur table en Éclair : ${JSON.stringify(d)}`);
-  await page.evaluate(() => document.querySelector('[data-opt="formatTable"] button[data-val="COMPLET"]').click());
-  const c = await lireFormat();
-  if (c.format !== 'COMPLET' || c.bouton !== 'COMPLET') errors.push(`toucher « Complet » ne donne pas Complet : ${JSON.stringify(c)}`);
-  console.log(`   le format : ${d.format} d'office, ${c.format} choisi pour ce tournoi`);
-}
 
 /* ---------- le tournoi ---------- */
 await page.click('#mainBtn');

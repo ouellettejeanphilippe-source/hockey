@@ -19,6 +19,7 @@
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import { ciblesTropPetites } from './lib/cibles.mjs';
+import { LANCER, valeur, tourner, choisirLaLigue } from './lib/nouvelle_partie.mjs';
 
 // Playwright peut être installé globalement (npm root -g) plutôt que dans le dépôt
 const require = createRequire(import.meta.url);
@@ -311,7 +312,7 @@ await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 })
   const mesurer = () => page.evaluate(() => {
     const haut = el => (el ? Math.round(el.getBoundingClientRect().top) : null);
     const boutons = [...document.querySelectorAll('.topbar button, .topbar a')].filter(b => b.offsetParent);
-    return { partie: haut(document.querySelector('#partieModal')), boutons: boutons.length ? Math.min(...boutons.map(haut)) : null };
+    return { partie: haut(document.querySelector('#partieModal [data-np="fermer"]')), boutons: boutons.length ? Math.min(...boutons.map(haut)) : null };
   });
   const avant = await mesurer();
   await page.evaluate(n => document.documentElement.style.setProperty('--safe-area-inset-top', `${n}px`), BARRE);
@@ -335,7 +336,7 @@ await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 })
   const GESTES = 28;
   const mesurer = () => page.evaluate(() => {
     const bas = el => (el ? Math.round(innerHeight - el.getBoundingClientRect().bottom) : null);
-    return { navbar: bas(document.querySelector('#navbar')), partie: bas(document.querySelector('#partieModal')) };
+    return { navbar: bas(document.querySelector('#navbar')), partie: bas(document.querySelector('#partieModal [data-np="lancer"]')) };
   });
   const avant = await mesurer();
   await page.evaluate(n => document.documentElement.style.setProperty('--safe-area-inset-bottom', `${n}px`), GESTES);
@@ -354,7 +355,7 @@ await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 })
  * « Nouvelle partie », et « Compris ! » y ramène sans rien changer.
  */
 {
-  await _click('#npAide');
+  await _click('#partieModal [data-np="aide"]');
   await _wait('#choixModal:not([hidden]) .choix-sheet[data-genre="aide"] .tc', { timeout: 5000 });
   const n = await page.$$eval('#choixModal .tc', e => e.length);
   const lisibles = await page.$$eval('#choixModal .tc.lecture', e => e.length);
@@ -365,31 +366,35 @@ await page.waitForSelector('#partieModal', { state: 'visible', timeout: 30000 })
   else console.log('   « Comment on joue » : cinq cartes à lire, et « Nouvelle partie » reste ouverte dessous');
 }
 /*
- * DEUX LISTES QUI N'EXISTENT QUE QUAND ELLES SERVENT (1.0, J2-2) : la saison
- * et la franchise se montrent au choix qui les demande ; le résumé du pied se
- * lit en entier (deux lignes au plus), et la toute première partie dit
- * « première roulette ».
+ * UNE LIGNE PAR RÉGLAGE (30 déc. 2026, docs/refonte-v48-nouvelle-partie.md) : tout tient sans défiler, la franchise ne se montre qu'au choix
+ * qui la demande, « la saison » n'existe qu'avec une ligue fixée, aucun mot n'est coupé et chaque cible fait 44 px.
  */
 {
   const lu = () => page.evaluate(() => {
-    const vu = id => { const e = document.getElementById(id); return !!(e && e.offsetParent); };
-    const r = document.getElementById('npResume');
-    return { saison: vu('epoqueSelect'), franchise: vu('franchiseSelect'), coupe: r.scrollHeight > r.clientHeight + 1, note: (document.getElementById('npGoNote') || {}).textContent };
+    const n = document.querySelector('#partieModal .np'), c = n.querySelector('.cd-corps');
+    return { club: !!n.querySelector('.cd-club'), defile: c.scrollHeight > c.clientHeight + 1, go: n.querySelector('[data-np="lancer"]').textContent.trim(),
+      coupes: [...n.querySelectorAll('.cd-ligne *, .cd-pied *')].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map(e => e.textContent),
+      petits: [...n.querySelectorAll('button, select')].filter(e => { const r = e.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; }).map(e => e.textContent.slice(0, 20)) };
   });
-  const avant = await lu();
-  await _click('#partieModal .seg[data-opt="ligue"] button[data-val="UNE"]');
-  await page.waitForTimeout(120);
-  const une = await lu();
-  await _click('#partieModal .seg[data-opt="ligue"] button[data-val="TOUTES"]');
-  await page.waitForTimeout(120);
-  if (avant.saison || avant.franchise) errors.push(`« Nouvelle partie » montre une liste qui ne sert pas : saison ${avant.saison}, franchise ${avant.franchise}`);
-  if (!une.saison) errors.push('« Une saison » ne montre pas la liste des saisons');
-  if (avant.coupe || une.coupe) errors.push('le résumé de « Nouvelle partie » est coupé');
-  if (avant.note !== 'première roulette') errors.push(`la toute première partie ne dit pas « première roulette » : « ${avant.note} »`);
+  const tour = async () => { const vus = []; for (let k = 0; k < 3; k++) { vus.push(await valeur(page, 'repechage')); await _click('#partieModal [data-np="repechage"][data-v="1"]'); } return new Set(vus); };
+  const avant = await lu(), sans = await tour();
+  await choisirLaLigue(page, '1983-84');
+  const avec = await tour();
+  await tourner(page, 'repechage', 'Une franchise');
+  const franchise = await lu();
+  await _click('#partieModal [data-np="choisir"]');
+  await _click('#partieModal [data-np="prendre"][data-v="COL"]');
+  const club = await page.textContent('#partieModal .cd-club b');
   await sansDebordement('Nouvelle partie');
-  console.log(`   « Nouvelle partie » : les listes suivent le choix, le résumé tient, « ${avant.note} »`);
+  await tourner(page, 'repechage', 'Toutes');
+  await choisirLaLigue(page, '');
+  if (sans.has('La saison') || !avec.has('La saison')) errors.push(`le repêchage « La saison » ne suit pas la ligue : sans, ${[...sans]} ; avec, ${[...avec]}`);
+  if (avant.club || !franchise.club || club !== 'Avalanche') errors.push(`la franchise ne suit pas son choix : ${avant.club}, ${franchise.club}, « ${club} »`);
+  for (const [quand, l] of [['au départ', avant], ['avec une franchise', franchise]]) if (l.defile || l.coupes.length || l.petits.length) errors.push(`« Nouvelle partie » ${quand} : ${JSON.stringify(l)}`);
+  if (avant.go !== 'Commencer') errors.push(`la toute première partie ne dit pas « Commencer » : « ${avant.go} »`);
+  console.log('   « Nouvelle partie » : une ligne par réglage, tout tient sans défiler, la franchise suit son choix');
 }
-await page.click('#npGo');
+await page.click(LANCER);
 await sansIdentite();
 await page.waitForSelector('#partieModal', { state: 'hidden', timeout: 15000 });
 console.log('   écran « Nouvelle partie » : ouvert à la première visite, refermé');
@@ -1766,11 +1771,8 @@ if (enabled) {
    l'écran « Nouvelle partie », et RIEN ne s'applique avant le clic sur le pied
    — c'est tout l'objet de l'écran, et c'est ce que ce passage vérifie. */
 await nouvelleSaison();
-await page.waitForSelector('#partieModal .seg[data-opt="tirage"]', { state: 'visible', timeout: 10000 });
-await page.click('#partieModal .seg[data-opt="tirage"] button[data-val="LOTO"]');
-const armeLoto = await page.$eval('#partieModal .seg[data-opt="tirage"] button[data-val="LOTO"]', b => b.classList.contains('on'));
-if (!armeLoto) errors.push('le tirage « Loto » ne se marque pas dans l\'écran Nouvelle partie');
-await page.click('#npGo');
+await tourner(page, 'tirage', 'Loto');
+await page.click(LANCER);
 await sansIdentite();
 await page.waitForSelector('#partieModal', { state: 'hidden', timeout: 30000 });
 await page.waitForSelector('#rrL', { timeout: 30000 });
@@ -1956,10 +1958,9 @@ await page.screenshot({ path: 'scripts/smoke-loto.png', fullPage: false });
  * aucun test : le compteur, la roulette, le renfort et la simulation.
  */
 await nouvelleSaison();
-await page.waitForSelector('#partieModal .seg[data-opt="format"]', { state: 'visible', timeout: 10000 });
-await page.click('#partieModal .seg[data-opt="format"] button[data-val="EXPRESS"]');
-await page.click('#partieModal .seg[data-opt="tirage"] button[data-val="VESTIAIRE"]');
-await page.click('#npGo');
+await tourner(page, 'format', 'Express');
+await tourner(page, 'tirage', 'Vestiaire');
+await page.click(LANCER);
 await sansIdentite();
 await page.waitForSelector('#partieModal', { state: 'hidden', timeout: 30000 });
 await page.waitForTimeout(400);
@@ -2001,7 +2002,7 @@ await sansDebordement('express');
   const p = await ctx.newPage(), mot = () => p.waitForSelector('#stockagePlein', { timeout: 30000 }).then(() => true, () => false);
   await p.goto(base + '/', { waitUntil: 'networkidle' });
   await p.click('#menuDepart .placard[data-affiche="saison"] [data-menu="nouvelle"]');
-  await p.click('#npGo');
+  await p.click(LANCER);
   const dit = await mot();
   await p.waitForSelector('#rrS:not([disabled])', { timeout: 30000 });
   await p.evaluate(() => { globalThis.stockagePlein = false; document.querySelector('#rrS').click(); });

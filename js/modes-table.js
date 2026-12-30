@@ -12,7 +12,7 @@ import { nouvelleGraine } from './sim.js';
 import { state } from './data.js';
 import { ouvrirTable } from './plateau.js';
 import { $, G, applyTeamColors, buildOpponents, capLeft, closeModal, headshotHtml, openModal, rebatirAdversaires, saveGame, setOption, slotsLeft, toast } from './game.js';
-import { ouvrirNouvellePartie, syncOptionsUI } from './partie.js';
+import { epoqueDuBrouillon, ouvrirNouvellePartie, syncOptionsUI } from './partie.js';
 import { renderMain } from './alignement.js';
 import { lienJoueur } from './fiche.js';
 import { teamShort } from './bilan.js';
@@ -198,15 +198,12 @@ let exhibitionEnCours = false;
 export async function jouerExhibition({ memes = false } = {}) {
   if (exhibitionEnCours) return;
   exhibitionEnCours = true;
-  const bouton = $('npExhibition'), mot = bouton && bouton.firstElementChild;
-  const libelle = mot ? mot.textContent : '';
-  if (bouton) { bouton.disabled = true; mot.textContent = 'Tirage des clubs…'; }
   try {
     // La saison est celle que l'ÉCRAN montre tant que le brouillon existe :
     // l'exhibition suit ce qu'on lit, sans rien appliquer à la partie. Le
     // brouillon est jeté à la fermeture, donc « Un autre match » relit la
     // saison mémorisée au premier tirage.
-    const epoque = G.brouillon ? G.brouillon.epoque : exhibition ? exhibition.epoque : G.epoque;
+    const epoque = G.brouillon ? epoqueDuBrouillon() : exhibition ? exhibition.epoque : G.epoque;
     let A, B;
     if (memes && exhibition) ({ A, B } = exhibition);
     else {
@@ -235,7 +232,6 @@ export async function jouerExhibition({ memes = false } = {}) {
     });
   } finally {
     exhibitionEnCours = false;
-    if (bouton) { bouton.disabled = false; mot.textContent = libelle; }
   }
 }
 

@@ -1,32 +1,29 @@
 /*
- * L'ÉCRAN « NOUVELLE PARTIE » (sorti de js/game.js en 1.0) : on compose un
- * brouillon (format, tirage, ligue, repêchage), puis le pied lance la partie.
+ * L'ÉCRAN « NOUVELLE PARTIE » (docs/refonte-v48-nouvelle-partie.md ; JP, 30 déc. 2026, sur maquette : « Oui, comme sur l'image ») : les
+ * menus du 82-0 et de Sur table, sur le cadre des autres modes (js/cadre.js). On compose un brouillon, puis le bouton du pied lance.
+ *
+ * DEUX INVARIANTS. (1) Un réglage de PARTIE ne touche jamais `G` avant le bouton du pied, et UN SEUL `demarrerPartie()` part par clic :
+ * `occupe` tient la porte pendant que les shards chargent, l'écran reste ouvert. (2) Un réglage qui, changé, oblige à jeter l'alignement
+ * est un réglage de PARTIE ; ceux des options peuvent changer au milieu d'un tour sans rien perdre.
  */
 
 import { state } from './data.js';
+import { cadre, eq, imageDuMode, page, peindre } from './cadre.js';
+import { chargerTable } from './charge-table.js';
 import { FRANCHISES, saisonsDeFranchise } from './franchises.js';
+import { getTeamBand, getTeamLogoHtml } from './logos.js';
 import { MODES, modeDe, casesDuMode, REROLLS } from './sim.js';
 import { ouvrirChoix } from './gerant.js';
 import { identitesOffertes, IDENTITES } from './identites.js';
-import { esc, auHasard as rnd } from './util.js';
+import { auHasard as rnd, money, pluriel } from './util.js';
 import { pleinEcranPossible, installeEnPleinEcran } from './plein-ecran.js';
-import { $, G, normRepechage, openModal, signes } from './game.js';
+import { $, G, closeModal, demarrerPartie, normRepechage, openModal, render, saveGame, saveOpts, setOption, signes, toast } from './game.js';
 
-/* =====================================================================
-   L'ÉCRAN « NOUVELLE PARTIE » : on compose, puis on lance
-   =====================================================================
-   JP : *faire bouton new game aussi, qui permet de choisir les options du jeu
-   au lieu d'un menu option, pour faire plus « jeu »*.
-
-   DEUX INVARIANTS. (1) Un réglage de PARTIE ne touche jamais `G` avant le
-   bouton du pied, et UN SEUL `demarrerPartie()` part par clic — `setOption`
-   lançait un `newGame()` non attendu dans quatre branches, donc changer le
-   format puis le tirage mettait deux `chargerRenfort()` et deux `nextSpin()`
-   en vol, et le plus lent écrivait `G.tirage`. (2) Un réglage qui, changé,
-   oblige à jeter l'alignement est un réglage de PARTIE ; les quatre qui
-   restent dans les options peuvent changer au milieu d'un tour sans rien
-   perdre.
-   ===================================================================== */
+const C = cadre('np');
+let el = null, auTitre = null;            // l'écran ; ce que ‹ rouvre quand on vient du menu
+let pas = 'menu';                          // 'menu', ou 'clubs' : toutes les franchises
+let facon = 'rapide';                      // Sur table : 'rapide' ou 'tournoi'
+let venuDuMenu = false, occupe = '';       // `occupe` : ce que le bouton dit pendant que ça charge
 
 /*
  * « AU HASARD » (S78). JP : *ajouter random au mode saison années ou au mode
@@ -36,13 +33,9 @@ import { $, G, normRepechage, openModal, signes } from './game.js';
  * franchise — la sauvegarde ne connaît jamais « au hasard ».
  */
 const HASARD = 'HASARD';
-export function resoudreHasard(b) {
+function resoudreHasard(b) {
   const mots = [];
-  if (b.epoqueChoisie === HASARD || b.epoque === HASARD) {
-    const x = rnd(state.index.seasons);
-    if (b.epoque === HASARD) { b.epoque = x; mots.push(`la saison ${x}`); }
-    b.epoqueChoisie = x;
-  }
+  if (b.epoque === HASARD) { b.epoque = rnd(state.index.seasons); mots.push(`la saison ${b.epoque}`); }
   if (b.repechage === 'FRANCHISE' && b.franchise === HASARD) {
     b.franchise = rnd(Object.keys(FRANCHISES).filter(k => saisonsDeFranchise(k, state.index.seasons).length));
     mots.push(FRANCHISES[b.franchise].nom);
@@ -50,86 +43,27 @@ export function resoudreHasard(b) {
   return mots;
 }
 
+/* La saison du match rapide : celle que l'écran montre, le dé jeté. */
+export function epoqueDuBrouillon() { const b = { ...G.brouillon }; resoudreHasard(b); return b.epoque; }
+
 /** Les valeurs de départ viennent de l'état VIVANT, jamais des préférences. */
-export function semerBrouillon() {
-  const dernier = state.index.seasons[state.index.seasons.length - 1];
-  G.brouillon = {
-    mode: G.mode, epoque: G.epoque, repechage: G.repechage, franchise: G.franchise, bonus: G.bonus,
-    // La saison RETENUE, même quand la ligue est « toutes les époques » : un
-    // aller-retour ne doit pas ramener la dernière saison de la liste.
-    epoqueChoisie: G.epoque || dernier,
-  };
-  syncOptionsUI();
-  majPiedPartie();
-}
-
-export function oublierBrouillon() { G.brouillon = null; syncOptionsUI(); }
-
-export function poserBrouillon(key, val) {
-  const b = G.brouillon;
-  if (!b) return;
-  if (key === 'format' || key === 'tirage') {
-    // Le mode est le PRODUIT des deux : la clé se compose une seule fois, ici.
-    const M = MODES[b.mode] || MODES.CLASSIQUE;
-    b.mode = modeDe(key === 'format' ? val : M.format, key === 'tirage' ? val : M.tirage);
-  } else if (key === 'ligue') b.epoque = val === 'UNE' ? b.epoqueChoisie : null;
-  else if (key === 'repechage') {
-    b.repechage = normRepechage(val);
-    if (b.repechage === 'FRANCHISE' && !FRANCHISES[b.franchise]) b.franchise = ($('franchiseSelect') && $('franchiseSelect').value) || 'MTL';
-  }
-  else if (key === 'bonus') b.bonus = val === 'TABLE' ? 'TABLE' : 'SAISON';
-  syncOptionsUI();
-  majPiedPartie();
-}
+const semer = () => ({ mode: G.mode, epoque: G.epoque, repechage: G.repechage, franchise: FRANCHISES[G.franchise] ? G.franchise : 'MTL', bonus: G.bonus });
+const enPartie = () => !G.done && G.tirage.length > 0;
 
 /**
  * Ce que le bouton du pied va faire : RIEN (rien n'est signé et rien n'a
  * changé — on referme), BONUS (le seul réglage qui ne touche pas au
  * repêchage : on garde l'alignement) ou DEMARRER.
  */
-export function actionDuBouton(b) {
-  const enPartie = !G.done && G.tirage.length > 0;
+function actionDuBouton(b) {
   const memeRepechage = b.mode === G.mode && b.epoque === G.epoque && b.repechage === G.repechage
     && (b.repechage !== 'FRANCHISE' || b.franchise === G.franchise);
-  if (!enPartie || !memeRepechage) return 'DEMARRER';
+  if (!enPartie() || !memeRepechage) return 'DEMARRER';
   // Une partie encore vide qui n'a pas choisi son identité (S73) repart avec le
   // choix — même quand on ne bascule que le mode bonus : rien n'est perdu.
   if (!signes().length && G.identite === undefined) return 'DEMARRER';
   if (b.bonus !== G.bonus) return 'BONUS';
   return signes().length ? 'DEMARRER' : 'RIEN';
-}
-
-export function majPiedPartie() {
-  const b = G.brouillon;
-  if (!b) return;
-  const M = MODES[b.mode] || MODES.CLASSIQUE;
-  // Aucun chiffre recopié à la main : tout vient de MODES, casesDuMode et
-  // REROLLS. Une constante recopiée est une constante qui ment tôt ou tard —
-  // le dépôt en porte déjà la preuve dans deux `desc` de MODES.
-  $('npResume').textContent = [
-    `${casesDuMode(b.mode).length} cases`,
-    M.loto ? `3 clubs par case · ${M.relances} relances`
-      : `vestiaire complet · relances ${REROLLS.season}/${REROLLS.team}/${REROLLS.pass}`,
-    b.epoque === HASARD ? 'ligue 🎲 au hasard' : b.epoque ? `ligue ${b.epoque}` : 'toutes les époques',
-    b.repechage === 'FRANCHISE' && b.franchise === HASARD ? '🎲 une franchise au hasard'
-      : b.repechage === 'FRANCHISE' && FRANCHISES[b.franchise] ? FRANCHISES[b.franchise].nom
-      : b.epoque && b.repechage === 'TOUTES' ? 'repêchage toutes époques' : null,
-  ].filter(Boolean).join(' · ');
-
-  const n = signes().length;
-  const enPartie = !G.done && G.tirage.length > 0;
-  const rep = $('npReprise');
-  rep.hidden = !(enPartie && n > 0);
-  if (!rep.hidden) rep.textContent = `Une partie est en cours : ${n} joueur${n > 1 ? 's' : ''} signé${n > 1 ? 's' : ''}. Ferme cet écran (✕) pour y revenir.`;
-
-  const act = actionDuBouton(b);
-  const efface = act === 'DEMARRER' && enPartie && n > 0;
-  // Dans Sur table, l'or est au match rapide ; ce bouton-ci dit qu'il mène au repêchage.
-  $('npGoVerbe').textContent = efface ? 'Recommencer' : act === 'BONUS' ? 'Appliquer' : b.bonus === 'TABLE' ? 'Repêcher ton équipe' : 'Commencer';
-  // La note n'est JAMAIS vide : le bouton ne change pas de hauteur.
-  $('npGoNote').textContent = efface ? `efface ${n} joueur${n > 1 ? 's' : ''}`
-    : act === 'DEMARRER' ? (n === 0 && !G.done ? 'première roulette' : 'la roulette repart') : "rien n'est effacé";
-  $('npGo').classList.toggle('efface', efface);
 }
 
 /*
@@ -145,23 +79,169 @@ function modePour(bonus) {
   return bonus === vivant ? G.mode : (MODES[m[bonus]] ? m[bonus] : 'CLASSIQUE');
 }
 
+/* ---------- l'écran ---------- */
+
+/* Les choix d'une ligne, dans l'ordre des flèches : [valeur, son mot, ce que ça fait]. */
+const taille = (mode, mot) => `${casesDuMode(mode).length} ${mot}, ${money(MODES[mode].cap)}`;
+const FORMATS = [['COMPLET', 'Complet', taille('CLASSIQUE', 'joueurs')], ['EXPRESS', 'Express', taille('EXPRESS', 'cases')]];
+const TIRAGES = [['VESTIAIRE', 'Vestiaire', `Une équipe, ${REROLLS.season + REROLLS.team + REROLLS.pass} relances`], ['LOTO', 'Loto', `Trois équipes, ${MODES.LOTO.relances} relances`]];
+const TAILLES = [['ECLAIR', 'Éclair', 'Une période de 24 tours'], ['COMPLET', 'Complet', 'Trois périodes de 14 tours']];
+const REPECHAGES = [['TOUTES', 'Toutes', 'L\'équipe de rêve'], ['SAISON', 'La saison', 'Les clubs de l\'année'], ['FRANCHISE', 'Une franchise', 'Toute son histoire']];
+const ligues = () => [['', 'Toutes'], ...state.index.seasons.slice().reverse().map(x => [x, x]), [HASARD, 'Au hasard']];
+/* Sans ligue fixée, « la saison » ne veut rien dire : ce choix n'existe pas. */
+const repechages = b => REPECHAGES.filter(([v]) => v !== 'SAISON' || b.epoque);
+const repechageDe = b => (b.repechage === 'SAISON' && !b.epoque ? 'TOUTES' : b.repechage);
+const LES_FRANCHISES = Object.entries(FRANCHISES).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr')).map(([k]) => k);
+/* L'écusson et les couleurs d'une franchise : ceux de son dernier club (les Golden Seals n'ont pas de code à eux). */
+const dernier = k => FRANCHISES[k].codes.at(-1)[0];
+const court = k => FRANCHISES[k].nom.split(/ (?:de |des |du |d')/)[0];
+const suivant = (L, ici, sens) => L[(L.findIndex(x => x[0] === ici) + sens + L.length) % L.length][0];
+const ligneDe = (mot, L, ici, g) => { const x = L.find(c => c[0] === ici); return C.ligne(mot, x[2], x[1], g); };
+
+const ligneLigue = b => C.ligne('Ligue', b.epoque === HASARD ? 'Le dé la choisit au départ' : b.epoque ? 'La Coupe cette année-là' : `${state.index.seasons.length} saisons mêlées`, b.epoque || '', 'ligue', ligues());
+function lignesDuRepechage(b) {
+  const M = MODES[b.mode], F = FRANCHISES[b.franchise], parFranchise = repechageDe(b) === 'FRANCHISE';
+  return ligneDe('Alignement', FORMATS, M.format, 'format') + ligneDe('Tirage', TIRAGES, M.tirage, 'tirage') + ligneLigue(b) + ligneDe('Repêchage', repechages(b), repechageDe(b), 'repechage')
+    + (parFranchise ? C.clubs([F ? { k: 'f', qui: 'La franchise', nom: court(b.franchise), ecu: getTeamLogoHtml(dernier(b.franchise), 38), dit: F.lignee || F.nom, band: getTeamBand(dernier(b.franchise)), saison: '' }
+      : { k: 'f', qui: 'La franchise', nom: 'Au hasard', ecu: '🎲', dit: 'Le dé la choisit au départ', band: { bg: 'var(--ardoise-case)', ink: 'var(--encre)' }, saison: '' }]) : '');
+}
+
+/* Le pied d'un repêchage. Une partie entamée se reprend ; ce que le bouton plein efface est écrit dessus. */
+function piedDuRepechage(b) {
+  const n = signes().length, act = actionDuBouton(b), efface = act === 'DEMARRER' && enPartie() && n > 0;
+  const mot = occupe || (efface ? 'Recommencer' : act === 'BONUS' ? 'Garder mon équipe' : b.bonus === 'TABLE' ? 'Repêcher ton équipe' : 'Commencer');
+  return C.pied(efface ? C.bouton('reprendre', 'Reprendre', { eteint: !!occupe }) : '', C.bouton('lancer', mot, { plein: true, eteint: !!occupe, note: occupe ? '' : efface ? `efface ${pluriel(n, 'joueur')}` : act === 'BONUS' ? 'rien n\'est effacé' : '' }));
+}
+
+function dessiner() {
+  const b = G.brouillon, table = b.bonus === 'TABLE', titre = table ? 'Sur table' : 'Le 82-0';
+  if (pas === 'clubs') {
+    peindre(el, pas, C.tete({ retour: 'recule', dit: 'Revenir', titre: 'La franchise', sous: titre })
+      + `<div class="cd-corps"><div class="cd-lecture">${C.grille('f', LES_FRANCHISES.map(k => ({ v: k, nom: court(k), ecu: getTeamLogoHtml(dernier(k), 38), ici: k === b.franchise })), 'Les franchises')}</div></div>`
+      + C.pied(C.bouton('de', 'Une franchise au hasard')));
+    const ici = el.querySelector('.cd-grille [aria-pressed="true"]');
+    if (ici) { ici.style.cssText = eq(getTeamBand(dernier(b.franchise))); ici.focus(); }
+    return;
+  }
+  const rapide = table && facon === 'rapide', duree = ligneDe('Format', TAILLES, G.formatTable, 'taille');
+  const menu = table ? C.rangee([['facon', 'rapide', 'Match rapide', rapide], ['facon', 'tournoi', 'Tournoi', !rapide]], 'Ce qu\'on joue') + duree
+    + (rapide ? ligneLigue(b) + C.ligne('Les clubs', 'Au hasard, ou ton équipe si elle est complète') : lignesDuRepechage(b)) : lignesDuRepechage(b);
+  peindre(el, pas, C.tete({ retour: 'fermer', dit: 'Retour', titre, sous: rapide ? 'Match rapide' : table ? 'Tournoi' : 'Nouvelle partie', aide: { geste: 'aide', dit: 'Comment on joue' } })
+    + `<div class="cd-corps">${page(table ? imageDuMode('img/affiches/table.webp', '60% 50%') : imageDuMode('img/actions/8475167.webp', '50% 20%'), menu)}</div>`
+    + (rapide ? C.pied(C.bouton('rapide', occupe || 'Au jeu', { plein: true, eteint: !!occupe })) : piedDuRepechage(b)));
+}
+
+/* ---------- les gestes ---------- */
+
+function toucher({ np: g, v }) {
+  const b = G.brouillon, sens = Number(v);
+  if (!b || occupe) return undefined;
+  if (g === 'fermer') return closeModal('partieModal');
+  if (g === 'aide') return commentOnJoue();
+  if (g === 'reprendre') return sortir();
+  if (g === 'rapide') return jouerRapide();
+  if (g === 'lancer') return lancer();
+  const M = MODES[b.mode];
+  // Le mode est le PRODUIT des deux : la clé se compose une seule fois, ici.
+  if (g === 'format') b.mode = modeDe(suivant(FORMATS, M.format, sens), M.tirage);
+  else if (g === 'tirage') b.mode = modeDe(M.format, suivant(TIRAGES, M.tirage, sens));
+  else if (g === 'taille') setOption('formatTable', suivant(TAILLES, G.formatTable, sens));
+  else if (g === 'ligue') b.epoque = suivant(ligues(), b.epoque || '', sens) || null;
+  else if (g === 'repechage') { b.repechage = normRepechage(suivant(repechages(b), repechageDe(b), sens)); }
+  else if (g === 'voisin') b.franchise = suivant(LES_FRANCHISES.map(k => [k]), b.franchise, FRANCHISES[b.franchise] || sens > 0 ? sens : 0);
+  else if (g === 'choisir') pas = 'clubs';
+  else if (g === 'recule') pas = 'menu';
+  else if (g === 'prendre' || g === 'de') { b.franchise = g === 'de' ? HASARD : v; pas = 'menu'; }
+  else if (g === 'facon') facon = v;
+  return dessiner();
+}
+
+/* On entre dans la partie : ‹ ne rouvre plus le menu. */
+function sortir() { venuDuMenu = false; closeModal('partieModal'); }
+
+async function pendant(mot, faire) {
+  occupe = mot;
+  dessiner();
+  try { await faire(); } finally { occupe = ''; if (G.brouillon) dessiner(); }
+}
+
+/* LE MATCH RAPIDE : il n'applique rien à la partie, il ouvre un match (js/modes-table.js). */
+export const jouerRapide = () => pendant('Tirage des clubs…', async () => { const m = await chargerTable('rapide-table'); venuDuMenu = false; await m.jouerExhibition(); });
+
+/* LE SEUL endroit d'où part une partie neuve. */
+async function lancer() {
+  const b = { ...G.brouillon };
+  // Le dé se jette ici, une fois : une partie « au hasard » repart toujours.
+  const auHasard = resoudreHasard(b), act = auHasard.length ? 'DEMARRER' : actionDuBouton(b);
+  if (act === 'RIEN') { sortir(); return; }
+  if (act === 'BONUS') {
+    // Le mode ne touche pas au repêchage : l'alignement à moitié bâti le reste. Tout se redessine : la carte, le tri et les tuiles en dépendent.
+    G.bonus = b.bonus;
+    sortir();
+    saveOpts(); saveGame(); syncOptionsUI(); render();
+    toast(b.bonus === 'TABLE'
+      ? 'Sur table : ton alignement ira jouer un tournoi de six clubs sur un plateau.'
+      : 'Le 82-0 : 82 matchs d\'un coup, puis les séries.');
+    return;
+  }
+  await pendant('La roulette part…', async () => {
+    try {
+      // Le mot ne dit que ce qu'on ne voit pas (1.0, J2-6g) : le hasard qui a choisi, ou une partie en cours qu'on vient d'effacer.
+      const effacee = !G.done && signes().length > 0;
+      // L'identité se choisit AVANT la roulette, par-dessus cet écran ; le 82-0, c'est juste les joueurs, il n'en a pas.
+      const choix = b.bonus === 'TABLE' ? await choisirIdentite() : null;
+      await demarrerPartie({ ...b, identite: choix });
+      sortir();
+      if (auHasard.length || effacee) toast(`${auHasard.length ? `🎲 Le hasard a choisi ${auHasard.join(' et ')}. ` : ''}${MODES[b.mode].nom}${b.epoque ? ` · ${b.epoque}` : ''}${b.repechage === 'FRANCHISE' && FRANCHISES[b.franchise] ? ` · ${FRANCHISES[b.franchise].nom}` : ''} : la roulette repart à zéro.`);
+    } catch {
+      toast('Impossible de charger cette saison. Réessaie ou change de ligue.');
+    }
+  });
+}
+
+/* ---------- ouvrir, fermer ---------- */
+
+/* `titre` rouvre le menu : ‹, Échap et le retour d'Android y ramènent quand on en vient. */
+export function brancherNouvellePartie(titre) {
+  const modal = $('partieModal');
+  el = modal.firstElementChild;
+  auTitre = titre;
+  modal._auFermer = () => { G.brouillon = null; if (venuDuMenu) { venuDuMenu = false; auTitre(); } };
+  el.addEventListener('click', ev => { const x = ev.target.closest('[data-np]'); if (x) toucher(x.dataset); });
+  el.addEventListener('change', ev => { if (ev.target.dataset.liste === 'ligue' && !occupe) { G.brouillon.epoque = ev.target.value || null; dessiner(); } });
+}
+
+/* `bonus` : le mode choisi au menu. Sans lui (la fin d'une partie), celui qu'on vient de jouer. */
 export function ouvrirNouvellePartie(bonus = null) {
-  semerBrouillon();
-  // Du menu (S77) : la carte « Sur table » ouvre l'écran déjà réglé sur table, avec son propre format.
-  if (bonus && G.brouillon) { G.brouillon.bonus = bonus; G.brouillon.mode = modePour(bonus); syncOptionsUI(); majPiedPartie(); }
-  // Le titre dit le mode qu'on prépare.
-  const t = $('npTitre');
-  const table = !!G.brouillon && G.brouillon.bonus === 'TABLE';
-  if (t) { t.textContent = table ? 'Sur table' : 'Le 82-0'; t.closest('.choix-tete').dataset.mode = table ? 'table' : 'saison'; }
+  G.brouillon = semer();
+  venuDuMenu = !!bonus;
+  if (bonus) { G.brouillon.bonus = bonus; G.brouillon.mode = modePour(bonus); }
+  pas = 'menu'; occupe = '';
+  facon = bonus && !(enPartie() && signes().length) ? 'rapide' : 'tournoi';
+  dessiner();
   openModal('partieModal');
 }
+
+/* COMMENT ON JOUE, EN CINQ CARTES (S74) : la boucle entière, à lire, par-dessus « Nouvelle partie » qui reste là dessous. */
+const commentOnJoue = () => ouvrirChoix({
+  ico: '❓', titre: 'Comment on joue', cartes: true, lecture: true, genre: 'aide', fermable: true, motFermer: 'Compris !',
+  recit: 'Cap 82-0, c\'est bâtir une équipe de vrais joueurs et aller chercher la Coupe. Balaie les cartes.',
+  options: [
+    { cle: 'a1', niveau: 1, ico: '🎰', nom: '1. Repêche', type: 'La roulette', texte: 'Elle sort une saison et un vrai club de la LNH. Dans son vestiaire, tu piges un joueur.' },
+    { cle: 'a2', niveau: 2, ico: '💰', nom: '2. Le plafond', type: '23 joueurs', texte: 'Signe-les tous sous le plafond salarial : trouver les aubaines, c\'est le métier.' },
+    { cle: 'a3', niveau: 2, ico: '🏒', nom: '3. Tes lignes', type: 'L\'alignement', texte: 'Chaque joueur à sa case. Les badges qui s\'accordent font une ligne qui joue ensemble ; un joueur mal placé rend moins.' },
+    { cle: 'a4', niveau: 3, ico: '⏩', nom: '4. La saison', type: '82 matchs', texte: 'Elle se joue d\'un coup. Ton classement dit si ton équipe tient.' },
+    { cle: 'a5', niveau: 4, ico: '🏆', nom: '5. La Coupe', type: 'Le but', texte: 'Les séries se regardent match par match. La Coupe est le vrai but ; le 82-0, le Graal.' },
+  ],
+  onChoix: () => {},
+});
 
 /*
  * LE CHOIX DE L'IDENTITÉ (S73), en plein écran et en cartes : trois
  * identités tirées au hasard, ou « Pas de préférence ». Il se prend AVANT la
  * première roulette, pour que le tout premier tour la porte déjà.
  */
-export function choisirIdentite() {
+function choisirIdentite() {
   return new Promise(resolve => {
     ouvrirChoix({
       ico: '🧬', titre: 'Ton identité', cartes: true, genre: 'identite', fermable: true, motFermer: 'Pas de préférence',
@@ -174,12 +254,8 @@ export function choisirIdentite() {
   });
 }
 
+/* Les segments des options et de l'alignement montrent la valeur en cours. */
 export function syncOptionsUI() {
-  // Le BROUILLON gagne tant qu'il existe : l'écran montre ce qu'on est en
-  // train de composer, pas la partie en cours. `G` porte les mêmes noms de
-  // champs, donc une seule ligne suffit.
-  const src = G.brouillon || G;
-  const M = MODES[src.mode] || MODES.CLASSIQUE;
   const cur = {
     stats: G.statsProrata ? 'prorata' : 'real',
     salary: G.salaryMode,
@@ -189,76 +265,13 @@ export function syncOptionsUI() {
     sons: G.sons ? 'on' : 'off',
     pleinEcran: G.pleinEcran ? 'on' : 'off',
     niveauTable: G.niveauTable,
-    formatTable: G.formatTable,
-    format: M.format,
-    tirage: M.tirage,
-    ligue: src.epoque ? 'UNE' : 'TOUTES',
-    // Sans ligue fixée, « dans la saison » ne veut rien dire : le bouton allumé est « toutes les époques ».
-    repechage: src.repechage === 'FRANCHISE' ? 'FRANCHISE' : src.epoque ? src.repechage : 'TOUTES',
-    bonus: src.bonus,
     // L'onglet de l'Effectif (un état d'écran, pas un réglage) : sans lui, chaque toucher éteignait les quatre boutons.
     effectif: document.body.dataset.effectif || 'F',
   };
-  // L'essai sur table ouvre le plateau : il n'a de sens que dans Sur table (le menu a sa propre exhibition, au vrai moteur).
   // Le plein écran ne se montre que là où le navigateur le sait faire, et pas dans le jeu installé qui s'y ouvre déjà (js/plein-ecran.js).
   const pe = document.querySelector('#optionsModal [data-opt="pleinEcran"]');
   if (pe) pe.closest('.opt-row').hidden = !pleinEcranPossible() || installeEnPleinEcran();
-  const ex = $('npExhibition');
-  if (ex) ex.hidden = src.bonus !== 'TABLE';
-  $('npGo').classList.toggle('second', src.bonus === 'TABLE');
-  const format = document.querySelector('#partieModal .np-format');
-  if (format) format.hidden = src.bonus !== 'TABLE';
-  const sel = $('epoqueSelect');
-  if (sel) {
-    if (!sel.options.length) {
-      sel.innerHTML = `<option value="${HASARD}">🎲 Au hasard</option>` + state.index.seasons.slice().reverse().map(x => `<option value="${x}">${x}</option>`).join('');
-      // Choisir dans la liste ne relance plus rien : ça garnit le brouillon.
-      sel.onchange = () => {
-        if (!G.brouillon) return;
-        G.brouillon.epoqueChoisie = sel.value;
-        G.brouillon.epoque = sel.value;
-        majPiedPartie();
-      };
-    }
-    sel.value = (G.brouillon ? G.brouillon.epoqueChoisie : G.epoque) || state.index.seasons[state.index.seasons.length - 1];
-    // LA LISTE N'EXISTE QUE QUAND ELLE SERT (1.0, J2-2). Grisée, elle se
-    // lisait comme un réglage de plus à comprendre ; cachée, elle sort aussi
-    // de l'ordre de tabulation (`piegerFocus` filtre sur `offsetParent`), et
-    // c'est voulu : on ne tabule pas vers un réglage qui ne vaut rien.
-    sel.hidden = !src.epoque;
-    sel.disabled = false;
-  }
-  const rep = $('repechageRow');
-  if (rep) {
-    rep.hidden = false;
-    // « Dans la saison » demande une ligue fixée ; les deux autres valent toujours.
-    rep.querySelectorAll('.seg button').forEach(x => { x.disabled = x.dataset.val === 'SAISON' && !src.epoque; });
-  }
-  const fsel = $('franchiseSelect');
-  if (fsel) {
-    if (!fsel.options.length) {
-      fsel.innerHTML = `<option value="${HASARD}">🎲 Au hasard</option>` + Object.entries(FRANCHISES).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'))
-        .map(([k, F]) => `<option value="${k}">${esc(F.nom)}</option>`).join('');
-      // Choisir une franchise, c'est choisir ce repêchage-là.
-      fsel.onchange = () => {
-        if (!G.brouillon) return;
-        G.brouillon.franchise = fsel.value;
-        G.brouillon.repechage = 'FRANCHISE';
-        syncOptionsUI();
-        majPiedPartie();
-      };
-    }
-    fsel.value = (G.brouillon ? G.brouillon.franchise : G.franchise) || 'MTL';
-    fsel.hidden = src.repechage !== 'FRANCHISE';
-    fsel.disabled = false;
-    const F = FRANCHISES[fsel.value];
-    const lig = $('franchiseLignee');
-    if (lig) lig.textContent = src.repechage !== 'FRANCHISE' ? '' : fsel.value === HASARD ? 'Le dé choisit la franchise au départ.' : F && F.lignee ? F.lignee : '';
-  }
   document.querySelectorAll('.seg').forEach(seg => {
-    seg.querySelectorAll('button').forEach(b => {
-      b.classList.toggle('on', b.dataset.val === cur[seg.dataset.opt]);
-    });
+    seg.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.val === cur[seg.dataset.opt]); });
   });
 }
-
