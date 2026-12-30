@@ -59,6 +59,7 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 
 - **Une tuile par joueur, tout le club d'un coup d'œil** (`tuileEl`, js/alignement.js) : les 18 patineurs entiers à l'écran à 390 × 844, un joueur mal placé cerclé de rouge avec sa zone ; toucher un joueur met « Sa carte · Retirer · Lâcher » à la place des onglets, sans que rien ne bouge — `smoke`.
 - **« Tous les chiffres » garde les rangées au complet** (cotes, zones, départs, chimie) : une info qui n'entre pas dans une tuile vit là, elle ne disparaît pas. Le grand écran n'a que les rangées.
+- **Après la saison, les mêmes tuiles disent ce que chacun a fait** (JP, 30 déc. 2026, *Oui, les deux* ; `rangee`, js/bilan.js) : chaque trio sous son total de points, un visage, ses points, ses buts et ses passes, son +/− de la saison, 🩹 et les matchs ratés ; toute la tuile ouvre la fiche. Les matchs joués et les lancers sont dans Joueurs, dont les deux choix tiennent sur une rangée, sur un fond uni — `smoke`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
 

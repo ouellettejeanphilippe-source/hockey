@@ -20,6 +20,7 @@ import { deck, liste, cartesDeSaison, cartesDeMatch, brancherEntractes } from '.
 import { matchsJoues, profilDuClub, profilDeLigue, buildDuSoir, buildVide, ecartsDuSoir, dire } from './profil-style.js';
 import { getTeamBand, getTeamLogoHtml, teamSeasonUrl } from './logos.js';
 import { nomDuClub, courtDuClub } from './club.js';
+import { uniteNom } from './repechage.js';
 import { ouvrirSeries, saisonDesFeuilles } from './saison.js';
 import { hubActif } from './coquille.js';
 import { sensRarete } from './cartes.js';
@@ -695,14 +696,16 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
   // Le conseil nomme ce qui a coûté, avec ses chiffres (1.0, J2-18, js/recit.js).
   const note = conseilDuBilan(r, you, teams, calendrier);
 
-  const rows = SLOTS.filter(s => G.roster[s.i]).map(s => {
-    const p = G.roster[s.i];
-    const pmCls = (p.simPM || 0) > 0 ? 'pm-pos' : (p.simPM || 0) < 0 ? 'pm-neg' : '';
-    const pmStr = pmMatch(p.simPM || 0, p.simGP || 0);
-    const inj = p.simInj ? ` · <span class="inj">🩹 ${p.simInj} PJ ratés</span>` : '';
+  /*
+   * LA FEUILLE DE LA SAISON, LIGNE PAR LIGNE. Au téléphone, chaque unité est une rangée de tuiles sous son total de points
+   * (JP, 30 déc. 2026, sur maquette : *Oui, les deux*) ; ailleurs, la liste. Le même gabarit : la feuille de style le pose.
+   */
+  const rangee = s => {
+    const p = G.roster[s.i], pm = p.simPM || 0;
+    const inj = p.simInj ? `<span class="inj" title="${p.simInj} PJ ratés">🩹 ${p.simInj}<span class="rr-mot"> PJ ratés</span></span>` : '';
     const stats = p.p === 'G'
-      ? `${p.simGP || 0} PJ · ${p.simW || 0}-${p.simL || 0}-${p.simOTL || 0} · ${((p.simGA || 0) / Math.max(1, p.simGP || 1)).toFixed(2).replace('.', ',')} MBA · ${p.simSO || 0} BL${inj}`
-      : `${p.simGP || 0} PJ · <b>${p.simG || 0} B</b> ${p.simA || 0} A · <b>${p.simPTS || 0} PTS</b> · <span class="${pmCls}">${pmStr}</span>${inj}`;
+      ? `<span class="rr-plus">${p.simGP || 0} PJ</span><b class="rr-cle">${p.simW || 0}-${p.simL || 0}-${p.simOTL || 0}</b><span class="rr-ba">${((p.simGA || 0) / Math.max(1, p.simGP || 1)).toFixed(2).replace('.', ',')} MBA · ${p.simSO || 0} BL</span>${inj}`
+      : `<span class="rr-plus">${p.simGP || 0} PJ</span><span class="rr-ba"><b>${p.simG || 0} B</b> · ${p.simA || 0} A</span><b class="rr-cle">${p.simPTS || 0} <small>PTS</small></b><span class="rr-pm${pm ? (pm > 0 ? ' pm-pos' : ' pm-neg') : ''}">${signe(pm)}</span>${inj}<span class="rr-plus">${pluriel(p.simSH || 0, 'lancer')}</span>`;
     // LA FEUILLE DE MATCH EST UN CARTABLE (S76) : chaque rangée commence par la
     // carte du joueur en vignette — son visage, le métal de sa variante (S78,
     // js/rarete.js : la carte que la saison a posée sur lui).
@@ -710,8 +713,14 @@ export function renderResult(r, you, teams, leaders, calendrier = []) {
     return `<div class="rrow rr-cj">
       <span class="rr-carte cj-mini tc-${rar}" style="--team-band:${getTeamBand(p.t, p).bg}" title="${esc(sensRarete(rar))}">${headshotHtml(p)}</span>
       <div class="rn">${getTeamLogoHtml(p.t, 15, p)} ${lienJoueur(p, you, 'saison', `<span>${formatName(p.n)} <span class="sub">${esc(s.role)}</span></span>`)}</div>
-      <div class="rs">${stats}${p.p === 'G' ? '' : ` · <span class="sub">${pluriel(p.simSH || 0, 'lancer')}</span>`}</div>
+      <div class="rs">${stats}</div>
     </div>`;
+  };
+  const unites = new Map();
+  SLOTS.filter(s => G.roster[s.i]).forEach(s => { const nom = uniteNom(s); unites.set(nom, [...(unites.get(nom) || []), s]); });
+  const rows = [...unites].map(([nom, cases]) => {
+    const pts = cases.reduce((n, s) => n + (G.roster[s.i].simPTS || 0), 0);
+    return `<div class="rr-unite"><h4><span>${esc(nom)}</span>${cases[0].group === 'G' ? '' : `<b>${pluriel(pts, 'point')}</b>`}</h4><div class="rr-rang">${cases.map(rangee).join('')}</div></div>`;
   }).join('');
 
   // Chaque rangée du classement ouvre l'équipe : son alignement, ses 82
