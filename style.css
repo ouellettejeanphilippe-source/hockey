@@ -673,7 +673,28 @@ body.hub-cache #hubModal { display: none !important; }
 /* L'état vide d'une section. */
 .vide { max-width: 560px; margin: 9vh auto 0; padding: 0 var(--esp-4); text-align: center; }
 .vide-mot { font-size: var(--t-3); line-height: 1.5; color: var(--encre-2); margin: 0 0 var(--esp-4); }
-.vide-mot b { color: var(--or); font: 800 var(--t-4)/1 var(--display); }
+/* Le Bureau avant la saison : ce qui manque, les forces, les vedettes (js/alignement.js, `avantSaisonHtml`). */
+.avs { display: grid; gap: var(--esp-3); max-width: 560px; margin: 0 auto; padding: 0 var(--esp-3) var(--esp-4); }
+.avs .vide-mot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--esp-2); margin: 0; font: 700 var(--t-4)/1.2 var(--display); color: var(--encre); }
+.avs .vide-mot small { font-size: var(--t-2); color: var(--encre-2); }
+.avs .vide-btns .btn { flex: 1; min-height: 52px; }
+.avs-bloc { padding: var(--esp-3); border-radius: var(--r-1); background: color-mix(in srgb, var(--fond-1) 90%, transparent); }
+.avs-bloc h3 { display: flex; justify-content: space-between; margin: 0 0 var(--esp-2); font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--encre-2); }
+.avs-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.avs-cases button { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-2); min-height: 44px; padding: 0 var(--esp-2); border: 0; border-radius: var(--r-1); background: var(--fond-3); color: var(--encre); font: 700 var(--t-3)/1 var(--display); cursor: pointer; }
+.avs-cases b { color: var(--or); }
+.avs-bloc ul { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+.avs-bloc li { --ton: var(--or); display: grid; grid-template-columns: 92px minmax(0, 1fr) 34px; align-items: center; gap: var(--esp-2); font: 600 var(--t-3)/1 var(--display); }
+.avs-bloc li.bon { --ton: var(--bon); }
+.avs-bloc li.bas { --ton: var(--mauvais); }
+.avs-bloc li i { height: 7px; border-radius: var(--r-1); background: linear-gradient(var(--ton), var(--ton)) 0 / var(--part) 100% no-repeat var(--noir); }
+.avs-bloc li b { text-align: right; font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
+.avs-vedettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); }
+.avs-vedettes button { min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+@media (min-width: 680px) {
+  .avs { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; max-width: 860px; }
+  .avs > :is(.vide-mot, .vide-btns) { grid-column: 1 / -1; }
+}
 .vide-btns { display: flex; gap: var(--esp-3); justify-content: center; flex-wrap: wrap; }
 .vide-btns .btn { min-width: 160px; }
 /* L'entrée d'un écran, d'un volet : un fondu et une montée. */
