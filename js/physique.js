@@ -1577,6 +1577,29 @@ function fauteDeBaton(etat, s, p, protege, ev) {
     if (enMatch) punir(etat, s, 'cinglage', ev, p);
   }
 }
+/*
+ * LE DÉFENSEUR BATTU T'ACCROCHE (JP, 30 déc. 2026, sur carte : « Oui, environ une par match »). Tu portes la rondelle, lancé vers leur filet, et
+ * tu viens de passer un adversaire qui était devant toi (`BATTU.depuis` s au plus) : à `portee` m dans ton dos, il t'accroche `chance` des
+ * fois, plus souvent s'il est faible en Défense. Un dé par homme battu, jamais pour ton club ; il te retient à peine, et tu gardes la rondelle.
+ */
+export const BATTU = { devant: 3.5, depuis: 1, portee: 2.2, chance: 0.06, retient: 0.85 };
+function accrocherLeBattu(etat, ev) {
+  const p = etat.rondelle.porteur ? parId(etat, etat.rondelle.porteur) : null, M = etat.match;
+  if (!p || !M || M.ronde || M.enAttente || M.tirDePunition || etat.arret || !tienne(etat, p)) return;
+  const a = etat.equipes[p.equipe].attaque;
+  for (const s of etat.patineurs) {
+    if (!s.surGlace || s.equipe === p.equipe || s.auSol > 0) continue;
+    const d = hyp(s.x - p.x, s.y - p.y), avance = (s.x - p.x) * a;
+    if (avance > 0.3) { if (d < BATTU.devant) s.devantT = etat.t; continue; }
+    if (!(etat.t - s.devantT < BATTU.depuis) || avance > -0.4 || d > BATTU.portee || p.vx * a < FAUTES.rapide) continue;
+    s.devantT = -1;
+    if (etat.humains.includes(s.equipe) || etat.de() >= BATTU.chance * (1 - parQualite(s, HARPON_COTE.fautes)) * (etat.equipes[s.equipe].punitions || 1)) continue;
+    s.harpon = 0; s.petit = HARPON.duree;   // le bâton sort, pour le dessin
+    p.vx *= BATTU.retient; p.vy *= BATTU.retient;
+    punir(etat, s, 'accrochage', ev, p);
+    return;
+  }
+}
 /* Le bâton de `s` porterait-il, maintenant ? La rondelle du porteur adverse dans son couloir, découverte, ou son bâton à soulever : à une main, le doigt levé prend alors la rondelle au lieu de frapper (js/sur-glace.js `gesteAuLever`). */
 export function batonPorterait(etat, s) {
   const R = etat.rondelle, p = R.porteur ? parId(etat, R.porteur) : null;
@@ -3489,6 +3512,7 @@ function pas(etat, entrees, ev, aveugles) {
     patiner(s, toi && s.elan > 0 ? viserLEchec(etat, s, e) : e, etat.enJeu, !!etat.match && etat.match.periode >= 3);   // ta direction seulement, jamais celle de l'IA
   }
   collisions(etat, ev);
+  accrocherLeBattu(etat, ev);
   for (const s of etat.patineurs) if (s.surGlace) { bander(s, s.rayon, PATIN.bande); patineurContreFilet(s); }
   const avantX = etat.rondelle.x, avant = { dernier: etat.rondelle.dernier, porteur: etat.rondelle.porteur };
   rondelle(etat, toutes, ev);
@@ -3720,6 +3744,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `À reculons, la pointe et la poussée valent ${Math.round(PATIN.recul * 100)} %. Le souffle, la jauge sous ton joueur, va de 0 à 100 : une charge en prend ${SOUFFLE.charge}, une feinte ${SOUFFLE.feinte} ; il remonte ${dec(SOUFFLE.delai)} s après, de zéro à cent en ${SOUFFLE.retour} s, jusqu'aux jambes de la présence (au moins ${SOUFFLE.plancher}) ; vidé, ni charge, ni feinte avant ${SOUFFLE.reprise} ; en tournant à vitesse moyenne, les croisés poussent ${Math.round((PATIN.croise - 1) * 100)} % plus fort ; couper sec coûte ${Math.round(PATIN.virage * 100)} % de vitesse par radian ; un patineur plus léger que ${PATIN.masse} kg tourne un peu plus court (${Math.round(PATIN.agilite * 100)} % au plus), un plus lourd frappe plus fort sans patiner moins vite. Un harpon raté par-derrière sur le porteur l'accroche une fois sur ${Math.round(1 / HARPON.trebuche)} : deux minutes, ou un tir de punition sur une échappée. Le gardien se retire pour un sixième attaquant (l'IA, sous ${MATCH.retraitGardien} s, à un ou deux buts) ; une charge contre la bande pèse ${dec(CHUTE.bande)} fois ; une punition ne tombe que sur une charge voulue, le bouton pressé.`,
     `La lame tient la rondelle du côté de la main du joueur, à ${Math.round(BATON.cote * 100)} cm (un gaucher à gauche, comme la LNH le dit). Le revers — la rondelle de l'autre côté du corps, ou lancée à plus de ${Math.round(REVERS.angle * 57.3)}° du cap vers ce côté — part à ${Math.round(REVERS.tir * 100)} % de la vitesse et ${dec(REVERS.ecart)} fois plus écarté (la passe, ${Math.round(REVERS.passe * 100)} % et ${dec(REVERS.ecartPasse)} fois) ; le tir sur réception ne part que du coup droit. Plus lent que ${kmh(PROTEGE.vitesse)} km/h, un adversaire à ${dec(PROTEGE.pres)} m, le porteur protège : sa lame passe de l'autre côté du corps, et un harpon qui doit passer par son corps réussit ${Math.round(PROTEGE.harpon * 100)} % aussi souvent. Avec la rondelle, la lame part avant le corps : change de direction, elle va tout de suite de ce côté, jusqu'à ${dec(MANIEMENT.portee)} m, pendant que ton joueur tourne avec son erre ; un aller-retour vif de la direction feinte le gardien, qui pousse sur le premier mouvement de la rondelle et ne peut plus revenir (un grand gardien mord moins) ; tout droit, rien ne bouge ; la bouger sous un bâton collé peut la perdre, moins pour un manieur. La feinte déporte la lame de ${dec(FEINTE.ecart)} m pendant ${dec(FEINTE.duree, 2)} s (${dec(FEINTE.repos)} s avant la suivante), et ton joueur de ${dec(FEINTE.pas)} m du même côté. Ce que l'autre fait décide, sans dé : un harpon, un bâton soulevé ou une charge, en cours quand elle part ou lancés pendant elle, ratent, et celui qui s'est commis, à ${FEINTE.pres} m, reste planté ${dec(FEINTE.fige, 2)} s ; le défenseur qui attend n'est pas pris, et son harpon d'après se joue comme sans elle ; le gardien, qui suit la rondelle avec son retard, est emporté de ce côté : ramenée de l'autre, elle y trouve le filet ouvert. La passe laissée, le bâton tiré vers l'arrière : un coéquipier qui te suit, à ${LAISSEE.portee} m au plus et lancé à ${kmh(LAISSEE.suit)} km/h, la trouve à ${dec(LAISSEE.vitesse)} m/s.`,
     `Collé au porteur, de côté (ni devant lui ni dans son dos, à ${dec(LEVE.pres)} m au plus), ${T.harpon} lui soulève le bâton et lui prend la rondelle : sans contact ni punition, ${Math.round(LEVE.force * 100)} % de ce qu'un harpon ouvert réussirait, qu'il protège ou non (le harpon, lui, passe par son corps ${Math.round(PROTEGE.harpon * 100)} % aussi souvent). Un harpon raté a ses fautes, deux minutes : par-derrière sur un porteur lancé à plus de ${kmh(FAUTES.rapide)} km/h, l'accrochage (${Math.round(FAUTES.accroche * 100)} %) ; en fonçant sur lui à plus de ${kmh(FAUTES.fonce)} km/h, le cinglage (${dec(FAUTES.cinglage * 100)} %) ; à travers son corps, le bâton élevé (${Math.round(FAUTES.eleve * 100)} %).`,
+    `Passe un défenseur de vitesse, la rondelle sur ta lame : il t'accroche ${Math.round(BATTU.chance * 100)} fois sur 100, plus souvent s'il défend mal. Deux minutes, et tu gardes la rondelle tant qu'ils n'y touchent pas.`,
     `Le poke check tenu (${T.harpon}, sans la rondelle) garde ton bâton sorti à ${dec(GARDE.loin)} m, vers la rondelle ou du côté que tu pointes : il coupe les passes qui y passent, et l'ordinateur évite ces lignes. Il te coûte ${Math.round((1 - GARDE.vMax) * 100)} % de ta pointe.`,
     `Le double-échec : la mise en échec donnée pendant le coup de bâton, le manche à deux mains, pèse ${dec(DOUBLE.force, 2)} fois et se siffle ${Math.round(DOUBLE.siffle * 100)} fois sur 100 : deux minutes. Après le sifflet, le bouton d'échec à ${dec(RUDESSE.portee)} m d'un adversaire le bouscule : la rudesse, deux minutes sur-le-champ.`,
     `Se jeter devant un tir : sans la rondelle, ${T.recul ? `${T.echec} en reculant (${T.recul})` : 'à la manette ou au clavier, la mise en échec en reculant'} te couche ${dec(PLONGE.duree)} s en travers de ton cap ; ton corps bloque sur ${dec(PLONGE.long)} m les tirs plus bas que ${Math.round(PLONGE.haut * 100)} cm, puis tu te relèves.`,

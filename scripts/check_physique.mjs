@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { cibleDuTir, nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { BATTU, cibleDuTir, nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -2171,6 +2171,24 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   const face = v => (p, h) => { Object.assign(p, { x: 0, y: 0, cap: Math.PI, vx: -3, vy: 0 }); Object.assign(h, { x: -3.0, y: 0.25, cap: 0, vx: v, vy: 0 }); };
   const fonce = essais('cingle', 900, face(8)), arrete = essais('cingle-arrete', 300, face(0));
   exiger('le cinglage : un harpon raté en fonçant sur le porteur, au dé', taux(fonce, 'cinglage') > 0.5 * FAUTES.cinglage && taux(fonce, 'cinglage') < 1.7 * FAUTES.cinglage && !arrete.genres.cinglage, `${fonce.genres.cinglage || 0} sur ${fonce.rates} en fonçant (le dé : ${dec1(FAUTES.cinglage * 100)} %), ${arrete.genres.cinglage || 0} arrêté`);
+  // LE BATTU (`BATTU`, JP, 30 déc. 2026) : tu le passes de vitesse, il t'accroche au dé, le faible en Défense plus que le bon ; jamais quand l'ordinateur porte.
+  const battus = (graine, N, defense, toi) => {
+    const e = enScene(graine, null, 18), M = e.match, p = surGlace(e, 'A').find(s => s.poste === 'C'), h = surGlace(e, 'B').find(s => s.poste === 'D'), im = immobilesDe(e);
+    e.humains = toi ? ['A'] : []; h.p = { ...h.p, defense: defense / 20 };
+    let n = 0, garde = 0;
+    for (let i = 0; i < N; i++) {
+      M.enAttente = null; M.penalites = []; e.arret = null; e.enJeu = true; e.mej = null; e.controles.A = p.id;
+      const a = e.equipes.A.attaque, cap = a > 0 ? 0 : Math.PI;
+      for (const s of [p, h]) Object.assign(s, { surGlace: true, boxe: false, auSol: 0, elan: 0, harpon: 0, harponRepos: 9, lachee: 0, protege: false, feinte: 0, devantT: -9, lat: s.p.main * BATON.cote, av: BATON.lame[0] });
+      Object.assign(p, { x: -a * 1.5, y: 0, cap, vx: a * 9, vy: 0 }); Object.assign(h, { x: 0, y: 1.5, cap, vx: 0, vy: 0 });
+      const lm = lame(p); Object.assign(e.rondelle, { x: lm.x, y: lm.y, z: 0, vx: p.vx, vy: 0, porteur: p.id, passeDe: null, passeVers: null });
+      for (let k = 0; k < 20; k++) if (avancer(e, { ...im, [p.id]: { x: a, y: 0 }, [h.id]: { x: 0, y: 0 } }, DT).some(x => x.type === 'punition' && x.qui === h.id && x.genre === 'accrochage')) { n++; if (e.rondelle.porteur === p.id) garde++; break; }
+    }
+    return { taux: n / N, garde: garde / Math.max(1, n) };
+  };
+  const moyen = battus('battu', 1500, 10, true), faible = battus('battu-faible', 1500, 2, true), bon = battus('battu-bon', 1500, 20, true), ordi = battus('battu-ordi', 300, 2, false);
+  exiger('le défenseur que tu bats t\'accroche, au dé', moyen.taux > 0.6 * BATTU.chance && moyen.taux < 1.5 * BATTU.chance && moyen.garde === 1, `${dec1(moyen.taux * 100)} % (le dé : ${Math.round(BATTU.chance * 100)} %), la rondelle gardée ${Math.round(moyen.garde * 100)} %`);
+  exiger('… le faible en Défense plus que le bon, et jamais quand l\'ordinateur porte', faible.taux > 1.3 * bon.taux && !ordi.taux, `${dec1(faible.taux * 100)} % à 2, ${dec1(bon.taux * 100)} % à 20, ${ordi.taux} à l'ordinateur`);
 }
 {
   // LA BAGARRE : un gros coup (plus de BAGARRE.gros fois le seuil de chute) entre deux durs à cuire (Robustesse 18, trois
