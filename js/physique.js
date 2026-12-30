@@ -3690,7 +3690,7 @@ const dec = (v, n = 1) => v.toFixed(n).replace('.', ',');
  * par l'appareil (`touches`) : ceux de la manette par défaut, ceux de l'écran au doigt (`TOUCHES_DU_DOIGT` ; la revue du
  * 21 déc. 2026 : « X », « Y », « LB » au téléphone, des boutons qu'il n'a pas). Au doigt, on ne patine pas à reculons.
  */
-export const TOUCHES_DE_LA_MANETTE = { passe: 'A', tir: 'X', harpon: 'X', echec: 'B', changer: 'Y', trio: 'Y', recul: 'LB tenu' };
+export const TOUCHES_DE_LA_MANETTE = { passe: 'A ou RT', tir: 'X', harpon: 'RB', echec: 'B', changer: 'Y', trio: 'Y', recul: 'LB tenu' };
 export const TOUCHES_DU_DOIGT = { passe: 'Passe', tir: 'Tir', harpon: 'Harpon', echec: 'Échec', changer: 'Changer', trio: 'Trio', recul: null };
 export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
   const T = touches;
