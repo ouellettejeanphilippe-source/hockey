@@ -1917,6 +1917,16 @@ if (await page.$('.spin-identite')) errors.push('la roulette du 82-0 porte une i
   }
 }
 
+/* LA LOTO EN TROIS CARTES (lot 47) : au téléphone debout, une carte par choix, de front, et ses trois « Signer » à l'écran. */
+{
+  const main = await page.$$eval('#pool .pcard', l => l.map(c => {
+    const r = c.getBoundingClientRect(), b = c.querySelector('.btn-sign').getBoundingClientRect(), p = c.querySelector('.pcard-price').getBoundingClientRect();
+    return { haut: Math.round(r.top), large: Math.round(r.width), carton: c.querySelector('.carton').getBoundingClientRect().height > 100, signer: Math.round(b.height), vu: b.bottom <= document.querySelector('#navbar').getBoundingClientRect().top, prix: p.top >= b.top && p.bottom <= b.bottom && p.left >= r.left && p.right <= r.right };
+  }));
+  if (!main.length || main.length > 3 || main.some(c => c.haut !== main[0].haut || !c.carton || c.signer < 44 || !c.vu || !c.prix)) errors.push(`la Loto n'offre pas ses cartes de front : ${JSON.stringify(main)}`);
+  else console.log(`   la Loto : ${main.length} cartes de front, de ${main[0].large} px`);
+  await sansDebordement('la Loto');
+}
 const { signed: lotoSigned } = await drafter('loto');
 console.log(`5. loto : ${lotoSigned}/23 signés, relances restantes : ${(await page.textContent('#rrL .rr-count')).trim()}`);
 await page.screenshot({ path: 'scripts/smoke-loto.png', fullPage: false });

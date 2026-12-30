@@ -61,16 +61,37 @@ async function tirer(cote) {
   }
 }
 
-/* Ce que le club a vraiment fait cette saison-là : son meilleur pointeur et son gardien numéro un. */
-async function faits({ saison, club }) {
-  const e = await ctx.shard(saison);
-  const pool = e.byTeam[club] || [];
-  const meneur = pool.filter(p => p.p !== 'G').sort((a, b) => pts(b) - pts(a))[0];
-  const gardien = pool.filter(p => p.p === 'G').sort((a, b) => (b.gp || 0) - (a.gp || 0))[0];
-  return [
-    meneur ? `${nomCourt(meneur.n)} ${pts(meneur)} pts` : null,
-    gardien && gardien.sv ? `${nomCourt(gardien.n)} ${pct(gardien.sv)}` : null,
-  ].filter(Boolean).join(' · ');
+/*
+ * LE FACE-À-FACE (JP, 30 déc. 2026, sur maquette) : ce que les deux clubs ont vraiment fait cette saison-là, et qui surveiller.
+ * Un échangé compte pour sa part de matchs avec CE club (`gc`). Pas de fiche du club : un gardien de moins de dix matchs
+ * n'est pas aux données, et ses victoires manqueraient.
+ */
+function saisonDuClub(pool) {
+  const part = p => (p.gc ?? p.gp) / p.gp;
+  const patineurs = pool.filter(p => p.p !== 'G').sort((a, b) => pts(b) - pts(a));
+  const gardiens = pool.filter(p => p.p === 'G' && p.sv).sort((a, b) => (b.gc ?? b.gp) - (a.gc ?? a.gp));
+  const matchs = Math.max(...patineurs.map(p => p.gc ?? p.gp));
+  const parMatch = cle => patineurs.reduce((n, p) => n + (p[cle] || 0) * part(p), 0) / matchs;
+  const tirs = gardiens.reduce((n, p) => n + p.sa * part(p), 0);
+  return {
+    vedettes: [...patineurs.slice(0, 3), gardiens[0]].filter(Boolean),
+    chiffres: [parMatch('g'), patineurs.filter(p => p.g >= 30).length, tirs ? gardiens.reduce((n, p) => n + p.sv * p.sa * part(p), 0) / tirs : 0, parMatch('pim')],
+  };
+}
+const undecimal = x => x.toFixed(1).replace('.', ',');
+/* Une ligne : son nom, sa façon de s'écrire, et le plancher de sa barre (de ,850 à ,950, un pourcentage d'arrêts se compare). */
+const LIGNES = [['Buts par match', undecimal, 0], ['Buteurs de 30 et plus', String, 0], ["% d'arrêts", x => (x ? pct(x) : '–'), 0.85], ['Min. de punition', undecimal, 0]];
+function faceAFace(camps) {
+  const esc = ctx.esc;
+  const [v, l] = camps.map(c => saisonDuClub(c.joueurs));
+  const barre = (x, y, bas) => { const max = bas ? 0.95 : Math.max(x, y); return `<i class="${x > y ? 'mene' : ''}" style="--part:${max > bas ? Math.round(100 * Math.min(1, Math.max(0, x - bas) / (max - bas))) : 0}%"></i>`; };
+  const joueur = (p, c) => (p ? `<div class="exh-vedette" style="--ton:${c.vif}"><span class="exh-visage">${ctx.mug(p)}</span><span><b>${esc(nomCourt(p.n))}</b><small>${p.p === 'G' ? `${pct(p.sv)} en ${pluriel(p.gp, 'match')}` : `${p.g} B, ${p.a} A, ${pts(p)} pts`}</small></span></div>` : '<div></div>');
+  return `<section class="exh-duel" aria-label="Le face-à-face">
+    <h3 class="exh-cote-t">Leur vraie saison</h3>
+    <ul>${LIGNES.map(([mot, dire, bas], k) => { const x = v.chiffres[k], y = l.chiffres[k]; return `<li><b>${dire(x)}</b>${barre(x, y, bas)}<span>${mot}</span>${barre(y, x, bas)}<b>${dire(y)}</b></li>`; }).join('')}</ul>
+    <h3 class="exh-cote-t">À surveiller</h3>
+    <div class="exh-vedettes">${[0, 1, 2, 3].map(k => joueur(v.vedettes[k], camps[0]) + joueur(l.vedettes[k], camps[1])).join('')}</div>
+  </section>`;
 }
 
 /* L'alignement du club, bâti comme la ligue bâtit ses adversaires, sur des COPIES de ses joueurs. */
@@ -117,16 +138,15 @@ function fermer() {
 /* ------------------------------------------------------------------ */
 /* L'écran                                                              */
 /* ------------------------------------------------------------------ */
-async function bandeau(cote) {
+function bandeau(cote) {
   const c = choix[cote];
   const esc = ctx.esc;
   if (!c) return `<div class="exh-bandeau vide">Choisis un club</div>`;
   const b = ctx.band(c.club, c.saison);
-  const f = await faits(c);
   return `<button type="button" class="exh-bandeau" data-exh="ouvrir" data-cote="${cote}" aria-expanded="${ouvert === cote}"
       style="--eq-bg:${b.bg};--eq-ink:${b.ink};--eq-stripe:${b.stripe}">
     <span class="exh-logo">${ctx.logo(c.club, 44, c.saison)}</span>
-    <span class="exh-qui"><b>${esc(ctx.nom(c.club))}</b><small>${esc(c.saison)}${f ? ` · ${esc(f)}` : ''}</small></span>
+    <span class="exh-qui"><b>${esc(ctx.nom(c.club))}</b><small>${esc(c.saison)}</small></span>
     <span class="exh-changer" aria-hidden="true">${ouvert === cote ? '▲' : 'Changer'}</span>
   </button>`;
 }
@@ -155,15 +175,16 @@ async function dessiner() {
   const esc = ctx.esc;
   const cote = async k => `<section class="exh-cote" data-cote="${k}">
       <div class="exh-cote-t">${COTES[k].titre}</div>
-      ${await bandeau(k)}
+      ${bandeau(k)}
       ${ouvert === k ? await selecteur(k) : ''}
     </section>`;
   const pret = choix.vis && choix.loc;
   await actionsDisponibles();
   const camp = async k => ({ joueurs: (await ctx.shard(choix[k].saison)).byTeam[choix[k].club] || [], vif: couleurVive(choix[k].club, choix[k].saison) });
+  const camps = pret ? [await camp('vis'), await camp('loc')] : null;
   el.innerHTML = `<div class="exh-feuille">
     <header class="exh-tete">
-      ${pret ? faceAFaceHtml([await camp('vis'), await camp('loc')]) : ''}
+      ${camps ? faceAFaceHtml(camps) : ''}
       <div>
         <h2 class="exh-titre">🏟 Exhibition</h2>
         <p class="exh-sous">N'importe quels clubs, toutes les époques. Le vrai moteur, pour le fun : rien ne compte pour ta partie.</p>
@@ -181,6 +202,7 @@ async function dessiner() {
       <button type="button" class="btn" data-exh="fois"${pret ? '' : ' disabled'} title="Cent matchs joués par le moteur : les chances de chaque club">100 fois</button>
     </div>
     <div class="exh-resultat" aria-live="polite">${resultat ? rendreResultat() : ''}</div>
+    ${camps ? faceAFace(camps) : ''}
   </div>`;
   brancher();
 }
