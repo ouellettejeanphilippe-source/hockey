@@ -46,6 +46,11 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **La série tient dans sa carte** : sept cases, le score de ton club d'abord, vert gagné, rouge perdu, « P » en prolongation, « Ce soir » cerclé d'or ; une case jouée ouvre son sommaire. Pas de liste des matchs en dessous, ni de deuxième compte des victoires. Sous 1200 px, les boutons tiennent sur une rangée — `smoke`.
 - **Le rapport d'éclaireur en tableau** : sa vedette et son gardien, puis par ligne ce que la sienne fait bien et ta chimie en mots (`motChimie`), jamais en points. Ta série finie, les autres séries de la ronde prennent sa place.
 
+## Le direct au téléphone (JP, 30 déc. 2026)
+
+- **Le fil prend la largeur** : debout, l'heure et l'écusson partagent une colonne, les commandes une rangée (« La fin » à l'œil, « Passer à la fin » au lecteur d'écran), et l'état d'une série se lit dans ses points — `smoke`.
+- **La bannière d'un but ne cache rien** : ni la glace, ni la ligne du but, ni les commandes. Debout, elle tient dans la bande du filtre ; couché, dans celle d'en haut à droite, que les onglets prennent en pause et à la fin — `smoke`.
+
 ## Le bilan du 82-0 au téléphone (29 déc. 2026)
 
 - **La fiche et le rang se disent une fois** : dans le bilan, l'en-tête n'a que le club ; pendant les séries, il les reprend. Les six chiffres et les trois boutons secondaires tiennent sur une rangée chacun, et l'histoire de la saison commence dans les 480 premiers pixels — `smoke`.
