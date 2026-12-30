@@ -6644,3 +6644,26 @@ Mesuré sur quatre matchs de l'IA, écran de 412 × 800, les pouces retirés ; �
 ## Sur glace : les menus dans l'aréna, une saison courte (JP, 29 déc. 2026)
 
 Sur maquettes : « A : dans l'aréna » (écarté : les photos des vedettes). Une vingtaine de matchs tous joués sur la glace (écartés : l'année entière, les gros matchs seulement). « Non, le vrai club jusqu'au bout » : ni renfort ni blessé. *Series Comme irl, mais je peux choisir avant* : le format de l'époque d'office, plus court au choix. Le devis : `docs/refonte-v45-sur-glace-menus.md`.
+
+## La saison en cours entre à la mi-saison, comptée complète club par club (JP, 30 déc. 2026)
+
+JP : *je pense qu'on peut amener la saison en cours dans tous les modes de jeu comme on est à la mi saison et c'est un échantillon valable, on la considère comme complète par équipe selon le nombre de matchs joués de l'équipe*.
+
+**Ce que ça défait.** Le 25 nov., une saison n'entrait qu'une fois finie, parce qu'une lecture tronquée du lundi avait cassé main et qu'une carte de dix matchs se lisait fausse. Les deux causes sont réglées autrement : une lecture qui perd des joueurs ou des matchs ne s'écrit pas, et il faut 35 matchs par club.
+
+**La règle.** Un joueur porte `ge`, ses matchs ramenés à 84 selon ceux de son club (20 sur 40 : 42). Chaque seuil (« 20 matchs et plus », la charge d'un gardien, la présence) le lit par `matchsPleins`. Le minimum pour avoir une fiche suit : 5 matchs plutôt que 10. Le poids de l'échantillon (`FIABILITE`) garde les vrais matchs : 40 matchs restent moins sûrs que 82.
+
+**Mesuré** (32 clubs de 36 à 42 matchs) :
+
+| | 2025-26, finie | 2026-27, au 30 déc. |
+|---|---|---|
+| Fiches | 935 | 845 |
+| Patineurs fragiles ×2 et plus | 35 % | 35 % |
+| Clubs que le Rogue peut bâtir | 32 | 32 |
+| Force d'un club et son vrai classement (corrélation) | 0,78 | 0,81 |
+
+Avec les seuils laissés en matchs réels : 780 fiches, 30 % de fragiles et 29 clubs sur 32 au Rogue.
+
+**Les salaires** : MarkerZone publie 2026-27 (842 vrais salaires sur 845 fiches), au plafond officiel de 104 M$. Les deux Elias Pettersson, même nom et même club, se séparent par leur position ; 2024-25 et 2025-26 les confondent encore.
+
+**Ce que ça coûte.** Chaque lundi, les stats d'une carte de 2026-27 bougent, une run en cours comprise. Une fois la saison finie, elle ne bouge plus.

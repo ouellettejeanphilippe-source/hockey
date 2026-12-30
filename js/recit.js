@@ -24,7 +24,7 @@
 
 import { getTraits } from './traits.js';
 import { seasonLancers } from './ratings.js';
-import { avecArticle, cap, deNom, estElide, nomCourt, phraseDeClubs, pct3, estD as est_D, pluriel, pige, graineDeTexte as graine } from './util.js';
+import { avecArticle, cap, deNom, estElide, nomCourt, phraseDeClubs, pct3, estD as est_D, pluriel, pige, graineDeTexte as graine, matchsPleins } from './util.js';
 import { BLESSURES } from './sim.js';
 
 
@@ -355,7 +355,7 @@ export function filsDeSaison(calendrier, you, jusqua = Infinity) {
         oublier(e, 'sequence');
       }
       // LA DISETTE d'un vrai marqueur, et sa fin
-      const marqueur = (p.gp || 0) >= 20 && (p.g || 0) / p.gp >= FILS.disette.vrai;
+      const marqueur = matchsPleins(p) >= 20 && (p.g || 0) / p.gp >= FILS.disette.vrai;
       if (sesButs.length) {
         if (marqueur && e.sansBut.length >= FILS.disette.min) fils.delete(`disette|${p.n}`);
         if (marqueur && e.sansBut.length >= FILS.disette.min) pose(arc('disette', `${nc} trouve enfin le fond du filet, après ${e.sansBut.length} matchs de disette.`, 3 + e.sansBut.length / 6, e.sansBut.concat([ref]), { n: e.sansBut.length, fini: true }), false);

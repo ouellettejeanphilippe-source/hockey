@@ -19,7 +19,7 @@
  *      shard, donc rejouable hors ligne.
  */
 
-import { estD, borne as clamp, parMatch } from './util.js';
+import { estD, borne as clamp, parMatch, matchsPleins } from './util.js';
 
 // 32 (20 déc. 2026) : les shards portent les matchs de chaque joueur échangé avec chacun de ses clubs (`gc`, `gsc`) ; le calcul des cotes ne change pas,
 // la version vide le cache des navigateurs, qui garderaient des shards sans eux.
@@ -55,7 +55,7 @@ const SEASON_ERA_CAP = {
   '2013-14': 64_300_000,'2014-15': 69_000_000,'2015-16': 71_400_000,'2016-17': 73_000_000,
   '2017-18': 75_000_000,'2018-19': 79_500_000,'2019-20': 81_500_000,'2020-21': 81_500_000,
   '2021-22': 81_500_000,'2022-23': 82_500_000,'2023-24': 83_500_000,'2024-25': 88_000_000,
-  '2025-26': 95_500_000,
+  '2025-26': 95_500_000,'2026-27': 104_000_000,
 };
 
 /** Vrai si des salaires publiés existent pour la saison (1989-90 et après). */
@@ -175,7 +175,7 @@ function gabaritDeSaison(players) {
 
 export function mesuresDeSaison(players) {
   const out = new Map();
-  const reguliers = players.filter(p => p && p.p !== 'G' && (p.gp || 0) >= 20);
+  const reguliers = players.filter(p => p && p.p !== 'G' && matchsPleins(p) >= 20);
   if (!reguliers.length) return out;
   // Le différentiel du club, pour le corriger à moitié.
   // Le club : `t` dans le navigateur, `teams[0]` à l'étage 2 (joueurs repliés).
@@ -343,6 +343,7 @@ export const SEASON_LANCERS = {
   '2023-24': [29.12, 10.53, 1.75, 1.27, 0.48, 0.31, 0.428, 0.47, 0.215, 3.02, 20.97],
   '2024-25': [27.16, 10.96, 1.63, 1.24, 0.47, 0.31, 0.423, 0.42, 0.216, 2.71, 21.64],
   '2025-26': [26.94, 11.39, 1.58, 1.22, 0.48, 0.32, 0.422, 0.47, 0.222, 2.88, 21.11],
+  '2026-27': [26.69, 11.62, 1.59, 1.21, 0.49, 0.33, 0.421, 0.49, 0.230, 2.96, 21.92],
   /* </lancers> */
 };
 
@@ -518,9 +519,9 @@ export function archetypeKey(p) {
     const charge = (p.sa || 0) / gp / 28.5;      // rondelles vues, en écart à la ligue
     // Le % d'arrêts d'un gardien à douze départs ne veut rien dire : le mur
     // demande donc un vrai échantillon en plus d'un vrai écart.
-    if (gp >= 25 && ecart >= 0.012) return 'WALL';
+    if (matchsPleins(p) >= 25 && ecart >= 0.012) return 'WALL';
     if (charge >= 1.10 && ecart >= 0.004) return 'ACROBAT';  // bombardé et il tient
-    if (gp >= 55) return 'WORKHORSE';            // il joue tous les soirs
+    if (matchsPleins(p) >= 55) return 'WORKHORSE';            // il joue tous les soirs
     return 'HYBRID_G';
   }
 
@@ -697,7 +698,7 @@ const usageSansGlace = (e, matchs) => parMatch(e, 'pt') + parMatch(e, 'sh') / 10
  */
 const PAIRES_DU_TOP = 3;
 function deuxCotes(club, usage) {
-  const top = club.filter(e => (e.gp || 0) >= MATCHS_REGULIER).sort((a, b) => usage(b) - usage(a)).slice(0, 2 * PAIRES_DU_TOP);
+  const top = club.filter(e => matchsPleins(e) >= MATCHS_REGULIER).sort((a, b) => usage(b) - usage(a)).slice(0, 2 * PAIRES_DU_TOP);
   for (const cote of ['LD', 'RD']) for (const e of top.filter(x => x.np === cote).slice(PAIRES_DU_TOP)) e.dc = 1;
 }
 function zonesDuDeploiement(entries) {
@@ -713,7 +714,7 @@ function zonesDuDeploiement(entries) {
   }
   for (const [k, club] of parClub) {
     const pos = k.endsWith('|D') ? 'D' : 'F';
-    const reguliers = club.filter(e => (e.gp || 0) >= MATCHS_REGULIER).map(usage);
+    const reguliers = club.filter(e => matchsPleins(e) >= MATCHS_REGULIER).map(usage);
     for (const e of club) {
       const u = usage(e), rang = 1 + reguliers.filter(t => t > u).length;
       const bornes = RANGS_DE_ZONE[pos];
@@ -1194,12 +1195,12 @@ function rateGoalies(rows) {
  * peloton (Gretzky 1982 n'est pas juste « premier »).
  */
 
-/** Nombre de matchs d'une saison écourtée, sinon 82 (80 avant 1992-93, sans effet ici). */
+/** Nombre de matchs d'une saison écourtée, sinon 82 (80 avant 1992-93, sans effet ici), 84 depuis 2026-27. */
 export function seasonGames(season) {
   if (season === '1994-95' || season === '2012-13') return 48;
   if (season === '2020-21') return 56;
   if (season === '2019-20') return 70;
-  return 82;
+  return season >= '2026-27' ? 84 : 82;
 }
 
 /**
@@ -1209,6 +1210,7 @@ export function seasonGames(season) {
  *   par équipe), portant o, d, r, c, sp et les stats du shard.
  * `opts.salaries` : { cap, players: { [id]: salaireÉpoque } } ou null —
  *   salaires réels publiés, convertis au prorata du plafond de l'année.
+ * `opts.enCours` : { [club]: { gp } } de la saison qui se joue encore, ou rien.
  * `opts.firstSeason` : { [id]: annéeDeDébut } ou null — première saison
  *   à 10+ matchs dans la base, pour les contrats d'entrée.
  * `opts.entryYear` : { [id]: annéeD'entréeEstimée } ou null — cohorte
@@ -1384,7 +1386,7 @@ function scorePatineur(p, ctx) {
   const pm = fiable(gp, ((p.pm || 0) - LISSAGE_EQUIPE * (ctx.pmEquipe.get(p.t ?? p.teams?.[0]) || 0)) / gp, 0);
   // Des minutes inférées (`toiE`) ne font pas la valeur : prédites des points et des lancers, elles compteraient la
   // production deux fois, et la force des clubs d'avant 1997-98 suivait moins bien leur classement (0,81 → 0,79).
-  const usage = p.toi && !p.toiE ? fiable(gp, p.toi / (est_D ? 21 : 16)) : gp / ctx.games;
+  const usage = p.toi && !p.toiE ? fiable(gp, p.toi / (est_D ? 21 : 16)) : matchsPleins(p) / ctx.games;
 
   // Racine sur la production : l'écart entre le 1er et le 20e marqueur compte
   // plus que celui entre le 200e et le 220e, mais pas au carré.
@@ -1402,7 +1404,7 @@ function scorePatineur(p, ctx) {
 function scoreGardien(p, ctx) {
   const svLigue = 1 - (seasonLancers(p.s || ctx.season)[1] || 10.5) / 100;
   const ecart = fiable(p.gp || 0, ((p.sv ?? svLigue) - svLigue) / 0.020, 0);
-  const charge = clamp((p.gp || 0) / ctx.games / 0.55, 0, 1.4);
+  const charge = clamp(matchsPleins(p) / ctx.games / 0.55, 0, 1.4);
   return 0.72 * clamp(ecart, -2.5, 2.5) + 0.28 * charge * 2.5;
 }
 
@@ -1436,6 +1438,11 @@ function valeurDeSaison(players, season, games) {
 function finalizeSeason(players, season, opts = {}) {
   const year = parseInt(season.slice(0, 4), 10);
   const games = seasonGames(season);
+  // La saison en cours compte comme complète, club par club (`matchsPleins`, js/util.js) ; un échangé, sur le club qui a le plus joué.
+  for (const p of players) {
+    const club = opts.enCours ? Math.max(0, ...p.teams.map(t => opts.enCours[t]?.gp || 0)) : 0;
+    if (club) p.ge = Math.min(games, Math.round((p.gp || 0) * games / club)); else delete p.ge;
+  }
 
   const salaries = opts.salaries || null;
   const refCap = (salaries && salaries.cap) || eraCapFor(season);
@@ -1555,14 +1562,16 @@ function collapseByTeam(entries) {
  * Assemble un shard de saison à partir des stats brutes de l'API.
  */
 export function buildSeasonShard(label, skaterRows, goalieRows, realtimeById, minGP, opts = {}) {
+  // `du` : le jour où une saison encore en cours a été lue ; une saison finie n'en a pas.
+  const du = opts.du ? { du: opts.du } : {};
   const skaters = skaterRows.filter(r => (r.gamesPlayed || 0) >= minGP);
   const goalies = goalieRows.filter(r => (r.gamesPlayed || 0) >= minGP);
-  const players = finalizeSeason([...rateSkaters(skaters, realtimeById), ...rateGoalies(goalies)], label, opts);
+  const players = finalizeSeason([...rateSkaters(skaters, realtimeById), ...rateGoalies(goalies)], label, { ...opts, enCours: opts.du ? opts.avantages : null });
   // `an` : par équipe, matchs, occasions et buts en avantage numérique de la
   // saison (team/powerplay), quand l'API les donne. `build_lancers.mjs` en
   // tire les deux derniers nombres d'époque de SEASON_LANCERS.
   const an = opts.avantages && Object.keys(opts.avantages).length ? { an: opts.avantages } : {};
-  return { season: label, minGP, v: RATINGS_VERSION, ...an, players: zonesDuDeploiement(expandByTeam(players, label)) };
+  return { season: label, minGP, v: RATINGS_VERSION, ...du, ...an, players: zonesDuDeploiement(expandByTeam(players, label)) };
 }
 
 /**
@@ -1572,6 +1581,6 @@ export function buildSeasonShard(label, skaterRows, goalieRows, realtimeById, mi
  */
 export function rerateShard(shard, opts = {}) {
   glaceInferee(shard.players);
-  const players = finalizeSeason(collapseByTeam(shard.players), shard.season, opts);
-  return { season: shard.season, minGP: shard.minGP, v: RATINGS_VERSION, ...(shard.an ? { an: shard.an } : {}), players: zonesDuDeploiement(expandByTeam(players, shard.season)) };
+  const players = finalizeSeason(collapseByTeam(shard.players), shard.season, { ...opts, enCours: shard.du ? shard.an : null });
+  return { season: shard.season, minGP: shard.minGP, v: RATINGS_VERSION, ...(shard.du ? { du: shard.du } : {}), ...(shard.an ? { an: shard.an } : {}), players: zonesDuDeploiement(expandByTeam(players, shard.season)) };
 }

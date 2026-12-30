@@ -1,7 +1,7 @@
 /*
  * LA VRAIE FICHE DE CHAQUE CLUB, saison par saison (JP, 25 déc. 2026 : *comparer fiches des équipes cette année là*) → data/fiches.json.
  *   { saison: { TAG: [victoires, défaites, nulles, défaites en prolongation, points, buts pour, buts contre, rang dans la ligue] } }
- * Le classement du dernier jour de la saison, dans l'API publique de la LNH. Se lance à la main : node scripts/fiches.mjs
+ * Le classement du dernier jour de la saison (de la veille, pour celle qui se joue encore), dans l'API publique de la LNH. Se lance à la main : node scripts/fiches.mjs
  */
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
@@ -16,7 +16,8 @@ async function lire(url) {
     await new Promise(ok => setTimeout(ok, 1500 * 2 ** i));
   }
 }
-const fins = Object.fromEntries((await lire(`${API}/standings-season`)).seasons.map(s => [String(s.id), s.standingsEnd]));
+const HIER = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+const fins = Object.fromEntries((await lire(`${API}/standings-season`)).seasons.map(s => [String(s.id), s.standingsEnd < HIER ? s.standingsEnd : HIER]));
 const fiches = {}, manque = [];
 for (const f of readdirSync(new URL('seasons/', racine)).sort()) {
   const saison = f.replace('.json', ''), an = Number(saison.slice(0, 4)), fin = fins[`${an}${an + 1}`];

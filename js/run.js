@@ -42,10 +42,9 @@ import { JETONS, habillerLaLigue, editionDansLaLigue, chiffresDuSoirDe, ecussons
 import { REGLES_DU_COACH } from './coachs.js';
 import { MEDAILLES_ACTE, PRIX_PIECE, jeuDuRival, dominanteDe, recompenseDeLElite, perteDeLElite } from './actes.js';
 import { chanceDUnSoir } from './pronostic.js';
-import { seasonGames } from './ratings.js';
 import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
 import { EDITIONS, NOM_VARIANTE } from './rarete.js';
-import { hache, borne, generateur } from './util.js';
+import { hache, borne, generateur, matchsPleins } from './util.js';
 
 /* ---------- les réglages (docs/refonte-v30-2.md § 8) ---------- */
 export const RUN = {
@@ -144,7 +143,7 @@ const ECHELLE = [[0, 0.775], [0.05, 0.875], [0.1, 0.875], [0.15, 0.925], [0.2, 0
   [0.55, 3.15], [0.6, 3.625], [0.65, 4.35], [0.7, 4.975], [0.75, 5.7], [0.8, 6.25], [0.85, 6.95], [0.9, 8.1], [0.95, 9.675], [0.98, 11], [1, 14.65]];
 const REGULIERS = new Map();   // saison → les salaires de ses réguliers, triés
 function rangDeSalaire(donnees, p) {
-  if (!REGULIERS.has(p.s)) REGULIERS.set(p.s, donnees.shard(p.s).players.filter(x => (x.gp || 0) >= (x.p === 'G' ? 10 : 30)).map(x => x.$ || 0).sort((a, b) => a - b));
+  if (!REGULIERS.has(p.s)) REGULIERS.set(p.s, donnees.shard(p.s).players.filter(x => matchsPleins(x) >= (x.p === 'G' ? 10 : 30)).map(x => x.$ || 0).sort((a, b) => a - b));
   const t = REGULIERS.get(p.s), x = p.$ || 0;
   let bas = 0, haut = t.length;
   while (bas < haut) { const m = (bas + haut) >> 1; if (t[m] < x) bas = m + 1; else haut = m; }
@@ -197,10 +196,8 @@ const gesteOk = (S, geste) => !!geste && !!gesteDeSignature(S) && S.R.jetons >= 
 export const espaceDe = S => S.R.plafond - masseDe(S);
 
 /* ---------- le monde d'une run : toutes les années ensemble (JP, 11 nov. 2026) ---------- */
-/* Une saison finie : son joueur le plus assidu (jamais échangé) a joué 90 % du calendrier. La saison en cours ne donne ni club ni porte. */
-const saisonFinie = (s, joueurs) => joueurs.reduce((m, p) => (p.x ? m : Math.max(m, p.gp || 0)), 0) >= 0.9 * seasonGames(s);
 /*
- * LES CLUBS DU MONDE, classés par leur force (le moins fort d'abord) : chaque vrai club de chaque saison finie, ses douze
+ * LES CLUBS DU MONDE, classés par leur force (le moins fort d'abord) : chaque vrai club de chaque saison, ses douze
  * meilleurs avants, ses six meilleurs défenseurs, ses deux gardiens les plus utilisés. `rang` : son rang centile.
  * `donnees.shard(s)` rend { players, byTeam }, déjà chargé ; `donnees.forces` (facultatif) : les forces déjà comptées
  * (`forcesDUneSaison`), pour ne pas rebâtir 1 400 clubs d'un coup.
@@ -210,9 +207,9 @@ const MONDES = new WeakMap();
 const batir = (s, t, pool) => { const team = createTeam(t, t, autoRoster(pool, new Set(), { parClub: false }), { season: s }); team.courbe = true; team.luck = 0; team.sansParClub = true; return team; };
 function clubsDUneSaison(donnees, s) {
   const sh = donnees.shard(s), clubs = [];
-  if (!sh || !saisonFinie(s, sh.players)) return clubs;
+  if (!sh) return clubs;
   for (const [t, ps] of Object.entries(sh.byTeam)) {
-    const ok = ps.filter(p => (p.gp || 0) >= 10);
+    const ok = ps.filter(p => matchsPleins(p) >= 10);
     const F = ok.filter(p => groupeDe(p) === 'F').sort((a, b) => v(b) - v(a)).slice(0, 12);
     const D = ok.filter(p => groupeDe(p) === 'D').sort((a, b) => v(b) - v(a)).slice(0, 6);
     const G = ok.filter(p => groupeDe(p) === 'G').sort((a, b) => (b.gp || 0) - (a.gp || 0)).slice(0, 2);

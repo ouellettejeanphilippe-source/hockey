@@ -28,11 +28,17 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIR = path.join(ROOT, 'data', 'seasons');
 const SAISONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'index.json'), 'utf8')).seasons;
-const URL = 'https://records.nhl.com/site/api/coach-franchise-season-records?limit=-1';
+const URL = 'https://records.nhl.com/site/api/coach-franchise-season-records?sort=id&limit=1000&start=', recus = [];
 
-const r = await fetch(URL);
-if (!r.ok) throw new Error(`L'API des records répond ${r.status}`);
-const lignes = (await r.json()).data.filter(x => x.gameTypeId === 2);
+// L'API rend au plus 1 000 lignes à la fois (30 déc. 2026 ; `limit=-1` rendait tout) : page par page, jusqu'à son total.
+for (let total = 1; recus.length < total;) {
+  const r = await fetch(URL + recus.length);
+  if (!r.ok) throw new Error(`L'API des records répond ${r.status}`);
+  const page = await r.json();
+  if (!page.data.length) throw new Error(`L'API des records s'arrête à ${recus.length} lignes sur ${page.total}`);
+  recus.push(...page.data); total = page.total;
+}
+const lignes = recus.filter(x => x.gameTypeId === 2);
 const etiquette = id => { const s = String(id); return `${s.slice(0, 4)}-${s.slice(6)}`; };
 
 /* Le coach de chaque club-saison : celui qui a dirigé le plus de matchs. */

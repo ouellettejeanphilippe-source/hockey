@@ -22,7 +22,7 @@ vers 2026 reste juste ; la carte montre le montant réellement versé.
 
 | Fichier | Contenu | Origine |
 |---|---|---|
-| `markerzone_<saison>.csv` | 1989-90 à 2025-26, 500 à 1 500 joueurs par saison : salaire, cap hit (2005-06+), position, équipe de l'époque (avant 2005-06 seulement) | `scripts/fetch_markerzone.py`, une requête par saison (par équipe avant 2005-06) sur markerzone.com/hockey/stats/nhl/salaries.php |
+| `markerzone_<saison>.csv` | 1989-90 à 2026-27, 500 à 1 500 joueurs par saison : salaire, cap hit (2005-06+), position, équipe de l'époque (avant 2005-06 seulement) | `scripts/fetch_markerzone.py`, une requête par saison (par équipe avant 2005-06) sur markerzone.com/hockey/stats/nhl/salaries.php |
 | `nhlnumbers_2016-2021.csv` | 1 673 joueurs : cap hit 2016-17 et 2017-18, salaire contractuel 2016-17 à 2020-21 (tel que connu en juin 2019) | `salaries_data.csv` du dépôt GitHub stanley-l/nhlnumbers (données nhlnumbers.com) |
 | `2016-17_kaggle_camnugent.csv` | 874 joueurs, salaire 2016-17 | jeu de données Kaggle « Predict NHL Player Salaries » (Cam Nugent), copie dans le dépôt GitHub bradklassen/Predicting_NHL_Salaries |
 | `capredictor_contracts_2007-2021.csv` | 645 contrats : cap hit, durée, saison précédant la signature | dépôt GitHub AliRZ-02/CaPredictor (MIT), données CapFriendly |
@@ -41,7 +41,7 @@ plafond) ; avant 2005-06 il n'y a que le salaire.
 | 1989-90 à 1992-93 | 79 à 85 % |
 | 1993-94 à 2003-04 | 77 à 93 % (1999-00 : 77 %) |
 | 2005-06 à 2007-08 | 94 à 98 % |
-| 2008-09 à 2025-26 | 99 à 100 % |
+| 2008-09 à 2026-27 | 99 à 100 % |
 
 Les entrées sans salaire réel sont surtout des joueurs que MarkerZone ne
 liste pas cette saison-là (rappels, contrats à deux volets d'avant 2005) ;

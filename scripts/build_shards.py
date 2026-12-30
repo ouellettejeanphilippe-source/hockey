@@ -48,13 +48,16 @@ SALARIES_DIR = os.path.join(DATA, "salaries")
 BASE = "https://api.nhle.com/stats/rest/en"
 UA = {"User-Agent": "Mozilla/5.0 (cap82-build)"}
 
-# UNE SAISON N'ENTRE AUX DONNEES QU'UNE FOIS FINIE (JP, 25 nov. 2026 : *ne pas utiliser saison en cours dans le shard*).
-# Avant (JP, 24 oct. 2026 : *pas avoir de cartes de cette annee*), elle entrait au jeu a la mi-saison, et son shard
-# restait sur le disque, refait chaque lundi. Le 23 nov. 2026, l'API a rendu 145 joueurs sur 639 (McDavid et tous les
-# meneurs manquaient), l'Action l'a commite, et main est reste rouge. Une saison en cours n'a donc plus de shard du
-# tout : celle que le calendrier dit en cours (d'octobre a juin) ne s'ecrit que lorsque tous ses clubs ont joue le
-# meme nombre de matchs, au moins MATCHS_D_UNE_SAISON ; en juillet, elle est finie quoi qu'il en soit (une saison
-# ecourtee). Les saisons d'avant sont finies par definition (48 matchs en 1994-95, 68 a 71 en 2019-20).
+# LA SAISON EN COURS ENTRE A LA MI-SAISON (JP, 30 dec. 2026 : *on est a la mi saison et c'est un echantillon valable, on
+# la considere comme complete par equipe selon le nombre de matchs joues de l'equipe*). Avant (25 nov. 2026), elle attendait
+# d'etre finie : le 23 nov., l'API avait rendu 145 joueurs sur 639, l'Action l'avait commite, et main etait reste rouge. Elle
+# s'ecrit donc quand chaque club a joue MATCHS_POUR_ENTRER matchs, porte le jour de sa lecture (`du`), et une lecture qui
+# perd des joueurs ou des matchs sur la precedente ne s'ecrit pas (`matchs_perdus`). Elle est finie quand tous ses clubs
+# ont joue le meme nombre de matchs, au moins MATCHS_D_UNE_SAISON ; en juillet, quoi qu'il en soit (une saison ecourtee).
+# Les saisons d'avant sont finies par definition (48 matchs en 1994-95, 68 a 71 en 2019-20).
+MATCHS_POUR_ENTRER = 35
+CALENDRIER = 84           # les matchs d'une saison depuis 2026-27
+RECULS_MAX = 0.02   # la part des joueurs dont la ligue peut corriger les matchs a la baisse d'une lecture a l'autre
 MATCHS_D_UNE_SAISON = 80
 # Un shard bati de l'API tient au moins tant de joueurs par club (le plus maigre de nos 55 saisons en a 19) : en
 # dessous, la reponse de l'API est tronquee et rien ne s'ecrit.
@@ -67,12 +70,29 @@ def saison_courante(now=None):
     return now.tm_year if now.tm_mon >= 10 else now.tm_year - 1
 
 
-def saison_finie(year, shard, now=None):
+def matchs_des_clubs(avantages):
+    return [v["gp"] for v in (avantages or {}).values() if isinstance(v, dict) and v.get("gp")]
+
+
+def saison_jouable(avantages):
+    """La saison en cours entre au jeu quand chaque club a joue MATCHS_POUR_ENTRER matchs."""
+    gps = matchs_des_clubs(avantages)
+    return bool(gps) and min(gps) >= MATCHS_POUR_ENTRER
+
+
+def saison_finie(year, avantages, now=None):
     now = now or time.gmtime()
     if year != saison_courante(now) or now.tm_mon in (7, 8, 9):
         return True
-    gps = [v["gp"] for v in (shard.get("an") or {}).values() if isinstance(v, dict) and v.get("gp")]
+    gps = matchs_des_clubs(avantages)
     return bool(gps) and min(gps) == max(gps) and min(gps) >= MATCHS_D_UNE_SAISON
+
+
+def matchs_perdus(avant, apres):
+    """Une lecture de la saison en cours ne perd jamais un joueur ni un match : combien ont recule depuis l'ancien shard."""
+    lus = {p["id"]: p["gp"] for p in apres["players"]}
+    ids = {p["id"]: p["gp"] for p in avant["players"]}
+    return sum(1 for i, gp in ids.items() if lus.get(i, 0) < gp), len(ids)
 
 
 def shard_retreci(shard):
@@ -174,13 +194,6 @@ def fetch_season(year, min_gp):
     goalies = api("goalie/summary",
                   {"limit": -1, "sort": "wins", "cayenneExp": exp, "factCayenneExp": fact})
 
-    # Unites speciales par equipe : occasions et buts en avantage numerique.
-    # La ligue les compte depuis 1977-78 ; avant, le moteur garde ses reperes
-    # d'epoque. Le point team/powerplay ne donne pas le code d'equipe, on le
-    # retrouve par l'identifiant (voir team_codes). Tolerant : un champ
-    # absent ou renomme laisse le bloc vide plutot que de casser le build.
-    avantages = fetch_powerplay(year) if year >= 1977 else {}
-
     realtime = None
     if year >= 2005:
         rows = api("skater/realtime", {"limit": -1, "sort": "hits", "cayenneExp": exp})
@@ -210,7 +223,7 @@ def fetch_season(year, min_gp):
         if bd:
             r["birthDate"] = bd
 
-    return skaters, goalies, realtime, avantages
+    return skaters, goalies, realtime
 
 
 _TEAM_CODES = None
@@ -563,12 +576,12 @@ def rerate_all():
         sys.exit(f"rerate.mjs a echoue : {e}")
 
 
-def rate(label, min_gp, skaters, goalies, realtime, avantages=None):
+def rate(label, min_gp, skaters, goalies, realtime, avantages=None, du=None):
     """Delegue le calcul a js/ratings.js via Node."""
     payload = json.dumps({
         "label": label, "minGP": min_gp,
         "skaters": skaters, "goalies": goalies, "realtime": realtime,
-        "salaries": load_salaries(label), "avantages": avantages or {},
+        "salaries": load_salaries(label), "avantages": avantages or {}, "du": du,
     })
     try:
         out = subprocess.run(
@@ -593,7 +606,7 @@ def main():
     ap.add_argument("--force", action="store_true",
                     help="reecrire meme si le shard existe deja et est a jour")
     ap.add_argument("--refresh-current", action="store_true",
-                    help="batir la saison du calendrier si elle est finie et pas encore la (chaque lundi)")
+                    help="relire la saison du calendrier des la mi-saison, jusqu'a ce qu'elle soit finie (chaque lundi)")
     ap.add_argument("--index-only", action="store_true",
                     help="sans API ni recalcul : reecrire seulement data/index.json")
     ap.add_argument("--rerate", action="store_true",
@@ -637,8 +650,8 @@ def main():
 
     version = ratings_version()
 
-    # Chaque lundi : la saison du calendrier, seulement. En cours, elle ne s'ecrit pas (`saison_finie`) ; finie, elle
-    # s'ecrit une fois, et les lundis d'apres la trouvent deja la.
+    # Chaque lundi : la saison du calendrier, seulement. Elle s'ecrit des la mi-saison (`saison_jouable`) et se relit
+    # jusqu'a sa fin (`saison_finie`) ; finie, les lundis d'apres la trouvent deja la.
     if args.refresh_current:
         years = [saison_courante()]
         print(f"la saison du calendrier : {years[0]}-{str(years[0] + 1)[2:]}")
@@ -655,15 +668,28 @@ def main():
         if os.path.exists(path) and not args.force and not args.seed_only:
             with open(path, encoding="utf-8") as f:
                 shard = json.load(f)
-            if shard.get("v") == version:
+            if shard.get("v") == version and not shard.get("du"):
                 built.append(label)
                 teams_seen.update(p["t"] for p in shard["players"])
                 print(f"{label}  (deja la, v{version}, {len(shard['players'])} entrees)")
                 continue
-            print(f"{label}  (v{shard.get('v')} -> v{version}, on rebatit)")
+            print(f"{label}  (v{shard.get('v')} -> v{version}{', en cours' if shard.get('du') else ''}, on rebatit)")
 
         print(f"{label}  ...", end=" ", flush=True)
-        skaters, goalies, realtime, avantages = fetch_season(year, args.min_gp)
+        # Unites speciales par equipe : occasions et buts en avantage numerique.
+        # La ligue les compte depuis 1977-78 ; avant, le moteur garde ses reperes
+        # d'epoque. Le point team/powerplay ne donne pas le code d'equipe, on le
+        # retrouve par l'identifiant (voir team_codes). Tolerant : un champ
+        # absent ou renomme laisse le bloc vide plutot que de casser le build.
+        # la saison en cours : le minimum de matchs, au prorata de ceux que les clubs ont joues (5 sur 40 pour 10 sur 84)
+        avantages = fetch_powerplay(year) if year >= 1977 else {}
+        finie = saison_finie(year, avantages)
+        if not finie and not saison_jouable(avantages):
+            print(f"en cours : elle entrera aux donnees quand chaque club aura joue {MATCHS_POUR_ENTRER} matchs")
+            continue
+        gps = matchs_des_clubs(avantages)
+        min_gp = args.min_gp if finie or not gps else max(1, round(args.min_gp * (sum(gps) / len(gps)) / CALENDRIER))
+        skaters, goalies, realtime = fetch_season(year, min_gp)
         # L'API QUI REFUSE N'EST PAS UNE SAISON VIDE (20 dec. 2026) : ses requetes d'avant rendaient 400, le build lisait
         # « aucune donnee » et l'Action du lundi restait verte sans rien recevoir.
         if not skaters and not goalies and {"skater/summary", "goalie/summary"} & set(ECHECS):
@@ -672,14 +698,17 @@ def main():
             print("aucune donnee (saison annulee ou a venir)")
             continue
 
-        shard = rate(label, args.min_gp, skaters, goalies, realtime, avantages)
-        if not saison_finie(year, shard):
-            print("en cours : elle entrera aux donnees une fois finie")
-            continue
+        shard = rate(label, min_gp, skaters, goalies, realtime, avantages, None if finie else time.strftime("%Y-%m-%d"))
         maigre = shard_retreci(shard)
         if maigre:
             sys.exit(f"\n{label} : l'API a rendu un shard retreci ({maigre[1]} joueurs pour {maigre[0]}, "
                      f"{JOUEURS_PAR_CLUB_MIN} au moins attendus). Rien n'est ecrit.")
+
+        if os.path.exists(path) and year == saison_courante():
+            with open(path, encoding="utf-8") as f:
+                recules, total = matchs_perdus(json.load(f), shard)
+            if recules > RECULS_MAX * total:
+                sys.exit(f"\n{label} : l'API a rendu {recules} joueurs sur {total} avec moins de matchs qu'avant. Rien n'est ecrit.")
 
         if not args.seed_only:
             with open(path, "w", encoding="utf-8") as f:
@@ -712,6 +741,7 @@ def main():
     # ---- index ----
     if not args.seed_only:
         existing = []
+        en_cours = None
         teams_seen = set()
         # L'index decrit TOUT le jeu de donnees, pas seulement ce qu'on vient
         # de rebatir : on rebalaye donc les 55 shards a chaque fois. Ce
@@ -724,12 +754,16 @@ def main():
             with open(os.path.join(SEASONS_DIR, f"{label}.json"), encoding="utf-8") as f:
                 shard = json.load(f)
             existing.append(label)
+            if shard.get("du"):
+                en_cours = {"saison": label, "du": shard["du"]}
             teams_seen.update(p["t"] for p in shard["players"])
         index = {
             "generated": time.strftime("%Y-%m-%d"),
             "minGP": args.min_gp,
             "seasons": existing,
             "teams": sorted(teams_seen),
+            # la saison qui se joue encore, et le jour de sa lecture : js/data.js relit son shard quand il change
+            **({"enCours": en_cours} if en_cours else {}),
         }
         with open(os.path.join(DATA, "index.json"), "w", encoding="utf-8") as f:
             json.dump(index, f, ensure_ascii=False, indent=1)

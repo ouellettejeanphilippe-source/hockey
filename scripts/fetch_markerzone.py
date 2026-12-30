@@ -6,7 +6,7 @@ data/salaries/sources/markerzone_<saison>.csv, colonnes :
 
     player,pos,team,salary,caphit   # dollars de la saison ; caphit vide avant 2005-06
 
-    python3 scripts/fetch_markerzone.py            # 1989-90 a 2025-26
+    python3 scripts/fetch_markerzone.py            # 1989-90 a 2026-27
     python3 scripts/fetch_markerzone.py 2018-19    # une seule saison
 
 Ce script ne tourne jamais dans l'Action GitHub (decision dans PLAN.md :
@@ -42,7 +42,7 @@ SEASON_CODE = {
     "2008-09": 110, "2009-10": 111, "2010-11": 152, "2011-12": 153, "2012-13": 154,
     "2013-14": 155, "2014-15": 156, "2015-16": 157, "2016-17": 158, "2017-18": 159,
     "2018-19": 160, "2019-20": 161, "2020-21": 162, "2021-22": 163, "2022-23": 164,
-    "2023-24": 165, "2024-25": 166, "2025-26": 167,
+    "2023-24": 165, "2024-25": 166, "2025-26": 167, "2026-27": 168,
 }
 
 # Code de franchise du site -> code d'equipe du shard selon la saison.

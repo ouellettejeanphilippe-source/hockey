@@ -86,7 +86,7 @@ const donnees = () => ({ saisons: state.index.seasons, shard: shardCharge, force
  * 2026) : son monde reste le sien, et elle rouvre sans attendre.
  */
 const CLE_MONDE = 'cap82_run_monde';
-const cotesDuMonde = () => `${RATINGS_VERSION}:${state.index.seasons.length}`;
+const cotesDuMonde = () => `${RATINGS_VERSION}:${state.index.seasons.length}${state.index.enCours ? `:${state.index.enCours.du}` : ''}`;
 const signature = () => `${VERSION}:${cotesDuMonde()}`;
 let forces = null, comptees = new Set();   // les forces déjà comptées, et de quelles saisons
 function lireLesForces(enCours) {

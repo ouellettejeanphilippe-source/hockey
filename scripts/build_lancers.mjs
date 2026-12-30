@@ -36,6 +36,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { matchsPleins } from '../js/util.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SEASONS_DIR = path.join(ROOT, 'data', 'seasons');
@@ -60,7 +61,7 @@ for (const f of fs.readdirSync(SEASONS_DIR).filter(x => x.endsWith('.json')).sor
   for (const p of shard.players) matchsPar[p.t] = Math.max(matchsPar[p.t] || 0, p.gp || 0);
   const matchs = Object.values(matchsPar).reduce((a, b) => a + b, 0);
 
-  const reguliers = patineurs.filter(p => (p.gp || 0) >= 20);
+  const reguliers = patineurs.filter(p => matchsPleins(p) >= 20);
   const moyenne = (a, k) => a.reduce((s, p) => s + (p[k] || 0) / p.gp, 0) / (a.length || 1);
   const F = reguliers.filter(p => p.p === 'F');
   const D = reguliers.filter(p => p.p === 'D');

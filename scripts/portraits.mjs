@@ -37,8 +37,13 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
 import { recadrer } from '../js/recadrage.js';
+
+const require = createRequire(import.meta.url);
+let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const { chromium } = pw;
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const arg = (nom, def) => { const i = process.argv.indexOf(`--${nom}`); return i < 0 ? def : (process.argv[i + 1] ?? true); };
@@ -146,9 +151,11 @@ for (const [h, qui] of parEmpreinte) if (qui.length >= 5 || SILHOUETTES.has(h)) 
 fs.writeFileSync(ABSENTS, JSON.stringify([...absents]));
 
 // 3. La liste des portraits présents : le jeu la lit avant de demander une face.
-if (LIMITE === Infinity && !arg('ids', null)) {
-  presents.sort((a, b) => a - b);
-  fs.writeFileSync(path.join(ROOT, 'data', 'portraits.json'), JSON.stringify({ taille: TAILLE, ids: presents }));
+if (LIMITE === Infinity) {
+  // `--ids` ajoute les siens à la liste ; sans lui, elle se refait au complet.
+  const deja = arg('ids', null) ? JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'portraits.json'), 'utf8')).ids : [];
+  const tous = [...new Set([...deja, ...presents])].sort((a, b) => a - b);
+  fs.writeFileSync(path.join(ROOT, 'data', 'portraits.json'), JSON.stringify({ taille: TAILLE, ids: tous }));
 }
 console.log(`\n  ${presents.length} portraits écrits (${Object.entries(familles).map(([k, n]) => `${k} ${n}`).join(' · ')}), ${absents.size} absents à la LNH`);
 console.log(`  ${(octets / 1048576).toFixed(1)} Mo en tout, ${(octets / Math.max(1, presents.length) / 1024).toFixed(1)} Ko en moyenne\n`);
