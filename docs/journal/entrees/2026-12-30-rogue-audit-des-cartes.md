@@ -11,3 +11,5 @@ JP : *continuer d'auditer, améliorer, autant les cartes, le sur glace*.
 - Reste : à « Fin serrée », la carte choisie ne va pas au pointage dans 28 % des matchs où le moment arrive, et elle attend sans rien dire.
 
 Décision et choix à juger : docs/decisions.md.
+
+`check_dette` : le nouvel équilibre changeait le premier soir de sa graine, son homme se blessait et le compte n'avait qu'un soir. Il prend maintenant la graine d'après quand son homme ne joue pas ses dix matchs ; exigences et bornes inchangées.
