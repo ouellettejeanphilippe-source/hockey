@@ -14,8 +14,8 @@
  * échappement, portraits).
  */
 
-import { SLOTS, compterFeuilles, tirsTotal, jouerMatchSeries, accordsDeLigne } from './sim.js';
-import { choixOuvert, resumeLignes } from './gerant.js';
+import { SLOTS, compterFeuilles, tirsTotal, jouerMatchSeries, accordsDeLigne, CHIMIE_PIVOT } from './sim.js';
+import { choixOuvert, motChimie } from './gerant.js';
 import { diffuserMatch, pastilles } from './direct.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 import { animerComptes } from './mouvement.js';
@@ -535,42 +535,42 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
 
   /* ---------- les volets ---------- */
 
-  const ligneMatch = (s, k) => {
-    const f = s.feuilles[k];
-    const gA = f.buts.filter(b => b.cote === 'A').length, gB = f.buts.length - gA;
-    const vainqueur = f.vainqueur === 'A' ? s.A : s.B;
-    const { wA, wB } = (() => { let a = 0, b = 0; for (const x of s.feuilles.slice(0, k + 1)) { if (x.vainqueur === 'A') a++; else b++; } return { wA: a, wB: b }; })();
-    const decisif = k === s.feuilles.length - 1;
-    const toi = s.A === you || s.B === you;
-    return `<div class="hub-jeu${toi ? (vainqueur === you ? ' v' : ' d') : ''}${decisif ? ' or' : ''}" data-sommaire="series|${s.i}|${k}" role="button" tabindex="0" title="Le sommaire du match">
-      <span class="hub-jeu-n">M${k + 1}</span>${ctx.logo(vainqueur.tag, 15, vainqueur)}<span class="hub-jeu-adv">${ctx.esc(ctx.teamShort(vainqueur))}</span>
-      <span class="hub-jeu-score">${Math.max(gA, gB)}–${Math.min(gA, gB)}</span>${f.ot ? '<em>P</em>' : ''}<span class="hub-jeu-serie">${wA}-${wB}</span></div>`;
+  /*
+   * TA SÉRIE EN SEPT CASES : le score de chaque match, ton club d'abord, la case de ce soir, celles qui restent.
+   * Une case jouée ouvre son sommaire.
+   */
+  const lesSept = s => {
+    const joues = revele.get(s), moiA = s.A === you, fini = complete(s);
+    return `<div class="serie-cases">${[0, 1, 2, 3, 4, 5, 6].map(k => {
+      if (k >= joues) {
+        const ici = k === joues && !fini;
+        return `<span class="serie-case${ici ? ' ici' : ''}"><small>M${k + 1}</small>${ici ? '<b>Ce soir</b>' : ''}</span>`;
+      }
+      const f = s.feuilles[k];
+      const gA = f.buts.filter(b => b.cote === 'A').length, gB = f.buts.length - gA;
+      const pour = moiA ? gA : gB, contre = moiA ? gB : gA, v = (f.vainqueur === 'A') === moiA;
+      return `<span class="serie-case ${v ? 'v' : 'd'}" data-sommaire="series|${s.i}|${k}" role="button" tabindex="0" aria-label="Match ${k + 1}, ${v ? 'gagné' : 'perdu'} ${pour} à ${contre}${f.ot ? ' en prolongation' : ''}, le sommaire"><small>M${k + 1}${f.ot ? ' P' : ''}</small><b>${pour}–${contre}</b></span>`;
+    }).join('')}</div>`;
   };
 
-  /*
-   * TA SÉRIE SE LIT COMME UN COMBAT (S69) : deux barres de vie (les victoires qu'il reste à chacun), le rapport d'éclaireur
-   * de l'adversaire (ses lignes et leurs accords, sa vedette, son gardien), tes lignes et leur chimie.
-   */
-  const etatSerie = s => { const { wA, wB } = gains(s); const moi = s.A === you ? wA : wB, lui = s.A === you ? wB : wA; return { moi, lui, etat: moi > lui ? 'devant' : moi < lui ? 'derriere' : 'egal' }; };
   const vedetteDe = t => Object.values(t.roster || {}).filter(p => p && p.p !== 'G')
     .sort((a, b) => (b.simPTS || 0) - (a.simPTS || 0))[0] || null;
   const gardienDe = t => { const g = SLOTS.find(x => x.group === 'G' && !x.scratch); return g ? t.roster[g.i] : null; };
-  const vies = (n, cls) => `<span class="boss-vie ${cls}">${[0, 1, 2, 3].map(i => `<i class="${i < n ? 'plein' : ''}"></i>`).join('')}</span>`;
+  /* Le rapport d'éclaireur : sa vedette, son gardien, puis ligne par ligne ce que la sienne fait bien et la chimie de la tienne. */
   function bossHtml(s) {
     const boss = s.A === you ? s.B : s.A;
-    const { moi, lui } = etatSerie(s);
     const ved = vedetteDe(boss), gar = gardienDe(boss);
     const chim = (you.jourLignes && you.jourLignes[you.jourLignes.length - 1] && you.jourLignes[you.jourLignes.length - 1].chimie) || you.chimie || [0, 0, 0, 0];
-    return `<div class="boss">
-      <div class="boss-tete">⚔ <b>Contre ${ctx.esc(ctx.teamLabel(boss))}</b> · match ${revele.get(s) + 1}</div>
-      <div class="boss-vies"><span title="Victoires qu'il te reste à gagner">Toi ${vies(4 - moi, 'toi')}</span><span title="Victoires qu'il lui reste à gagner">${vies(4 - lui, 'lui')} ${ctx.esc(ctx.teamShort(boss))}</span></div>
-      <div class="boss-eclaireur">
-        <div class="gl-k">Rapport d'éclaireur</div>
-        <div class="boss-lignes">${[0, 1, 2, 3].map(u => { const a = accordsDeLigne(boss.roster, u); return `<span title="Sa ${u + 1}${u ? 'e' : 're'} ligne : ${a.length ? ctx.esc(a.map(x => x.aff.nom).join(', ')) : 'aucun accord'}">${u + 1}. ${a.length ? `${ctx.esc(a[0].aff.nom)}${a.length > 1 ? ` <small>+ ${a.length - 1} accord${a.length > 2 ? 's' : ''}</small>` : ''}` : '—'}</span>`; }).join('')}</div>
-        ${ved ? `<div>⭐ Sa vedette : <b>${ctx.esc(ved.n)}</b> · ${ved.simPTS || 0} pts en saison</div>` : ''}
-        ${gar ? `<div>🥅 Son gardien : <b>${ctx.esc(gar.n)}</b>${gar.simSA ? ` · ${pct3((gar.simSV || 0) / gar.simSA)} d'arrêts en saison` : ''}</div>` : ''}
-      </div>
-      <div class="hub-lignes"><span class="gl-k" title="Un point : une chimie naissante ; trois : excellente. Touche une ligne pour ses accords.">La chimie de tes lignes</span> ${resumeLignes(you.roster, chim)}</div>
+    const homme = (titre, p, note) => (p ? `<div><small>${titre}</small><b>${ctx.esc(p.n)}</b><span>${note}</span></div>` : '');
+    const ligne = u => {
+      const a = accordsDeLigne(boss.roster, u), c = chim[u] || 0;
+      return `<b>${u + 1}${u ? 'e' : 're'}</b>
+        <span title="${a.length ? ctx.esc(a.map(x => x.aff.nom).join(', ')) : 'aucun accord'}">${a.length ? `${ctx.esc(a[0].aff.nom)}${a.length > 1 ? ` <small>et ${a.length - 1} autre${a.length > 2 ? 's' : ''}</small>` : ''}` : 'Rien de spécial'}</span>
+        <span class="eclaireur-chimie${c >= 70 ? ' haute' : c < CHIMIE_PIVOT ? ' basse' : ''}">${motChimie(c)}</span>`;
+    };
+    return `<div class="boss boss-eclaireur">
+      <div class="eclaireur-hommes">${homme('Sa vedette', ved, `${(ved && ved.simPTS) || 0} pts en saison`)}${homme('Son gardien', gar, gar && gar.simSA ? `${pct3((gar.simSV || 0) / gar.simSA)} d'arrêts en saison` : '')}</div>
+      <div class="eclaireur-lignes"><small>Ligne</small><small>Ce que la sienne fait bien</small><small>Ta chimie</small>${[0, 1, 2, 3].map(ligne).join('')}</div>
     </div>`;
   }
   const carteSerie = (s, grande) => {
@@ -585,9 +585,10 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
         ${pastilles(w)}<b class="hub-sr-w">${w}</b></div>`;
     };
     return `<div class="hub-serie${grande ? ' grande' : ''}${s.A === you || s.B === you ? ' toi' : ''}">${rangee(s.A, wA, 'a')}${rangee(s.B, wB, 'b')}
-      <div class="hub-serie-etat">${ctx.esc(cap(revele.get(s) ? etatDeSerie(ctx, s, wA, wB) : 'La série commence'))}${!fini ? ` · match ${revele.get(s) + 1}` : ''}</div></div>`;
+      ${grande ? lesSept(s) : ''}<div class="hub-serie-etat">${ctx.esc(cap(revele.get(s) ? etatDeSerie(ctx, s, wA, wB) : 'La série commence'))}${!fini ? ` · match ${revele.get(s) + 1}` : ''}</div></div>`;
   };
 
+  const grilleDe = liste => `<div class="hub-series">${liste.map(s => carteSerie(s, false)).join('')}</div>`;
   const voletSerie = () => {
     const s = maSerie(ronde);
     if (!s) {
@@ -596,13 +597,12 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       const tout = ronde === nRondes - 1 && rondeComplete(ronde);
       return `<div class="hub-note">${r >= 0 ? `Ta formation est tombée ${auRonde(r)}. ${tout ? 'Les séries sont finies.' : 'La ronde se joue sans elle.'}` : 'Ta formation ne joue pas cette ronde.'}</div>`;
     }
-    const jeux = s.feuilles.slice(0, revele.get(s)).map((f, k) => ligneMatch(s, k)).reverse().join('');
-    // La carte du haut porte déjà la série ; le volet liste ses matchs.
-    return `<div class="hub-titre">Les matchs de la série</div>${jeux ? `<div class="hub-jeux">${jeux}</div>` : '<div class="hub-note">Aucun match joué encore</div>'}`;
+    // La carte du haut porte ta série et ses matchs ; une fois finie, le volet suit celles des autres.
+    const autres = complete(s) ? deRonde(ronde).filter(x => x !== s) : [];
+    return autres.length ? `<div class="hub-titre">Les autres séries · ${ctx.esc(nomRondeCourt(ronde))}</div>${grilleDe(autres)}` : '';
   };
 
-  const voletRonde = () => `<div class="hub-titre">${ctx.esc(nomRonde(ronde))}</div>
-    <div class="hub-series">${deRonde(ronde).map(s => carteSerie(s, false)).join('')}</div>`;
+  const voletRonde = () => `<div class="hub-titre">${ctx.esc(nomRonde(ronde))}</div>${grilleDe(deRonde(ronde))}`;
 
   /*
    * LE TABLEAU, RÉVÉLÉ AU FUR ET À MESURE. La structure ne dépend pas des
@@ -743,7 +743,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       const champ = finale.winner;
       carte.innerHTML = `<div class="live-bilan ${champ === you ? 'gagne' : 'perdu'}">
         <div class="live-bilan-titre">${champ === you ? 'Ta formation soulève la Coupe Stanley' : `${ctx.esc(ctx.teamLabel(champ))} soulève la Coupe`}</div>
-        <div class="hub-carte-note">${ctx.esc(cap(etatDeSerie(ctx, finale, finale.wA, finale.wB)))}.</div></div>`;
+        ${s ? lesSept(s) : ''}<div class="hub-carte-note">${ctx.esc(cap(etatDeSerie(ctx, finale, finale.wA, finale.wB)))}.</div></div>`;
       actions.innerHTML = `<button class="btn gold hub-suite">Voir le tableau des séries</button>`;
       actions.querySelector('.hub-suite').onclick = fermer;
       return;
@@ -752,7 +752,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       if (complete(s)) {
         const gagne = s.winner === you;
         carte.innerHTML = `<div class="live-bilan ${gagne ? 'gagne' : 'perdu'}"><div class="live-bilan-titre">${gagne ? 'Série remportée' : 'Éliminé'} ${Math.max(s.wA, s.wB)}-${Math.min(s.wA, s.wB)} · ${ctx.esc(nomRondeCourt(ronde))}</div>
-          <div class="hub-carte-note">${rondeComplete(ronde) ? (gagne ? `La ronde est finie. ${ronde + 1 < nRondes ? 'La suivante t\'attend.' : ''}` : 'La ronde est finie ; le printemps continue sans ta formation.') : 'Les autres séries de la ronde se poursuivent.'}</div></div>`;
+          ${lesSept(s)}<div class="hub-carte-note">${rondeComplete(ronde) ? (gagne ? `La ronde est finie. ${ronde + 1 < nRondes ? 'La suivante t\'attend.' : ''}` : 'La ronde est finie ; le printemps continue sans ta formation.') : 'Les autres séries de la ronde se poursuivent.'}</div></div>`;
       } else {
         carte.innerHTML = carteSerie(s, true) + bossHtml(s);
       }

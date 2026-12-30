@@ -35,7 +35,7 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
     const veut = /"(de|verrou|meme-annee)"/.test(sel) ? 'choix' : /"cote"\]/.test(sel) ? 'regles' : 'clubs';
     if (veut === ou && (await p.locator(sel).count())) return;
     if (ou !== 'clubs') { await p.locator('.sg-tete [data-sg="recule"]').tap(); await p.waitForSelector('.sg-accueil[data-pas="clubs"]'); await attendre(250); }
-    if (veut !== 'clubs') { await p.locator(veut === 'choix' ? `[data-sg="choisir"][data-cote="${k}"]` : '[data-sg="regles"]').tap(); await p.waitForSelector(`.sg-accueil[data-pas="${veut}"]`); await attendre(250); }
+    if (veut !== 'clubs') { await p.locator(veut === 'choix' ? `[data-sg="choisir"][data-cote="${k}"]` : '[data-sg="regles"]').first().tap(); await p.waitForSelector(`.sg-accueil[data-pas="${veut}"]`); await attendre(250); }
   };
   await p.goto(BASE);
   await p.evaluate(() => { localStorage.removeItem('cap82_glace_match'); localStorage.setItem('cap82_glace', JSON.stringify({ A: { saison: '1984-85', club: 'EDM' }, B: { saison: '1976-77', club: 'MTL' }, periode: 60, strategieB: null })); });
