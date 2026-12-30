@@ -1373,7 +1373,7 @@ const OUVRIR = { rayon: 3.5, loin: 6, ligne: 3, libre: 0.35, reste: 0.3, filet: 
  * laisse garder). La note d'un point : la ligne de passe, la distance au plus près des autres, et son couvreur (à `garde` m
  * de lui au plus), × son Jeu : `avance` par mètre où il y sera avant lui (dans l'enclave, à `enclave` m de son poste au plus), `dos` si c'est dans le dos de la course du couvreur.
  */
-const COURSE = { duree: 0.9, arrive: 0.8, pause: 0.05, garde: 5, avance: 0.45, dos: 0.8, enclave: 1 };
+const COURSE = { duree: 1.3, arrive: 0.8, pause: 0.35, garde: 5, avance: 0.45, dos: 0.8, enclave: 1 };
 function souvrir(etat, s, cible, tous, porteur, adv, rayon = OUVRIR.rayon, points = 16) {
   const memo = s.memo, postes = Object.values(tous), moi = postes.indexOf(cible), C = memo.course;
   // la course tient tant que son poste n'a pas trop bougé
@@ -1422,7 +1422,7 @@ function souvrir(etat, s, cible, tous, porteur, adv, rayon = OUVRIR.rayon, point
  * pas d'homme, et s'écartent de lui en patinant (`ecarter` : `tient`, `pousse`). Dépassé et sans homme, on ne revient vers le porteur
  * que s'il en reste moins de `retour` derrière lui. Mesuré : trois défenseurs à 4 m de la rondelle, 11 % du temps, puis 5.
  */
-const HOMME = { ecart: 1.6, recul: 0.2, loin: 8, suit: 0.2, lit: 0.6, prise: [0.92, 0.5, 0.2], boite: 0.6, trappe: 0.4, disputee: 0.6, repli: 0.75, poste: 0.35, garde: 3, libre: 20, traine: 5, elan: 0.5, serre: 1.5, danger: 1.2, ligne: 0.3, humain: 4, aide: 11, aidePart: 0.65, sag: 0.2, pointe: 11, large: 4.6, ferme: 1.2, retour: 2, tient: 7, pousse: 4 };
+const HOMME = { ecart: 1.3, recul: 0.2, loin: 8, suit: 0.2, lit: 0.6, prise: [0.92, 0.5, 0.2], boite: 0.6, trappe: 0.4, disputee: 0.6, repli: 0.75, poste: 0.35, garde: 3, libre: 20, traine: 5, elan: 0.5, serre: 1.5, danger: 1.2, ligne: 0.3, humain: 4, aide: 11, aidePart: 0.65, sag: 0.2, pointe: 11, large: 4.6, ferme: 1.2, retour: 2, tient: 7, pousse: 4 };
 const priseDe = ur => { const [chez, centre, leur] = HOMME.prise; return ur < 0 ? centre + (chez - centre) * Math.min(1, -ur / BLEUE) : centre + (leur - centre) * Math.min(1, ur / BLEUE); };
 /* Le point d'où `s` garde `o` : du côté de notre filet, à l'écart que sa Défense lui donne, là où il le voit aller. */
 function devantLui(s, o, monBut) {
