@@ -5433,6 +5433,12 @@ button.ov-carte { cursor: pointer; }
   .mt-onglets button { min-height: 44px; }
   .mt-pied { padding-block: 6px calc(6px + var(--safe-bas)); }
   .mt .mt-pied .btn { min-height: 44px; }
+  /* la fin, couchée : ses boutons à droite de ses onglets, pour que l'onglet garde sa hauteur (essai_glace_ecran : 240 px) */
+  :is(.sg-feuille, .t-bas):has(> .mt-titre) { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  :is(.sg-feuille, .t-bas):has(> .mt-titre) > * { grid-column: 1 / -1; }
+  :is(.sg-feuille, .t-bas):has(> .mt-titre) > .mt-onglets { grid-area: 3 / 1; }
+  :is(.sg-feuille, .t-bas):has(> .mt-titre) > .mt-pied { grid-area: 3 / 2; padding: 0 var(--esp-2); border-top: 0; border-bottom: 1px solid var(--filet); }
+  :is(.sg-feuille, .t-bas):has(> .mt-titre) > .mt-corps { grid-row: 4; }
 }
 
 /* ---- LE CADRE DES MENUS (js/cadre.js ; JP, 30 déc. 2026, sur maquettes : « Oui, l'hybride ») : l'ardoise à plat, sans dégradé, ombre ni
