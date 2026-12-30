@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### La Loto en cartes, l'exhibition en face-à-face (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. Au téléphone, la main de la Loto tenait en trois rangées de liste et l'exhibition s'arrêtait aux boutons : dans les deux cas, le bas de l'écran restait vide. La Loto avait pris la liste du vestiaire en même temps que lui, alors qu'elle n'a que trois joueurs à montrer : elle reprend ses cartes.
+
+La maquette comptait les victoires de chaque club. Elles ne sont pas livrées : un gardien de moins de dix matchs n'est pas aux données, et Toronto 1998-99 en montrait 40 au lieu de 45. Le nombre de buteurs de 30 et plus prend la place. Les buts et les minutes d'un joueur échangé comptent pour sa part de matchs avec le club.
+
 ### 82-0 : tes 82 matchs et ton impact en barres (30 déc. 2026)
 
 JP, sur maquette : *Oui, les deux*. Le Calendrier s'ouvrait sur la dernière journée de la ligue : tes matchs étaient dispersés dans 186 journées, à chercher au curseur. Ton impact était une liste de quatorze phrases qui finissaient toutes par un chiffre. Les deux écrans sont les mêmes sur tous les appareils.
