@@ -45,7 +45,7 @@ const ouvrir = async () => {
 };
 const clic = async sel => { await p.locator(sel).first().tap(); await attendre(400); };
 const tableau = () => p.evaluate(() => (document.querySelector('.sg-tableau') || {}).textContent || '');
-const defile = () => p.evaluate(() => { const m = document.querySelector('.sg-milieu'); return m ? m.scrollHeight - m.clientHeight : 0; });
+const defile = () => p.evaluate(() => { const m = document.querySelector('.cd-corps'); return m ? m.scrollHeight - m.clientHeight : 0; });
 await ouvrir();
 
 // le premier match

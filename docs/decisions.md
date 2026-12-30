@@ -1,5 +1,11 @@
 # Décisions et règles fermes — l'historique complet
 
+### Un seul cadre pour « Un match » (30 déc. 2026)
+
+JP : *uniformiser les ui et ux de tous les modes […] comme les menus d'un NHL, différents d'un mode à l'autre mais cohérents*, puis, sur maquette, *la clarté du nouveau Rogue avec moins d'effets 3D*. Mesuré avant : le bouton principal avait quatre couleurs et deux polices, on sortait par quatre endroits, et trois écrans différents choisissaient deux clubs. Les trois modes se bâtissent maintenant des mêmes morceaux (js/cadre.js, docs/refonte-v46-un-match.md) ; l'image dit le mode.
+
+La cote d'un club, née à Sur glace, se dit aussi à Simulé et À cartes : au moteur de Simulé, son écart suit les victoires à 0,90. **Écarté.** Les panneaux posés sur l'image (A) et les bandes de couleur (B), les deux premières maquettes ; ne changer que les boutons. **Pas touché.** L'écran en match, la tranche suivante, et le Rogue, refait ailleurs.
+
 ### Le Bureau du 82-0 avant la saison (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Pendant le repêchage, le Bureau n'avait qu'une phrase et un bouton, et rien ne disait où le club était faible avant de lancer la saison. Les forces sont la moyenne des cotes qu'on lit déjà sur les fiches, sans les réservistes : ce n'est pas une prédiction.

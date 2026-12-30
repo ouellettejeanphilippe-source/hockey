@@ -72,3 +72,6 @@ export function saisonsDeFranchise(cle, saisons) {
 export function franchiseDuCode(code) {
   return Object.keys(FRANCHISES).find(k => FRANCHISES[k].codes.some(([c]) => c === code)) || null;
 }
+
+/** Le code de la franchise de ce club, cette saison-là (null si elle n'existait pas) ; un code hors des franchises reste lui-même. */
+export const codeDuClub = (club, saison) => { const fr = franchiseDuCode(club); return fr ? codeDeFranchise(fr, saison) : club; };

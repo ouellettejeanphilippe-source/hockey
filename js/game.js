@@ -1298,6 +1298,7 @@ const ctxExhibition = onFerme => ({
   saisons: state.index.seasons, shard: getShard, esc, logo: getTeamLogoHtml, ecusson: ecussonDe, band: getTeamBand, mug: headshotHtml,
   nom: code => TEAMFULL[code] || code,
   direct: { esc, teamLabel, teamShort, tagCourt, logo: getTeamLogoHtml, band: getTeamBand, mug: headshotHtml },
+  regles: ouvrirRegles,
   onFerme,
 });
 
@@ -1456,8 +1457,8 @@ function setupEvents() {
       if (b) b.click();
       return true;
     },
-    // L'exhibition, ouverte du Menu, se referme sur lui.
-    () => { const b = document.querySelector('#exhibitionModal .exh-fermer'); if (!b) return false; b.click(); return true; },
+    // Simulé, ouvert du Menu : ‹ revient d'un écran, puis au Menu.
+    () => { const b = document.querySelector('#exhibitionModal .cd-tete button'); if (!b) return false; b.click(); return true; },
     // Sur glace, pareil.
     () => { const b = document.querySelector('#glaceModal .sg-fermer'); if (!b) return false; b.click(); return true; },
     // Le Rogue : B ou Échap referme ce qui est ouvert par-dessus la scène, sinon ouvre la pause.

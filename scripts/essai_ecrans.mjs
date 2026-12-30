@@ -147,9 +147,9 @@ for (const w of [320, 354]) {
   exiger('Sur glace, un match gardé : « ▶ Reprendre » tient sur une ligne, son pointage sur une autre', rep && rep.mot === 1 && rep.resume === 1, JSON.stringify(rep));
   // la mise au jeu : d'abord le mot, le match gardé toujours là
   await p.click('#glaceModal [data-sg="clubs"]'); await p.waitForTimeout(600);
-  await p.click('#glaceModal .sg-bas-menu [data-sg="match"]');
+  await p.click('#glaceModal .cd-pied [data-sg="match"]');
   await p.waitForTimeout(1500);
-  const apres = await p.evaluate(() => ({ garde: !!localStorage.getItem('cap82_glace_match'), mot: (document.querySelector('#glaceModal .sg-avertir') || {}).textContent || '', glace: !!document.querySelector('#glaceModal .sg-bas-menu') }));
+  const apres = await p.evaluate(() => ({ garde: !!localStorage.getItem('cap82_glace_match'), mot: (document.querySelector('#glaceModal .sg-avertir') || {}).textContent || '', glace: !!document.querySelector('#glaceModal .cd-pied') }));
   await photo(p, 'glace-mise-au-jeu-390');
   exiger('Sur glace, un match gardé : « Mise au jeu » ne l\'efface pas sans le dire (un mot, le match toujours gardé)', apres.garde && /efface/i.test(apres.mot), JSON.stringify(apres));
   if (apres.mot) {
@@ -158,8 +158,8 @@ for (const w of [320, 354]) {
     const garde = await p.evaluate(() => !!localStorage.getItem('cap82_glace_match') && !!document.querySelector('#glaceModal [data-sg="reprendre"]'));
     exiger('Sur glace, un match gardé : « Le garder » ramène à l\'accueil, « Reprendre » toujours là', garde);
     await p.click('#glaceModal [data-sg="clubs"]'); await p.waitForTimeout(600);
-    await p.click('#glaceModal .sg-bas-menu [data-sg="match"]'); await p.waitForTimeout(600);
-    await p.click('#glaceModal .sg-bas-menu [data-sg="match"][data-v="efface"]'); await p.waitForTimeout(2500);
+    await p.click('#glaceModal .cd-pied [data-sg="match"]'); await p.waitForTimeout(600);
+    await p.click('#glaceModal .cd-pied [data-sg="match"][data-v="efface"]'); await p.waitForTimeout(2500);
     const efface = await p.evaluate(() => { const g = JSON.parse(localStorage.getItem('cap82_glace_match') || 'null'); return !g || !g.etat || !g.etat.garde; });
     exiger('Sur glace, un match gardé : « Effacer et jouer » l\'efface, et le nouveau match commence', efface);
   }
