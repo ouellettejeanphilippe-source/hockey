@@ -1,12 +1,12 @@
 /*
  * TON PLAN DE MATCH, À L'ÉCRAN (docs/refonte-v43-plan-de-match.md ; JP, 28 déc. 2026 : *sélectionner les « cartes du match » en amont*, puis, sur
  * maquettes, *un plan de match*). Une seule maison pour deux écrans, le mode d'essai (js/match-cartes.js) et la run bêta (js/run-jeu.js) :
- *   AVANT le match, dix moments, une carte chacun (`planHtml`) ; un moment touché ouvre les cartes qui s'y jouent, la plus forte pour ton club
+ *   AVANT le match, douze moments, une carte chacun (`planHtml`) ; un moment touché ouvre les cartes qui s'y jouent, la plus forte pour ton club
  *   en premier, et les joueurs qui peuvent la porter (`choixHtml`) ;
- *   PENDANT, rien à gérer : la carte qui vient de partir en grand, ce qu'elle a donné, et tes dix moments en pastilles (`suivreLePlan`).
+ *   PENDANT, rien à gérer : la carte qui vient de partir en grand, ce qu'elle a donné, et tes douze moments en pastilles (`suivreLePlan`).
  * Les chiffres sont ceux que le moteur lit (js/combat.js `apercuDeCarte`), jamais recalculés ici.
  */
-import { MOMENTS_DU_PLAN, CARTE_DU_MOMENT, CARTES, REGLE, vaAuMoment, porteursAuPlan, leurCarte, apercuDeCarte, valeurDe, jambesDUnite, nomCourt, poserAuPlan, completerLePlan } from './combat.js';
+import { MOMENTS_DU_PLAN, POINTAGE, CARTE_DU_MOMENT, CARTES, REGLE, vaAuMoment, porteursAuPlan, leurCarte, apercuDeCarte, valeurDe, jambesDUnite, nomCourt, poserAuPlan, completerLePlan } from './combat.js';
 import { getPlayerKey } from './sim.js';
 import { esc, pluriel } from './util.js';
 
@@ -56,7 +56,7 @@ export function planHtml(M, mug, { actif, vu } = {}) {
 }
 function adversaire(M, k) {
   const c = autre(M.humain), cle = leurCarte(M, k);
-  if (M.intentions?.[c] && MOMENTS_DU_PLAN[k].per != null) return 'Leur intention remplace leur carte';
+  if (M.intentions?.[c] && POINTAGE.includes(k)) return 'Leur intention remplace leur carte';
   if (!cle) return 'Leur carte : cachée';
   const p = option(M, cle, M[c].plan[k].qui, c)?.porteur;
   return `Leur carte : <b>${esc(CARTES[cle].nom)}</b>${p ? ` · ${esc(nomCourt(p))}` : ''}`;
@@ -116,7 +116,7 @@ export const gestesDuPlan = (E, M, R, garder) => ({
 
 /* ---------- pendant le match ---------- */
 /* Une pastille par moment, son nom court. */
-const COURT = { p1: '1re pér.', p2: '2e pér.', p3: '3e pér.', avantage: 'Avantage', desavantage: 'Désav.', marque: 'Tu marques', contre: 'Réplique', zone: 'Mise au jeu', brasse: 'Ça brasse', fin: 'Fin serrée' };
+const COURT = { marque: 'Tu mènes', contre: 'Arrière', egal: 'Égal', domine: 'Dominé', sanstir: 'Sans tir', grostrio: 'Gros trio', avantage: 'Avantage', desavantage: 'Désav.', coupdur: 'Coup dur', zone: 'Mise au jeu', brasse: 'Bataille', fin: 'Fin serrée' };
 const mmss = m => `${Math.floor(m)}:${String(Math.floor((m % 1) * 60)).padStart(2, '0')}`;
 /* Les tirs de chaque club pendant qu'une carte court, toi d'abord, et les buts, lus au journal jusqu'à l'horloge du direct. */
 const tirsPendant = (M, h, t0, t1) => { const L = M.journal.lancers.filter(l => l.instant >= t0 - 1e-9 && l.instant <= t1 + 1e-9 && !l.retire), n = c => L.filter(l => l.cote === c).length, b = L.filter(l => l.but).length;

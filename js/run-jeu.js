@@ -118,8 +118,8 @@ const oublier = () => { try { localStorage.removeItem(cle); } catch { /* rien à
  */
 const MOTS_DE_LARGEUR = [['large', '(min-width: 1200px)'], ['moyen', '(min-width: 700px)']];
 const largeurDe = () => (MOTS_DE_LARGEUR.find(([, q]) => window.matchMedia(q).matches) || ['etroit'])[0];
-/* Et sa hauteur, pour ce qui se compte en rangées (les joueurs d'une porte) : court, moyen, haut. */
-const MOTS_DE_HAUTEUR = [['haut', '(min-height: 860px)'], ['moyen', '(min-height: 620px)']];
+/* Et sa hauteur, pour ce qui se compte en rangées (les joueurs d'une porte, l'avant-match de Ce soir) : court, petit, moyen, haut. */
+const MOTS_DE_HAUTEUR = [['haut', '(min-height: 860px)'], ['moyen', '(min-height: 751px)'], ['petit', '(min-height: 620px)']];
 const hauteurDe = () => (MOTS_DE_HAUTEUR.find(([, q]) => window.matchMedia(q).matches) || ['court'])[0];
 // De 320 × 568 à 568 × 320, la scène reste « étroite et courte », mais les montées changent de colonne.
 const suivreLeChoix = () => {

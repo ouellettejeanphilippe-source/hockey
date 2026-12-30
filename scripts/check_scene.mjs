@@ -1635,6 +1635,26 @@ if (saves.resultat) {
     }
     await page.close();
   }
+  // L'avant-match au téléphone (JP, 30 déc. 2026) : ton dernier match, cinq résultats et quatre mesures des deux clubs ; chacun s'ouvre d'un toucher.
+  soir.avant = [];
+  for (const ecran of [[LARGEUR, HAUTEUR], [360, 640]]) {
+    const page = await ouvrir(saves.resultat, null, null, ecran);
+    await geste(page, 'continuer');
+    for (let i = 0; i < 6 && await page.$('#runModal .rn-invite'); i++) await geste(page, 'compris');
+    const lu = await page.evaluate(() => {
+      const vus = q => [...document.querySelectorAll(`#runModal .rn-avant ${q}`)].filter(x => x.offsetHeight > 0), hote = document.querySelector('#runModal .rn-accueil');
+      return { dernier: (vus('.rn-dernier b')[0] || {}).textContent || '', lettres: vus('.rn-mesure:first-child b').map(b => b.querySelectorAll('.rn-vert, .rn-rg, .rn-gris').length), mesures: vus('.rn-mesure:not(:first-child)').filter(x => { const r = x.getBoundingClientRect(), c = x.parentElement.getBoundingClientRect(); return r.left < c.right - 2 && r.bottom <= c.bottom + 1; }).length, // une rangée repliée hors du cadre ne compte pas
+       
+        sous: vus('')[0]?.offsetTop > hote.querySelector('.rn-geste')?.offsetTop, invite: !!hote.querySelector('.rn-invite'), defile: hote.scrollHeight > hote.clientHeight + 1 };
+    });
+    await page.locator('#runModal .rn-dernier').click({ timeout: 6000 }).catch(() => {});
+    lu.feuille = await page.locator('#runModal [data-a="fermer-match-vu"]').first().isVisible();
+    await geste(page, 'fermer-match-vu');
+    await page.locator('#runModal .rn-comparer').click({ timeout: 6000 }).catch(() => {});
+    lu.clubs = await page.locator('#runModal .rn-panneau .rn-mesure').count();
+    soir.avant.push([ecran.join(' × '), lu]);
+    await page.close();
+  }
   // Les pochettes : à la Masse (JP, 28 déc. 2026 : plus à Ce soir), la ligne tant qu'il en reste une ce quart, chacune avec son prix ; plus aucune, plus de ligne.
   soir.pochettes = [];
   for (const ouvertes of [[], ['j:bronze'], Object.keys(RUN.POCHETTES)]) {
@@ -1945,9 +1965,9 @@ async function verifierPlanDuSoir(page) {
         && !document.querySelector('.pm-feuille, .pm-voile') && d.querySelector('.pm-eux') && d.querySelector('.pm-detail')
         && [...el.querySelectorAll('.rn-col, .pm-qui, .pm-quand, .pm-carte, button')].every(x => x.scrollWidth <= x.clientWidth + 1);
     });
-    if (!bon || await moments.count() !== 10 || await joueurs.count() < 2) fautes.push(L);
+    if (!bon || await moments.count() !== 12 || await joueurs.count() < 2) fautes.push(L);
   }
-  exiger('Alignement › Cartes : les dix moments à gauche, les cartes et les joueurs à droite, sans débordement', !fautes.length, fautes.length ? `à revoir à ${fautes.join(', ')} px` : tailles.map(t => t.join(' × ')).join(', '));
+  exiger('Alignement › Cartes : les douze moments à gauche, les cartes et les joueurs à droite, sans débordement', !fautes.length, fautes.length ? `à revoir à ${fautes.join(', ')} px` : tailles.map(t => t.join(' × ')).join(', '));
   const avant = await lire(), autre = await colonne.locator('.pm-choix .pm-carte:not(.pm-ici)').first().getAttribute('data-v');
   await geste(page, 'plan-carte', autre);
   const bloque = !await racine.locator('[data-a="onglet"]:enabled, [data-a="seg-a"]:enabled, [data-a="plan-moment"]:enabled').count();
@@ -1962,7 +1982,7 @@ async function verifierPlanDuSoir(page) {
   await geste(page, 'plan-qui', qui); await geste(page, 'plan-carte', cle);
   const apercu = await moments.locator('.pm-carte').allTextContents();
   await geste(page, 'plan-garder');
-  const pose = JSON.parse(await lire()).plan?.p1;
+  const pose = JSON.parse(await lire()).plan?.marque;
   await geste(page, 'onglet', 'bureau'); await geste(page, 'jouer-cartes');
   await taille(1440, 900);
   await mesurer(page, 'Le plan avant de jouer', { garde: false });
@@ -1974,7 +1994,7 @@ async function verifierPlanDuSoir(page) {
   const focus = await page.evaluate(() => document.activeElement.dataset.a);
   await page.keyboard.press('Enter');
   const partie = await jouer.boundingBox();
-  exiger('une confirmation suivie d’une deuxième pression ne joue pas le match', interdit && focus === 'plan-moment' && partie && place.x + place.width <= partie.x && await jouer.isEnabled() && JSON.parse(await lire()).plan?.p1?.cle === autre, `focus : ${focus}`);
+  exiger('une confirmation suivie d’une deuxième pression ne joue pas le match', interdit && focus === 'plan-moment' && partie && place.x + place.width <= partie.x && await jouer.isEnabled() && JSON.parse(await lire()).plan?.marque?.cle === autre, `focus : ${focus}`);
   const garde = await lire();
   await geste(page, 'sequence-ouvrir');
   const n = await joueurs.count(), dernier = await joueurs.last().getAttribute('data-v');
@@ -1991,7 +2011,7 @@ async function verifierPlanDuSoir(page) {
   await geste(page, 'plan-fermer');
   exiger('la séquence montre le dernier joueur choisi même au téléphone ; Annuler garde la place libre', sequence && n > 12 && choisi === dernier && visible === dernier && await lire() === garde && await jouer.isEnabled(), `${n} joueurs, ${choisi}`);
   await taille(390, 844);
-  await geste(page, 'plan-moment', 'p1');
+  await geste(page, 'plan-moment', 'egal');
   const bouton = await confirmer.boundingBox();
   await page.mouse.dblclick(bouton.x + bouton.width / 2, bouton.y + bouton.height / 2);
   exiger('au téléphone, deux pressions sur Garder ne lancent pas le match derrière la feuille', !await confirmer.count() && await jouer.count() === 1 && await lire() === garde);
@@ -2034,10 +2054,10 @@ const beta = { pochette: null, plan: null, sequence: null };
         await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(300);
         beta.bout = await page.evaluate(() => { const m = document.querySelector('#runModal .pm-milieu'), l = [...m.querySelectorAll('.pm-rang')].pop(); m.scrollTop = 1e4; const v = l.getBoundingClientRect().bottom <= m.getBoundingClientRect().bottom + 1; m.scrollTop = 0; return v; });
         await page.setViewportSize({ width: LARGEUR, height: HAUTEUR }); await page.waitForTimeout(300);
-        await geste(page, 'plan-moment', 'p1');
+        await geste(page, 'plan-moment', 'egal');
         beta.plan = await page.evaluate(() => { const f = document.querySelector('#runModal .pm-feuille'), c = f && [...f.querySelectorAll('.pm-choix > .pm-carte')]; if (!f) return null;
           return { moments: document.querySelectorAll('#runModal .pm-plan:not(.pm-sequence) .pm-rang').length, cartes: c.length, chez: !!f.querySelector('.pm-carte .pm-vis'), deborde: c.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.dataset.v) }; });
-        // La séquence, sous les dix moments : ses trois cartes, un porteur, « Lancer », et la place dit qui est en feu.
+        // La séquence, sous les douze moments : ses trois cartes, un porteur, « Lancer », et la place dit qui est en feu.
         await page.locator('#runModal .pm-x').click(); await page.waitForTimeout(450);
         if (beta.plan && await geste(page, 'sequence-ouvrir')) {
           beta.sequence = await page.evaluate(() => { const f = document.querySelector('#runModal .pm-feuille'); return f && { cartes: f.querySelectorAll('.pm-choix > .pm-carte').length, coupe: [...f.querySelectorAll('.pm-carte')].some(x => x.scrollWidth > x.clientWidth + 1) }; });
@@ -2054,7 +2074,7 @@ exiger('la bêta : la pochette ouverte dit sous chaque carte qui la porte chez t
   beta.pochette ? `${beta.pochette.chez} cartes sur ${beta.pochette.n} le disent${beta.pochette.deborde.length ? ` ; dépassent : ${beta.pochette.deborde.join(', ')}` : ''}` : 'la pochette bêta ne s\'est pas ouverte');
 exiger('la bêta : une séquence se choisit parmi trois et se lance, la place dit qui est en feu', !!beta.sequence && beta.sequence.cartes === 3 && !beta.sequence.coupe && /en feu/.test(beta.sequence.court), beta.sequence ? `${beta.sequence.cartes} cartes ; « ${beta.sequence.court} »` : 'la séquence ne s\'est pas ouverte');
 exiger('la bêta : au plus petit téléphone, le plan défile jusqu\'à sa dernière rangée', beta.bout === true, beta.bout ? 'à 360 × 640' : 'le bas du plan ne se rejoint pas');
-exiger('la bêta : le plan montre ses dix moments, et un moment touché ses cartes et leur porteur, sans rien couper', !!beta.plan && beta.plan.moments === 10 && beta.plan.cartes >= 1 && beta.plan.chez && !beta.plan.deborde.length,
+exiger('la bêta : le plan montre ses douze moments, et un moment touché ses cartes et leur porteur, sans rien couper', !!beta.plan && beta.plan.moments === 12 && beta.plan.cartes >= 1 && beta.plan.chez && !beta.plan.deborde.length,
   beta.plan ? `${beta.plan.moments} moments, ${beta.plan.cartes} cartes au premier${beta.plan.deborde.length ? ` ; dépassent : ${beta.plan.deborde.join(', ')}` : ''}` : 'le plan ne s\'est pas ouvert');
 
 const VOULUES = ['le départ', ...Object.keys(SUITES).filter(k => !FACULTATIVES.includes(k)).flatMap(k => [NOMS[k], ...SUITES[k].map(x => x[0])]),
@@ -2086,6 +2106,10 @@ exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs a
   const T = SOIRS.map(([nom, mot, n]) => [mot, a(nom, '390 × 844'), n]);
   exiger('à 390 × 844, Ce soir tient sans défiler un soir ordinaire, un soir de duel et un matin d\'une nouvelle', T.every(([, x, n]) => x && x.nouv === n && !x.defile), T.map(([mot, x]) => `${mot} : ${dit(x)}`).join(' · '));
   const haut = x => !!x && x.chance === true && x.filet === true && x.geste === true, plis = x => (x ? ['chance', 'filet', 'geste'].filter(k => x[k] !== true).map(k => ({ chance: 'ta chance', filet: 'le filet', geste: 'le geste du match' }[k])).join(', ') || 'tout au-dessus du pli' : 'pas mesuré');
+  const AV = soir.avant || [], attendus = saves.resultat ? Math.min(5, saves.resultat.matchs.length) : 0;
+  exiger('au téléphone, Ce soir montre ton dernier match, les cinq derniers et quatre mesures des deux clubs (sans défiler à 390 × 844, sous le geste du match à 360 × 640), et chacun s\'ouvre d\'un toucher',
+    AV.length === 2 && AV.every(([, x], i) => /^(Gagné|Perdu) \d+-\d+/.test(x.dernier) && x.lettres.length === 2 && x.lettres[0] === attendus && x.lettres[1] >= 1 && x.mesures === 4 && !x.invite && x.feuille && x.clubs === 7 && (i ? x.sous : !x.sous && !x.defile)),
+    AV.map(([e, x]) => `${e} : ${JSON.stringify(x)}`).join(' · '));
   const D = a('Ce soir, un matin de deux nouvelles', '390 × 844');
   exiger('… un matin de deux nouvelles, ta chance, le filet et le geste du match restent au-dessus du pli', !!D && D.nouv === 2 && haut(D), D ? `${dit(D)} ; sous le pli : ${plis(D) === 'tout au-dessus du pli' ? 'rien' : plis(D)}` : 'pas mesuré');
   const P = SOIRS.map(([nom, mot]) => [mot, a(nom, '360 × 640')]);

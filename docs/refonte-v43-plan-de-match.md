@@ -16,6 +16,8 @@ Ce choix renverse, exprès, ce qu'il avait tranché les 14 et 15 déc. : *tout s
 
 ## 3. Les règles du jeu
 
+> **30 déc. 2026** : les moments sont maintenant douze vraies situations (Tu mènes, Tu tires de l'arrière, C'est égal, Ils te dominent, Plus un tir, Leur gros trio, En avantage, En désavantage, Mise en jeu, Une bataille, Un coup dur, Fin serrée), et l'effet d'une carte suit les cotes. La règle 2 ci-dessous est d'avant : docs/decisions.md.
+
 1. **Le plan** est une liste de moments ; chaque moment tient une carte. Il reste d'un match à l'autre.
 2. **Dix moments, tous ouverts dès le premier match** (JP, 28 déc., sur carte : « Les 10 moments tout de suite ») : la 1re, la 2e et la 3e période (à la mise en jeu), En avantage, En désavantage, Tu marques, Ils marquent, Mise en jeu (près d'un filet), Ça brasse, Fin serrée (les cinq dernières minutes, la dernière minute et la prolongation).
 3. **Poser une carte** : toucher un moment ouvre les cartes que tu as pour ce moment, la meilleure pour ton club en premier ; en toucher une la pose. Chaque carte dit qui la joue et un seul chiffre.
