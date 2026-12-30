@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Fibre",
+  "frame": "1994-b.png",
+  "mask": "1994-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#fac036",
+    "#151415",
+    "#a1793c"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 434,
+      "y": 59,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "player",
+      "x": 286,
+      "y": 669,
+      "w": 351,
+      "h": 48,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    }
+  ],
+  "example": {
+    "player": "MARIO LEMIEUX",
+    "logo": "PIT-1992",
+    "brand": "FIBRE"
+  },
+  "logo": {
+    "x": 63,
+    "y": 624,
+    "w": 123,
+    "halo": "#fffefa"
+  }
+}

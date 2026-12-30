@@ -1,0 +1,89 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Premier pas",
+  "frame": "2004-a.png",
+  "mask": "2004-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#a70e25",
+    "#171619",
+    "#edaa3b"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 58,
+      "y": 53,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "series",
+      "x": 208,
+      "y": 594,
+      "w": 372,
+      "h": 66,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.08,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "player",
+      "x": 219,
+      "y": 636,
+      "w": 352,
+      "h": 36,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "logo": "CGY-1980",
+    "brand": "PREMIER PAS",
+    "series": "RECRUES"
+  },
+  "logo": {
+    "x": 441,
+    "y": 558,
+    "w": 102,
+    "halo": "#fffefa"
+  }
+}

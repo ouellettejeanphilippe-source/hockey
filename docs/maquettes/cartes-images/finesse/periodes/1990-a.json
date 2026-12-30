@@ -1,0 +1,78 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Cadence",
+  "frame": "1990-a.png",
+  "mask": "1990-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#e54a16",
+    "#1e1e20",
+    "#265c4e"
+  ],
+  "photo": [
+    14,
+    14,
+    472,
+    587
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 208,
+      "y": 622,
+      "w": 306,
+      "h": 21,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "player",
+      "x": 201,
+      "y": 674,
+      "w": 336,
+      "h": 42,
+      "font": "BebasNeue-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 56,
+      "y": 56,
+      "w": 53,
+      "h": 17,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "ERIC LINDROS",
+    "team": "FLYERS",
+    "logo": "PHI-1967",
+    "brand": "CADENCE"
+  },
+  "logo": {
+    "x": 433,
+    "y": 627,
+    "w": 107.18,
+    "halo": null
+  }
+}

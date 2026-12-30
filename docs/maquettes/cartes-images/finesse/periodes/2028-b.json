@@ -1,0 +1,97 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Orbite",
+  "frame": "2028-b.png",
+  "mask": "2028-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#a41430",
+    "#0b2447",
+    "#8297b0"
+  ],
+  "photo": [
+    20,
+    18,
+    460,
+    658
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 610,
+      "w": 355,
+      "h": 40,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "edition",
+      "x": 250,
+      "y": 680,
+      "w": 108,
+      "h": 16,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 73,
+      "y": 68,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Nick Suzuki",
+    "logo": "MTL",
+    "edition": "014 / 100",
+    "brand": "ORBITE"
+  },
+  "logo": {
+    "x": 250,
+    "y": 546,
+    "w": 128,
+    "halo": "#fffefa"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Écus d’or",
+  "frame": "2006-b.png",
+  "mask": "2006-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#782339",
+    "#225476",
+    "#9aa2af"
+  ],
+  "photo": [
+    18,
+    19,
+    464,
+    539
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 625,
+      "w": 299,
+      "h": 33,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "edition",
+      "x": 250,
+      "y": 666,
+      "w": 108,
+      "h": 16,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "Patrick Roy",
+    "logo": "COL-1995",
+    "edition": "014 / 100"
+  },
+  "logo": {
+    "x": 250,
+    "y": 542,
+    "w": 120,
+    "halo": "#fffefa"
+  }
+}

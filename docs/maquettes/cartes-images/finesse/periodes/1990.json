@@ -1,0 +1,722 @@
+[
+  {
+    "id": "1990",
+    "name": "Relève",
+    "periode": [
+      1990,
+      1991
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1990.json",
+    "sample": "8445621.webp",
+    "alpha": 82,
+    "channels": [
+      23215,
+      21342,
+      2442
+    ]
+  },
+  {
+    "id": "1990-a",
+    "name": "Cadence",
+    "periode": [
+      1990,
+      1991
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1990-a.json",
+    "sample": "8458515.webp",
+    "alpha": 78,
+    "channels": [
+      10584,
+      2444,
+      1098
+    ]
+  },
+  {
+    "id": "1990-05",
+    "name": "Recrue",
+    "periode": [
+      1990,
+      1991
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-05.json",
+    "sample": "8445621.webp",
+    "alpha": 75,
+    "channels": [
+      30343,
+      4274,
+      1572
+    ]
+  },
+  {
+    "id": "1990-06",
+    "name": "Forum",
+    "periode": [
+      1990,
+      1991
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-06.json",
+    "sample": "8458515.webp",
+    "alpha": 70,
+    "channels": [
+      1792,
+      1344,
+      1344
+    ]
+  },
+  {
+    "id": "1992",
+    "name": "Tribune",
+    "periode": [
+      1990,
+      1991
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1992.json",
+    "sample": "8458515.webp",
+    "alpha": 76,
+    "channels": [
+      1450,
+      4121,
+      906
+    ]
+  },
+  {
+    "id": "1990-18",
+    "name": "Tirs",
+    "periode": [
+      1990,
+      1991
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-18.json",
+    "sample": "8458515.webp",
+    "alpha": 78,
+    "channels": [
+      5208,
+      18574,
+      1572
+    ]
+  },
+  {
+    "id": "1990-07",
+    "name": "Tempo",
+    "periode": [
+      1990,
+      1991
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-07.json",
+    "sample": "8448782.webp",
+    "alpha": 73,
+    "channels": [
+      33314,
+      2916,
+      3459
+    ]
+  },
+  {
+    "id": "1990-b",
+    "name": "Couleurs",
+    "periode": [
+      1990,
+      1991
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1990-b.json",
+    "sample": "8448782.webp",
+    "alpha": 78,
+    "channels": [
+      3747,
+      3137,
+      916
+    ]
+  },
+  {
+    "id": "1990-13",
+    "name": "Zone",
+    "periode": [
+      1992,
+      1993
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-13.json",
+    "sample": "8445621.webp",
+    "alpha": 77,
+    "channels": [
+      2250,
+      3346,
+      2000
+    ]
+  },
+  {
+    "id": "1992-a",
+    "name": "Optimum",
+    "periode": [
+      1992,
+      1993
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1992-a.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 79,
+    "channels": [
+      364,
+      364,
+      364
+    ]
+  },
+  {
+    "id": "1990-10",
+    "name": "Flash",
+    "periode": [
+      1992,
+      1993
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-10.json",
+    "sample": "8458515.webp",
+    "alpha": 78,
+    "channels": [
+      2072,
+      2072,
+      3000
+    ]
+  },
+  {
+    "id": "1990-08",
+    "name": "Coupe",
+    "periode": [
+      1992,
+      1993
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-08.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 73,
+    "channels": [
+      58084,
+      27370,
+      1690
+    ]
+  },
+  {
+    "id": "1990-15",
+    "name": "Record",
+    "periode": [
+      1992,
+      1993
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-15.json",
+    "sample": "8448782.webp",
+    "alpha": 88,
+    "channels": [
+      2000,
+      147,
+      1000
+    ]
+  },
+  {
+    "id": "1990-12",
+    "name": "Choc",
+    "periode": [
+      1992,
+      1993
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-12.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 71,
+    "channels": [
+      38779,
+      44966,
+      3546
+    ]
+  },
+  {
+    "id": "1990-11",
+    "name": "Pixels",
+    "periode": [
+      1992,
+      1993
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-11.json",
+    "sample": "8448782.webp",
+    "alpha": 82,
+    "channels": [
+      1786,
+      3394,
+      2560
+    ]
+  },
+  {
+    "id": "1992-b",
+    "name": "Délire",
+    "periode": [
+      1992,
+      1993
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1992-b.json",
+    "sample": "8445621.webp",
+    "alpha": 89,
+    "channels": [
+      6174,
+      4910,
+      1941
+    ]
+  },
+  {
+    "id": "1995",
+    "name": "Élite",
+    "periode": [
+      1994,
+      1995
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1995.json",
+    "sample": "8448782.webp",
+    "alpha": 79,
+    "channels": [
+      2320,
+      1647,
+      640
+    ]
+  },
+  {
+    "id": "1994-a",
+    "name": "Iris",
+    "periode": [
+      1994,
+      1995
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1994-a.json",
+    "sample": "8458515.webp",
+    "alpha": 67,
+    "channels": [
+      1410,
+      1410,
+      1410
+    ]
+  },
+  {
+    "id": "1990-20",
+    "name": "Arena",
+    "periode": [
+      1994,
+      1995
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-20.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 74,
+    "channels": [
+      3250,
+      4346,
+      3000
+    ]
+  },
+  {
+    "id": "1990-09",
+    "name": "Impact",
+    "periode": [
+      1994,
+      1995
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-09.json",
+    "sample": "8445621.webp",
+    "alpha": 74,
+    "channels": [
+      10603,
+      53968,
+      2016
+    ]
+  },
+  {
+    "id": "1990-16",
+    "name": "Visée",
+    "periode": [
+      1994,
+      1995
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-16.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 87,
+    "channels": [
+      2800,
+      2946,
+      2800
+    ]
+  },
+  {
+    "id": "1990-26",
+    "name": "Ultra-jeu",
+    "periode": [
+      1994,
+      1995
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-26.json",
+    "sample": "8458515.webp",
+    "alpha": 88,
+    "channels": [
+      3450,
+      34096,
+      2464
+    ]
+  },
+  {
+    "id": "1990-17",
+    "name": "Glace",
+    "periode": [
+      1994,
+      1995
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-17.json",
+    "sample": "8445621.webp",
+    "alpha": 78,
+    "channels": [
+      41355,
+      3923,
+      2874
+    ]
+  },
+  {
+    "id": "1994-b",
+    "name": "Fibre",
+    "periode": [
+      1994,
+      1995
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1994-b.json",
+    "sample": "8448782.webp",
+    "alpha": 78,
+    "channels": [
+      4331,
+      62259,
+      4188
+    ]
+  },
+  {
+    "id": "1997",
+    "name": "Optique",
+    "periode": [
+      1996,
+      1997
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1997.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 75,
+    "channels": [
+      716,
+      353,
+      1119
+    ]
+  },
+  {
+    "id": "1996-a",
+    "name": "Escouade",
+    "periode": [
+      1996,
+      1997
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1996-a.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 78,
+    "channels": [
+      21005,
+      2646,
+      2500
+    ]
+  },
+  {
+    "id": "1990-28",
+    "name": "Rival",
+    "periode": [
+      1996,
+      1997
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-28.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 83,
+    "channels": [
+      5613,
+      37305,
+      3540
+    ]
+  },
+  {
+    "id": "1990-23",
+    "name": "Élan",
+    "periode": [
+      1996,
+      1997
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-23.json",
+    "sample": "8448782.webp",
+    "alpha": 65,
+    "channels": [
+      10453,
+      4349,
+      2073
+    ]
+  },
+  {
+    "id": "1990-19",
+    "name": "Laser",
+    "periode": [
+      1996,
+      1997
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-19.json",
+    "sample": "8448782.webp",
+    "alpha": 79,
+    "channels": [
+      1192,
+      910,
+      1869
+    ]
+  },
+  {
+    "id": "1990-22",
+    "name": "Onde",
+    "periode": [
+      1996,
+      1997
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-22.json",
+    "sample": "8458515.webp",
+    "alpha": 83,
+    "channels": [
+      5327,
+      31492,
+      5270
+    ]
+  },
+  {
+    "id": "1990-14",
+    "name": "Royale",
+    "periode": [
+      1996,
+      1997
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-14.json",
+    "sample": "8458515.webp",
+    "alpha": 68,
+    "channels": [
+      7028,
+      10956,
+      240
+    ]
+  },
+  {
+    "id": "1996-b",
+    "name": "Fournaise",
+    "periode": [
+      1996,
+      1997
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1996-b.json",
+    "sample": "8445621.webp",
+    "alpha": 65,
+    "channels": [
+      22128,
+      13384,
+      1468
+    ]
+  },
+  {
+    "id": "1990-27",
+    "name": "Parade",
+    "periode": [
+      1998,
+      1999
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-27.json",
+    "sample": "8448782.webp",
+    "alpha": 62,
+    "channels": [
+      632,
+      500,
+      320
+    ]
+  },
+  {
+    "id": "1998-a",
+    "name": "Millésime",
+    "periode": [
+      1998,
+      1999
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1998-a.json",
+    "sample": "8458515.webp",
+    "alpha": 67,
+    "channels": [
+      2416,
+      19068,
+      1387
+    ]
+  },
+  {
+    "id": "1990-24",
+    "name": "Reflet",
+    "periode": [
+      1998,
+      1999
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-24.json",
+    "sample": "8451774-1997-98.webp",
+    "alpha": 73,
+    "channels": [
+      624,
+      624,
+      624
+    ]
+  },
+  {
+    "id": "1990-29",
+    "name": "Fusion",
+    "periode": [
+      1998,
+      1999
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-29.json",
+    "sample": "8445621.webp",
+    "alpha": 77,
+    "channels": [
+      3883,
+      4101,
+      3566
+    ]
+  },
+  {
+    "id": "1990-25",
+    "name": "Prisme",
+    "periode": [
+      1998,
+      1999
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-25.json",
+    "sample": "8445621.webp",
+    "alpha": 67,
+    "channels": [
+      7801,
+      5850,
+      5850
+    ]
+  },
+  {
+    "id": "1990-21",
+    "name": "Chrome",
+    "periode": [
+      1998,
+      1999
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-21.json",
+    "sample": "8445621.webp",
+    "alpha": 69,
+    "channels": [
+      2744,
+      2744,
+      2744
+    ]
+  },
+  {
+    "id": "1990-30",
+    "name": "Trophée",
+    "periode": [
+      1998,
+      1999
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1990-30.json",
+    "sample": "8458515.webp",
+    "alpha": 72,
+    "channels": [
+      1136,
+      1142,
+      1146
+    ]
+  },
+  {
+    "id": "1998-b",
+    "name": "Diadème",
+    "periode": [
+      1998,
+      1999
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1998-b.json",
+    "sample": "8448782.webp",
+    "alpha": 63,
+    "channels": [
+      1326,
+      14206,
+      472
+    ]
+  }
+]

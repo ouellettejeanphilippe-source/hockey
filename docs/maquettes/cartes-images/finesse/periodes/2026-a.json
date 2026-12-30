@@ -1,0 +1,91 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Relief",
+  "frame": "2026-a.png",
+  "mask": "2026-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#b51c2e",
+    "#121315",
+    "#c39657"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "last",
+      "x": 184,
+      "y": 649,
+      "w": 319,
+      "h": 59,
+      "font": "Anton-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "x": 158,
+      "y": 677,
+      "w": 254,
+      "h": 19,
+      "font": "Rajdhani-700",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "number",
+      "x": 434,
+      "y": 675,
+      "w": 48.1,
+      "h": 37,
+      "font": "BebasNeue-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 61,
+      "y": 54,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "BEDARD",
+    "number": "98",
+    "logo": "CHI",
+    "brand": "RELIEF"
+  },
+  "logo": {
+    "x": 429,
+    "y": 593,
+    "w": 117,
+    "halo": "#fffefa"
+  }
+}

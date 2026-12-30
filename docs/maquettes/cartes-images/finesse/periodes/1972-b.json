@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Palet",
+  "frame": "1972-b.png",
+  "mask": "1972-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#bd2524",
+    "#14365f",
+    "#f6bb47"
+  ],
+  "photo": [
+    17,
+    18,
+    466,
+    581
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 320,
+      "y": 656,
+      "w": 306,
+      "h": 41,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "pos",
+      "x": 83,
+      "y": 681,
+      "w": 33.599999999999994,
+      "h": 24,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "GUY LAFLEUR",
+    "pos": "AD",
+    "logo": "MTL-1956"
+  },
+  "logo": {
+    "x": 84,
+    "y": 587,
+    "w": 136,
+    "halo": "#fffefa"
+  }
+}

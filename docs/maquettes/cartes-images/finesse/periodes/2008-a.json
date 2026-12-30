@@ -1,0 +1,86 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Encre",
+  "frame": "2008-a.png",
+  "mask": "2008-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#a70e25",
+    "#171619",
+    "#edaa3b"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 428,
+      "y": 54,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 611,
+      "w": 406,
+      "h": 41,
+      "font": "PlayfairDisplay-700i",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 250,
+      "y": 652,
+      "w": 318,
+      "h": 17,
+      "font": "Manrope",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Jarome Iginla",
+    "city": "CALGARY",
+    "logo": "CGY-1980",
+    "brand": "ENCRE"
+  },
+  "logo": {
+    "x": 249,
+    "y": 527,
+    "w": 106,
+    "halo": "#fffefa"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Arche",
+  "frame": "2002-b.png",
+  "mask": "2002-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#782339",
+    "#225476",
+    "#9aa2af"
+  ],
+  "photo": [
+    31,
+    65,
+    438,
+    532
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 652,
+      "w": 398,
+      "h": 44,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "team",
+      "x": 250,
+      "y": 681,
+      "w": 274,
+      "h": 17,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "brand",
+      "x": 61,
+      "y": 56,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Patrick Roy",
+    "team": "AVALANCHE",
+    "logo": "COL-1995",
+    "brand": "ARCHE"
+  },
+  "logo": {
+    "x": 250,
+    "y": 567,
+    "w": 115,
+    "halo": "#fffefa"
+  }
+}

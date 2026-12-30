@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Parallèle",
+  "frame": "2014-b.png",
+  "mask": "2014-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f8bd16",
+    "#10253e",
+    "#b5c2cd"
+  ],
+  "photo": [
+    35,
+    35,
+    430,
+    630
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 289,
+      "y": 629,
+      "w": 285,
+      "h": 45,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "brand",
+      "x": 87,
+      "y": 79,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "ROMAN JOSI",
+    "logo": "NSH",
+    "brand": "PARALLÈLE"
+  },
+  "logo": {
+    "x": 92,
+    "y": 618,
+    "w": 109,
+    "halo": "#fffefa"
+  }
+}

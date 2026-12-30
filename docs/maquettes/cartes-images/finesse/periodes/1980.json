@@ -1,0 +1,722 @@
+[
+  {
+    "id": "1981",
+    "name": "Vélodrome",
+    "periode": [
+      1980,
+      1981
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1981.json",
+    "sample": "8445611.webp",
+    "alpha": 78,
+    "channels": [
+      17468,
+      6983,
+      1398
+    ]
+  },
+  {
+    "id": "1980-a",
+    "name": "Mystère",
+    "periode": [
+      1980,
+      1981
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1980-a.json",
+    "sample": "8451689.webp",
+    "alpha": 72,
+    "channels": [
+      25888,
+      1440,
+      714
+    ]
+  },
+  {
+    "id": "1980-10",
+    "name": "La ligue",
+    "periode": [
+      1980,
+      1981
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-10.json",
+    "sample": "8451689.webp",
+    "alpha": 70,
+    "channels": [
+      1704,
+      42052,
+      1164
+    ]
+  },
+  {
+    "id": "1980-14",
+    "name": "Capitale",
+    "periode": [
+      1980,
+      1981
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-14.json",
+    "sample": "8451689.webp",
+    "alpha": 67,
+    "channels": [
+      27500,
+      67796,
+      1709
+    ]
+  },
+  {
+    "id": "1980-30",
+    "name": "Circuit",
+    "periode": [
+      1980,
+      1981
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-30.json",
+    "sample": "8451689.webp",
+    "alpha": 73,
+    "channels": [
+      34618,
+      9837,
+      1337
+    ]
+  },
+  {
+    "id": "1980-22",
+    "name": "Horizon",
+    "periode": [
+      1980,
+      1981
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-22.json",
+    "sample": "8451689.webp",
+    "alpha": 79,
+    "channels": [
+      8770,
+      6210,
+      4378
+    ]
+  },
+  {
+    "id": "1980-15",
+    "name": "Senior",
+    "periode": [
+      1980,
+      1981
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-15.json",
+    "sample": "8451146.webp",
+    "alpha": 69,
+    "channels": [
+      19096,
+      1540,
+      1540
+    ]
+  },
+  {
+    "id": "1980-b",
+    "name": "Filets rouges",
+    "periode": [
+      1980,
+      1981
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1980-b.json",
+    "sample": "8451146.webp",
+    "alpha": 70,
+    "channels": [
+      2688,
+      13380,
+      5376
+    ]
+  },
+  {
+    "id": "1980-05",
+    "name": "Plein jeu",
+    "periode": [
+      1982,
+      1983
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-05.json",
+    "sample": "8445611.webp",
+    "alpha": 72,
+    "channels": [
+      16310,
+      30160,
+      1603
+    ]
+  },
+  {
+    "id": "1982-a",
+    "name": "Mise au jeu",
+    "periode": [
+      1982,
+      1983
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1982-a.json",
+    "sample": "8448091.webp",
+    "alpha": 79,
+    "channels": [
+      24583,
+      1895,
+      11006
+    ]
+  },
+  {
+    "id": "1980-06",
+    "name": "Hors-jeu",
+    "periode": [
+      1982,
+      1983
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-06.json",
+    "sample": "8451689.webp",
+    "alpha": 76,
+    "channels": [
+      35772,
+      3866,
+      240
+    ]
+  },
+  {
+    "id": "1980-23",
+    "name": "Avantage",
+    "periode": [
+      1982,
+      1983
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-23.json",
+    "sample": "8451146.webp",
+    "alpha": 72,
+    "channels": [
+      2457,
+      948,
+      948
+    ]
+  },
+  {
+    "id": "1980-21",
+    "name": "Alignement",
+    "periode": [
+      1982,
+      1983
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-21.json",
+    "sample": "8445611.webp",
+    "alpha": 70,
+    "channels": [
+      29650,
+      28407,
+      1570
+    ]
+  },
+  {
+    "id": "1980-13",
+    "name": "Glace vive",
+    "periode": [
+      1982,
+      1983
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-13.json",
+    "sample": "8445611.webp",
+    "alpha": 80,
+    "channels": [
+      12374,
+      2340,
+      2340
+    ]
+  },
+  {
+    "id": "1980-27",
+    "name": "Étoiles du nord",
+    "periode": [
+      1982,
+      1983
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-27.json",
+    "sample": "8451146.webp",
+    "alpha": 78,
+    "channels": [
+      24804,
+      9360,
+      4370
+    ]
+  },
+  {
+    "id": "1982-b",
+    "name": "Étoile polaire",
+    "periode": [
+      1982,
+      1983
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1982-b.json",
+    "sample": "8445611.webp",
+    "alpha": 66,
+    "channels": [
+      7748,
+      35604,
+      684
+    ]
+  },
+  {
+    "id": "1984",
+    "name": "Premier choix",
+    "periode": [
+      1984,
+      1985
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1984.json",
+    "sample": "8451689.webp",
+    "alpha": 68,
+    "channels": [
+      31182,
+      15720,
+      3105
+    ]
+  },
+  {
+    "id": "1984-a",
+    "name": "Juniors",
+    "periode": [
+      1984,
+      1985
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1984-a.json",
+    "sample": "8451689.webp",
+    "alpha": 76,
+    "channels": [
+      36200,
+      11884,
+      2124
+    ]
+  },
+  {
+    "id": "1980-11",
+    "name": "Duo-ton",
+    "periode": [
+      1984,
+      1985
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-11.json",
+    "sample": "8451146.webp",
+    "alpha": 80,
+    "channels": [
+      3234,
+      3234,
+      3234
+    ]
+  },
+  {
+    "id": "1980-20",
+    "name": "Tricolore",
+    "periode": [
+      1984,
+      1985
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-20.json",
+    "sample": "8448091.webp",
+    "alpha": 76,
+    "channels": [
+      11200,
+      11200,
+      11200
+    ]
+  },
+  {
+    "id": "1980-08",
+    "name": "Filet",
+    "periode": [
+      1984,
+      1985
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-08.json",
+    "sample": "8448091.webp",
+    "alpha": 77,
+    "channels": [
+      24101,
+      1583,
+      3882
+    ]
+  },
+  {
+    "id": "1980-24",
+    "name": "Festival",
+    "periode": [
+      1984,
+      1985
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-24.json",
+    "sample": "8448091.webp",
+    "alpha": 72,
+    "channels": [
+      46564,
+      1588,
+      2000
+    ]
+  },
+  {
+    "id": "1980-17",
+    "name": "Banquise",
+    "periode": [
+      1984,
+      1985
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-17.json",
+    "sample": "8445611.webp",
+    "alpha": 65,
+    "channels": [
+      24140,
+      7792,
+      8672
+    ]
+  },
+  {
+    "id": "1984-b",
+    "name": "Studio 85",
+    "periode": [
+      1984,
+      1985
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1984-b.json",
+    "sample": "8451146.webp",
+    "alpha": 64,
+    "channels": [
+      7284,
+      9054,
+      7758
+    ]
+  },
+  {
+    "id": "1986",
+    "name": "Équipe étoile",
+    "periode": [
+      1986,
+      1987
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1986.json",
+    "sample": "8451146.webp",
+    "alpha": 70,
+    "channels": [
+      21483,
+      36395,
+      784
+    ]
+  },
+  {
+    "id": "1986-a",
+    "name": "Blocs",
+    "periode": [
+      1986,
+      1987
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1986-a.json",
+    "sample": "8448091.webp",
+    "alpha": 78,
+    "channels": [
+      38250,
+      9588,
+      714
+    ]
+  },
+  {
+    "id": "1980-07",
+    "name": "Estrade",
+    "periode": [
+      1986,
+      1987
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-07.json",
+    "sample": "8451146.webp",
+    "alpha": 68,
+    "channels": [
+      62838,
+      25070,
+      9080
+    ]
+  },
+  {
+    "id": "1980-26",
+    "name": "Patineur",
+    "periode": [
+      1986,
+      1987
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-26.json",
+    "sample": "8451689.webp",
+    "alpha": 73,
+    "channels": [
+      35300,
+      12586,
+      1672
+    ]
+  },
+  {
+    "id": "1980-28",
+    "name": "Défi",
+    "periode": [
+      1986,
+      1987
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-28.json",
+    "sample": "8448091.webp",
+    "alpha": 72,
+    "channels": [
+      30550,
+      20590,
+      1673
+    ]
+  },
+  {
+    "id": "1980-12",
+    "name": "Quart de finale",
+    "periode": [
+      1986,
+      1987
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-12.json",
+    "sample": "8448091.webp",
+    "alpha": 73,
+    "channels": [
+      13740,
+      33726,
+      2648
+    ]
+  },
+  {
+    "id": "1980-19",
+    "name": "But gagnant",
+    "periode": [
+      1986,
+      1987
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-19.json",
+    "sample": "8451146.webp",
+    "alpha": 75,
+    "channels": [
+      18175,
+      10239,
+      1458
+    ]
+  },
+  {
+    "id": "1986-b",
+    "name": "Bâton",
+    "periode": [
+      1986,
+      1987
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1986-b.json",
+    "sample": "8445611.webp",
+    "alpha": 74,
+    "channels": [
+      34325,
+      1655,
+      4234
+    ]
+  },
+  {
+    "id": "1989",
+    "name": "Grand jeu",
+    "periode": [
+      1988,
+      1989
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1989.json",
+    "sample": "8448091.webp",
+    "alpha": 80,
+    "channels": [
+      30803,
+      1150,
+      239
+    ]
+  },
+  {
+    "id": "1988-a",
+    "name": "Réseau pro",
+    "periode": [
+      1988,
+      1989
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1988-a.json",
+    "sample": "8451689.webp",
+    "alpha": 78,
+    "channels": [
+      14592,
+      31801,
+      2931
+    ]
+  },
+  {
+    "id": "1980-18",
+    "name": "Patin libre",
+    "periode": [
+      1988,
+      1989
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-18.json",
+    "sample": "8451689.webp",
+    "alpha": 74,
+    "channels": [
+      5091,
+      49787,
+      2146
+    ]
+  },
+  {
+    "id": "1980-16",
+    "name": "Express",
+    "periode": [
+      1988,
+      1989
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-16.json",
+    "sample": "8448091.webp",
+    "alpha": 73,
+    "channels": [
+      24763,
+      19298,
+      616
+    ]
+  },
+  {
+    "id": "1980-25",
+    "name": "Évasion",
+    "periode": [
+      1988,
+      1989
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-25.json",
+    "sample": "8445611.webp",
+    "alpha": 78,
+    "channels": [
+      3074,
+      36622,
+      792
+    ]
+  },
+  {
+    "id": "1980-09",
+    "name": "Turbo",
+    "periode": [
+      1988,
+      1989
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-09.json",
+    "sample": "8445611.webp",
+    "alpha": 75,
+    "channels": [
+      34826,
+      8531,
+      5251
+    ]
+  },
+  {
+    "id": "1980-29",
+    "name": "Déclic",
+    "periode": [
+      1988,
+      1989
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1980-29.json",
+    "sample": "8445611.webp",
+    "alpha": 77,
+    "channels": [
+      1597,
+      3500,
+      3339
+    ]
+  },
+  {
+    "id": "1988-b",
+    "name": "Sprint",
+    "periode": [
+      1988,
+      1989
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1988-b.json",
+    "sample": "8451146.webp",
+    "alpha": 79,
+    "channels": [
+      27812,
+      5828,
+      2566
+    ]
+  }
+]

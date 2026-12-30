@@ -1,0 +1,61 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Archives",
+  "frame": "2002-a.png",
+  "mask": "2002-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#081f41",
+    "#bda77e",
+    "#ad2039"
+  ],
+  "photo": [
+    52,
+    63,
+    396,
+    470
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 623,
+      "w": 401,
+      "h": 45,
+      "font": "AbrilFatface-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 250,
+      "y": 660,
+      "w": 298,
+      "h": 21,
+      "font": "PlayfairDisplay-700",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Alex Ovechkin",
+    "city": "WASHINGTON",
+    "logo": "WSH"
+  },
+  "logo": {
+    "x": 250,
+    "y": 535,
+    "w": 100.19,
+    "halo": null
+  }
+}

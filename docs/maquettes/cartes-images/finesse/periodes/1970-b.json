@@ -1,0 +1,64 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Gomme",
+  "frame": "1970-b.png",
+  "mask": "1970-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#224987",
+    "#b73430",
+    "#f5b54a"
+  ],
+  "photo": [
+    39,
+    37,
+    422,
+    493
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 250,
+      "y": 579,
+      "w": 369,
+      "h": 35,
+      "font": "AlfaSlabOne-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0,
+      "arc": 31,
+      "shadow": 2,
+      "proportionnel": true
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 664,
+      "w": 411,
+      "h": 48,
+      "font": "AbrilFatface-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Darryl Sittler",
+    "team": "MAPLE LEAFS",
+    "logo": "TOR-1970"
+  },
+  "logo": {
+    "x": 75,
+    "y": 491,
+    "w": 111,
+    "halo": "#fffefa"
+  }
+}

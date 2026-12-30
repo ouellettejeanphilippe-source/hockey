@@ -1,0 +1,58 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Diadème",
+  "frame": "1998-b.png",
+  "mask": "1998-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#fac036",
+    "#151415",
+    "#a1793c"
+  ],
+  "photo": [
+    28,
+    98,
+    444,
+    513
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 673,
+      "w": 418,
+      "h": 45,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    }
+  ],
+  "example": {
+    "player": "Mario Lemieux",
+    "logo": "PIT-1992"
+  },
+  "logo": {
+    "x": 250,
+    "y": 83,
+    "w": 114.17,
+    "halo": null
+  }
+}

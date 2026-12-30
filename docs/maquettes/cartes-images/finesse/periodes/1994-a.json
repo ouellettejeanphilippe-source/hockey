@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Iris",
+  "frame": "1994-a.png",
+  "mask": "1994-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#e54a16",
+    "#1e1e20",
+    "#265c4e"
+  ],
+  "photo": [
+    27,
+    108,
+    446,
+    528
+  ],
+  "labels": [
+    {
+      "key": "last",
+      "x": 212,
+      "y": 79,
+      "w": 358,
+      "h": 62,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "brand",
+      "x": 438,
+      "y": 60,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "last": "LINDROS",
+    "logo": "PHI-1967",
+    "brand": "IRIS"
+  },
+  "logo": {
+    "x": 249,
+    "y": 636,
+    "w": 128,
+    "halo": "#fffefa"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Cocarde",
+  "frame": "1974-b.png",
+  "mask": "1974-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#224987",
+    "#b73430",
+    "#f5b54a"
+  ],
+  "photo": [
+    31,
+    66,
+    438,
+    595
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 250,
+      "y": 56,
+      "w": 423,
+      "h": 46,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "player",
+      "x": 205,
+      "y": 657,
+      "w": 320,
+      "h": 43,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "DARRYL SITTLER",
+    "team": "MAPLE LEAFS",
+    "logo": "TOR-1970"
+  },
+  "logo": {
+    "x": 419,
+    "y": 625,
+    "w": 130.48000000000002,
+    "halo": null
+  }
+}

@@ -1,0 +1,722 @@
+[
+  {
+    "id": "2020",
+    "name": "Altitude",
+    "periode": [
+      2020,
+      2021
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../2020.json",
+    "sample": "8477492.webp",
+    "alpha": 73,
+    "channels": [
+      9735,
+      8600,
+      2241
+    ]
+  },
+  {
+    "id": "2020-a",
+    "name": "Repère",
+    "periode": [
+      2020,
+      2021
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2020-a.json",
+    "sample": "8478048.webp",
+    "alpha": 76,
+    "channels": [
+      8660,
+      1490,
+      1344
+    ]
+  },
+  {
+    "id": "2020-12",
+    "name": "Ligne 1",
+    "periode": [
+      2020,
+      2021
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-12.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 91,
+    "channels": [
+      1500,
+      1646,
+      1500
+    ]
+  },
+  {
+    "id": "2020-05",
+    "name": "Nord",
+    "periode": [
+      2020,
+      2021
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-05.json",
+    "sample": "8477492.webp",
+    "alpha": 73,
+    "channels": [
+      2500,
+      3049,
+      2500
+    ]
+  },
+  {
+    "id": "2020-09",
+    "name": "Biseau",
+    "periode": [
+      2020,
+      2021
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-09.json",
+    "sample": "8477492.webp",
+    "alpha": 83,
+    "channels": [
+      15189,
+      31626,
+      2553
+    ]
+  },
+  {
+    "id": "2020-13",
+    "name": "Maillot",
+    "periode": [
+      2020,
+      2021
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-13.json",
+    "sample": "8477492.webp",
+    "alpha": 82,
+    "channels": [
+      22203,
+      2434,
+      1088
+    ]
+  },
+  {
+    "id": "2020-16",
+    "name": "Sérigraphie",
+    "periode": [
+      2020,
+      2021
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-16.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 69,
+    "channels": [
+      15934,
+      22715,
+      2268
+    ]
+  },
+  {
+    "id": "2020-b",
+    "name": "Boréal",
+    "periode": [
+      2020,
+      2021
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2020-b.json",
+    "sample": "8480018.webp",
+    "alpha": 71,
+    "channels": [
+      1865,
+      2298,
+      1961
+    ]
+  },
+  {
+    "id": "2021",
+    "name": "Givre",
+    "periode": [
+      2022,
+      2023
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../2021.json",
+    "sample": "8478048.webp",
+    "alpha": 81,
+    "channels": [
+      37465,
+      1892,
+      4986
+    ]
+  },
+  {
+    "id": "2022-a",
+    "name": "Écho",
+    "periode": [
+      2022,
+      2023
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2022-a.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 86,
+    "channels": [
+      465,
+      611,
+      465
+    ]
+  },
+  {
+    "id": "2020-06",
+    "name": "Tracé",
+    "periode": [
+      2022,
+      2023
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-06.json",
+    "sample": "8478048.webp",
+    "alpha": 87,
+    "channels": [
+      4123,
+      3146,
+      2041
+    ]
+  },
+  {
+    "id": "2020-11",
+    "name": "Aura",
+    "periode": [
+      2022,
+      2023
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-11.json",
+    "sample": "8480018.webp",
+    "alpha": 78,
+    "channels": [
+      4935,
+      5367,
+      4825
+    ]
+  },
+  {
+    "id": "2020-17",
+    "name": "Vector",
+    "periode": [
+      2022,
+      2023
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-17.json",
+    "sample": "8477492.webp",
+    "alpha": 85,
+    "channels": [
+      9694,
+      290,
+      2048
+    ]
+  },
+  {
+    "id": "2020-07",
+    "name": "Nova",
+    "periode": [
+      2022,
+      2023
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-07.json",
+    "sample": "8480018.webp",
+    "alpha": 68,
+    "channels": [
+      4926,
+      3540,
+      6578
+    ]
+  },
+  {
+    "id": "2020-18",
+    "name": "Facette",
+    "periode": [
+      2022,
+      2023
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-18.json",
+    "sample": "8478048.webp",
+    "alpha": 71,
+    "channels": [
+      3846,
+      2782,
+      2564
+    ]
+  },
+  {
+    "id": "2022-b",
+    "name": "Lame",
+    "periode": [
+      2022,
+      2023
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2022-b.json",
+    "sample": "8477492.webp",
+    "alpha": 65,
+    "channels": [
+      31318,
+      4421,
+      2769
+    ]
+  },
+  {
+    "id": "2023",
+    "name": "Ligne bleue",
+    "periode": [
+      2024,
+      2025
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../2023.json",
+    "sample": "8480018.webp",
+    "alpha": 66,
+    "channels": [
+      5871,
+      21550,
+      1374
+    ]
+  },
+  {
+    "id": "2024-a",
+    "name": "Édition",
+    "periode": [
+      2024,
+      2025
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2024-a.json",
+    "sample": "8478048.webp",
+    "alpha": 71,
+    "channels": [
+      654,
+      338,
+      246
+    ]
+  },
+  {
+    "id": "2024",
+    "name": "Série noire",
+    "periode": [
+      2024,
+      2025
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../2024.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 66,
+    "channels": [
+      1326,
+      51374,
+      2006
+    ]
+  },
+  {
+    "id": "2020-15",
+    "name": "Signal",
+    "periode": [
+      2024,
+      2025
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-15.json",
+    "sample": "8480018.webp",
+    "alpha": 72,
+    "channels": [
+      21888,
+      8792,
+      338
+    ]
+  },
+  {
+    "id": "2020-08",
+    "name": "Essence",
+    "periode": [
+      2024,
+      2025
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-08.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 69,
+    "channels": [
+      456,
+      456,
+      456
+    ]
+  },
+  {
+    "id": "2020-23",
+    "name": "Impact X",
+    "periode": [
+      2024,
+      2025
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-23.json",
+    "sample": "8480018.webp",
+    "alpha": 75,
+    "channels": [
+      23886,
+      24917,
+      20125
+    ]
+  },
+  {
+    "id": "2020-14",
+    "name": "Satin",
+    "periode": [
+      2024,
+      2025
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2020-14.json",
+    "sample": "8478048.webp",
+    "alpha": 65,
+    "channels": [
+      12251,
+      2500,
+      1059
+    ]
+  },
+  {
+    "id": "2024-b",
+    "name": "Diffraction",
+    "periode": [
+      2024,
+      2025
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2024-b.json",
+    "sample": "8480018.webp",
+    "alpha": 65,
+    "channels": [
+      6596,
+      4226,
+      2692
+    ]
+  },
+  {
+    "id": "2020-21",
+    "name": "Format",
+    "periode": [
+      2026,
+      2027
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-21.json",
+    "sample": "8477492.webp",
+    "alpha": 71,
+    "channels": [
+      1374,
+      1512,
+      1374
+    ]
+  },
+  {
+    "id": "2026-a",
+    "name": "Relief",
+    "periode": [
+      2026,
+      2027
+    ],
+    "projection": true,
+    "nouveau": true,
+    "file": "2026-a.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 81,
+    "channels": [
+      3493,
+      261,
+      1497
+    ]
+  },
+  {
+    "id": "2020-20",
+    "name": "Initiale",
+    "periode": [
+      2026,
+      2027
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-20.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 84,
+    "channels": [
+      2344,
+      13484,
+      684
+    ]
+  },
+  {
+    "id": "2020-24",
+    "name": "Glacier",
+    "periode": [
+      2026,
+      2027
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-24.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 79,
+    "channels": [
+      7482,
+      2188,
+      1906
+    ]
+  },
+  {
+    "id": "2020-27",
+    "name": "Panache",
+    "periode": [
+      2026,
+      2027
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-27.json",
+    "sample": "8480018.webp",
+    "alpha": 71,
+    "channels": [
+      4557,
+      5102,
+      3592
+    ]
+  },
+  {
+    "id": "2020-22",
+    "name": "Monogramme",
+    "periode": [
+      2026,
+      2027
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-22.json",
+    "sample": "8478048.webp",
+    "alpha": 64,
+    "channels": [
+      248,
+      4464,
+      416
+    ]
+  },
+  {
+    "id": "2020-10",
+    "name": "Élite X",
+    "periode": [
+      2026,
+      2027
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-10.json",
+    "sample": "8478048.webp",
+    "alpha": 60,
+    "channels": [
+      1024,
+      1024,
+      1024
+    ]
+  },
+  {
+    "id": "2026-b",
+    "name": "Spectral",
+    "periode": [
+      2026,
+      2027
+    ],
+    "projection": true,
+    "nouveau": true,
+    "file": "2026-b.json",
+    "sample": "8477492.webp",
+    "alpha": 52,
+    "channels": [
+      6252,
+      6258,
+      6268
+    ]
+  },
+  {
+    "id": "2020-29",
+    "name": "Épure",
+    "periode": [
+      2028,
+      2029
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-29.json",
+    "sample": "8477492.webp",
+    "alpha": 77,
+    "channels": [
+      674,
+      304,
+      394
+    ]
+  },
+  {
+    "id": "2028-a",
+    "name": "Silence",
+    "periode": [
+      2028,
+      2029
+    ],
+    "projection": true,
+    "nouveau": true,
+    "file": "2028-a.json",
+    "sample": "8478048.webp",
+    "alpha": 68,
+    "channels": [
+      282,
+      618,
+      2049
+    ]
+  },
+  {
+    "id": "2020-26",
+    "name": "Blason",
+    "periode": [
+      2028,
+      2029
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-26.json",
+    "sample": "8478048.webp",
+    "alpha": 84,
+    "channels": [
+      1815,
+      14890,
+      1815
+    ]
+  },
+  {
+    "id": "2020-19",
+    "name": "Rubis",
+    "periode": [
+      2028,
+      2029
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-19.json",
+    "sample": "8480018.webp",
+    "alpha": 70,
+    "channels": [
+      16502,
+      10070,
+      1952
+    ]
+  },
+  {
+    "id": "2020-25",
+    "name": "Réfraction",
+    "periode": [
+      2028,
+      2029
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-25.json",
+    "sample": "8477492.webp",
+    "alpha": 71,
+    "channels": [
+      4098,
+      3962,
+      4019
+    ]
+  },
+  {
+    "id": "2020-28",
+    "name": "Nocturne",
+    "periode": [
+      2028,
+      2029
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-28.json",
+    "sample": "8484144-2023-24.webp",
+    "alpha": 57,
+    "channels": [
+      368,
+      368,
+      368
+    ]
+  },
+  {
+    "id": "2020-30",
+    "name": "Panthéon",
+    "periode": [
+      2028,
+      2029
+    ],
+    "projection": true,
+    "nouveau": false,
+    "file": "../serie/2020-30.json",
+    "sample": "8478048.webp",
+    "alpha": 53,
+    "channels": [
+      4520,
+      11782,
+      4307
+    ]
+  },
+  {
+    "id": "2028-b",
+    "name": "Orbite",
+    "periode": [
+      2028,
+      2029
+    ],
+    "projection": true,
+    "nouveau": true,
+    "file": "2028-b.json",
+    "sample": "8480018.webp",
+    "alpha": 53,
+    "channels": [
+      2414,
+      1866,
+      1977
+    ]
+  }
+]

@@ -1,0 +1,104 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Optimum",
+  "frame": "1992-a.png",
+  "mask": "1992-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#003572",
+    "#e3ecfa",
+    "#80a3bc"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 429,
+      "y": 58,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "first",
+      "x": 137,
+      "y": 593,
+      "w": 163,
+      "h": 20,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": -7,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1.7000000000000002
+    },
+    {
+      "key": "last",
+      "x": 208,
+      "y": 644,
+      "w": 344,
+      "h": 53,
+      "font": "PlayfairDisplay-700i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -7,
+      "sk": 0,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "team",
+      "x": 286,
+      "y": 675,
+      "w": 307,
+      "h": 16,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "MATS",
+    "last": "SUNDIN",
+    "team": "MAPLE LEAFS",
+    "logo": "TOR-1987",
+    "brand": "OPTIMUM"
+  },
+  "logo": {
+    "x": 433,
+    "y": 584,
+    "w": 115,
+    "halo": "#fffefa"
+  }
+}

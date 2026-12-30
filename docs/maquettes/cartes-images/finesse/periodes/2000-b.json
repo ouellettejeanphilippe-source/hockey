@@ -1,0 +1,81 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Alliage",
+  "frame": "2000-b.png",
+  "mask": "2000-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#252224",
+    "#a79367",
+    "#d46a1b"
+  ],
+  "photo": [
+    49,
+    20,
+    431,
+    659
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 33,
+      "y": 293,
+      "w": 432,
+      "h": 25,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": -90,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 2.125
+    },
+    {
+      "key": "player",
+      "x": 291,
+      "y": 648,
+      "w": 318,
+      "h": 38,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 11,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 3.2300000000000004
+    },
+    {
+      "key": "brand",
+      "x": 424,
+      "y": 60,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "TEEMU SELANNE",
+    "team": "DUCKS",
+    "logo": "ANA-2006",
+    "brand": "ALLIAGE"
+  },
+  "logo": {
+    "x": 67,
+    "y": 598,
+    "w": 124,
+    "halo": "#fffefa"
+  }
+}

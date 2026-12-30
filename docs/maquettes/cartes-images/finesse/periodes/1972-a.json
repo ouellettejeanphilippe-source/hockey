@@ -1,0 +1,61 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Bannière",
+  "frame": "1972-a.png",
+  "mask": "1972-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#462452",
+    "#f7b732",
+    "#b53b39"
+  ],
+  "photo": [
+    20,
+    20,
+    460,
+    658
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 251,
+      "y": 624,
+      "w": 410,
+      "h": 44,
+      "font": "AlfaSlabOne-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 669,
+      "w": 373,
+      "h": 36,
+      "font": "BarlowCondensed-800",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "MARCEL DIONNE",
+    "team": "KINGS",
+    "logo": "LAK-1975"
+  },
+  "logo": {
+    "x": 62,
+    "y": 49,
+    "w": 108,
+    "halo": "#fffefa"
+  }
+}

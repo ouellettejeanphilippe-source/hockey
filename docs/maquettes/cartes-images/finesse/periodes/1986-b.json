@@ -1,0 +1,48 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Bâton",
+  "frame": "1986-b.png",
+  "mask": "1986-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#18448c",
+    "#e45623",
+    "#82c6e5"
+  ],
+  "photo": [
+    17,
+    17,
+    466,
+    577
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 241,
+      "y": 650,
+      "w": 321,
+      "h": 47,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "MIKE BOSSY",
+    "logo": "NYI-1972"
+  },
+  "logo": {
+    "x": 432,
+    "y": 623,
+    "w": 114.17,
+    "halo": null
+  }
+}

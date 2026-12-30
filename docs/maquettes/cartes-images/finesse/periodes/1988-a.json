@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Réseau pro",
+  "frame": "1988-a.png",
+  "mask": "1988-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    12,
+    12,
+    476,
+    676
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 335,
+      "y": 629,
+      "w": 279,
+      "h": 38,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "team",
+      "x": 325,
+      "y": 673,
+      "w": 272,
+      "h": 21,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 88,
+    "y": 644,
+    "w": 121,
+    "halo": "#fffefa"
+  }
+}

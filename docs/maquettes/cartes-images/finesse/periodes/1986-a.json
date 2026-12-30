@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Blocs",
+  "frame": "1986-a.png",
+  "mask": "1986-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#14468e",
+    "#efb327",
+    "#c72430"
+  ],
+  "photo": [
+    12,
+    12,
+    476,
+    575
+  ],
+  "labels": [
+    {
+      "key": "number",
+      "x": 60,
+      "y": 661,
+      "w": 74.10000000000001,
+      "h": 57,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "player",
+      "x": 304,
+      "y": 652,
+      "w": 346,
+      "h": 44,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "BRETT HULL",
+    "number": "16",
+    "logo": "STL-1987"
+  },
+  "logo": {
+    "x": 426,
+    "y": 545,
+    "w": 110,
+    "halo": "#fffefa"
+  }
+}

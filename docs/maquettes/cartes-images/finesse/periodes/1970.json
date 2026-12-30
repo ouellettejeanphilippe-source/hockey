@@ -1,0 +1,722 @@
+[
+  {
+    "id": "1971",
+    "name": "Galerie",
+    "periode": [
+      1970,
+      1971
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1971.json",
+    "sample": "8448624.webp",
+    "alpha": 64,
+    "channels": [
+      25898,
+      10094,
+      10364
+    ]
+  },
+  {
+    "id": "1970-a",
+    "name": "Gazette",
+    "periode": [
+      1970,
+      1971
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1970-a.json",
+    "sample": "8450070.webp",
+    "alpha": 65,
+    "channels": [
+      3584,
+      1570,
+      1809
+    ]
+  },
+  {
+    "id": "1970-05",
+    "name": "Vestiaire",
+    "periode": [
+      1970,
+      1971
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-05.json",
+    "sample": "8448624.webp",
+    "alpha": 76,
+    "channels": [
+      1526,
+      34856,
+      2298
+    ]
+  },
+  {
+    "id": "1970-11",
+    "name": "Gala",
+    "periode": [
+      1970,
+      1971
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-11.json",
+    "sample": "8451386.webp",
+    "alpha": 70,
+    "channels": [
+      1402,
+      67782,
+      1839
+    ]
+  },
+  {
+    "id": "1970-07",
+    "name": "Club des six",
+    "periode": [
+      1970,
+      1971
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-07.json",
+    "sample": "8451386.webp",
+    "alpha": 58,
+    "channels": [
+      500,
+      7586,
+      14495
+    ]
+  },
+  {
+    "id": "1970-09",
+    "name": "Ovale",
+    "periode": [
+      1970,
+      1971
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-09.json",
+    "sample": "8448624.webp",
+    "alpha": 57,
+    "channels": [
+      10996,
+      9422,
+      713
+    ]
+  },
+  {
+    "id": "1970-30",
+    "name": "Collectionneur",
+    "periode": [
+      1970,
+      1971
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-30.json",
+    "sample": "8450070.webp",
+    "alpha": 60,
+    "channels": [
+      512,
+      4208,
+      13104
+    ]
+  },
+  {
+    "id": "1970-b",
+    "name": "Gomme",
+    "periode": [
+      1970,
+      1971
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1970-b.json",
+    "sample": "8451386.webp",
+    "alpha": 54,
+    "channels": [
+      67557,
+      5644,
+      900
+    ]
+  },
+  {
+    "id": "1970-06",
+    "name": "Fanion",
+    "periode": [
+      1972,
+      1973
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-06.json",
+    "sample": "8450070.webp",
+    "alpha": 72,
+    "channels": [
+      10034,
+      29001,
+      1461
+    ]
+  },
+  {
+    "id": "1972-a",
+    "name": "Bannière",
+    "periode": [
+      1972,
+      1973
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1972-a.json",
+    "sample": "8446430.webp",
+    "alpha": 71,
+    "channels": [
+      12480,
+      2309,
+      3220
+    ]
+  },
+  {
+    "id": "1970-14",
+    "name": "Crosse",
+    "periode": [
+      1972,
+      1973
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-14.json",
+    "sample": "8450070.webp",
+    "alpha": 68,
+    "channels": [
+      39359,
+      1593,
+      8012
+    ]
+  },
+  {
+    "id": "1970-18",
+    "name": "Vedette",
+    "periode": [
+      1972,
+      1973
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-18.json",
+    "sample": "8450070.webp",
+    "alpha": 66,
+    "channels": [
+      2736,
+      31170,
+      8322
+    ]
+  },
+  {
+    "id": "1970-15",
+    "name": "Couronne",
+    "periode": [
+      1972,
+      1973
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-15.json",
+    "sample": "8451386.webp",
+    "alpha": 63,
+    "channels": [
+      29355,
+      27024,
+      1593
+    ]
+  },
+  {
+    "id": "1970-24",
+    "name": "Palmarès",
+    "periode": [
+      1972,
+      1973
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-24.json",
+    "sample": "8446430.webp",
+    "alpha": 64,
+    "channels": [
+      10584,
+      1414,
+      6700
+    ]
+  },
+  {
+    "id": "1970-10",
+    "name": "Billet du forum",
+    "periode": [
+      1972,
+      1973
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-10.json",
+    "sample": "8450070.webp",
+    "alpha": 64,
+    "channels": [
+      37016,
+      635,
+      1246
+    ]
+  },
+  {
+    "id": "1972-b",
+    "name": "Palet",
+    "periode": [
+      1972,
+      1973
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1972-b.json",
+    "sample": "8448624.webp",
+    "alpha": 74,
+    "channels": [
+      40706,
+      2176,
+      2206
+    ]
+  },
+  {
+    "id": "1974",
+    "name": "Rondelle",
+    "periode": [
+      1974,
+      1975
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1974.json",
+    "sample": "8450070.webp",
+    "alpha": 73,
+    "channels": [
+      25010,
+      21172,
+      1864
+    ]
+  },
+  {
+    "id": "1974-a",
+    "name": "Sommaire",
+    "periode": [
+      1974,
+      1975
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1974-a.json",
+    "sample": "8450070.webp",
+    "alpha": 69,
+    "channels": [
+      37030,
+      10794,
+      1110
+    ]
+  },
+  {
+    "id": "1970-13",
+    "name": "Capitaine",
+    "periode": [
+      1974,
+      1975
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-13.json",
+    "sample": "8448624.webp",
+    "alpha": 71,
+    "channels": [
+      4391,
+      2932,
+      3000
+    ]
+  },
+  {
+    "id": "1970-20",
+    "name": "Écusson",
+    "periode": [
+      1974,
+      1975
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-20.json",
+    "sample": "8446430.webp",
+    "alpha": 76,
+    "channels": [
+      25871,
+      13858,
+      2711
+    ]
+  },
+  {
+    "id": "1970-16",
+    "name": "Relais",
+    "periode": [
+      1974,
+      1975
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-16.json",
+    "sample": "8446430.webp",
+    "alpha": 73,
+    "channels": [
+      5628,
+      5628,
+      5628
+    ]
+  },
+  {
+    "id": "1970-29",
+    "name": "Sélection",
+    "periode": [
+      1974,
+      1975
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-29.json",
+    "sample": "8448624.webp",
+    "alpha": 67,
+    "channels": [
+      28857,
+      1660,
+      450
+    ]
+  },
+  {
+    "id": "1970-17",
+    "name": "Médaillé",
+    "periode": [
+      1974,
+      1975
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-17.json",
+    "sample": "8448624.webp",
+    "alpha": 52,
+    "channels": [
+      10379,
+      134887,
+      9186
+    ]
+  },
+  {
+    "id": "1974-b",
+    "name": "Cocarde",
+    "periode": [
+      1974,
+      1975
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1974-b.json",
+    "sample": "8451386.webp",
+    "alpha": 64,
+    "channels": [
+      28145,
+      38978,
+      1868
+    ]
+  },
+  {
+    "id": "1976",
+    "name": "Les étoiles",
+    "periode": [
+      1976,
+      1977
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1976.json",
+    "sample": "8451386.webp",
+    "alpha": 72,
+    "channels": [
+      22423,
+      14074,
+      2218
+    ]
+  },
+  {
+    "id": "1976-a",
+    "name": "Lacet",
+    "periode": [
+      1976,
+      1977
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1976-a.json",
+    "sample": "8446430.webp",
+    "alpha": 72,
+    "channels": [
+      39626,
+      2044,
+      1518
+    ]
+  },
+  {
+    "id": "1970-21",
+    "name": "Gradins",
+    "periode": [
+      1976,
+      1977
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-21.json",
+    "sample": "8448624.webp",
+    "alpha": 69,
+    "channels": [
+      24916,
+      22320,
+      6480
+    ]
+  },
+  {
+    "id": "1970-12",
+    "name": "Marathon",
+    "periode": [
+      1976,
+      1977
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-12.json",
+    "sample": "8446430.webp",
+    "alpha": 72,
+    "channels": [
+      49941,
+      4326,
+      4331
+    ]
+  },
+  {
+    "id": "1970-26",
+    "name": "Réseau",
+    "periode": [
+      1976,
+      1977
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-26.json",
+    "sample": "8450070.webp",
+    "alpha": 71,
+    "channels": [
+      1715,
+      19175,
+      6097
+    ]
+  },
+  {
+    "id": "1970-23",
+    "name": "Éclair",
+    "periode": [
+      1976,
+      1977
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-23.json",
+    "sample": "8451386.webp",
+    "alpha": 70,
+    "channels": [
+      1647,
+      61507,
+      10688
+    ]
+  },
+  {
+    "id": "1970-22",
+    "name": "Télé-match",
+    "periode": [
+      1976,
+      1977
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-22.json",
+    "sample": "8450070.webp",
+    "alpha": 61,
+    "channels": [
+      64365,
+      897,
+      10952
+    ]
+  },
+  {
+    "id": "1976-b",
+    "name": "Parade étoilée",
+    "periode": [
+      1976,
+      1977
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1976-b.json",
+    "sample": "8448624.webp",
+    "alpha": 62,
+    "channels": [
+      2628,
+      87714,
+      10773
+    ]
+  },
+  {
+    "id": "1979",
+    "name": "Sommets",
+    "periode": [
+      1978,
+      1979
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../1979.json",
+    "sample": "8446430.webp",
+    "alpha": 68,
+    "channels": [
+      85844,
+      26572,
+      1567
+    ]
+  },
+  {
+    "id": "1978-a",
+    "name": "Canoë",
+    "periode": [
+      1978,
+      1979
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1978-a.json",
+    "sample": "8450070.webp",
+    "alpha": 74,
+    "channels": [
+      53622,
+      4831,
+      3644
+    ]
+  },
+  {
+    "id": "1970-25",
+    "name": "Saison",
+    "periode": [
+      1978,
+      1979
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-25.json",
+    "sample": "8448624.webp",
+    "alpha": 85,
+    "channels": [
+      40000,
+      7000,
+      3500
+    ]
+  },
+  {
+    "id": "1970-27",
+    "name": "Patinoire",
+    "periode": [
+      1978,
+      1979
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-27.json",
+    "sample": "8451386.webp",
+    "alpha": 66,
+    "channels": [
+      13064,
+      2800,
+      3000
+    ]
+  },
+  {
+    "id": "1970-19",
+    "name": "Entracte",
+    "periode": [
+      1978,
+      1979
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-19.json",
+    "sample": "8451386.webp",
+    "alpha": 66,
+    "channels": [
+      19960,
+      2000,
+      684
+    ]
+  },
+  {
+    "id": "1970-28",
+    "name": "Prolongation",
+    "periode": [
+      1978,
+      1979
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-28.json",
+    "sample": "8446430.webp",
+    "alpha": 70,
+    "channels": [
+      66203,
+      1339,
+      3123
+    ]
+  },
+  {
+    "id": "1970-08",
+    "name": "Rétrovision",
+    "periode": [
+      1978,
+      1979
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/1970-08.json",
+    "sample": "8446430.webp",
+    "alpha": 66,
+    "channels": [
+      62706,
+      9210,
+      1518
+    ]
+  },
+  {
+    "id": "1978-b",
+    "name": "Hublot",
+    "periode": [
+      1978,
+      1979
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "1978-b.json",
+    "sample": "8451386.webp",
+    "alpha": 67,
+    "channels": [
+      13959,
+      32100,
+      14965
+    ]
+  }
+]

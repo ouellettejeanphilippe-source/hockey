@@ -1,0 +1,78 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Sérigraphié",
+  "frame": "2006-a.png",
+  "mask": "2006-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#081f41",
+    "#bda77e",
+    "#ad2039"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 428,
+      "y": 58,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "player",
+      "x": 193,
+      "y": 612,
+      "w": 314,
+      "h": 40,
+      "font": "PlayfairDisplay-700i",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 204,
+      "y": 678,
+      "w": 309,
+      "h": 23,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "Alex Ovechkin",
+    "team": "CAPITALS",
+    "logo": "WSH",
+    "brand": "SÉRIGRAPHIÉ"
+  },
+  "logo": {
+    "x": 430,
+    "y": 614,
+    "w": 117,
+    "halo": "#fffefa"
+  }
+}

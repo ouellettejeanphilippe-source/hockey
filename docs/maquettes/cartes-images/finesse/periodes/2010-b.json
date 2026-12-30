@@ -1,0 +1,86 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Papier",
+  "frame": "2010-b.png",
+  "mask": "2010-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f8bd16",
+    "#10253e",
+    "#b5c2cd"
+  ],
+  "photo": [
+    34,
+    31,
+    432,
+    543
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 209,
+      "y": 638,
+      "w": 331,
+      "h": 36,
+      "font": "PlayfairDisplay-700i",
+      "c": "#121d2c",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 209,
+      "y": 669,
+      "w": 254,
+      "h": 15,
+      "font": "Manrope",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 93,
+      "y": 73,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Roman Josi",
+    "city": "NASHVILLE",
+    "logo": "NSH",
+    "brand": "PAPIER"
+  },
+  "logo": {
+    "x": 418,
+    "y": 612,
+    "w": 109,
+    "halo": "#fffefa"
+  }
+}

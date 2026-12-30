@@ -1,0 +1,78 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Relance",
+  "frame": "2010-a.png",
+  "mask": "2010-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#c31e2c",
+    "#332d33",
+    "#93969d"
+  ],
+  "photo": [
+    11,
+    11,
+    478,
+    586
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 196,
+      "y": 632,
+      "w": 333,
+      "h": 37,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "team",
+      "x": 200,
+      "y": 676,
+      "w": 307,
+      "h": 20,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 62,
+      "y": 62,
+      "w": 53,
+      "h": 17,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "PAVEL DATSYUK",
+    "team": "RED WINGS",
+    "logo": "DET",
+    "brand": "RELANCE"
+  },
+  "logo": {
+    "x": 435,
+    "y": 637,
+    "w": 111,
+    "halo": "#fffefa"
+  }
+}

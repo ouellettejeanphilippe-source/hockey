@@ -1,0 +1,77 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Édition",
+  "frame": "2024-a.png",
+  "mask": "2024-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#1247a1",
+    "#b52337",
+    "#7bbfdc"
+  ],
+  "photo": [
+    20,
+    20,
+    460,
+    547
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 185,
+      "y": 631,
+      "w": 299,
+      "h": 42,
+      "font": "Manrope",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 199,
+      "y": 666,
+      "w": 271,
+      "h": 17,
+      "font": "Rajdhani-700",
+      "c": "#121d2c",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 434,
+      "y": 67,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "IGOR SHESTERKIN",
+    "city": "NEW YORK",
+    "logo": "NYR",
+    "brand": "ÉDITION"
+  },
+  "logo": {
+    "x": 415,
+    "y": 632,
+    "w": 114,
+    "halo": "#fffefa"
+  }
+}

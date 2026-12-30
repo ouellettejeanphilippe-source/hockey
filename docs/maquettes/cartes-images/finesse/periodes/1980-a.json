@@ -1,0 +1,62 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Mystère",
+  "frame": "1980-a.png",
+  "mask": "1980-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    19,
+    19,
+    462,
+    543
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 201,
+      "y": 617,
+      "w": 319,
+      "h": 45,
+      "font": "BarlowCondensed-800",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 204,
+      "y": 667,
+      "w": 305,
+      "h": 24,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 431,
+    "y": 613,
+    "w": 102.52000000000001,
+    "halo": null
+  }
+}

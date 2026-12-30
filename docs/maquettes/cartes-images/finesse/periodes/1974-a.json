@@ -1,0 +1,78 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Sommaire",
+  "frame": "1974-a.png",
+  "mask": "1974-a-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f2ad21",
+    "#1f1c19",
+    "#bd3c19"
+  ],
+  "photo": [
+    24,
+    25,
+    452,
+    539
+  ],
+  "labels": [
+    {
+      "key": "number",
+      "x": 64,
+      "y": 639,
+      "w": 63.7,
+      "h": 49,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "team",
+      "x": 258,
+      "y": 604,
+      "w": 268,
+      "h": 29,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "player",
+      "x": 289,
+      "y": 655,
+      "w": 338,
+      "h": 42,
+      "font": "BebasNeue-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "BOBBY ORR",
+    "team": "BRUINS",
+    "number": "4",
+    "logo": "BOS-1949"
+  },
+  "logo": {
+    "x": 428,
+    "y": 566,
+    "w": 107.18,
+    "halo": null
+  }
+}

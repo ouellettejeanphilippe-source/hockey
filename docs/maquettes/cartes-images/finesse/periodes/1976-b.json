@@ -1,0 +1,62 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Parade étoilée",
+  "frame": "1976-b.png",
+  "mask": "1976-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#bd2524",
+    "#14365f",
+    "#f6bb47"
+  ],
+  "photo": [
+    32,
+    92,
+    436,
+    510
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 250,
+      "y": 57,
+      "w": 422,
+      "h": 49,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "player",
+      "x": 213,
+      "y": 652,
+      "w": 338,
+      "h": 40,
+      "font": "ArchivoBlack-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GUY LAFLEUR",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  },
+  "logo": {
+    "x": 415,
+    "y": 584,
+    "w": 105,
+    "halo": "#fffefa"
+  }
+}

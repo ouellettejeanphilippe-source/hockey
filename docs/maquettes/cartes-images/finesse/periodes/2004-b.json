@@ -1,0 +1,111 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Coffret",
+  "frame": "2004-b.png",
+  "mask": "2004-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#252224",
+    "#a79367",
+    "#d46a1b"
+  ],
+  "photo": [
+    26,
+    26,
+    448,
+    494
+  ],
+  "labels": [
+    {
+      "key": "edition",
+      "x": 78,
+      "y": 659,
+      "w": 108,
+      "h": 16,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 329,
+      "y": 592,
+      "w": 278,
+      "h": 34,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "team",
+      "x": 328,
+      "y": 633,
+      "w": 251,
+      "h": 17,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 418,
+      "y": 67,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Teemu Selanne",
+    "team": "DUCKS",
+    "logo": "ANA-2006",
+    "edition": "014 / 100",
+    "brand": "COFFRET"
+  },
+  "logo": {
+    "x": 83,
+    "y": 561,
+    "w": 139.8,
+    "halo": null
+  }
+}

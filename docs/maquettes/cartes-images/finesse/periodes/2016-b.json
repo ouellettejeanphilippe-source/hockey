@@ -1,0 +1,78 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Contour",
+  "frame": "2016-b.png",
+  "mask": "2016-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#b1102d",
+    "#12294a",
+    "#9dafc0"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 465,
+      "y": 246,
+      "w": 352,
+      "h": 25,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 90,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "player",
+      "x": 179,
+      "y": 651,
+      "w": 310,
+      "h": 44,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -7,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 66,
+      "y": 56,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "P.K. SUBBAN",
+    "team": "CANADIENS",
+    "logo": "MTL-1956",
+    "brand": "CONTOUR"
+  },
+  "logo": {
+    "x": 425,
+    "y": 614,
+    "w": 117,
+    "halo": "#fffefa"
+  }
+}

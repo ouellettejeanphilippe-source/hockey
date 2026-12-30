@@ -1,0 +1,722 @@
+[
+  {
+    "id": "2001",
+    "name": "Latitude",
+    "periode": [
+      2000,
+      2001
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../2001.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 78,
+    "channels": [
+      34624,
+      23032,
+      2160
+    ]
+  },
+  {
+    "id": "2000-a",
+    "name": "Plasma",
+    "periode": [
+      2000,
+      2001
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2000-a.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 81,
+    "channels": [
+      3674,
+      51300,
+      1458
+    ]
+  },
+  {
+    "id": "2000-05",
+    "name": "Pointe",
+    "periode": [
+      2000,
+      2001
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-05.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 86,
+    "channels": [
+      11066,
+      32531,
+      668
+    ]
+  },
+  {
+    "id": "2000-06",
+    "name": "Nexus",
+    "periode": [
+      2000,
+      2001
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-06.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 72,
+    "channels": [
+      38794,
+      39559,
+      2937
+    ]
+  },
+  {
+    "id": "2000-11",
+    "name": "Trame",
+    "periode": [
+      2000,
+      2001
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-11.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 77,
+    "channels": [
+      49769,
+      18283,
+      13598
+    ]
+  },
+  {
+    "id": "2000-08",
+    "name": "Cercle",
+    "periode": [
+      2000,
+      2001
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-08.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 67,
+    "channels": [
+      9553,
+      5683,
+      1268
+    ]
+  },
+  {
+    "id": "2000-09",
+    "name": "Rafale",
+    "periode": [
+      2000,
+      2001
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-09.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 75,
+    "channels": [
+      8121,
+      4294,
+      3012
+    ]
+  },
+  {
+    "id": "2000-b",
+    "name": "Alliage",
+    "periode": [
+      2000,
+      2001
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2000-b.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 71,
+    "channels": [
+      22551,
+      2500,
+      2500
+    ]
+  },
+  {
+    "id": "2000-12",
+    "name": "Quartier",
+    "periode": [
+      2002,
+      2003
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-12.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 77,
+    "channels": [
+      2333,
+      13966,
+      1012
+    ]
+  },
+  {
+    "id": "2002-a",
+    "name": "Archives",
+    "periode": [
+      2002,
+      2003
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2002-a.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 49,
+    "channels": [
+      1504,
+      6970,
+      696
+    ]
+  },
+  {
+    "id": "2000-16",
+    "name": "Trajet",
+    "periode": [
+      2002,
+      2003
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-16.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 77,
+    "channels": [
+      22232,
+      41678,
+      2737
+    ]
+  },
+  {
+    "id": "2000-13",
+    "name": "Vague",
+    "periode": [
+      2002,
+      2003
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-13.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 82,
+    "channels": [
+      21631,
+      29422,
+      1898
+    ]
+  },
+  {
+    "id": "2000-07",
+    "name": "Équinoxe",
+    "periode": [
+      2002,
+      2003
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-07.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 67,
+    "channels": [
+      528,
+      1077,
+      528
+    ]
+  },
+  {
+    "id": "2000-23",
+    "name": "Argent",
+    "periode": [
+      2002,
+      2003
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-23.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 79,
+    "channels": [
+      1647,
+      976,
+      976
+    ]
+  },
+  {
+    "id": "2000-14",
+    "name": "Légende",
+    "periode": [
+      2002,
+      2003
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-14.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 61,
+    "channels": [
+      9506,
+      732,
+      732
+    ]
+  },
+  {
+    "id": "2002-b",
+    "name": "Arche",
+    "periode": [
+      2002,
+      2003
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2002-b.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 61,
+    "channels": [
+      27530,
+      59073,
+      2168
+    ]
+  },
+  {
+    "id": "2005",
+    "name": "Sillage",
+    "periode": [
+      2004,
+      2005
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../2005.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 83,
+    "channels": [
+      1358,
+      13858,
+      458
+    ]
+  },
+  {
+    "id": "2004-a",
+    "name": "Premier pas",
+    "periode": [
+      2004,
+      2005
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2004-a.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 71,
+    "channels": [
+      21916,
+      2500,
+      2500
+    ]
+  },
+  {
+    "id": "2000-29",
+    "name": "Vitesse",
+    "periode": [
+      2004,
+      2005
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-29.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 80,
+    "channels": [
+      4634,
+      60525,
+      3931
+    ]
+  },
+  {
+    "id": "2000-17",
+    "name": "Carbone",
+    "periode": [
+      2004,
+      2005
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-17.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 81,
+    "channels": [
+      7252,
+      1488,
+      1140
+    ]
+  },
+  {
+    "id": "2000-10",
+    "name": "Apex",
+    "periode": [
+      2004,
+      2005
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-10.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 80,
+    "channels": [
+      5798,
+      4500,
+      2009
+    ]
+  },
+  {
+    "id": "2000-15",
+    "name": "Aurore",
+    "periode": [
+      2004,
+      2005
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-15.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 57,
+    "channels": [
+      4663,
+      6412,
+      4884
+    ]
+  },
+  {
+    "id": "2000-21",
+    "name": "Vice",
+    "periode": [
+      2004,
+      2005
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-21.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 64,
+    "channels": [
+      31165,
+      2646,
+      7533
+    ]
+  },
+  {
+    "id": "2004-b",
+    "name": "Coffret",
+    "periode": [
+      2004,
+      2005
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2004-b.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 62,
+    "channels": [
+      1160,
+      23241,
+      1160
+    ]
+  },
+  {
+    "id": "2007",
+    "name": "Première",
+    "periode": [
+      2006,
+      2007
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../2007.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 75,
+    "channels": [
+      18196,
+      16492,
+      734
+    ]
+  },
+  {
+    "id": "2006-a",
+    "name": "Sérigraphié",
+    "periode": [
+      2006,
+      2007
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2006-a.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 60,
+    "channels": [
+      2000,
+      29146,
+      3000
+    ]
+  },
+  {
+    "id": "2000-20",
+    "name": "Forge",
+    "periode": [
+      2006,
+      2007
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-20.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 87,
+    "channels": [
+      436,
+      436,
+      436
+    ]
+  },
+  {
+    "id": "2000-19",
+    "name": "Monument",
+    "periode": [
+      2006,
+      2007
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-19.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 72,
+    "channels": [
+      4976,
+      60934,
+      5058
+    ]
+  },
+  {
+    "id": "2000-25",
+    "name": "Courant",
+    "periode": [
+      2006,
+      2007
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-25.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 75,
+    "channels": [
+      4167,
+      4646,
+      2064
+    ]
+  },
+  {
+    "id": "2000-27",
+    "name": "Dôme",
+    "periode": [
+      2006,
+      2007
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-27.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 86,
+    "channels": [
+      3714,
+      3986,
+      1969
+    ]
+  },
+  {
+    "id": "2000-24",
+    "name": "Palace",
+    "periode": [
+      2006,
+      2007
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-24.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 54,
+    "channels": [
+      4248,
+      4472,
+      8688
+    ]
+  },
+  {
+    "id": "2006-b",
+    "name": "Écus d’or",
+    "periode": [
+      2006,
+      2007
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2006-b.json",
+    "sample": "8451033-1999-00.webp",
+    "alpha": 66,
+    "channels": [
+      30464,
+      48860,
+      696
+    ]
+  },
+  {
+    "id": "2008",
+    "name": "Réserve",
+    "periode": [
+      2008,
+      2009
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../2008.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 56,
+    "channels": [
+      5436,
+      3139,
+      2252
+    ]
+  },
+  {
+    "id": "2008-a",
+    "name": "Encre",
+    "periode": [
+      2008,
+      2009
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2008-a.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 59,
+    "channels": [
+      412,
+      6000,
+      136
+    ]
+  },
+  {
+    "id": "2000-18",
+    "name": "Signature",
+    "periode": [
+      2008,
+      2009
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-18.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 55,
+    "channels": [
+      472,
+      7500,
+      308
+    ]
+  },
+  {
+    "id": "2000-22",
+    "name": "Halo",
+    "periode": [
+      2008,
+      2009
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-22.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 62,
+    "channels": [
+      1339,
+      1880,
+      1320
+    ]
+  },
+  {
+    "id": "2000-26",
+    "name": "Classique",
+    "periode": [
+      2008,
+      2009
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-26.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 73,
+    "channels": [
+      1865,
+      1392,
+      1392
+    ]
+  },
+  {
+    "id": "2000-28",
+    "name": "Gravure",
+    "periode": [
+      2008,
+      2009
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-28.json",
+    "sample": "8471214-2007-08.webp",
+    "alpha": 69,
+    "channels": [
+      920,
+      920,
+      920
+    ]
+  },
+  {
+    "id": "2000-30",
+    "name": "Majesté",
+    "periode": [
+      2008,
+      2009
+    ],
+    "projection": false,
+    "nouveau": false,
+    "file": "../serie/2000-30.json",
+    "sample": "8462042-2005-06.webp",
+    "alpha": 49,
+    "channels": [
+      17314,
+      2452,
+      1938
+    ]
+  },
+  {
+    "id": "2008-b",
+    "name": "Honneur",
+    "periode": [
+      2008,
+      2009
+    ],
+    "projection": false,
+    "nouveau": true,
+    "file": "2008-b.json",
+    "sample": "8457981-2007-08.webp",
+    "alpha": 66,
+    "channels": [
+      1024,
+      1024,
+      1024
+    ]
+  }
+]

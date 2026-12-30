@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Boréal",
+  "frame": "2020-b.png",
+  "mask": "2020-b-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#a41430",
+    "#0b2447",
+    "#8297b0"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 427,
+      "y": 73,
+      "w": 57,
+      "h": 12,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 650,
+      "w": 425,
+      "h": 46,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "city",
+      "x": 250,
+      "y": 682,
+      "w": 271,
+      "h": 16,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "NICK SUZUKI",
+    "city": "MONTRÉAL",
+    "logo": "MTL",
+    "brand": "BORÉAL"
+  },
+  "logo": {
+    "x": 250,
+    "y": 570,
+    "w": 106,
+    "halo": "#fffefa"
+  }
+}
