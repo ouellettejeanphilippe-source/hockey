@@ -1,0 +1,61 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Télé-match",
+  "frame": "1970-22.png",
+  "mask": "1970-22-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f2ad21",
+    "#1f1c19",
+    "#bd3c19"
+  ],
+  "photo": [
+    31,
+    39,
+    438,
+    505
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 295,
+      "y": 621,
+      "w": 322,
+      "h": 39,
+      "font": "Righteous-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 295,
+      "y": 653,
+      "w": 300,
+      "h": 22,
+      "font": "BarlowCondensed-800",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "BOBBY ORR",
+    "team": "BRUINS",
+    "logo": "BOS-1949"
+  },
+  "logo": {
+    "x": 76,
+    "y": 626,
+    "w": 109,
+    "halo": "#fffefa"
+  }
+}

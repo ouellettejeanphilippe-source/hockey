@@ -1,0 +1,362 @@
+[
+  {
+    "id": "2011",
+    "name": "Match",
+    "file": "../2011.json",
+    "sample": "8474056-2011-12.webp",
+    "alpha": 78,
+    "channels": [
+      4837,
+      6214,
+      2950
+    ]
+  },
+  {
+    "id": "2013",
+    "name": "Spectre",
+    "file": "../2013.json",
+    "sample": "8467514.webp",
+    "alpha": 73,
+    "channels": [
+      15076,
+      28667,
+      1281
+    ]
+  },
+  {
+    "id": "2016",
+    "name": "Mercure",
+    "file": "../2016.json",
+    "sample": "8474600.webp",
+    "alpha": 79,
+    "channels": [
+      3406,
+      41194,
+      8561
+    ]
+  },
+  {
+    "id": "2018",
+    "name": "Héritage",
+    "file": "../2018.json",
+    "sample": "8471675.webp",
+    "alpha": 62,
+    "channels": [
+      1500,
+      384,
+      3285
+    ]
+  },
+  {
+    "id": "2010-05",
+    "name": "Pro",
+    "file": "2010-05.json",
+    "sample": "8474056-2011-12.webp",
+    "alpha": 88,
+    "channels": [
+      1500,
+      102,
+      1500
+    ]
+  },
+  {
+    "id": "2010-06",
+    "name": "Pivot",
+    "file": "2010-06.json",
+    "sample": "8467514.webp",
+    "alpha": 84,
+    "channels": [
+      18460,
+      2091,
+      745
+    ]
+  },
+  {
+    "id": "2010-07",
+    "name": "Toile",
+    "file": "2010-07.json",
+    "sample": "8474600.webp",
+    "alpha": 68,
+    "channels": [
+      702,
+      702,
+      702
+    ]
+  },
+  {
+    "id": "2010-08",
+    "name": "Access",
+    "file": "2010-08.json",
+    "sample": "8471675.webp",
+    "alpha": 69,
+    "channels": [
+      17976,
+      398,
+      672
+    ]
+  },
+  {
+    "id": "2010-09",
+    "name": "Glaciaire",
+    "file": "2010-09.json",
+    "sample": "8474056-2011-12.webp",
+    "alpha": 74,
+    "channels": [
+      9790,
+      3527,
+      1900
+    ]
+  },
+  {
+    "id": "2010-10",
+    "name": "Totem",
+    "file": "2010-10.json",
+    "sample": "8467514.webp",
+    "alpha": 68,
+    "channels": [
+      2740,
+      2740,
+      2740
+    ]
+  },
+  {
+    "id": "2010-11",
+    "name": "Champions",
+    "file": "2010-11.json",
+    "sample": "8474600.webp",
+    "alpha": 62,
+    "channels": [
+      600,
+      600,
+      600
+    ]
+  },
+  {
+    "id": "2010-12",
+    "name": "Éclipse",
+    "file": "2010-12.json",
+    "sample": "8471675.webp",
+    "alpha": 84,
+    "channels": [
+      1723,
+      5019,
+      2000
+    ]
+  },
+  {
+    "id": "2010-13",
+    "name": "Rouage",
+    "file": "2010-13.json",
+    "sample": "8474056-2011-12.webp",
+    "alpha": 86,
+    "channels": [
+      11306,
+      1550,
+      1404
+    ]
+  },
+  {
+    "id": "2010-14",
+    "name": "Arena X",
+    "file": "2010-14.json",
+    "sample": "8467514.webp",
+    "alpha": 64,
+    "channels": [
+      16108,
+      21059,
+      2573
+    ]
+  },
+  {
+    "id": "2010-15",
+    "name": "Studio",
+    "file": "2010-15.json",
+    "sample": "8474600.webp",
+    "alpha": 66,
+    "channels": [
+      184,
+      220,
+      120
+    ]
+  },
+  {
+    "id": "2010-16",
+    "name": "Prime",
+    "file": "2010-16.json",
+    "sample": "8471675.webp",
+    "alpha": 83,
+    "channels": [
+      320,
+      12043,
+      320
+    ]
+  },
+  {
+    "id": "2010-17",
+    "name": "Ligue",
+    "file": "2010-17.json",
+    "sample": "8474056-2011-12.webp",
+    "alpha": 79,
+    "channels": [
+      29610,
+      3436,
+      2350
+    ]
+  },
+  {
+    "id": "2010-18",
+    "name": "Flèche",
+    "file": "2010-18.json",
+    "sample": "8467514.webp",
+    "alpha": 83,
+    "channels": [
+      23161,
+      16999,
+      2478
+    ]
+  },
+  {
+    "id": "2010-19",
+    "name": "Cuivre",
+    "file": "2010-19.json",
+    "sample": "8474600.webp",
+    "alpha": 71,
+    "channels": [
+      732,
+      732,
+      732
+    ]
+  },
+  {
+    "id": "2010-20",
+    "name": "Ratio",
+    "file": "2010-20.json",
+    "sample": "8471675.webp",
+    "alpha": 85,
+    "channels": [
+      558,
+      1714,
+      368
+    ]
+  },
+  {
+    "id": "2010-21",
+    "name": "Mosaïque",
+    "file": "2010-21.json",
+    "sample": "8474056-2011-12.webp",
+    "alpha": 77,
+    "channels": [
+      3856,
+      3856,
+      3850
+    ]
+  },
+  {
+    "id": "2010-22",
+    "name": "Blanc",
+    "file": "2010-22.json",
+    "sample": "8467514.webp",
+    "alpha": 84,
+    "channels": [
+      848,
+      848,
+      848
+    ]
+  },
+  {
+    "id": "2010-23",
+    "name": "Victoire",
+    "file": "2010-23.json",
+    "sample": "8474600.webp",
+    "alpha": 79,
+    "channels": [
+      15762,
+      3341,
+      2625
+    ]
+  },
+  {
+    "id": "2010-24",
+    "name": "Sceau",
+    "file": "2010-24.json",
+    "sample": "8471675.webp",
+    "alpha": 70,
+    "channels": [
+      2000,
+      2000,
+      2000
+    ]
+  },
+  {
+    "id": "2010-25",
+    "name": "Cobalt",
+    "file": "2010-25.json",
+    "sample": "8474056-2011-12.webp",
+    "alpha": 79,
+    "channels": [
+      31427,
+      37068,
+      9795
+    ]
+  },
+  {
+    "id": "2010-26",
+    "name": "Griffe",
+    "file": "2010-26.json",
+    "sample": "8467514.webp",
+    "alpha": 69,
+    "channels": [
+      6646,
+      6803,
+      6708
+    ]
+  },
+  {
+    "id": "2010-27",
+    "name": "Repêchage",
+    "file": "2010-27.json",
+    "sample": "8474600.webp",
+    "alpha": 82,
+    "channels": [
+      4250,
+      1574,
+      1500
+    ]
+  },
+  {
+    "id": "2010-28",
+    "name": "Dynastie",
+    "file": "2010-28.json",
+    "sample": "8471675.webp",
+    "alpha": 59,
+    "channels": [
+      4496,
+      10112,
+      396
+    ]
+  },
+  {
+    "id": "2010-29",
+    "name": "Triptyque",
+    "file": "2010-29.json",
+    "sample": "8474056-2011-12.webp",
+    "alpha": 86,
+    "channels": [
+      13986,
+      31424,
+      487
+    ]
+  },
+  {
+    "id": "2010-30",
+    "name": "Platine",
+    "file": "2010-30.json",
+    "sample": "8467514.webp",
+    "alpha": 68,
+    "channels": [
+      2593,
+      1353,
+      2463
+    ]
+  }
+]

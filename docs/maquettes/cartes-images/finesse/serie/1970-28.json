@@ -1,0 +1,48 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Prolongation",
+  "frame": "1970-28.png",
+  "mask": "1970-28-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#462452",
+    "#f7b732",
+    "#b53b39"
+  ],
+  "photo": [
+    18,
+    18,
+    464,
+    585
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 659,
+      "w": 438,
+      "h": 46,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "MARCEL DIONNE",
+    "logo": "LAK-1975"
+  },
+  "logo": {
+    "x": 247,
+    "y": 570,
+    "w": 95.53,
+    "halo": null
+  }
+}

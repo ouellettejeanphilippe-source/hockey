@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "La ligue",
+  "frame": "1980-10.png",
+  "mask": "1980-10-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    25,
+    22,
+    450,
+    546
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 190,
+      "y": 610,
+      "w": 286,
+      "h": 34,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "player",
+      "x": 207,
+      "y": 658,
+      "w": 323,
+      "h": 42,
+      "font": "BebasNeue-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 415,
+    "y": 625,
+    "w": 118.83,
+    "halo": null
+  }
+}

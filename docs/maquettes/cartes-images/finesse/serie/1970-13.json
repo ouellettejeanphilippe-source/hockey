@@ -1,0 +1,75 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Capitaine",
+  "frame": "1970-13.png",
+  "mask": "1970-13-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#bd2524",
+    "#14365f",
+    "#f6bb47"
+  ],
+  "photo": [
+    23,
+    22,
+    454,
+    544
+  ],
+  "labels": [
+    {
+      "key": "number",
+      "x": 66,
+      "y": 661,
+      "w": 97.5,
+      "h": 75,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 271,
+      "y": 631,
+      "w": 286,
+      "h": 38,
+      "font": "BarlowCondensed-800",
+      "c": "#fff3d5",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 271,
+      "y": 665,
+      "w": 265,
+      "h": 23,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GUY LAFLEUR",
+    "team": "CANADIENS",
+    "number": "10",
+    "logo": "MTL-1956"
+  },
+  "logo": {
+    "x": 450,
+    "y": 625,
+    "w": 97.86,
+    "halo": null
+  }
+}

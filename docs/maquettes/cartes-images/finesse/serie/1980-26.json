@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Patineur",
+  "frame": "1980-26.png",
+  "mask": "1980-26-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    38,
+    15,
+    447,
+    582
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 205,
+      "y": 647,
+      "w": 342,
+      "h": 45,
+      "font": "Anton-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "city",
+      "x": 203,
+      "y": 673,
+      "w": 308,
+      "h": 18,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "city": "QUÉBEC",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 433,
+    "y": 604,
+    "w": 114.17,
+    "halo": null
+  }
+}

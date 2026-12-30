@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Fusion",
+  "frame": "1990-29.png",
+  "mask": "1990-29-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#ffb71e",
+    "#151413",
+    "#db4223"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 274,
+      "y": 641,
+      "w": 383,
+      "h": 51,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -3,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "city",
+      "x": 326,
+      "y": 669,
+      "w": 231,
+      "h": 19,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 425,
+      "y": 74,
+      "w": 57,
+      "h": 12,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "RAY BOURQUE",
+    "city": "BOSTON",
+    "logo": "BOS-1949",
+    "brand": "FUSION"
+  },
+  "logo": {
+    "x": 63,
+    "y": 567,
+    "w": 115,
+    "halo": "#fffefa"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Ovale",
+  "frame": "1970-09.png",
+  "mask": "1970-09-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#bd2524",
+    "#14365f",
+    "#f6bb47"
+  ],
+  "photo": [
+    26,
+    63,
+    448,
+    544
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 250,
+      "y": 53,
+      "w": 383,
+      "h": 43,
+      "font": "AlfaSlabOne-400",
+      "c": 0,
+      "fit": "titre",
+      "tracking": 0.025,
+      "rot": 0,
+      "sk": 0,
+      "arc": 38,
+      "shadow": "#201c19",
+      "proportionnel": true
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 663,
+      "w": 447,
+      "h": 46,
+      "font": "PlayfairDisplay-700i",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Guy Lafleur",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  },
+  "logo": {
+    "x": 69,
+    "y": 559,
+    "w": 119,
+    "halo": "#fffefa"
+  }
+}

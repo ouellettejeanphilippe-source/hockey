@@ -1,0 +1,97 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Dynastie",
+  "frame": "2010-28.png",
+  "mask": "2010-28-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#121318",
+    "#f1b32e",
+    "#9a752d"
+  ],
+  "photo": [
+    32,
+    32,
+    436,
+    505
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 628,
+      "w": 396,
+      "h": 40,
+      "font": "PlayfairDisplay-700i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "city",
+      "x": 250,
+      "y": 656,
+      "w": 241,
+      "h": 17,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 418,
+      "y": 81,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Sidney Crosby",
+    "city": "PITTSBURGH",
+    "logo": "PIT",
+    "brand": "DYNASTIE"
+  },
+  "logo": {
+    "x": 250,
+    "y": 546,
+    "w": 131,
+    "halo": "#fffefa"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Palace",
+  "frame": "2000-24.png",
+  "mask": "2000-24-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#081f41",
+    "#bda77e",
+    "#ad2039"
+  ],
+  "photo": [
+    52,
+    52,
+    396,
+    482
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 251,
+      "y": 616,
+      "w": 369,
+      "h": 35,
+      "font": "PlayfairDisplay-700",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 251,
+      "y": 639,
+      "w": 245,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 417,
+      "y": 89,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Alex Ovechkin",
+    "city": "WASHINGTON",
+    "logo": "WSH",
+    "brand": "PALACE"
+  },
+  "logo": {
+    "x": 250,
+    "y": 544,
+    "w": 90.87,
+    "halo": null
+  }
+}

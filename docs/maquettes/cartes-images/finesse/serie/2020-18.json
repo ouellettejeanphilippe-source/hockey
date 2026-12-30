@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Facette",
+  "frame": "2020-18.png",
+  "mask": "2020-18-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#1247a1",
+    "#b52337",
+    "#7bbfdc"
+  ],
+  "photo": [
+    32,
+    34,
+    436,
+    632
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 192,
+      "y": 654,
+      "w": 279,
+      "h": 39,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "brand",
+      "x": 81,
+      "y": 77,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "IGOR SHESTERKIN",
+    "logo": "NYR",
+    "brand": "FACETTE"
+  },
+  "logo": {
+    "x": 415,
+    "y": 620,
+    "w": 107,
+    "halo": "#fffefa"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Rétrovision",
+  "frame": "1970-08.png",
+  "mask": "1970-08-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#462452",
+    "#f7b732",
+    "#b53b39"
+  ],
+  "photo": [
+    32,
+    38,
+    436,
+    560
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 279,
+      "y": 628,
+      "w": 269,
+      "h": 35,
+      "font": "ArchivoBlack-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 279,
+      "y": 654,
+      "w": 250,
+      "h": 18,
+      "font": "BarlowCondensed-800",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "MARCEL DIONNE",
+    "city": "LOS ANGELES",
+    "logo": "LAK-1975"
+  },
+  "logo": {
+    "x": 91,
+    "y": 628,
+    "w": 107.18,
+    "halo": null
+  }
+}

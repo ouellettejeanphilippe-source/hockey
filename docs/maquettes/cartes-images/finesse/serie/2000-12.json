@@ -1,0 +1,77 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Quartier",
+  "frame": "2000-12.png",
+  "mask": "2000-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#081f41",
+    "#bda77e",
+    "#ad2039"
+  ],
+  "photo": [
+    14,
+    12,
+    472,
+    580
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 305,
+      "y": 643,
+      "w": 326,
+      "h": 43,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 307,
+      "y": 672,
+      "w": 266,
+      "h": 17,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 64,
+      "y": 56,
+      "w": 53,
+      "h": 17,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "ALEX OVECHKIN",
+    "city": "WASHINGTON",
+    "logo": "WSH",
+    "brand": "QUARTIER"
+  },
+  "logo": {
+    "x": 75,
+    "y": 625,
+    "w": 119,
+    "halo": "#fffefa"
+  }
+}

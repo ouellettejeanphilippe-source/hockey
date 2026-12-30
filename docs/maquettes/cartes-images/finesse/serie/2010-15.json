@@ -1,0 +1,86 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Studio",
+  "frame": "2010-15.png",
+  "mask": "2010-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f8bd16",
+    "#10253e",
+    "#b5c2cd"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 249,
+      "y": 634,
+      "w": 421,
+      "h": 41,
+      "font": "BarlowCondensed-600",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.17,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 249,
+      "y": 666,
+      "w": 262,
+      "h": 16,
+      "font": "Manrope",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 74,
+      "y": 63,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "ROMAN JOSI",
+    "team": "PREDATORS",
+    "logo": "NSH",
+    "brand": "STUDIO"
+  },
+  "logo": {
+    "x": 250,
+    "y": 557,
+    "w": 107,
+    "halo": "#fffefa"
+  }
+}

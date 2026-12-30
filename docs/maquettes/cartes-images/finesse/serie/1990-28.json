@@ -1,0 +1,80 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Rival",
+  "frame": "1990-28.png",
+  "mask": "1990-28-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#003572",
+    "#e3ecfa",
+    "#80a3bc"
+  ],
+  "photo": [
+    0,
+    0,
+    426,
+    700
+  ],
+  "labels": [
+    {
+      "key": "last",
+      "x": 452,
+      "y": 343,
+      "w": 433,
+      "h": 44,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 90,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "first",
+      "x": 411,
+      "y": 383,
+      "w": 265,
+      "h": 19,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": 90,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1.6150000000000002
+    },
+    {
+      "key": "brand",
+      "x": 58,
+      "y": 54,
+      "w": 53,
+      "h": 17,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "first": "MATS",
+    "last": "SUNDIN",
+    "logo": "TOR-1987",
+    "brand": "RIVAL"
+  },
+  "logo": {
+    "x": 430,
+    "y": 624,
+    "w": 125.82000000000001,
+    "halo": null
+  }
+}

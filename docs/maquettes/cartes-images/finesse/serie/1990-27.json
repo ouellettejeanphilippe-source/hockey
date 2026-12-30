@@ -1,0 +1,86 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Parade",
+  "frame": "1990-27.png",
+  "mask": "1990-27-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#fac036",
+    "#151415",
+    "#a1793c"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 655,
+      "w": 432,
+      "h": 44,
+      "font": "PlayfairDisplay-700i",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 250,
+      "y": 683,
+      "w": 296,
+      "h": 16,
+      "font": "ArchivoBlack-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 54,
+      "y": 55,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Mario Lemieux",
+    "team": "PENGUINS",
+    "logo": "PIT-1992",
+    "brand": "PARADE"
+  },
+  "logo": {
+    "x": 250,
+    "y": 577,
+    "w": 125,
+    "halo": "#fffefa"
+  }
+}

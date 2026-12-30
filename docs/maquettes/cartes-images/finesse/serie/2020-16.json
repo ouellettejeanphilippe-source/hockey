@@ -1,0 +1,65 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Sérigraphie",
+  "frame": "2020-16.png",
+  "mask": "2020-16-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#b51c2e",
+    "#121315",
+    "#c39657"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 65,
+      "y": 55,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "player",
+      "x": 208,
+      "y": 645,
+      "w": 361,
+      "h": 45,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -15,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 3.825
+    }
+  ],
+  "example": {
+    "player": "CONNOR BEDARD",
+    "logo": "CHI",
+    "brand": "SÉRIGRAPHIE"
+  },
+  "logo": {
+    "x": 432,
+    "y": 576,
+    "w": 125,
+    "halo": "#fffefa"
+  }
+}

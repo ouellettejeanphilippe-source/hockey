@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Pro",
+  "frame": "2010-05.png",
+  "mask": "2010-05-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#b1102d",
+    "#12294a",
+    "#9dafc0"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 57,
+      "y": 49,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "player",
+      "x": 298,
+      "y": 676,
+      "w": 361,
+      "h": 43,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "P.K. SUBBAN",
+    "logo": "MTL-1956",
+    "brand": "PRO"
+  },
+  "logo": {
+    "x": 57,
+    "y": 639,
+    "w": 114,
+    "halo": "#fffefa"
+  }
+}

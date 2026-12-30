@@ -1,0 +1,48 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Circuit",
+  "frame": "1980-30.png",
+  "mask": "1980-30-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    16,
+    16,
+    468,
+    554
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 651,
+      "w": 400,
+      "h": 42,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 251,
+    "y": 567,
+    "w": 95.53,
+    "halo": null
+  }
+}

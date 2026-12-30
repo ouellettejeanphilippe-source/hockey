@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Rouage",
+  "frame": "2010-13.png",
+  "mask": "2010-13-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#b1102d",
+    "#12294a",
+    "#9dafc0"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 63,
+      "y": 56,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "player",
+      "x": 301,
+      "y": 656,
+      "w": 318,
+      "h": 38,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "team",
+      "x": 300,
+      "y": 682,
+      "w": 286,
+      "h": 17,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "P.K. SUBBAN",
+    "team": "CANADIENS",
+    "logo": "MTL-1956",
+    "brand": "ROUAGE"
+  },
+  "logo": {
+    "x": 63,
+    "y": 650,
+    "w": 119,
+    "halo": "#fffefa"
+  }
+}

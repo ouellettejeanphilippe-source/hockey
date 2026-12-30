@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Argent",
+  "frame": "2000-23.png",
+  "mask": "2000-23-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#252224",
+    "#a79367",
+    "#d46a1b"
+  ],
+  "photo": [
+    9,
+    9,
+    482,
+    681
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 290,
+      "y": 612,
+      "w": 284,
+      "h": 37,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "team",
+      "x": 288,
+      "y": 639,
+      "w": 247,
+      "h": 17,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 66,
+      "y": 63,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "TEEMU SELANNE",
+    "team": "DUCKS",
+    "logo": "ANA-2006",
+    "brand": "ARGENT"
+  },
+  "logo": {
+    "x": 90,
+    "y": 609,
+    "w": 114.17,
+    "halo": null
+  }
+}

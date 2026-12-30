@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Défi",
+  "frame": "1980-28.png",
+  "mask": "1980-28-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#14468e",
+    "#efb327",
+    "#c72430"
+  ],
+  "photo": [
+    15,
+    80,
+    470,
+    600
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 246,
+      "y": 63,
+      "w": 429,
+      "h": 48,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "team",
+      "x": 283,
+      "y": 665,
+      "w": 341,
+      "h": 35,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "BRETT HULL",
+    "team": "BLUES",
+    "logo": "STL-1987"
+  },
+  "logo": {
+    "x": 67,
+    "y": 627,
+    "w": 114.17,
+    "halo": null
+  }
+}

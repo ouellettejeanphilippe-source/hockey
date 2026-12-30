@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Maillot",
+  "frame": "2020-13.png",
+  "mask": "2020-13-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#72243b",
+    "#285b7c",
+    "#aebcc9"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 426,
+      "y": 52,
+      "w": 53,
+      "h": 17,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "last",
+      "x": 291,
+      "y": 651,
+      "w": 325,
+      "h": 54,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "last": "MACKINNON",
+    "logo": "COL-1995",
+    "brand": "MAILLOT"
+  },
+  "logo": {
+    "x": 57,
+    "y": 627,
+    "w": 112,
+    "halo": "#fffefa"
+  }
+}

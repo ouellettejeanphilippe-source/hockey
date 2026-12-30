@@ -1,0 +1,64 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Trajet",
+  "frame": "2000-16.png",
+  "mask": "2000-16-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#081f41",
+    "#bda77e",
+    "#ad2039"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 65,
+      "y": 55,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "player",
+      "x": 172,
+      "y": 650,
+      "w": 300,
+      "h": 39,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 3,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "ALEX OVECHKIN",
+    "logo": "WSH",
+    "brand": "TRAJET"
+  },
+  "logo": {
+    "x": 427,
+    "y": 634,
+    "w": 128,
+    "halo": "#fffefa"
+  }
+}

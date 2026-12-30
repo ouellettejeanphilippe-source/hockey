@@ -1,0 +1,64 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Nexus",
+  "frame": "2000-06.png",
+  "mask": "2000-06-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#a70e25",
+    "#171619",
+    "#edaa3b"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 299,
+      "y": 675,
+      "w": 339,
+      "h": 37,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -5,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "brand",
+      "x": 56,
+      "y": 46,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "JAROME IGINLA",
+    "logo": "CGY-1980",
+    "brand": "NEXUS"
+  },
+  "logo": {
+    "x": 71,
+    "y": 595,
+    "w": 123,
+    "halo": "#fffefa"
+  }
+}

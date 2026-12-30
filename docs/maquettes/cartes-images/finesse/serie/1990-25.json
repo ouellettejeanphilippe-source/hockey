@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Prisme",
+  "frame": "1990-25.png",
+  "mask": "1990-25-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#ffb71e",
+    "#151413",
+    "#db4223"
+  ],
+  "photo": [
+    37,
+    41,
+    426,
+    618
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 197,
+      "y": 642,
+      "w": 284,
+      "h": 40,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "brand",
+      "x": 68,
+      "y": 56,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "RAY BOURQUE",
+    "logo": "BOS-1949",
+    "brand": "PRISME"
+  },
+  "logo": {
+    "x": 403,
+    "y": 601,
+    "w": 105,
+    "halo": "#fffefa"
+  }
+}

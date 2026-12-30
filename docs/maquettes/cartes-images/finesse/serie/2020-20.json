@@ -1,0 +1,79 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Initiale",
+  "frame": "2020-20.png",
+  "mask": "2020-20-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#b51c2e",
+    "#121315",
+    "#c39657"
+  ],
+  "photo": [
+    68,
+    0,
+    432,
+    700
+  ],
+  "labels": [
+    {
+      "key": "last",
+      "x": 54,
+      "y": 331,
+      "w": 490,
+      "h": 51,
+      "font": "Anton-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -90,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "x": 97,
+      "y": 227,
+      "w": 216,
+      "h": 20,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": -90,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1.7000000000000002
+    },
+    {
+      "key": "brand",
+      "x": 426,
+      "y": 51,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "first": "CONNOR",
+    "last": "BEDARD",
+    "logo": "CHI",
+    "brand": "INITIALE"
+  },
+  "logo": {
+    "x": 59,
+    "y": 645,
+    "w": 112,
+    "halo": "#fffefa"
+  }
+}

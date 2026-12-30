@@ -1,0 +1,77 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Record",
+  "frame": "1990-15.png",
+  "mask": "1990-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#fac036",
+    "#151415",
+    "#a1793c"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 425,
+      "y": 60,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "player",
+      "x": 247,
+      "y": 675,
+      "w": 299,
+      "h": 47,
+      "font": "BebasNeue-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "number",
+      "x": 447,
+      "y": 678,
+      "w": 71.5,
+      "h": 55,
+      "font": "Graduate-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "MARIO LEMIEUX",
+    "number": "66",
+    "logo": "PIT-1992",
+    "brand": "RECORD"
+  },
+  "logo": {
+    "x": 51,
+    "y": 653,
+    "w": 99,
+    "halo": "#fffefa"
+  }
+}

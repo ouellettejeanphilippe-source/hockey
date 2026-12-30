@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Capitale",
+  "frame": "1980-14.png",
+  "mask": "1980-14-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    26,
+    90,
+    448,
+    583
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 197,
+      "y": 62,
+      "w": 310,
+      "h": 47,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 660,
+      "w": 426,
+      "h": 44,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 424,
+    "y": 69,
+    "w": 118.83,
+    "halo": null
+  }
+}

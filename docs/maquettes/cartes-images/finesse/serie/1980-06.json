@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Hors-jeu",
+  "frame": "1980-06.png",
+  "mask": "1980-06-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    17,
+    17,
+    466,
+    586
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 291,
+      "y": 663,
+      "w": 335,
+      "h": 45,
+      "font": "BarlowCondensed-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "pos",
+      "x": 153,
+      "y": 620,
+      "w": 33.599999999999994,
+      "h": 24,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "pos": "C",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 70,
+    "y": 631,
+    "w": 110,
+    "halo": "#fffefa"
+  }
+}

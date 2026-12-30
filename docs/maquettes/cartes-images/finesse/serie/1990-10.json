@@ -1,0 +1,47 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Flash",
+  "frame": "1990-10.png",
+  "mask": "1990-10-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#e54a16",
+    "#1e1e20",
+    "#265c4e"
+  ],
+  "photo": [
+    12,
+    12,
+    476,
+    570
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 197,
+      "y": 660,
+      "w": 346,
+      "h": 51,
+      "font": "Exo2-800i",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "ERIC LINDROS",
+    "logo": "PHI-1967"
+  },
+  "logo": {
+    "x": 438,
+    "y": 640,
+    "w": 111,
+    "halo": "#fffefa"
+  }
+}

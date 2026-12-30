@@ -1,0 +1,48 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Étoiles du nord",
+  "frame": "1980-27.png",
+  "mask": "1980-27-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#be1f31",
+    "#15181a",
+    "#efa635"
+  ],
+  "photo": [
+    16,
+    16,
+    468,
+    643
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 650,
+      "w": 439,
+      "h": 42,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "DENIS SAVARD",
+    "logo": "CHI-1965"
+  },
+  "logo": {
+    "x": 250,
+    "y": 576,
+    "w": 101,
+    "halo": "#fffefa"
+  }
+}

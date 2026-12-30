@@ -1,0 +1,64 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Cobalt",
+  "frame": "2010-25.png",
+  "mask": "2010-25-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#b1102d",
+    "#12294a",
+    "#9dafc0"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 325,
+      "y": 652,
+      "w": 293,
+      "h": 41,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "brand",
+      "x": 423,
+      "y": 55,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "P.K. SUBBAN",
+    "logo": "MTL-1956",
+    "brand": "COBALT"
+  },
+  "logo": {
+    "x": 70,
+    "y": 620,
+    "w": 114,
+    "halo": "#fffefa"
+  }
+}

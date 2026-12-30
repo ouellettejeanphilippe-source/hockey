@@ -1,5 +1,7 @@
 # 24 épreuves de hockey, 1971 à 2024
 
+[Voir les 180 modèles, 30 par décennie, en match et en portrait](serie/README.md)
+
 Ces compositions sont indépendantes du catalogue de 180 modèles. Les années indiquent le style recherché. Les photos de match du dépôt servent à évaluer le cadrage et peuvent provenir d’une autre saison. Les marques des séries sont fictives.
 
 ## Années 70

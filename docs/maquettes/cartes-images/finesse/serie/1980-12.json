@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Quart de finale",
+  "frame": "1980-12.png",
+  "mask": "1980-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#14468e",
+    "#efb327",
+    "#c72430"
+  ],
+  "photo": [
+    19,
+    18,
+    462,
+    659
+  ],
+  "labels": [
+    {
+      "key": "number",
+      "x": 439,
+      "y": 70,
+      "w": 48.1,
+      "h": 37,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 656,
+      "w": 419,
+      "h": 49,
+      "font": "Anton-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "BRETT HULL",
+    "number": "16",
+    "logo": "STL-1987"
+  },
+  "logo": {
+    "x": 59,
+    "y": 57,
+    "w": 88,
+    "halo": "#fffefa"
+  }
+}

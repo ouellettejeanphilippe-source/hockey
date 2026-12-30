@@ -1,0 +1,48 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Estrade",
+  "frame": "1980-07.png",
+  "mask": "1980-07-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#be1f31",
+    "#15181a",
+    "#efa635"
+  ],
+  "photo": [
+    33,
+    33,
+    434,
+    625
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 199,
+      "y": 636,
+      "w": 308,
+      "h": 43,
+      "font": "BebasNeue-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "DENIS SAVARD",
+    "logo": "CHI-1965"
+  },
+  "logo": {
+    "x": 405,
+    "y": 590,
+    "w": 125.82000000000001,
+    "halo": null
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Monument",
+  "frame": "2000-19.png",
+  "mask": "2000-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#252224",
+    "#a79367",
+    "#d46a1b"
+  ],
+  "photo": [
+    21,
+    0,
+    458,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 646,
+      "w": 419,
+      "h": 40,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "team",
+      "x": 250,
+      "y": 678,
+      "w": 280,
+      "h": 18,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "brand",
+      "x": 64,
+      "y": 53,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Teemu Selanne",
+    "team": "DUCKS",
+    "logo": "ANA-2006",
+    "brand": "MONUMENT"
+  },
+  "logo": {
+    "x": 250,
+    "y": 558,
+    "w": 100.19,
+    "halo": null
+  }
+}

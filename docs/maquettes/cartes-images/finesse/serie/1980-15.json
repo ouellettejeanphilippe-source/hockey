@@ -1,0 +1,62 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Senior",
+  "frame": "1980-15.png",
+  "mask": "1980-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#be1f31",
+    "#15181a",
+    "#efa635"
+  ],
+  "photo": [
+    19,
+    19,
+    462,
+    523
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 250,
+      "y": 571,
+      "w": 332,
+      "h": 26,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 681,
+      "w": 418,
+      "h": 31,
+      "font": "PlayfairDisplay-700",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Denis Savard",
+    "team": "BLACK HAWKS",
+    "logo": "CHI-1965"
+  },
+  "logo": {
+    "x": 251,
+    "y": 625,
+    "w": 103,
+    "halo": "#fffefa"
+  }
+}

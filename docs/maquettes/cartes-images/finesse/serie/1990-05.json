@@ -1,0 +1,79 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Recrue",
+  "frame": "1990-05.png",
+  "mask": "1990-05-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#ffb71e",
+    "#151413",
+    "#db4223"
+  ],
+  "photo": [
+    19,
+    19,
+    462,
+    582
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 202,
+      "y": 648,
+      "w": 332,
+      "h": 39,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "city",
+      "x": 213,
+      "y": 673,
+      "w": 315,
+      "h": 18,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "brand",
+      "x": 59,
+      "y": 57,
+      "w": 53,
+      "h": 17,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "RAY BOURQUE",
+    "city": "BOSTON",
+    "logo": "BOS-1949",
+    "brand": "RECRUE"
+  },
+  "logo": {
+    "x": 430,
+    "y": 609,
+    "w": 109.51,
+    "halo": null
+  }
+}

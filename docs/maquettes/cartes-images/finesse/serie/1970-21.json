@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Gradins",
+  "frame": "1970-21.png",
+  "mask": "1970-21-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#bd2524",
+    "#14365f",
+    "#f6bb47"
+  ],
+  "photo": [
+    19,
+    61,
+    462,
+    533
+  ],
+  "labels": [
+    {
+      "key": "city",
+      "x": 250,
+      "y": 50,
+      "w": 380,
+      "h": 32,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 658,
+      "w": 282,
+      "h": 39,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "GUY LAFLEUR",
+    "city": "MONTRÉAL",
+    "logo": "MTL-1956"
+  },
+  "logo": {
+    "x": 421,
+    "y": 579,
+    "w": 107.18,
+    "halo": null
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Vedette",
+  "frame": "1970-18.png",
+  "mask": "1970-18-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f2ad21",
+    "#1f1c19",
+    "#bd3c19"
+  ],
+  "photo": [
+    22,
+    87,
+    456,
+    586
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 264,
+      "y": 67,
+      "w": 397,
+      "h": 54,
+      "font": "Ultra-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 302,
+      "y": 651,
+      "w": 307,
+      "h": 42,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 7,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "BOBBY ORR",
+    "team": "BRUINS",
+    "logo": "BOS-1949"
+  },
+  "logo": {
+    "x": 91,
+    "y": 605,
+    "w": 113,
+    "halo": "#fffefa"
+  }
+}

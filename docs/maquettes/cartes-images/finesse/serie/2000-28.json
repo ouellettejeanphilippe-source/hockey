@@ -1,0 +1,83 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Gravure",
+  "frame": "2000-28.png",
+  "mask": "2000-28-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#081f41",
+    "#bda77e",
+    "#ad2039"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 626,
+      "w": 410,
+      "h": 44,
+      "font": "PlayfairDisplay-700i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "brand",
+      "x": 67,
+      "y": 61,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Alex Ovechkin",
+    "logo": "WSH",
+    "brand": "GRAVURE"
+  },
+  "logo": {
+    "x": 250,
+    "y": 665,
+    "w": 84,
+    "halo": "#fffefa"
+  }
+}

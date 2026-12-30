@@ -1,0 +1,79 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Signal",
+  "frame": "2020-15.png",
+  "mask": "2020-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#a41430",
+    "#0b2447",
+    "#8297b0"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 426,
+      "y": 55,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "last",
+      "x": 229,
+      "y": 604,
+      "w": 353,
+      "h": 50,
+      "font": "Anton-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "first",
+      "x": 169,
+      "y": 639,
+      "w": 232,
+      "h": 22,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "first": "NICK",
+    "last": "SUZUKI",
+    "logo": "MTL",
+    "brand": "SIGNAL"
+  },
+  "logo": {
+    "x": 430,
+    "y": 638,
+    "w": 116,
+    "halo": "#fffefa"
+  }
+}

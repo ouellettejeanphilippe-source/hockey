@@ -1,0 +1,80 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Trame",
+  "frame": "2000-11.png",
+  "mask": "2000-11-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#252224",
+    "#a79367",
+    "#d46a1b"
+  ],
+  "photo": [
+    45,
+    0,
+    455,
+    700
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 30,
+      "y": 301,
+      "w": 405,
+      "h": 22,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": -90,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1.87
+    },
+    {
+      "key": "player",
+      "x": 264,
+      "y": 662,
+      "w": 380,
+      "h": 40,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 9,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "brand",
+      "x": 419,
+      "y": 52,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "TEEMU SELANNE",
+    "team": "DUCKS",
+    "logo": "ANA-2006",
+    "brand": "TRAME"
+  },
+  "logo": {
+    "x": 54,
+    "y": 581,
+    "w": 115,
+    "halo": "#fffefa"
+  }
+}

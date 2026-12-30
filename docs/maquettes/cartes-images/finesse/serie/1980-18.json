@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Patin libre",
+  "frame": "1980-18.png",
+  "mask": "1980-18-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#154685",
+    "#d42437",
+    "#5ca6d2"
+  ],
+  "photo": [
+    15,
+    15,
+    470,
+    670
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 198,
+      "y": 636,
+      "w": 335,
+      "h": 47,
+      "font": "BarlowCondensed-600",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "team",
+      "x": 199,
+      "y": 669,
+      "w": 319,
+      "h": 20,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "PETER STASTNY",
+    "team": "NORDIQUES",
+    "logo": "QUE"
+  },
+  "logo": {
+    "x": 426,
+    "y": 618,
+    "w": 124,
+    "halo": "#fffefa"
+  }
+}

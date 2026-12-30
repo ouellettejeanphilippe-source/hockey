@@ -1,0 +1,92 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Access",
+  "frame": "2010-08.png",
+  "mask": "2010-08-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#121318",
+    "#f1b32e",
+    "#9a752d"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 62,
+      "y": 56,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "number",
+      "x": 440,
+      "y": 556,
+      "w": 61.1,
+      "h": 47,
+      "font": "Anton-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "first",
+      "x": 122,
+      "y": 606,
+      "w": 190,
+      "h": 22,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "last",
+      "x": 202,
+      "y": 664,
+      "w": 342,
+      "h": 60,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "first": "SIDNEY",
+    "last": "CROSBY",
+    "number": "87",
+    "logo": "PIT",
+    "brand": "ACCESS"
+  },
+  "logo": {
+    "x": 440,
+    "y": 637,
+    "w": 94,
+    "halo": "#fffefa"
+  }
+}

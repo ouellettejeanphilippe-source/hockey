@@ -1,0 +1,75 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Forum",
+  "frame": "1990-06.png",
+  "mask": "1990-06-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#e54a16",
+    "#1e1e20",
+    "#265c4e"
+  ],
+  "photo": [
+    29,
+    21,
+    442,
+    552
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 645,
+      "w": 321,
+      "h": 37,
+      "font": "PlayfairDisplay-700i",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 250,
+      "y": 673,
+      "w": 290,
+      "h": 18,
+      "font": "ArchivoBlack-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "number",
+      "x": 439,
+      "y": 635,
+      "w": 41.6,
+      "h": 32,
+      "font": "Graduate-400",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Eric Lindros",
+    "team": "FLYERS",
+    "number": "88",
+    "logo": "PHI-1967"
+  },
+  "logo": {
+    "x": 66,
+    "y": 621,
+    "w": 87,
+    "halo": "#fffefa"
+  }
+}

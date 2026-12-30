@@ -1,0 +1,91 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Repêchage",
+  "frame": "2010-27.png",
+  "mask": "2010-27-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f8bd16",
+    "#10253e",
+    "#b5c2cd"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 57,
+      "y": 57,
+      "w": 53,
+      "h": 17,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "number",
+      "x": 434,
+      "y": 666,
+      "w": 89.7,
+      "h": 69,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 196,
+      "y": 638,
+      "w": 324,
+      "h": 38,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 194,
+      "y": 674,
+      "w": 291,
+      "h": 21,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "ROMAN JOSI",
+    "team": "PREDATORS",
+    "number": "59",
+    "logo": "NSH",
+    "brand": "REPÊCHAGE"
+  },
+  "logo": {
+    "x": 74,
+    "y": 547,
+    "w": 117,
+    "halo": "#fffefa"
+  }
+}

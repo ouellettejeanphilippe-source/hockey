@@ -1,0 +1,61 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Relais",
+  "frame": "1970-16.png",
+  "mask": "1970-16-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#462452",
+    "#f7b732",
+    "#b53b39"
+  ],
+  "photo": [
+    15,
+    15,
+    469,
+    544
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 247,
+      "y": 651,
+      "w": 315,
+      "h": 39,
+      "font": "ArchivoBlack-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 448,
+      "y": 647,
+      "w": 42,
+      "h": 30,
+      "font": "BarlowCondensed-800",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "MARCEL DIONNE",
+    "pos": "C",
+    "logo": "LAK-1975"
+  },
+  "logo": {
+    "x": 54,
+    "y": 629,
+    "w": 94,
+    "halo": "#fffefa"
+  }
+}

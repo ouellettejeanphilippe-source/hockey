@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Marathon",
+  "frame": "1970-12.png",
+  "mask": "1970-12-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#462452",
+    "#f7b732",
+    "#b53b39"
+  ],
+  "photo": [
+    15,
+    15,
+    470,
+    660
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 305,
+      "y": 633,
+      "w": 327,
+      "h": 45,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "team",
+      "x": 308,
+      "y": 660,
+      "w": 291,
+      "h": 19,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "MARCEL DIONNE",
+    "team": "KINGS",
+    "logo": "LAK-1975"
+  },
+  "logo": {
+    "x": 78,
+    "y": 617,
+    "w": 126,
+    "halo": "#fffefa"
+  }
+}

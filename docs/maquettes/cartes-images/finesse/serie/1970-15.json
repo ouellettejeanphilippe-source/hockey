@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Couronne",
+  "frame": "1970-15.png",
+  "mask": "1970-15-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#224987",
+    "#b73430",
+    "#f5b54a"
+  ],
+  "photo": [
+    30,
+    92,
+    440,
+    512
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 250,
+      "y": 81,
+      "w": 373,
+      "h": 32,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "player",
+      "x": 217,
+      "y": 654,
+      "w": 340,
+      "h": 43,
+      "font": "AlfaSlabOne-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "DARRYL SITTLER",
+    "team": "MAPLE LEAFS",
+    "logo": "TOR-1970"
+  },
+  "logo": {
+    "x": 429,
+    "y": 604,
+    "w": 111.84,
+    "halo": null
+  }
+}

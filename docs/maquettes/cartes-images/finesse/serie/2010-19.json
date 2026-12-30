@@ -1,0 +1,72 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Cuivre",
+  "frame": "2010-19.png",
+  "mask": "2010-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#f8bd16",
+    "#10253e",
+    "#b5c2cd"
+  ],
+  "photo": [
+    22,
+    22,
+    456,
+    656
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 646,
+      "w": 396,
+      "h": 37,
+      "font": "PlayfairDisplay-700",
+      "c": "#ffdebc",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 80,
+      "y": 76,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    }
+  ],
+  "example": {
+    "player": "Roman Josi",
+    "logo": "NSH",
+    "brand": "CUIVRE"
+  },
+  "logo": {
+    "x": 250,
+    "y": 580,
+    "w": 99,
+    "halo": "#fffefa"
+  }
+}

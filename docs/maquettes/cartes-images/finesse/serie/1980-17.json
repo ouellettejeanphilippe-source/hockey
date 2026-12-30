@@ -1,0 +1,61 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Banquise",
+  "frame": "1980-17.png",
+  "mask": "1980-17-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#18448c",
+    "#e45623",
+    "#82c6e5"
+  ],
+  "photo": [
+    40,
+    35,
+    420,
+    538
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 251,
+      "y": 646,
+      "w": 309,
+      "h": 43,
+      "font": "BarlowCondensed-800",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "pos",
+      "x": 430,
+      "y": 644,
+      "w": 42,
+      "h": 30,
+      "font": "BarlowCondensed-800",
+      "c": "#0e1012",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "MIKE BOSSY",
+    "pos": "RW",
+    "logo": "NYI-1972"
+  },
+  "logo": {
+    "x": 69,
+    "y": 632,
+    "w": 82,
+    "halo": "#fffefa"
+  }
+}

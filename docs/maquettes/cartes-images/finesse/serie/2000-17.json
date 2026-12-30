@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Carbone",
+  "frame": "2000-17.png",
+  "mask": "2000-17-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#782339",
+    "#225476",
+    "#9aa2af"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 636,
+      "w": 412,
+      "h": 41,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "team",
+      "x": 250,
+      "y": 665,
+      "w": 303,
+      "h": 19,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 59,
+      "y": 52,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "PATRICK ROY",
+    "team": "AVALANCHE",
+    "logo": "COL-1995",
+    "brand": "CARBONE"
+  },
+  "logo": {
+    "x": 246,
+    "y": 558,
+    "w": 122,
+    "halo": "#fffefa"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Éclair",
+  "frame": "1970-23.png",
+  "mask": "1970-23-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#224987",
+    "#b73430",
+    "#f5b54a"
+  ],
+  "photo": [
+    17,
+    17,
+    466,
+    649
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 207,
+      "y": 643,
+      "w": 357,
+      "h": 49,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -5,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "team",
+      "x": 213,
+      "y": 676,
+      "w": 292,
+      "h": 19,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "DARRYL SITTLER",
+    "team": "MAPLE LEAFS",
+    "logo": "TOR-1970"
+  },
+  "logo": {
+    "x": 438,
+    "y": 611,
+    "w": 114.17,
+    "halo": null
+  }
+}

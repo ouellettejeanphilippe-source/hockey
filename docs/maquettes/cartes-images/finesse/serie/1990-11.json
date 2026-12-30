@@ -1,0 +1,79 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Pixels",
+  "frame": "1990-11.png",
+  "mask": "1990-11-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#fac036",
+    "#151415",
+    "#a1793c"
+  ],
+  "photo": [
+    11,
+    11,
+    478,
+    678
+  ],
+  "labels": [
+    {
+      "key": "last",
+      "x": 313,
+      "y": 669,
+      "w": 276,
+      "h": 54,
+      "font": "Bungee-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "first",
+      "x": 244,
+      "y": 608,
+      "w": 172,
+      "h": 22,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1.87
+    },
+    {
+      "key": "brand",
+      "x": 66,
+      "y": 63,
+      "w": 53,
+      "h": 17,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "first": "MARIO",
+    "last": "LEMIEUX",
+    "logo": "PIT-1992",
+    "brand": "PIXELS"
+  },
+  "logo": {
+    "x": 421,
+    "y": 554,
+    "w": 124,
+    "halo": "#fffefa"
+  }
+}

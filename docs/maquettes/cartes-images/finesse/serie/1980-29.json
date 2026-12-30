@@ -1,0 +1,61 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Déclic",
+  "frame": "1980-29.png",
+  "mask": "1980-29-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#18448c",
+    "#e45623",
+    "#82c6e5"
+  ],
+  "photo": [
+    14,
+    14,
+    472,
+    614
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 209,
+      "y": 634,
+      "w": 364,
+      "h": 40,
+      "font": "ArchivoBlack-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -4,
+      "sk": 0
+    },
+    {
+      "key": "team",
+      "x": 244,
+      "y": 683,
+      "w": 337,
+      "h": 22,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "MIKE BOSSY",
+    "team": "ISLANDERS",
+    "logo": "NYI-1972"
+  },
+  "logo": {
+    "x": 434,
+    "y": 585,
+    "w": 111.84,
+    "halo": null
+  }
+}

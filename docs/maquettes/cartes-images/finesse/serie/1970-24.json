@@ -1,0 +1,61 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Palmarès",
+  "frame": "1970-24.png",
+  "mask": "1970-24-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#462452",
+    "#f7b732",
+    "#b53b39"
+  ],
+  "photo": [
+    40,
+    36,
+    420,
+    555
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 250,
+      "y": 647,
+      "w": 388,
+      "h": 39,
+      "font": "PlayfairDisplay-700",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "city",
+      "x": 250,
+      "y": 678,
+      "w": 243,
+      "h": 18,
+      "font": "ArchivoBlack-400",
+      "c": "#201c19",
+      "fit": "titre",
+      "tracking": 0.16,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "Marcel Dionne",
+    "city": "LOS ANGELES",
+    "logo": "LAK-1975"
+  },
+  "logo": {
+    "x": 250,
+    "y": 569,
+    "w": 100.19,
+    "halo": null
+  }
+}

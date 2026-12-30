@@ -1,0 +1,64 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Tirs",
+  "frame": "1990-18.png",
+  "mask": "1990-18-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#e54a16",
+    "#1e1e20",
+    "#265c4e"
+  ],
+  "photo": [
+    17,
+    17,
+    466,
+    590
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 213,
+      "y": 658,
+      "w": 323,
+      "h": 40,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    },
+    {
+      "key": "number",
+      "x": 56,
+      "y": 80,
+      "w": 67.60000000000001,
+      "h": 52,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 4.42
+    }
+  ],
+  "example": {
+    "player": "ERIC LINDROS",
+    "number": "88",
+    "logo": "PHI-1967"
+  },
+  "logo": {
+    "x": 423,
+    "y": 618,
+    "w": 109.51,
+    "halo": null
+  }
+}

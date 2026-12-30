@@ -1,0 +1,88 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Réfraction",
+  "frame": "2020-25.png",
+  "mask": "2020-25-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#72243b",
+    "#285b7c",
+    "#aebcc9"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 427,
+      "y": 60,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    },
+    {
+      "key": "first",
+      "x": 251,
+      "y": 587,
+      "w": 206,
+      "h": 21,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.15,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "last",
+      "x": 251,
+      "y": 639,
+      "w": 352,
+      "h": 56,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    }
+  ],
+  "example": {
+    "first": "NATHAN",
+    "last": "MACKINNON",
+    "logo": "COL-1995",
+    "brand": "RÉFRACTION"
+  },
+  "logo": {
+    "x": 250,
+    "y": 667,
+    "w": 78,
+    "halo": "#fffefa"
+  }
+}

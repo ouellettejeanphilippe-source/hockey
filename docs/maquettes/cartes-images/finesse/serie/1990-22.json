@@ -1,0 +1,65 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Onde",
+  "frame": "1990-22.png",
+  "mask": "1990-22-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#e54a16",
+    "#1e1e20",
+    "#265c4e"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 294,
+      "y": 667,
+      "w": 350,
+      "h": 42,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": -5,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 3.5700000000000003
+    },
+    {
+      "key": "brand",
+      "x": 64,
+      "y": 53,
+      "w": 40,
+      "h": 17,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "ERIC LINDROS",
+    "logo": "PHI-1967",
+    "brand": "ONDE"
+  },
+  "logo": {
+    "x": 59,
+    "y": 592,
+    "w": 117,
+    "halo": "#fffefa"
+  }
+}

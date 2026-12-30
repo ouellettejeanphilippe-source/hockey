@@ -1,0 +1,62 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Tempo",
+  "frame": "1990-07.png",
+  "mask": "1990-07-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#fac036",
+    "#151415",
+    "#a1793c"
+  ],
+  "photo": [
+    51,
+    12,
+    436,
+    674
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 42,
+      "y": 316,
+      "w": 471,
+      "h": 32,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.29,
+      "rot": -90,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 211,
+      "y": 646,
+      "w": 298,
+      "h": 42,
+      "font": "Kanit-900i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 8,
+      "sk": 0,
+      "fond": 0
+    }
+  ],
+  "example": {
+    "player": "MARIO LEMIEUX",
+    "team": "PENGUINS",
+    "logo": "PIT-1992"
+  },
+  "logo": {
+    "x": 423,
+    "y": 632,
+    "w": 123,
+    "halo": "#fffefa"
+  }
+}

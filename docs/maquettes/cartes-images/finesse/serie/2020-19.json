@@ -1,0 +1,83 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Rubis",
+  "frame": "2020-19.png",
+  "mask": "2020-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#a41430",
+    "#0b2447",
+    "#8297b0"
+  ],
+  "photo": [
+    0,
+    0,
+    500,
+    700
+  ],
+  "labels": [
+    {
+      "key": "brand",
+      "x": 423,
+      "y": 63,
+      "w": 37,
+      "h": 15,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ]
+    },
+    {
+      "key": "player",
+      "x": 250,
+      "y": 658,
+      "w": 387,
+      "h": 43,
+      "font": "PlayfairDisplay-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#674421",
+        "#eac480",
+        "#fff9be",
+        "#906129",
+        "#fff4ac",
+        "#bc883e",
+        "#724620"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    }
+  ],
+  "example": {
+    "player": "Nick Suzuki",
+    "logo": "MTL",
+    "brand": "RUBIS"
+  },
+  "logo": {
+    "x": 250,
+    "y": 564,
+    "w": 111.84,
+    "halo": null
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "But gagnant",
+  "frame": "1980-19.png",
+  "mask": "1980-19-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#be1f31",
+    "#15181a",
+    "#efa635"
+  ],
+  "photo": [
+    18,
+    18,
+    464,
+    622
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 169,
+      "y": 618,
+      "w": 247,
+      "h": 39,
+      "font": "ArchivoBlack-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "team",
+      "x": 383,
+      "y": 632,
+      "w": 137,
+      "h": 22,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0,
+      "fond": 1
+    }
+  ],
+  "example": {
+    "player": "DENIS SAVARD",
+    "team": "BLACK HAWKS",
+    "logo": "CHI-1965"
+  },
+  "logo": {
+    "x": 415,
+    "y": 537,
+    "w": 121,
+    "halo": "#fffefa"
+  }
+}

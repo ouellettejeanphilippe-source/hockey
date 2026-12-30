@@ -1,0 +1,91 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Totem",
+  "frame": "2010-10.png",
+  "mask": "2010-10-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#c31e2c",
+    "#332d33",
+    "#93969d"
+  ],
+  "photo": [
+    0,
+    0,
+    439,
+    700
+  ],
+  "labels": [
+    {
+      "key": "team",
+      "x": 461,
+      "y": 375,
+      "w": 448,
+      "h": 32,
+      "font": "Rajdhani-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 90,
+      "sk": 0
+    },
+    {
+      "key": "number",
+      "x": 468,
+      "y": 66,
+      "w": 46.800000000000004,
+      "h": 36,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "player",
+      "x": 193,
+      "y": 669,
+      "w": 348,
+      "h": 41,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0
+    },
+    {
+      "key": "brand",
+      "x": 59,
+      "y": 51,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "PAVEL DATSYUK",
+    "team": "RED WINGS",
+    "number": "13",
+    "logo": "DET",
+    "brand": "TOTEM"
+  },
+  "logo": {
+    "x": 437,
+    "y": 643,
+    "w": 115,
+    "halo": "#fffefa"
+  }
+}

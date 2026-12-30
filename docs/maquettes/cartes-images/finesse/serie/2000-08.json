@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Cercle",
+  "frame": "2000-08.png",
+  "mask": "2000-08-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#081f41",
+    "#bda77e",
+    "#ad2039"
+  ],
+  "photo": [
+    25,
+    25,
+    450,
+    650
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 251,
+      "y": 661,
+      "w": 369,
+      "h": 37,
+      "font": "Orbitron-700",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "brand",
+      "x": 55,
+      "y": 55,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "ALEX OVECHKIN",
+    "logo": "WSH",
+    "brand": "CERCLE"
+  },
+  "logo": {
+    "x": 249,
+    "y": 593,
+    "w": 88.54,
+    "halo": null
+  }
+}

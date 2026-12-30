@@ -1,0 +1,74 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Mosaïque",
+  "frame": "2010-21.png",
+  "mask": "2010-21-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#b1102d",
+    "#12294a",
+    "#9dafc0"
+  ],
+  "photo": [
+    17,
+    17,
+    466,
+    629
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 289,
+      "y": 667,
+      "w": 295,
+      "h": 45,
+      "font": "Exo2-800i",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "metal": [
+        "#6a7585",
+        "#e2edfa",
+        "#ffffff",
+        "#849199",
+        "#ebf5ff",
+        "#8b9aa7",
+        "#444953"
+      ],
+      "bord": "#0e1012",
+      "trait": 1.6
+    },
+    {
+      "key": "brand",
+      "x": 69,
+      "y": 62,
+      "w": 49,
+      "h": 13,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.07,
+      "rot": 0,
+      "sk": 0,
+      "bord": "#0e1012",
+      "trait": 1
+    }
+  ],
+  "example": {
+    "player": "P.K. SUBBAN",
+    "logo": "MTL-1956",
+    "brand": "MOSAÏQUE"
+  },
+  "logo": {
+    "x": 81,
+    "y": 646,
+    "w": 110,
+    "halo": "#fffefa"
+  }
+}

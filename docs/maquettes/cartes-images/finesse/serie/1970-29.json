@@ -1,0 +1,62 @@
+{
+  "foyer": [
+    0.5,
+    0.1
+  ],
+  "name": "Sélection",
+  "frame": "1970-29.png",
+  "mask": "1970-29-rgb.png",
+  "width": 500,
+  "height": 700,
+  "colors": [
+    "#bd2524",
+    "#14365f",
+    "#f6bb47"
+  ],
+  "photo": [
+    25,
+    95,
+    450,
+    582
+  ],
+  "labels": [
+    {
+      "key": "player",
+      "x": 207,
+      "y": 70,
+      "w": 338,
+      "h": 45,
+      "font": "BarlowCondensed-800",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.055,
+      "rot": 0,
+      "sk": 0,
+      "fond": 0
+    },
+    {
+      "key": "team",
+      "x": 250,
+      "y": 653,
+      "w": 300,
+      "h": 36,
+      "font": "Graduate-400",
+      "c": "#fffefa",
+      "fit": "titre",
+      "tracking": 0.13,
+      "rot": 0,
+      "sk": 0
+    }
+  ],
+  "example": {
+    "player": "GUY LAFLEUR",
+    "team": "CANADIENS",
+    "logo": "MTL-1956"
+  },
+  "logo": {
+    "x": 425,
+    "y": 78,
+    "w": 116.5,
+    "halo": null
+  }
+}
