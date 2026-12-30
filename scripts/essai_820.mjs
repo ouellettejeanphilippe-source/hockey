@@ -4,7 +4,7 @@
  *   1. Le format d'un mode ne déteint pas sur l'autre : un Sur table réglé en Express, puis la Nouvelle partie du 82-0
  *      s'ouvre en Complet (elle s'ouvrait en Express, js/partie.js `modePour`).
  *   2. Au repêchage, « Ce choix » dit ce que son chiffre est : le plus qu'on peut mettre sur ce joueur-ci (« au plus »).
- *   3. Les sigles de la fiche (« MÉ/M », « PUN »…) se touchent : le toucher en montre le mot entier.
+ *   3. Les sigles de la fiche (« MÉ/M », « PUN »…) se touchent, et leur chiffre aussi : le toucher en montre le mot entier.
  *   4. Aucun nombre à point (« 0.85 ») à l'écran : la virgule, partout.
  *
  *   node scripts/essai_820.mjs http://localhost:8000 [dossier-des-captures]
@@ -74,6 +74,8 @@ await page.waitForSelector('#hockeyCardModal', { state: 'visible', timeout: 1000
 await attendre(600);
 const sigles = await page.$$eval('#hockeyCardModal .cjv-table th[scope="col"]', ths => ths.filter(t => /^[A-ZÉ%+/]+$/.test(t.textContent.trim())).map(t => ({ k: t.textContent.trim(), mot: t.title })));
 const muets = sigles.filter(s => !s.mot).map(s => s.k);
+const sansMot = await page.$$eval('#hockeyCardModal .cjv-table', ts => ts.flatMap(t => { const h = [...t.querySelectorAll('thead th')]; return [...t.querySelectorAll('tbody tr')].flatMap(r => [...r.children].filter((c, i) => c.title !== (h[i] ? h[i].title : '')).map(c => c.textContent)); }));
+exiger('3. le chiffre sous un sigle porte le même mot que lui', !sansMot.length, sansMot.join(', '));
 exiger('3. chaque sigle des tableaux de la fiche porte son mot entier', sigles.length >= 6 && muets.length === 0, muets.length ? `sans mot : ${muets.join(', ')}` : `${sigles.length} sigles : ${sigles.map(s => s.k).join(' ')}`);
 // Le toucher montre la bulle (« Un mot se touche », js/game.js) : on retourne la carte pour voir le verso, puis on touche un sigle.
 const verso = await page.$('#hockeyCardModal .cj-retourner');

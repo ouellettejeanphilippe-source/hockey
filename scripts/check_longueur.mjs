@@ -77,7 +77,7 @@ exiger('un match Complet garde trois périodes de 14 tours', C.longueurs.size ==
 /* ---------- les mots : les règles et l'option disent les vraies longueurs ---------- */
 {
   const regles = T.reglesDuPlateau().flatMap(s => s.points).join(' ');
-  const option = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/<strong>Format<\/strong><span>([^<]*)<\/span>/) || [])[1] || '';
+  const option = (fs.readFileSync(path.join(ROOT, 'js/partie.js'), 'utf8').match(/^const TAILLES = (.*);$/m) || [])[1] || '';
   informer('l\'option', option);
   exiger('les règles disent 14 tours en Complet et 24 en Éclair', regles.includes(`${TOURS_PAR_PERIODE} tours`) && regles.includes(`${TOURS_ECLAIR} tours`), regles.match(/Trois périodes[^.]*\./)?.[0] || '(introuvable)');
   exiger('l\'option du format dit 14 tours en Complet et 24 en Éclair', option.includes(`${TOURS_PAR_PERIODE} tours`) && option.includes(`${TOURS_ECLAIR} tours`), option);

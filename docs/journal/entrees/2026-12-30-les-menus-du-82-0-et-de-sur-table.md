@@ -5,3 +5,4 @@
 - ‹ ramène au menu ; avant, le ✕ laissait sur un repêchage vide.
 - Le match rapide avec la ligue « Au hasard » tire maintenant une vraie saison.
 - Devis : docs/refonte-v48-nouvelle-partie.md. Ensuite : le Rogue, en dernier.
+- Au dos d'une carte serrée, toucher un sigle tombait parfois sur le chiffre dessous et tournait la carte : le chiffre dit maintenant le même mot (`essai_820`).

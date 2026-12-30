@@ -143,7 +143,9 @@ const MOT_DU_SIGLE = {
   'BL/M': 'Tirs bloqués par match', 'VOL/M': 'Vols de rondelle par match', 'REV/M': 'Revirements par match', 'PT/M': 'Punitions tirées par match',
   V: 'Victoires', D: 'Défaites', BL: 'Blanchissages', '%ARR': 'Pourcentage d\'arrêts', MBA: 'Moyenne de buts accordés par match',
 };
-const teteSigle = (k, cls = '') => `<th scope="col"${cls}${MOT_DU_SIGLE[k] ? ` title="${esc(MOT_DU_SIGLE[k])}"` : ''}>${k}</th>`;
+/* Le mot est sur toute la colonne : au dos d'une carte serrée, le sigle n'a que 17 px de haut, et le doigt tombait sur le chiffre dessous. */
+const motDuSigle = k => (MOT_DU_SIGLE[k] ? ` title="${esc(MOT_DU_SIGLE[k])}"` : '');
+const teteSigle = (k, cls = '') => `<th scope="col"${cls}${motDuSigle(k)}>${k}</th>`;
 function surLaGlaceHtml(p) {
   if (surTable()) return '';
   const li = (txt, cls = '') => `<li${cls ? ` class="${cls}"` : ''}>${txt}</li>`;
@@ -543,11 +545,11 @@ export function showPlayerModal(p, opts = {}) {
     ? [sim.GP || 0, sim.W || 0, sim.L || 0, sim.SO || 0, sim.SA ? pct3(sim.SV / sim.SA) : '—', ((sim.GA || 0) / Math.max(1, sim.GP || 1)).toFixed(2).replace('.', ',')]
     : [sim.GP || 0, sim.G || 0, sim.A || 0, sim.PTS || 0, sixieme === '+/M' ? pmMatch(sim.PM || 0, sim.GP || 0) : '—', sim.PIM || 0];
   const enOr = G_ ? 1 : tetes.indexOf(cle.u);
-  const td = (v, i) => `<td${i === enOr ? ' class="hl"' : ''}>${v}</td>`;
+  const td = (v, i) => `<td${i === enOr ? ' class="hl"' : ''}${motDuSigle(tetes[i])}>${v}</td>`;
   const statsCarte = `<div class="cjv-table-wrap"><table class="cjv-table cjv-saisons"><thead><tr><th scope="col">Saison</th>${tetes.map((t, i) => teteSigle(t, i === enOr ? ' class="hl"' : '')).join('')}</tr></thead><tbody>
     <tr><th scope="row">${esc([p.s, p.t].filter(Boolean).join(' '))}</th>${vraie.map(td).join('')}</tr>
     ${chezToi ? `<tr><th scope="row">${esc(opts.team ? teamLabel(opts.team) : opts.sim === 'series' ? 'Séries' : 'Chez toi')}</th>${chezToi.map(td).join('')}</tr>` : ''}
-  </tbody></table></div>${reste.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${reste.map(([k]) => teteSigle(k)).join('')}</tr></thead><tbody><tr>${reste.map(([, v]) => `<td>${v}</td>`).join('')}</tr></tbody></table></div>` : ''}`;
+  </tbody></table></div>${reste.length ? `<div class="cjv-table-wrap"><table class="cjv-table"><thead><tr>${reste.map(([k]) => teteSigle(k)).join('')}</tr></thead><tbody><tr>${reste.map(([k, v]) => `<td${motDuSigle(k)}>${v}</td>`).join('')}</tr></tbody></table></div>` : ''}`;
   const etiquettes = `${traitTags(p, true)}${surTable() && !apres ? '' : identiteTag(p, true) + zoneTag(p) + coachTag(p)}${realTag(p)}`;
   const milieuVerso = `${statsCarte}
     ${roles ? `<div class="fc-sec">Ce qu'il sait faire</div><div class="fiche-profils">${roles}</div>` : ''}
@@ -670,8 +672,8 @@ function brancherRetournement(carte) {
   // Toucher la carte, l'une ou l'autre face, ou « ↻ » : elle tourne.
   carte.addEventListener('click', ev => {
     if (ev.target.closest('a, details, summary') || (ev.target.closest('button') && !ev.target.closest('.cj-retourner'))) return;
-    // Un sigle du verso se touche pour son mot (« Un mot se touche », js/game.js) : la carte ne tourne pas sous le doigt.
-    if (ev.target.closest('.cjv-table th[title]')) return;
+    // Un sigle du verso, ou son chiffre, se touche pour son mot (« Un mot se touche », js/game.js) : la carte ne tourne pas sous le doigt.
+    if (ev.target.closest('.cjv-table [title]')) return;
     if (!ev.target.closest('.fc-face, .cj-retourner')) return;
     retourner();
   });
