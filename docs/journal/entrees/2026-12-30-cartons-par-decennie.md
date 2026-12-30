@@ -1,2 +1,2 @@
-**Six cartes témoins, une par décennie à partir des années 1970.**
-Les PNG et SVG de `docs/maquettes/cartons/temoins/` ont sept ouvertures transparentes, dont deux pour Québec. Les 330 premiers essais sont écartés. Aucun changement au jeu.
+**Six maisons de cartes à l’essai depuis les années 1970.**
+Dans `docs/maquettes/cartons/`, 30 compositions par décennie, une seule photo et les données du club de la saison. Essai facultatif par `?collection=13`. Le contrôle `node scripts/check_collections.mjs` couvre 2 700 rectos.

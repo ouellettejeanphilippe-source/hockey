@@ -26,6 +26,7 @@ import { NOM_VARIANTE, EDITIONS } from './rarete.js';
 import { NIVEAUX, nomDuNiveau, niveauSur } from './niveaux.js';
 import { actionSrc, cadreAction, actionCouchee, cadreCouche } from './actions.js';
 import { PIECES } from './pieces.js';
+import { dessinCollection } from './collections.js';
 import { esc } from './util.js';
 
 /*
@@ -391,9 +392,38 @@ export function dosDeCarton(serie, editionDe, couchee = false) {
     ${brillante(r) ? '<span class="carton-cadre"></span>' : ''}
   </span>`;
 }
+// Les collections proposées empruntent au jeu ses photos, son écusson de saison
+// et ses éditions. L'essai ne touche ni au choix de la rareté ni au verso.
+function rectoCollection(c, plan, r) {
+  const src = c.couchee || c.actionSrc;
+  const cadre = c.couchee ? c.cadreCouche : c.cadre;
+  // Un seul emplacement. Le portrait reste inerte tant que l'action fonctionne.
+  const portrait = c.portraitHtml || '';
+  const photo = !src ? portrait : `<img class="carton-action ${c.couchee ? 'photo-couchee' : 'photo-cadree'}" src="${esc(src)}"${styleCadre(cadre)} alt="" loading="lazy" decoding="async" onerror="this.parentNode.replaceChildren(this.nextElementSibling.content.cloneNode(true))"><template>${portrait}</template>`;
+  // Accrocher les repères à l'ouverture, sous le titre imprimé.
+  const niveau = plan.repere;
+  const repere = (html, haut) => (html || '').replace('<span ', `<span style="top:${haut}%" `);
+  const contenu = `<span class="carton-photo" style="${plan.photoStyle}">${photo}</span>
+    ${plan.svg}
+    <span class="carton-club ${c.clubClasse || ''}" style="${plan.logoStyle}">${c.logoHtml || c.club || ''}</span>
+    ${r === 'peu' ? '<span class="carton-fini" style="z-index:3;opacity:.28" aria-hidden="true"></span>' : ''}
+    ${r === 'rare' || r === 'legendaire' ? '<span class="carton-lueur" aria-hidden="true"></span>' : ''}
+    ${brillante(r) ? '<span class="carton-cadre" style="--ep:1.5cqw" aria-hidden="true"></span>' : ''}
+    ${r === 'rare' ? '<span class="carton-relique" aria-hidden="true"><i>Relique</i></span>' : ''}
+    <span class="carton-pos ${c.posClasse || ''}" style="top:${niveau}%">${c.pos || ''}</span>
+    ${repere(c.rubanHtml,niveau + (c.couchee ? 14 : 10))}${repere(c.gemmeHtml,niveau)}
+    ${r === 'legendaire' && c.tirage ? `<span class="carton-tirage" style="top:${niveau+(c.couchee?15:11)}%">${c.tirage}</span>` : ''}
+    ${c.eclat ? '<span class="cj-eclat" aria-hidden="true"></span>' : ''}`;
+  if (!c.couchee) return `<span class="carton tc-${r}" data-collection="${c.modele}">${contenu}</span>`;
+  const carte = `<span class="carton carton-couchee tc-${r}" data-collection="${c.modele}"><span class="cc-carte tc-${r}">${contenu}</span></span>`;
+  return c.debout ? aPlat(carte) : carte;
+}
+
 export function cartonHtml(c) {
   const serie = SERIES[c.serie] ? c.serie : serieDe('');
   const r = edition(c.edition);
+  const plan = c.modele && dessinCollection(c);
+  if (plan) return rectoCollection(c, plan, r);
   if (c.couchee) return carteCouchee(c, serie, r);
   const action = c.actionSrc
     ? `<img class="carton-action photo-cadree" src="${esc(c.actionSrc)}"${styleCadre(c.cadre)} alt="" loading="lazy" decoding="async" onerror="this.remove()">`

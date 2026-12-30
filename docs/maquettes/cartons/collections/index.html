@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr-CA">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../../../">
+<title>Le cartable · Collections à l'essai</title>
+<link rel="stylesheet" href="style.css">
+<style>
+html,body{overflow:auto;height:auto;min-height:100%}
+body{margin:0;padding:clamp(14px,3vw,52px);display:block;color:#f7f4ec;background:#15191f;font:16px/1.4 Manrope,sans-serif}
+header,main{max-width:1480px;margin:auto}
+h1,h2{font:700 clamp(28px,4vw,52px)/1.1 'Barlow Condensed',sans-serif;margin:12px 0}
+h2{font-size:30px;border-top:1px solid #50535a;padding-top:14px;margin-top:36px}
+header>small{letter-spacing:.24em;color:#ffbe5f}
+fieldset{display:flex;gap:10px;flex-wrap:wrap;border:0;margin:18px 0;padding:0}
+label{display:grid;gap:5px;font-weight:700;font-size:13px}
+select,input,button{font:inherit;color:#17191e;background:#faf8ef;border:0;border-radius:4px;padding:9px;width:auto;max-width:240px;min-height:40px}
+input[type=color]{width:77px;padding:4px}button{cursor:pointer;align-self:end}
+section{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 14px}
+figure{margin:0;min-width:0;align-self:center}
+figure>div{position:relative;width:100%;isolation:isolate}
+figcaption{margin-top:10px;display:flex;justify-content:space-between;gap:5px;font:700 16px 'Barlow Condensed',sans-serif}
+a{color:#ffd28b;text-decoration:underline}
+@media(max-width:900px){section{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){section{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header><small>CAP 82-0　 /　 ATELIER</small><h1>Les six maisons de cartes</h1>
+<p>Chaque rangée présente cinq collections du même fabricant. La rareté se règle séparément.</p>
+<fieldset>
+<label>Saison<select id="saison"></select></label>
+<label>Équipe<select id="club"></select></label>
+<label>Joueur<select id="joueur"></select></label>
+<label>Nom à imprimer<input id="nom" maxlength="60"></label>
+<label>Nom du club<input id="equipe" maxlength="60"></label>
+<label>Encre<input type="color" id="encre"></label>
+<label>Liseré<input type="color" id="lisere"></label>
+<button id="restaurer">Couleurs du club</button>
+<label>Affichage<select id="vue"><option value="vide">Fenêtre transparente</option><option value="portrait">Portrait</option><option value="match">Match ou portrait de secours</option></select></label>
+<label>Édition<select id="edition"></select></label>
+</fieldset>
+<p id="etat" role="status">Chargement des saisons…</p>
+</header>
+<main></main>
+<script type="module">
+import { MAISONS, dessinCollection } from './js/collections.js';
+import { getTeamLogoHtml, getTeamBand, encreSur } from './js/logos.js';
+import { EDITIONS, NOM_VARIANTE } from './js/rarete.js';
+import { actionsDisponibles, creditPhoto } from './js/actions.js';
+import { cartonHtml, serieDe, gemmeJoueur, photoAction, photoCouchee, cadrePhoto, cadrePhotoCouchee } from './js/cartes.js';
+import { esc } from './js/util.js';
+const equipes = {
+  QUE: 'Nordiques de Québec', HFD: 'Whalers de Hartford', MNS: 'North Stars du Minnesota',
+  AFM: "Flames d'Atlanta", ATL: "Thrashers d'Atlanta", KCS: 'Scouts de Kansas City',
+  CLR: 'Rockies du Colorado', CLE: 'Barons de Cleveland', CGS: 'Golden Seals de Californie',
+  OAK: "Seals d'Oakland", WIN: 'Jets de Winnipeg (1979-96)', PHX: 'Coyotes de Phoenix',
+  ARI: "Coyotes de l'Arizona", MDA: "Mighty Ducks d'Anaheim",
+  MTL: 'Canadiens de Montréal', TOR: 'Maple Leafs de Toronto', BOS: 'Bruins de Boston',
+  NYR: 'Rangers de New York', DET: 'Red Wings de Détroit', CHI: 'Blackhawks de Chicago',
+  EDM: "Oilers d'Edmonton", CGY: 'Flames de Calgary', VAN: 'Canucks de Vancouver',
+  OTT: "Sénateurs d'Ottawa", WPG: 'Jets de Winnipeg', PIT: 'Penguins de Pittsburgh',
+  PHI: 'Flyers de Philadelphie', STL: 'Blues de St. Louis', LAK: 'Kings de Los Angeles',
+  BUF: 'Sabres de Buffalo', NYI: 'Islanders de New York', WSH: 'Capitals de Washington',
+  NJD: 'Devils du New Jersey', COL: 'Avalanche du Colorado', DAL: 'Stars de Dallas',
+  SJS: 'Sharks de San Jose', TBL: 'Lightning de Tampa Bay', FLA: 'Panthers de la Floride',
+  ANA: "Ducks d'Anaheim", NSH: 'Predators de Nashville', CBJ: 'Blue Jackets de Columbus',
+  MIN: 'Wild du Minnesota', CAR: 'Hurricanes de la Caroline', VGK: 'Golden Knights de Vegas',
+  SEA: 'Kraken de Seattle', UTA: 'Utah', UTM: 'Utah',
+  YOU: 'NHL Stars',
+};
+const el = id => document.getElementById(id);
+const options = (id, items) => el(id).replaceChildren(...items.map(([val,nom]) => new Option(nom,val)));
+const lire = async url => {
+  const reponse = await fetch(url);
+  if (!reponse.ok) throw Error(url);
+  return reponse.json();
+};
+let joueurs = [], portraits, demande = 0;
+function dessiner() {
+  const p = joueurs[+el('joueur').value];
+  if (!p) return;
+  const mode = el('vue').value, edition = el('edition').value;
+  const bg = el('encre').value, stripe = el('lisere').value;
+  const encres = {bg, stripe, ink: encreSur(bg), stripeInk: encreSur(stripe)};
+  const logoHtml = getTeamLogoHtml(p.t,48,p).replace(/ style="width:48px;height:48px;object-fit:contain"/,'');
+  const portrait = portraits.has(p.id) ? p.id : 'silhouette';
+  const actionSrc = mode === 'match' && photoAction(p);
+  const couchee = mode === 'match' && photoCouchee(p);
+  const base = { joueur:el('nom').value, equipe:el('equipe').value, code:p.t, saison:p.s, encres, logoHtml,
+    serie:serieDe(p.s), edition, pos:esc(p.np || p.p), actionSrc, couchee, cadre:cadrePhoto(p), cadreCouche:cadrePhotoCouchee(p),
+    portraitHtml:'<img class="visage" src="img/mugs/'+portrait+'.webp" alt="">', debout:true,
+    gemmeHtml:gemmeJoueur(edition), tirage:'01/25' };
+  const grille = document.querySelector('main');
+  grille.replaceChildren();
+  el('etat').textContent = mode === 'vide' ? 'Cadres seuls. Les effets du jeu se voient en choisissant une photo.' :
+    (couchee ? 'Match · 7:5' : actionSrc ? 'Match · 5:7' : portrait === 'silhouette' ? 'Portrait absent · silhouette' : 'Portrait');
+  const credit = actionSrc && creditPhoto(p.id,p.s,p.t);
+  if (credit) {
+    const lien = document.createElement('a');
+    lien.href = credit.url;
+    lien.textContent = credit.auteur+' · '+credit.licence;
+    el('etat').append(' · ',lien);
+  }
+  MAISONS.forEach(([maison,...series],k)=>{
+    const h = document.createElement('h2'), section = document.createElement('section');
+    h.textContent = maison;
+    grille.append(h,section);
+    series.forEach((titre,j)=>{
+      const modele = 5*k+j+1, c = {...base, modele};
+      const fig = document.createElement('figure'), recto = document.createElement('div');
+      recto.style.cssText = '--team-band:'+bg+';--team-ink:'+encres.ink+';--team-stripe:'+stripe+';--team-fond:'+bg;
+      if (mode === 'vide') {
+        const plan = dessinCollection(c);
+        recto.style.aspectRatio = '5 / 7';
+        recto.innerHTML = plan.svg+'<span class="carton-club" style="'+plan.logoStyle+'">'+logoHtml+'</span>';
+      } else recto.innerHTML = cartonHtml(c);
+      const legende = document.createElement('figcaption'), lien = document.createElement('a');
+      lien.href = 'index.html?collection='+modele;
+      lien.textContent = 'Jeu ↗';
+      lien.target = '_blank';
+      lien.rel = 'noopener';
+      legende.append(String(modele).padStart(2,'0')+' · '+titre,lien);
+      fig.append(recto,legende);
+      section.append(fig);
+    });
+  });
+}
+function selection() {
+  el('nom').value = joueurs[+el('joueur').value]?.n || '';
+  dessiner();
+}
+function couleurs() {
+  const palette = getTeamBand(el('club').value,el('saison').value);
+  el('encre').value = palette.bg;
+  el('lisere').value = palette.stripe;
+}
+function changerClub() {
+  const code = el('club').value;
+  options('joueur',joueurs.flatMap((p,i)=>p.t===code ? [[i,p.n]] : []));
+  el('equipe').value = equipes[code] || code;
+  couleurs();
+  selection();
+}
+async function saison() {
+  const jeton = ++demande;
+  const data = await lire('data/seasons/'+el('saison').value+'.json');
+  if (jeton !== demande) return;
+  joueurs = data.players.sort((a,b)=>(b.pt || b.gp)-(a.pt || a.gp));
+  const ancien = el('club').value || 'BUF';
+  const clubs = [...new Set(joueurs.map(p=>p.t))].sort();
+  options('club',clubs.map(c=>[c,equipes[c] || c]));
+  if(clubs.includes(ancien)) el('club').value = ancien;
+  changerClub();
+}
+function erreur(e) { el('etat').textContent = 'Impossible de charger '+e.message+'. Servir le dépôt complet par HTTP.'; }
+try {
+  const [index,mugs] = await Promise.all([lire('data/index.json'),lire('data/portraits.json'),actionsDisponibles()]);
+  portraits = new Set(mugs.ids);
+  options('saison',index.seasons.filter(x=>x>='1970-71'&&x<'2030').map(s=>[s,s]));
+  el('saison').value='1975-76';
+  options('edition',EDITIONS.map(v=>[v,NOM_VARIANTE[v]]));
+  await saison();
+  el('saison').onchange=()=>saison().catch(erreur);
+  el('club').onchange=changerClub;
+  el('joueur').onchange=selection;
+  el('restaurer').onclick=()=>{couleurs();dessiner();};
+  for (const k of ['nom','equipe','encre','lisere','vue','edition']) el(k).oninput=dessiner;
+} catch(e) { erreur(e); }
+</script>
+</html>

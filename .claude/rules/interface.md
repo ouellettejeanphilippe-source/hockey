@@ -68,6 +68,7 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Le Bureau avant la saison** (JP, 30 déc. 2026, *Oui, comme sur l'image* ; `avantSaisonHtml`, js/alignement.js) dit ce qui manque par unité (toucher vise la case), les forces de ceux qui s'habillent en moyenne sur 20 (sur 6 à Sur table) et tes trois meilleurs signés — `smoke`.
 - **Les Équipes au téléphone sont en rangées** (JP, 30 déc. 2026, *Oui, les deux*) : le bandeau du club à gauche, son nom et sa vraie fiche, la fiche jouée à droite ; plus large, les cartes restent — `smoke`.
 - **Un trophée a un visage** (`tropheesHtml`, js/bilan.js) : toute la tuile ouvre la fiche ; l'équipe d'étoiles en six tuiles ; « de tes joueurs » compte des personnes — `smoke`.
+- **La fiche d'un joueur au téléphone** (JP, 30 déc. 2026, *Oui, comme sur l'image*) : la carte à 176 px à gauche, le salaire et les cotes en barres à droite, les chiffres dessous, sans défiler ; toucher la carte l'agrandit, « Verso » l'ouvre grande sur son dos, « Réduire » la ramène. Dès 680 px, la grande carte et l'hexagone restent — `smoke`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
 

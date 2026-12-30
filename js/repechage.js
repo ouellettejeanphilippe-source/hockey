@@ -156,6 +156,9 @@ export function pastilleNiveau(p) {
  * pose dans le dessin de sa série — le même au vestiaire, dans la carte mini
  * et dans la fiche. o : { nomClasse, clubClasse, eclat, debout (la carte couchée à l'endroit, la fiche) }
  */
+// Essai des collections dans la PR. Sans paramètre, conserver les séries de saison.
+// Une maison seule peut aussi être essayée en donnant son numéro de modèle (1 à 30).
+const choixCollection = new URLSearchParams(globalThis.location?.search || '').get('collection');
 const sansTaille = html => html.replace(/ style="width:\d+px;height:\d+px;object-fit:contain"/, '');
 export function cartonDe(p, o = {}) {
   // `rar` : l'édition tirée (un pack, le classeur) passe avant celle de la saison — on signe la carte qu'on a pigée.
@@ -163,6 +166,8 @@ export function cartonDe(p, o = {}) {
   const traits = traitsAEdition(p, o.rar);
   const cle = getPlayerKey(p);
   return cartonHtml({
+    modele: o.modele ?? (choixCollection === 'saison' ? 1 + (parseInt(p.s, 10) % 10) * 3 : Number(choixCollection)),
+    saison: p.s, equipe: TEAMFULL[p.t] || p.t, code: p.t, joueur: p.n || '',
     serie: serieDe(p.s), edition: rarete, portraitHtml: headshotHtml(p), actionSrc: photoAction(p), cadre: cadrePhoto(p),
     couchee: photoCouchee(p), cadreCouche: cadrePhotoCouchee(p), debout: o.debout,
     pos: esc(positionLabel(p)), posClasse: positionClass(p),
