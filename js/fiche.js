@@ -5,7 +5,7 @@
 
 import { TRAITS } from './traits.js';
 import { MT } from './charge-table.js';
-import { esc, estD, glyphe, money, pct3, ord, pmMatch, virgule, points as pts } from './util.js';
+import { esc, estD, glyphe, money, pct3, ord, pmMatch, virgule, points as pts, matchsPleins } from './util.js';
 import { seasonLancers, passesRelatives, ageAtSeason } from './ratings.js';
 import { compterFeuilles, getPlayerKey, getPositionPenalty, SLOTS, badgesDe, EFFET_ROLE, COUP_JAMBES, coutDuCoup, maitrise, fragiliteDe, FRAGILE_DES, matchsDeSaSaison, netBadgeGardien, suiteLibreDe, plafondGardien, GAIN_GARDIEN_MAX, blessureDuPhysique, paliersGagnes, EFFET_PALIER, CANAL_DU_BADGE, PALIERS, AFFINITES, PROFILS } from './sim.js';
 import { teamLabel, cleDeSommaire, ficheReelleDe } from './bilan.js';
@@ -704,9 +704,9 @@ function rangDansLaLigue(p) {
   const e = G.shards.get(p.s);
   if (!e) return '';
   if (p.p === 'G') {
-    if (p.sv == null || (p.gp || 0) < 25) return '';
-    const r = 1 + e.players.filter(x => x.p === 'G' && (x.gp || 0) >= 25 && x.sv != null && Number(x.sv) > Number(p.sv)).length;
-    return r <= 10 ? `${ord(r)} % d'arrêts de la ligue en ${p.s}, parmi les gardiens de 25 matchs et plus.` : '';
+    if (p.sv == null || matchsPleins(p) < 25) return '';
+    const r = 1 + e.players.filter(x => x.p === 'G' && matchsPleins(x) >= 25 && x.sv != null && Number(x.sv) > Number(p.sv)).length;
+    return r <= 10 ? `${ord(r)} % d'arrêts de la ligue en ${p.s}, parmi les gardiens de ${p.ge ? 'la rotation' : '25 matchs et plus'}.` : '';
   }
   const r = 1 + e.players.filter(x => x.p !== 'G' && pts(x) > pts(p)).length;
   return r <= 30 ? `${ord(r)} pointeur de la ligue en ${p.s}.` : '';

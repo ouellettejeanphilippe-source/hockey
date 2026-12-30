@@ -32,7 +32,8 @@ import {
 } from '../js/table.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const PAIRES = Number(process.env.PAIRES ?? 200);
+// 400 (30 déc. 2026) : sur 200, les prolongations se comptaient sur une vingtaine de matchs, et leur part bougeait de dix points d'un tirage à l'autre.
+const PAIRES = Number(process.env.PAIRES ?? 400);
 
 /* ---------- les clubs : ceux de check_table, à pas fixe ---------- */
 const clubs = [];

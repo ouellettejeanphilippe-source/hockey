@@ -6604,7 +6604,7 @@ body.run-ouverte { overflow: hidden; }
 .rn-cible.rn-on b { color: var(--bon); }
 .rn-jt { display: flex; align-items: center; gap: 5px; font: 800 var(--t-4)/1 var(--display); color: var(--or); }
 /* En saison, tes jetons ouvrent les pochettes : la cellule garde son dessin et gagne sa cible. */
-.rn-racine button.rn-jt { position: relative; }
+.rn-racine button.rn-jt { position: relative; min-width: 38px; }
 button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .rn-piece { width: 18px; height: 18px; flex: none; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--or) 60%, var(--blanc)) 0 38%, color-mix(in srgb, var(--or) 70%, var(--noir-pur)) 40% 62%, var(--or) 64%); box-shadow: 0 2px 0 color-mix(in srgb, var(--or) 45%, var(--noir-pur)); }
 .rn-racine .rn-pause { width: 44px; height: 44px; flex: none; margin-left: -4px; display: grid; place-items: center; }
@@ -7018,12 +7018,15 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
   .rn-accueil:has(> .rn-avant) .rn-filet b { font-size: var(--t-3); }
   .rn-accueil:has(> .rn-avant) .rn-filet button[aria-pressed=true]::after { top: calc(50% + 4px); right: auto; left: 31px; width: 14px; height: 14px; border-radius: 50%; background: var(--club-vif); color: var(--noir-pur); font: 800 var(--t-1)/1.2 var(--display); text-align: center; }
   /* Un mot « Nouveau » prend cent points, le temps de quelques soirs : on resserre autour, le bloc entier se touche encore. */
-  .rn-accueil:has(> .rn-avant):has(> .rn-invite) { gap: 5px; }
+  .rn-accueil:has(> .rn-avant):has(> .rn-invite) { gap: 4px; padding-bottom: 4px; }
+  .rn-accueil:has(> .rn-avant):has(> .rn-invite) .rn-filet > .rn-k { display: none; }
+  .rn-accueil > .rn-avant ~ .rn-invite { padding-block: 6px; }
+  .rn-accueil > .rn-avant ~ .rn-invite p { line-height: 1.3; }
   .rn-accueil:has(> .rn-invite) .rn-comparer > em { display: none; }
 }
 /* Un duel avec des nouvelles : garder le coût du duel et le choix du gardien en entier. */
 @media (max-height: 900px) {
-  .rn-accueil:has(.rn-nouv):has(.rn-porte) { gap: 5px; }
+  .rn-accueil:has(.rn-nouv):has(.rn-porte):not(:has(> .rn-invite)) { gap: 5px; }
   .rn-accueil:has(.rn-nouv):has(.rn-porte):not(:has(> .rn-avant)) .rn-filet .rn-vis { display: none; }
   .rn-accueil:has(.rn-nouv):has(.rn-porte):not(:has(> .rn-avant)) .rn-filet b { padding-inline: 12px; }
 }
@@ -7294,6 +7297,11 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .mq-liste .rn-vis { width: 32px; height: 32px; grid-row: 1 / 3; }
 .mq-liste .rn-vis + span { display: flex; align-items: baseline; justify-content: space-between; gap: 0 6px; flex-wrap: wrap; }
 .mq-liste small { font: inherit; }
+/* Au téléphone, un gain chiffré (« Les deux sens : 16,5 → 17,5 · +1,3 pt d'arrêts par match ») prend parfois deux lignes : serrées, six joueurs entiers à 390 px. */
+@media (max-width: 699.98px) {
+  .rn-racine .mq-liste button { padding-block: 4px; row-gap: 0; }
+  .mq-liste button > :last-child { font-size: var(--t-1); line-height: 1.2; }
+}
 @media (hover: hover) { .rn-racine .mq-liste button:hover, .mq-ligne button:hover { background: var(--fond-2); } }
 .rn-racine .mq-liste button[aria-pressed=true] { background: var(--fond-3); box-shadow: inset 3px 0 var(--or); }
 .rn-plan > .mq-marche + .rn-bas { display: grid; grid-template-columns: minmax(76px,.78fr) 1.2fr 1.2fr; gap: 6px; padding: 8px 10px calc(8px + var(--safe-bas)); border-top: 1px solid var(--filet); }
@@ -7320,7 +7328,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 }
 @media (max-width: 359.98px) {
   .mq-marche { padding-inline: 9px; }
-  .mq-marche .rn-etal button, .mq-liste button > :last-child, .mq-liste small { font-size: var(--t-1); }
+  .mq-marche .rn-etal button, .mq-liste small { font-size: var(--t-1); }
   .rn-plan > .mq-marche + .rn-bas { gap: 4px; grid-template-columns: 78px 1.24fr 1fr; padding-inline: 8px; }
 }
 @media (max-height: 690px) and (max-width: 699.98px), (max-height: 479.98px) {

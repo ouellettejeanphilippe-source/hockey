@@ -57,7 +57,7 @@
  * permet de rejouer un tournoi.
  */
 
-import { getHiddenRatings, SLOTS, lancersRelDe, facteurPunitionsEpoque } from './sim.js';
+import { getHiddenRatings, SLOTS, lancersRelDe, facteurPunitionsEpoque, matchsDuClub } from './sim.js';
 import { axes20 } from './niveaux.js';
 import { generateur } from './util.js';
 import { archetypeKey, GABARIT_PETIT, GABARIT_MOYEN, GABARIT_MATADOR } from './ratings.js';
@@ -3776,6 +3776,7 @@ function longueurDeSaison(s) {
   if (an === 1994 || an === 2012) return 48;     // les lock-out
   if (an === 2019) return 70;                    // la saison arrêtée, environ
   if (an === 2020) return 56;
+  if (an >= 2026) return 84;
   if (an >= 1995) return 82;
   if (an >= 1992) return 84;
   if (an >= 1974) return 80;
@@ -3784,7 +3785,7 @@ function longueurDeSaison(s) {
 /** Solide, fragile, ou rien : la part de sa saison qu'un joueur a jouée. La carte du joueur le dit. */
 export function fragiliteDe(p) {
   if (!p || p.p === 'G') return null;
-  const part = Math.min(1, (p.gp || 0) / longueurDeSaison(p.s));
+  const part = Math.min(1, (p.gp || 0) / (matchsDuClub(p) || longueurDeSaison(p.s)));
   return part >= 0.9 ? 'solide' : part < 0.6 ? 'fragile' : null;
 }
 const chanceDeBlessure = p => ({ solide: FIL_SOLIDE, fragile: FIL_FRAGILE })[fragiliteDe(p)] || FIL_ENTRE;

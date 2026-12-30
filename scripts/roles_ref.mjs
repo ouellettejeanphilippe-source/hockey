@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { matchsPleins } from '../js/util.js';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIR = path.join(ROOT, 'data', 'seasons');
@@ -40,7 +41,7 @@ for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.json')).sort()) {
   const saison = d.season || f.replace('.json', '');
   ref[saison] = {};
   for (const g of ['F', 'D']) {
-    const reg = d.players.filter(p => p.p !== 'G' && (p.gp || 0) >= 20 && ((p.p === 'D' || p.p === 'LD' || p.p === 'RD') === (g === 'D')));
+    const reg = d.players.filter(p => p.p !== 'G' && matchsPleins(p) >= 20 && ((p.p === 'D' || p.p === 'LD' || p.p === 'RD') === (g === 'D')));
     ref[saison][g] = {};
     for (const [k, f] of Object.entries(STATS)) {
       const v = reg.map(f).filter(x => x != null && Number.isFinite(x));

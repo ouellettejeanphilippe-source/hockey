@@ -30,11 +30,14 @@ const alignement = (club, an) => demander(`roster/${club}/${an}${an + 1}`, d => 
 const feuille = id => demander(`gamecenter/${id}/boxscore`, d => ['awayTeam', 'homeTeam'].flatMap(c => Object.values(d.playerByGameStats?.[c] || {}).flat().map(p => [d[c].abbrev, p.playerId, p.sweaterNumber])));
 const calendrier = (club, an) => demander(`club-schedule-season/${club}/${an}${an + 1}`, d => d.games.filter(g => g.gameType === 2).map(g => g.id));
 
+/* `node scripts/numeros.mjs 2026-27` : ces saisons seulement ; les autres gardent les numéros qu'elles ont. */
+const seules = process.argv.slice(2), avant = seules.length ? JSON.parse(readFileSync(new URL('numeros.json', racine))) : {}, refaire = S => !seules.length || seules.includes(S.saison);
 const saisons = readdirSync(new URL('seasons/', racine)).sort().map(f => {
   const clubs = {}; for (const p of JSON.parse(readFileSync(new URL(`seasons/${f}`, racine))).players) (clubs[p.t] ||= new Set()).add(Number(p.id));
   return { saison: f.replace('.json', ''), an: Number(f.slice(0, 4)), clubs, vus: {}, listes: {} };
 });
 for (const S of saisons) {
+  if (!refaire(S)) { S.vus = avant[S.saison] || {}; continue; }
   const portes = {}; let dernier = 0;   // portes[club][id][numéro] : combien de feuilles
   for (const club of Object.keys(S.clubs)) S.listes[club] = await alignement(club, S.an) || (AUSSI[club] && await alignement(AUSSI[club], S.an)) || [];
   for (const club of Object.keys(S.clubs).slice(0, 3)) dernier = Math.max(dernier, ...(await calendrier(club, S.an) || []).map(id => id % 10000));
@@ -46,7 +49,7 @@ for (const S of saisons) {
   console.log(S.saison, dernier, 'matchs,', Object.values(S.vus).reduce((a, v) => a + Object.keys(v).length, 0), 'numéros lus sur', Object.values(S.clubs).reduce((a, v) => a + v.size, 0));
 }
 const compte = { feuille: 0, voisine: 0, alignement: 0, corriges: 0, manquent: 0 };
-const tout = saisons.map(S => [S.saison, Object.fromEntries(Object.entries(S.clubs).sort().map(([club, ids]) => {
+const tout = saisons.map(S => [S.saison, !refaire(S) ? S.vus : Object.fromEntries(Object.entries(S.clubs).sort().map(([club, ids]) => {
   const vus = S.vus[club] || {}, pris = new Set(Object.values(vus)), liste = new Map(S.listes[club]), eux = {};
   for (const id of [...ids].sort((a, b) => a - b)) {
     const proche = saisons.filter(T => T.vus[club]?.[id]).sort((a, b) => Math.abs(a.an - S.an) - Math.abs(b.an - S.an))[0]?.vus[club][id], l = liste.get(id);

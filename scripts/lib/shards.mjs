@@ -11,7 +11,7 @@ import { registerHiddenRatings, retenirMatchsDuShard } from '../../js/sim.js';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const DIR = path.join(ROOT, 'data', 'seasons');
-// Les saisons du jeu sont celles de l'index : chacune est finie (scripts/build_shards.py `saison_finie` ; JP, 25 nov. 2026).
+// Les saisons du jeu sont celles de l'index : les finies, et celle qui se joue dès la mi-saison (scripts/build_shards.py `saison_jouable` ; JP, 30 déc. 2026).
 export const SAISONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'index.json'), 'utf8')).seasons;
 const CACHE = new Map();
 export function shard(s) {

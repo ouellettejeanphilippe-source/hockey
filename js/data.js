@@ -148,11 +148,11 @@ export async function loadIndex() {
   return state.index;
 }
 
-/* Une saison n'entre au jeu qu'une fois finie (JP, 25 nov. 2026 ; scripts/build_shards.py `saison_finie`) ; sans shards, la date en tient lieu : le 1er mai. */
+/* La saison en cours entre au jeu à la mi-saison (JP, 30 déc. 2026 ; scripts/build_shards.py `saison_jouable`) ; sans shards, la date en tient lieu : le 1er janvier. */
 function allSeasonLabels() {
   const out = [];
   const now = new Date();
-  const end = now.getFullYear() - (now.getMonth() >= 4 ? 1 : 2);
+  const end = now.getFullYear() - 1;
   for (let y = 1970; y <= end; y++) out.push(`${y}-${String(y + 1).slice(2)}`);
   return out;
 }
@@ -180,15 +180,17 @@ export function loadSeason(label) {
 async function _loadSeason(label) {
   const key = `${label}@${RATINGS_VERSION}`;
 
-  const hit = await cacheGet(key);
-  if (hit && cacheEntier(hit)) return hit;
+  // La saison en cours se relit quand l'index la dit plus fraîche (`du`, le jour de sa lecture), et une dernière fois finie.
+  const enCours = state.index?.enCours, du = enCours?.saison === label ? enCours.du : null;
+  const garde = await cacheGet(key), hit = garde && cacheEntier(garde) ? garde : null;
+  if (hit && (hit.du || null) === du) return hit;
 
   const minGP = state.index?.minGP ?? 10;
 
   // 1. shard
   if (state.index?.hasShards) {
     try {
-      const r = await fetch(`data/seasons/${label}.json`);
+      const r = await fetch(`data/seasons/${label}.json`, du || hit ? { cache: 'no-cache' } : undefined);
       if (r.ok) {
         const shard = await r.json();
         state.source = 'shard';
@@ -197,6 +199,7 @@ async function _loadSeason(label) {
       }
     } catch { /* on descend d'un niveau */ }
   }
+  if (hit) return hit;   // sans réseau : celle qu'on avait
 
   // 2. API en direct
   if (await probeLive()) {

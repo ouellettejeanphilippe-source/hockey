@@ -59,7 +59,7 @@ import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJo
   apresLeBilan, aMonter, editionDe, signesDe, allerAuMatchDeSerie, ouvrirLeRenfort, renfortDu,
   acheterLaPochette, masseApres, sortantsPour, gesteDeSignature, prixDeLaRelance } from '../js/run.js';
 import { CASES_DU_BANC, PIECES, poserLaPiece, compteDe, marcheDe, forceDeLaPiece } from '../js/pieces.js';
-import { lignesDeLaPiece } from '../js/impact.js';
+import { lignesDeLaPiece, poserClubLu } from '../js/impact.js';
 import { EDITIONS, NOM_VARIANTE } from '../js/rarete.js';
 import { SLOTS, getPlayerKey, getPersonKey } from '../js/sim.js';
 import { estD } from '../js/util.js';
@@ -1194,6 +1194,7 @@ async function verifierMarche(source) {
     const banc = poserLaPiece(run.R.banc, cle, sort), candidats = aMonter({ ...run, R: { ...run.R, banc } });
     const vues = await page.locator('.mq-liste button').evaluateAll(l => l.map(b => [b.dataset.v, b.innerText]));
     const n = x => String(x).replace('.', ',');
+    poserClubLu(() => ({ team: run.toi }));   // la page lit les gains sur ton club (« +1,3 pt d'arrêts par match ») : le juge aussi
     return vues.length === candidats.length && candidats.every(({ p, gains }, i) => {
       const [k, texte] = vues[i], ed = editionDe(p);
       return k === getPlayerKey(p) && texte.includes(p.n) && texte.includes(`${NOM_VARIANTE[ed]} → ${NOM_VARIANTE[EDITIONS[EDITIONS.indexOf(ed) + 1]]}`)
@@ -1737,7 +1738,7 @@ if (duelCible) {
   }
   await page.close();
 } else exiger('un rival a visé un joueur dans les saisons de l’essai', false);
-if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
+async function jugerLEcran(ecran) {
   const cle = `${ecran[0]} × ${ecran[1]}`, page = await ouvrir(saves.resultat, null, null, ecran), complet = ECRANS.includes(ecran);
   E[cle] = {};
   await mesurer(page, 'le résultat', { garde: false });
@@ -1923,6 +1924,12 @@ if (saves.resultat) for (const ecran of [...ECRANS, ...ECRANS_DU_SOIR]) {
     }
     await p2.close();
   }
+}
+// Deux tailles à la fois, chacune dans sa page : une à la fois, ce juge frôlait les 25 minutes que le CI lui donne.
+if (saves.resultat) {
+  const reste = [...ECRANS, ...ECRANS_DU_SOIR];
+  const file = async () => { while (reste.length) await jugerLEcran(reste.shift()); };
+  await Promise.all([file(), file()]);
 }
 /* LE PLUS ÉTROIT DES TÉLÉPHONES (320 × 568) : l'en-tête seul, au résultat et à Ce soir — il dit où tu en es sans le couper. */
 const etroit = { vu: 0, coupe: [] };

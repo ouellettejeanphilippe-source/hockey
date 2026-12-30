@@ -28,14 +28,16 @@ import { exiger, verdict } from './verdict.mjs';
 }
 
 // LA VRAIE SAISON AVEC SES BORNES (V25 C1, js/faits.js `vraieMot` ; JP, 5 nov. : *la vraie saison dite dans les histoires, avec ses
-// bornes*) : les matchs joués toujours, le club seulement s'il n'en a eu qu'un, jamais « a fini ». Aucune saison n'est en cours
-// au jeu (JP, 25 nov. 2026 : une saison n'entre aux données qu'une fois finie) : « jusqu'ici » est parti.
+// bornes*) : les matchs joués toujours, le club seulement s'il n'en a eu qu'un, jamais « a fini ». La saison
+// qui se joue encore (JP, 30 déc. 2026 : elle entre à la mi-saison) dit « jusqu'ici ».
 {
   const base = { buts: 34, passes: 20, gp: 47, matchsDeSaSaison: 82, clubs: 1, club: 'Boston', victoires: null, arrets: null };
   const un = vraieMot(base), deux = vraieMot({ ...base, clubs: 2 }), g = vraieMot({ ...base, buts: null, passes: null, victoires: 33, arrets: 0.914 });
   exiger('la vraie saison se dit en matchs joués, avec le club s\'il n\'en a eu qu\'un', un === 'cette année-là, 34 buts en 47 matchs avec Boston', un);
   exiger('un joueur échangé dans sa saison : les mêmes matchs, aucun club nommé', deux === 'cette année-là, 34 buts en 47 matchs', deux);
-  exiger('la vraie saison ne dit jamais « a fini » ni « jusqu\'ici »', ![un, deux, g].some(x => /fini|jusqu/.test(x)), [un, deux, g].join(' · '));
+  const cours = vraieMot({ ...base, enCours: true });
+  exiger('la saison qui se joue encore se dit « jusqu\'ici »', cours === 'cette saison, jusqu\'ici, 34 buts en 47 matchs avec Boston', cours);
+  exiger('une saison finie ne dit jamais « a fini » ni « jusqu\'ici »', ![un, deux, g].some(x => /fini|jusqu/.test(x)), [un, deux, g].join(' · '));
   exiger('un gardien : ses victoires et son efficacité', g === 'cette année-là, 33 victoires en 47 matchs, ,914 d\'efficacité avec Boston', g);
   exiger('sans match joué, rien ne se dit', vraieMot({ ...base, gp: 0 }) === '' && vraieMot(null) === '');
 }

@@ -43,7 +43,7 @@ import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN, badgesDe, pro
 import { auBonPoste } from './impact.js';
 import { passesRelatives } from './ratings.js';
 import { statsDeTable } from './table.js';
-import { borne, estD } from './util.js';
+import { borne, estD, matchsPleins } from './util.js';
 
 /* ---------- un joueur ---------- */
 /*
@@ -106,7 +106,7 @@ export function rangDeSaison(p, tous, k) {
   if (v == null || !tous) return 10;
   if (!RANGS.has(tous)) RANGS.set(tous, {});
   const g = estD(p) ? 'D' : 'F', c = RANGS.get(tous), cle = k + g;
-  if (!c[cle]) c[cle] = tous.filter(q => q && q.p !== 'G' && (estD(q) ? 'D' : 'F') === g && (q.gp || 0) >= 20).map(MESURES[k]).filter(x => x != null).sort((a, b) => a - b);
+  if (!c[cle]) c[cle] = tous.filter(q => q && q.p !== 'G' && (estD(q) ? 'D' : 'F') === g && matchsPleins(q) >= 20).map(MESURES[k]).filter(x => x != null).sort((a, b) => a - b);
   const L = c[cle];
   if (!L.length) return 10;
   let n = 0; while (n < L.length && L[n] < v) n++;

@@ -33,7 +33,7 @@ import { ecrirePartieActive, nouvellePartie, lirePartieActive, migrer, lireIndex
 import { lirePalmares } from './palmares.js';
 import { TEAM_COLORS, couleurVive, fondEquipe, viveSurFond, getTeamBand, encreSur, getTeamLogoHtml, ecussonDe, fichiersDesEcussons, teamSeasonUrl } from './logos.js';
 import { estD as isD, esc, money, pct3, pmMatch, auHasard as rnd, zIndex as z, couperLeNom } from './util.js';
-import { getEraFactor, getEraSalary, getLineZone, nomDeFenetre, getArchetype } from './ratings.js';
+import { getEraFactor, getEraSalary, getLineZone, nomDeFenetre, getArchetype, seasonGames } from './ratings.js';
 import { getTraits, TRAITS } from './traits.js';
 import { actionsDisponibles, photoDeFond } from './actions.js';
 import { appliquerClub, nomDuClub } from './club.js';
@@ -882,11 +882,8 @@ export function formatName(full) {
   return `${prenom ? `<span class="fname">${esc(prenom)}</span> ` : ''}<strong class="lname">${esc(nom)}</strong>`;
 }
 
-const seasonMaxGP = season =>
-  (season === '1994-95' || season === '2012-13') ? 48
-    : season === '2020-21' ? 56
-    : season === '2019-20' ? 70
-    : 82;
+/* Les matchs d'une saison pour le prorata : ceux du calendrier ; la saison en cours, ceux que son club a joués jusqu'ici. */
+const matchsAuProrata = p => (state.index?.enCours?.saison === p.s ? matchsDeSaSaison(p) : seasonGames(p.s));
 
 /* Le % d'arrêts d'un gardien, à la façon d'une carte (« ,912 ») : son chiffre clé depuis 1.0 (C2), le seul que le moteur lit. */
 const svCourt = p => (p.sv == null ? '—' : pct3(Number(p.sv)));
@@ -923,7 +920,7 @@ export function chiffreCle(p) {
 
 /** Statistiques telles qu'affichées, selon les options (prorata, salaire). */
 export function displayStats(p) {
-  const maxGP = seasonMaxGP(p.s);
+  const maxGP = matchsAuProrata(p);
   const factor = (G.statsProrata && maxGP < 82) ? (82 / maxGP) : 1;
   const eraF = G.statsProrata ? getEraFactor(p.s) : 1;
 
