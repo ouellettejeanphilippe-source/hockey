@@ -8,6 +8,18 @@ JP : *les buts, dans mode rogue, tu pourrais avoir reprises dans le moteur de su
 
 Le fautif vient d'un tirage selon les cotes de défense : la feuille n'en nomme aucun. On place les joueurs, l'IA du jeu mène les figurants, et on recommence la prise jusqu'à ce que tout y soit ; l'état figé au tournant (la rondelle s'en vient au marqueur) laisse essayer plusieurs fins sans rejouer le début. Une demi-seconde d'habitude. **Les coups de pouce**, pour l'œil seulement : le gardien est ralenti au besoin, les bâtons d'en face laissent filer une rondelle libre après quelques prises manquées, le vol et le tir à dévier sont redressés vers le bon bâton.
 
+### La fiche d'un joueur commence par ses chiffres, au téléphone (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. La carte prenait tout l'écran : ses chiffres commençaient sous le pli, et ses cotes deux écrans plus bas (1 764 px de haut, 1 028 sur la maquette). L'hexagone ne tenait pas à côté de la carte (des mots à 7 px) : ses mêmes cotes y sont en barres, le trait à 10 pour le régulier typique. Il reste sur un écran plus large.
+
+La carte n'est pas perdue (JP, S78 : *avec largeur pleine*) : un toucher la remet pleine largeur, un autre la retourne. La fiche est la même dans le Rogue.
+
+### Les Équipes en rangées, les trophées avec un visage (30 déc. 2026)
+
+JP, sur maquette : *Oui, les deux*. Six clubs sur trente-deux tenaient à l'écran du téléphone, et les gagnants des trophées n'étaient que des noms. L'équipe d'étoiles était un tableau de six lignes ; elle tient en deux rangées de trois, sur tous les appareils.
+
+En chemin : « 1 de tes joueurs y sont » s'accorde, et un joueur qui gagne deux trophées ne compte plus pour deux.
+
 ### Un seul cadre pour « Un match » (30 déc. 2026)
 
 JP : *uniformiser les ui et ux de tous les modes […] comme les menus d'un NHL, différents d'un mode à l'autre mais cohérents*, puis, sur maquette, *la clarté du nouveau Rogue avec moins d'effets 3D*. Mesuré avant : le bouton principal avait quatre couleurs et deux polices, on sortait par quatre endroits, et trois écrans différents choisissaient deux clubs. Les trois modes se bâtissent maintenant des mêmes morceaux (js/cadre.js, docs/refonte-v46-un-match.md) ; l'image dit le mode.
@@ -3528,7 +3540,6 @@ Et, sans donnée neuve : les **départs de qualité** d'un gardien comptés dans
 
 **Mesuré après.** `check_gestes` (dans `tout.mjs`) : 15,0 blocs par club et par match, 65 % aux défenseurs, chaque bloc et chaque punition tirée crédités à un habillé du bon club, les facteurs de tirage autour de 1, le compte des feuilles juste, 64 % de départs de qualité, les matchs-hommes perdus dans la fourchette de la LNH, 10 blessures au pied sur 131. `check_feuilles` : les égalités tiennent ; `check_ratings` : inchangé.
 
-
 ### Sur glace : un jeu 2D à la physique crédible, pas un clone de NHL 94 (31 oct. 2026)
 
 JP : *tu penses possible de faire un autre mode, NHL 94 ?* puis *je veux dire, faire un jeu 2D avec une physique crédible, pas refaire un jeu de 30 ans* ; *go*. La décision : un mode à part, Sur glace, qui ne touche ni au moteur de la saison ni au Rogue — un terrain de jeu d'abord (la glace, la rondelle, un filet et son gardien, un plot, un seul patineur que tu contrôles), parce que si glisser, freiner, passer dans la bande et décocher ne se sentent pas justes, aucune équipe ni IA ne les sauvera.
@@ -3548,7 +3559,6 @@ JP : *tu penses possible de faire un autre mode, NHL 94 ?* puis *je veux dire, f
 **Le bâton patine, le tir vise (le même soir).** JP : *c'est impossible de viser et patiner haha, aussi, ça glisse trop*. Deux choses apprises en jouant. Un seul bâton ne peut pas faire deux métiers : il patine, et le tir va au filet dès que le filet est devant (à moins de 86° du cap, `BATON.assist`), le bâton ne choisit que le coin ; c'est exactement ce que NHL 94 faisait, et c'est ce qui rend le tir jouable à la manette. La roue libre : un vrai patineur glisse deux cents mètres le bâton lâché, un joueur de console s'arrête en deux secondes ; `glisse` passe à 4 m/s² et ne s'applique que quand on ne pousse pas (en poussant, les lames ne perdent rien, la pointe reste à 38 km/h). Mesuré : l'arrêt en roue libre en 1,7 s, le frein en 0,7 s, 95 % de la pointe en 2,5 s.
 
 **Le tir comme dans les jeux de hockey et de soccer (le même soir).** JP : *je veux tir comme les jeux de hockey et soccer standards*. Le standard, c'est FIFA et NHL : tenir charge une barre de puissance, lâcher tire, et le bâton au moment de lâcher dit où dans le filet par rapport à la ligne rondelle-filet — droit, le centre ; penché, le coin ; à fond de côté, à côté du poteau (on peut rater) ; plus de puissance, moins de précision. `viseeAssistee` fait ça en continu (la composante du bâton en travers de la ligne du filet, de −1 à 1, choisit le point visé sur la ligne de but, jusqu'à 40 cm au-delà du poteau) ; la barre de puissance est à l'écran. Mesuré : le bâton droit vise à 5 cm du centre, à fond de côté 1,15 m du centre, hors du filet.
-
 
 ### Sur glace : toutes les mécaniques de hockey (31 oct. 2026)
 
@@ -3736,7 +3746,6 @@ JP : *All pages should be done and don't just change the skin, but where the inf
 ### Le plateau de télé (3 nov. 2026)
 
 JP, sur les captures des douze pages refaites : *I don't feel you really redid the UI, you feel sports broadcast, neither the game itself.* Hors l'affiche et le carton du score, les pages se lisaient comme un panneau d'administration : des étiquettes grises en petites capitales, des boîtes, des tableaux. **Le choix.** Une langue d'écran, appliquée par une poignée de règles partagées plutôt que page par page : le plateau (la couleur du club qui monte du haut du volet) ; chaque titre de bloc devient un bandeau de bas d'écran (`body.mode-rogue :is(.hub-titre, .pr-k, .banc-tete, .live-tableau-titre, .vs-sec, .pk-rayon h3, …)`), ce qui refait douze pages d'un coup ; ton rang en gros dans la bande ; les scores d'hier de toute la ligue en bandeau en tête de Ce soir (`bandeauHtml`) ; la vedette de chaque club (son meilleur buteur, `buteurDe`) en photo d'action derrière sa moitié de l'affiche, fondue dans ses couleurs (`mix-blend-mode: luminosity`, js/actions.js : la photo de sa saison d'abord) ; le point rouge « en direct » sur le bouton du soir. **Écarté.** Le bandeau qui défile en boucle et le point qui pulse : `check_lisibilite` interdit toute boucle dans le décor (une règle d'avant, pour la batterie et l'attention) ; le bandeau se balaie du doigt et entre une fois, essuyé ; le point reste fixe. Le toast, qui se posait sur le bouton du soir : la barre d'action du Bureau mesure sa hauteur (`--barre-h`) et le toast se pose au-dessus. Reste à juger par JP : *the game itself* — ce que les captures ne disent pas, c'est la main de cartes qu'on tient ; si ça ne suffit pas, le prochain pas est la table de jeu (le choix en cartes posées sur un tapis, les adjoints tirés d'un paquet), pas une peau de plus.
-
 
 ### Le plateau, refait de zéro sur maquettes (4 nov. 2026)
 

@@ -528,6 +528,8 @@ async function toutEstAtteignable(ou) {
       while (c && !rogne(c)) c = c.parentElement;
       if (!c) continue;
       const rc = c.getBoundingClientRect();
+      // Une carte couchée est tournée d'un quart : `scrollHeight` y mesure son petit côté, pas ce qu'on voit. Elle ne défile pas : on compare les boîtes.
+      if (c.matches('.cc-carte')) { if (r.bottom > rc.bottom + 2 || r.top < rc.top - 2) out.push(`« ${(el.textContent || '').trim().slice(0, 36)} » (${nom(el)}) sort de sa carte couchée`); continue; }
       const bas = r.bottom - rc.top + c.scrollTop;
       if (bas > c.scrollHeight + 2) out.push(`« ${(el.textContent || '').trim().slice(0, 36)} » (${nom(el)}) dépasse de ${Math.round(bas - c.scrollHeight)} px ce que ${nom(c)} peut révéler`);
       /*
@@ -1194,7 +1196,7 @@ if (enabled) {
     nom: (e.querySelector('.tro-nom') || {}).textContent || '',
     val: (e.querySelector('.tro-val') || {}).textContent || '',
   })));
-  const etoiles = await page.$$eval('.result-pane[data-volet="stats"] .tro-titre + .table-wrap tbody tr', l => l.length);
+  const etoiles = await page.$$eval('.result-pane[data-volet="stats"] .tro-titre + .tro-etoiles .tro-etoile', l => l.filter(e => /pts|,\d{3}/.test(e.textContent)).length);
   if (trophees.length < 5) errors.push(`seulement ${trophees.length} trophée(s) décerné(s) sur 5`);
   else if (trophees.some(t => !t.val.trim() || t.val.trim() === '—')) errors.push(`un trophée sans gagnant : ${JSON.stringify(trophees)}`);
   else if (etoiles !== 6) errors.push(`l'équipe d'étoiles compte ${etoiles} joueurs au lieu de six`);
@@ -1208,6 +1210,30 @@ if (enabled) {
     if (rangees.at(-1) < 2) errors.push(`à 768 px, un trophée seul sur sa rangée (${rangees.join(' + ')})`);
   }
   await sansDebordement('trophées de la saison');
+  await cibles44('les trophées');
+  await page.locator('.tro-carte .tro-visage').first().click();   // toucher le visage ouvre la fiche du gagnant
+  if (!await page.waitForSelector('#hockeyCardModal', { state: 'visible', timeout: 5000 }).then(() => true, () => false)) errors.push('le visage d\'un trophée n\'ouvre pas la fiche du gagnant');
+  // La fiche au téléphone (lot 50) : la carte petite, les cotes en barres et les chiffres sans défiler ; la carte touchée grandit, « Verso » montre son dos, « Réduire » la ramène.
+  {
+    await page.waitForTimeout(400);
+    const lire = () => page.evaluate(() => { const q = s => document.querySelector(`#hockeyCardModal ${s}`), b = s => q(s)?.getBoundingClientRect(); return { carte: Math.round(b('.fc-faces').width), stats: Math.round(b('.stat-grid').bottom), ecran: innerHeight, cotes: [...document.querySelectorAll('#hockeyCardModal .fc-cotes b')].filter(e => e.offsetParent && +e.textContent >= 1 && +e.textContent <= 20).length, dos: !q('.fc-verso').classList.contains('fc-cachee') }; });
+    const petite = await lire();
+    await cibles44('la fiche du joueur');
+    await page.locator('#hockeyCardModal .fc-recto').click();
+    await page.waitForTimeout(400);
+    const grande = await lire();
+    await page.click('#hockeyCardModal .fc-reduire');
+    await page.click('#hockeyCardModal .fc-tourner');
+    await page.waitForTimeout(400);
+    const dos = await lire();
+    await page.click('#hockeyCardModal .fc-reduire');
+    const retour = await lire();
+    if (petite.carte > 200 || petite.stats > petite.ecran || petite.cotes < 3) errors.push(`la fiche au téléphone : carte de ${petite.carte} px, chiffres jusqu'à ${petite.stats} px sur ${petite.ecran}, ${petite.cotes} cote(s)`);
+    else if (grande.carte < 300 || grande.dos || dos.carte < 300 || !dos.dos || retour.carte !== petite.carte || retour.dos) errors.push(`la carte de la fiche ne grandit, ne tourne ou ne se réduit pas : ${JSON.stringify({ grande, dos, retour })}`);
+    else console.log(`   la fiche : ses chiffres finissent à ${petite.stats} px sur ${petite.ecran}, ${petite.cotes} cotes à côté de la carte`);
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
 
   /*
    * UN CLUB S'OUVRE SUR SES DEUX SAISONS. JP : *pouvoir cliquer sur nom de
@@ -1453,7 +1479,24 @@ if (enabled) {
     if (ouverte[0] !== 'ligue') errors.push(`l'onglet des équipes ouvre « ${ouverte[0] || 'rien'} » au lieu de ma ligue une fois la saison jouée`);
     const clubsLigue = await page.$$eval('#pageEquipes .eq-carte', e => e.length);
     if (clubsLigue < 30) errors.push(`ma ligue ne montre que ${clubsLigue} clubs`);
-    if (!(await page.$('#pageEquipes .eq-carte.mienne'))) errors.push('ma formation ne paraît pas parmi les clubs de ma ligue');
+    // Une rangée par club au téléphone (lot 49) : dix à l'écran, rien de coupé en travers.
+    const vueEq = page.viewportSize();
+    for (const [largeur, hauteur, mini] of [[390, 844, 9], [360, 640, 5]]) {
+      await page.setViewportSize({ width: largeur, height: hauteur });
+      await page.waitForTimeout(200);
+      const rang = await page.evaluate(() => {
+        const bas = document.querySelector('#navbar').getBoundingClientRect().top, c = [...document.querySelectorAll('#pageEquipes .eq-carte')], r = (e, q) => e.querySelector(q)?.getBoundingClientRect();
+        return { vus: c.filter(e => e.getBoundingClientRect().bottom <= bas).length, coupes: c.filter(e => r(e, '.eq-carte-pied').right > r(e, '.eq-carte-fiche span').left || r(e, '.eq-carte-fiche span').right > e.getBoundingClientRect().right || r(e, '.eq-carte-band > :first-child').right > r(e, '.eq-carte-tag').left).length };
+      });
+      if (rang.vus < mini || rang.coupes) errors.push(`les équipes à ${largeur} px : ${rang.vus} clubs à l'écran, ${rang.coupes} où deux textes se touchent`);
+      else console.log(`   les équipes à ${largeur} px : ${rang.vus} clubs à l'écran`);
+    }
+    await page.setViewportSize(vueEq);
+    // « Les saisons » demandait une année vide quand la page s'ouvrait d'abord sur sa ligue (30 déc. 2026).
+    await page.click('#pageEquipes [data-source="saisons"]');
+    if (!await page.waitForSelector('#pageEquipes .eq-carte:not(:has(.eq-carte-an))', { timeout: 15000 }).then(() => true, () => false)) errors.push(`« Les saisons » n'ouvre rien après la saison : ${await page.$eval('#pageEquipes .eq-corps', e => e.textContent.slice(0, 80))}`);
+    await page.click('#pageEquipes [data-source="ligue"]');
+    await page.waitForSelector('#pageEquipes .eq-carte.mienne', { timeout: 15000 });
     const adverse = await page.$('#pageEquipes .eq-carte:not(.mienne)');
     if (!adverse) errors.push('aucun club adverse dans ma ligue');
     else {

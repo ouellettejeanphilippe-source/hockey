@@ -50,6 +50,10 @@ function radarHtml(cotes) {
   return `<svg class="radar" viewBox="0 0 300 200" role="img" aria-label="${esc(C.map(c => `${c.mot} ${c.v}`).join(', '))}">${anneaux}${rayons}<polygon class="radar-forme" points="${forme}"/>${mots}</svg>`;
 }
 
+/* Les mêmes cotes en barres, à côté de la carte au téléphone (l'hexagone reste sur les écrans plus larges) ; le trait du milieu est le régulier typique, 10. */
+const barresCotes = cotes => `<div class="fc-cotes">${ORDRE_RADAR.map(k => cotes.find(c => c.cle === k)).filter(Boolean)
+  .map(c => `<span>${esc(c.mot)}<i style="--v:${c.v * 5}%"></i><b>${c.v}</b></span>`).join('')}</div>`;
+
 /**
  * Le profil mesuré : les mêmes axes que ceux qui décident de l'archétype et
  * de la valeur, exprimés en écart au régulier moyen de la saison du joueur.
@@ -377,7 +381,7 @@ function grilleSim(p, S) {
     const pct = S.SA ? pct3(S.SV / S.SA) : '—';
     return cellStat('PJ', S.GP || 0) + cellStat('V', S.W || 0, true) + cellStat('D', S.L || 0)
       + (S.OTL === undefined ? '' : cellStat('DP', S.OTL))
-      + cellStat('BL', S.SO || 0) + cellStat('MBA', ((S.GA || 0) / Math.max(1, S.GP || 1)).toFixed(2)) + cellStat('%ARR', pct)
+      + cellStat('BL', S.SO || 0) + cellStat('MBA', virgule(((S.GA || 0) / Math.max(1, S.GP || 1)).toFixed(2))) + cellStat('%ARR', pct)
       + cellStat('ARR', S.SV || 0) + cellStat('TIRS', S.SA || 0) + (S.DQ === undefined ? '' : cellStat('DQ', S.DQ));
   }
   return cellStat('PJ', S.GP || 0) + cellStat('B', S.G || 0) + cellStat('A', S.A || 0) + cellStat('PTS', S.PTS || 0, true)
@@ -447,7 +451,7 @@ export function showPlayerModal(p, opts = {}) {
     ...(p.bl != null ? [['BL/M', virgule(p.bl)]] : []), ...(p.tk != null ? [['VOL/M', virgule(p.tk)]] : []), ...(p.gv != null ? [['REV/M', virgule(p.gv)]] : []), ...(p.pd != null ? [['PT/M', virgule(Number(p.pd).toFixed(2))]] : [])];
   // 1.0 (J2-5) : au bureau, la colonne de droite était vide sous deux lignes ; le détail s'y ouvre de lui-même.
   const cotes = lesCotes(p);
-  const coteHtml = cotes ? `<div class="section-label">Ses cotes sur 20, dans sa saison</div><div class="radar-boite">${radarHtml(cotes)}</div>` : '';
+  const coteHtml = cotes ? `<div class="fiche-hexagone"><div class="section-label">Ses cotes sur 20, dans sa saison</div><div class="radar-boite">${radarHtml(cotes)}</div></div>` : '';
   const plusDeDetails = `${coteHtml}<div class="section-label">Profil mesuré, en écart au régulier moyen de sa saison</div>
        ${ratings}`;
 
@@ -565,7 +569,7 @@ export function showPlayerModal(p, opts = {}) {
     <div class="pcard-full" style="${varsEquipe(p)}">
       <div class="fiche-carte">
         <div class="fc-faces">
-          <div class="fc-face fc-recto ${photoCouchee(p) ? '' : `cs-${serie} `}tc-${rarete}" title="Touche la carte pour la retourner">
+          <div class="fc-face fc-recto ${photoCouchee(p) ? '' : `cs-${serie} `}tc-${rarete}">
             ${cartonDe(p, { nomClasse: 'pcard-full-name', rar: opts.rar, num: opts.num, debout: true })}
           </div>
           ${verso}
@@ -574,7 +578,9 @@ export function showPlayerModal(p, opts = {}) {
           ${G.statsProrata ? '<div class="fc-legende">Prorata 82 matchs, ajusté à l\'époque</div>' : ''}
           <div class="fc-pied">
             <span class="fc-salaire"><b>${opts.salaire ? opts.salaire[0] : st.salaryMain}</b><small>${opts.salaire ? opts.salaire[1] : [st.salarySub, G.salaryMode === 'ERA' ? '' : `${p.s} : ${money(st.eraSal)}`].filter(Boolean).join(' · ')}</small></span>
-            <button type="button" class="cj-retourner" aria-label="Retourner la carte">↻ Verso</button>
+            ${cotes ? barresCotes(cotes) : ''}
+            <button type="button" class="cj-retourner fc-tourner" aria-label="Retourner la carte">↻ Verso</button>
+            <button type="button" class="cj-retourner fc-reduire">Réduire</button>
           </div>
         </div>
       </div>
@@ -626,7 +632,7 @@ export function showPlayerModal(p, opts = {}) {
 const TOUR_1 = 200, TOUR_2 = 340;
 /* Une face ou l'autre. Les deux restent dans la case (`visibility`, pas `hidden`) ; « ↻ », sous la carte, dit l'autre face. */
 function montrerFace(carte, auVerso) {
-  const recto = carte.querySelector('.fc-recto'), dos = carte.querySelector('.fc-verso'), bouton = carte.querySelector('.fc-plaque .cj-retourner');
+  const recto = carte.querySelector('.fc-recto'), dos = carte.querySelector('.fc-verso'), bouton = carte.querySelector('.fc-tourner');
   if (!recto || !dos) return;
   carte.classList.toggle('au-verso', auVerso);
   recto.classList.toggle('fc-cachee', auVerso);
@@ -650,6 +656,11 @@ function serrerVerso(dos) {
     dos.classList.add(k);
   }
 }   // les deux moitiés du tour, en ms (style.css, `cj-tourne-1/2`)
+/*
+ * AU TÉLÉPHONE, LA CARTE COMMENCE PETITE (JP, 30 déc. 2026, sur maquette) : à côté de son salaire et de ses cotes. La toucher
+ * l'agrandit ; « Verso » l'agrandit et la retourne (un dos ne se lit pas à 176 px) ; « Réduire » la ramène, sur son recto.
+ */
+const TELEPHONE = matchMedia('(max-width: 679.98px), (orientation: landscape) and (max-height: 500px)');
 function brancherRetournement(carte) {
   if (!carte) return;
   if (!carte.querySelector('.fc-recto') || !carte.querySelector('.fc-verso')) return;
@@ -667,12 +678,26 @@ function brancherRetournement(carte) {
       setTimeout(() => { carte.classList.remove('tourne-2'); enCours = false; }, TOUR_2);
     }, TOUR_1);
   };
-  // Toucher la carte, l'une ou l'autre face, ou « ↻ » : elle tourne.
+  // Toucher la carte, l'une ou l'autre face, ou « ↻ » : elle tourne ; petite, elle grandit d'abord.
   carte.addEventListener('click', ev => {
     if (ev.target.closest('a, details, summary') || (ev.target.closest('button') && !ev.target.closest('.cj-retourner'))) return;
     // Un sigle du verso se touche pour son mot (« Un mot se touche », js/game.js) : la carte ne tourne pas sous le doigt.
     if (ev.target.closest('.cjv-table th[title]')) return;
     if (!ev.target.closest('.fc-face, .cj-retourner')) return;
+    if (ev.target.closest('.fc-reduire')) {
+      if (enCours) return;
+      carte.classList.remove('grande');
+      montrerFace(carte, false);
+      carte.querySelector('.fc-tourner').focus({ preventScroll: true });
+      return;
+    }
+    if (TELEPHONE.matches && !carte.classList.contains('grande')) {
+      carte.classList.add('grande');
+      carte.closest('#hockeyCardBody').scrollTop = 0;
+      if (ev.target.closest('.fc-face')) return;
+      montrerFace(carte, true);
+      return;
+    }
     retourner();
   });
 }

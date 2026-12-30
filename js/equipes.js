@@ -298,7 +298,7 @@ function voletMaLigue() {
       <span class="eq-carte-band">${logo(tag, 26, t)}<span class="eq-carte-tag">${esc(t.isPlayer ? courtDuClub() : tag)}</span>${t.season ? `<em class="eq-carte-an">${esc(t.season)}</em>` : ''}</span>
       <span class="eq-carte-nom">${esc(t.isPlayer ? t.name : (teamFull(tag) || tag))}</span>
       <span class="eq-carte-fiche"><b>${t.W}-${t.L}-${t.OTL}</b><span>${t.GF} BP · ${t.GA} BC</span></span>
-      <span class="eq-carte-pied">${reelle ? `vraie saison ${reelle.V}-${reelle.D}${reelle.N ? `-${reelle.N}` : ''} · <span class="d-un-bloc">${reelle.BP} BP</span>` : (t.isPlayer ? 'ta formation' : 'ouvre pour la vraie saison')}</span>
+      <span class="eq-carte-pied">${reelle ? `en vrai ${reelle.V}-${reelle.D}${reelle.N ? `-${reelle.N}` : ''} · <span class="d-un-bloc">${reelle.BP} BP</span>` : (t.isPlayer ? 'ta formation' : 'ouvre pour la vraie saison')}</span>
     </button>`;
   }).join('')}</div>
   <p class="eq-note">Les 32 clubs de la ligue que tu joues, avec la fiche qu'ils ont <strong>dans ta saison</strong>. Ouvre-en un pour mettre chaque joueur en regard de sa vraie saison.</p></div>`;
@@ -433,10 +433,11 @@ function redessinerCorps() {
 }
 
 async function charge() {
+  dessinerBarre();
   corps.innerHTML = '<div class="eq-vide">On ouvre le vestiaire…</div>';
   try { pool = (await chargerShard(annee)).byTeam; }
   catch { pool = null; }
-  if (!pool) { corps.innerHTML = `<div class="eq-vide">La saison ${C.esc(annee)} n'est pas disponible hors ligne.</div>`; return; }
+  if (!pool && source === 'saisons') { corps.innerHTML = `<div class="eq-vide">La saison ${C.esc(annee)} n'est pas disponible hors ligne.</div>`; return; }
   dessiner();
 }
 
@@ -558,9 +559,10 @@ export function ouvrirEquipes({ ctx, saisons, saison, charger, ligue = null }) {
   const aLaLigue = !!(ligueDe && ligueDe());
   if (!aLaLigue && source === 'ligue') { source = 'saisons'; club = null; }
   if (!sourceChoisie && aLaLigue && source !== 'ligue') { source = 'ligue'; club = null; filtre = ''; }
+  // L'année se pose même quand on ouvre sur sa ligue : « Les saisons » demandait sinon une année vide.
+  annee ??= saisons.includes(saison) ? saison : saisons[0];
   if (source === 'ligue') { dessiner(); precharger(); return; }
-  if (neuf || !annee) {
-    annee = saisons.includes(saison) ? saison : saisons[0];
+  if (neuf) {
     club = null; onglet = 'F'; tri = { cle: 'pt', sens: -1 }; filtre = '';
     charge();
   } else if (pool) dessiner();
