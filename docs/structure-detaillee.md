@@ -49,6 +49,7 @@ La liste, une ligne par module, est dans `docs/structure.md`. Quelques-uns méri
 - `js/glace-allures.js` — Sur glace, à l'écran seulement (25 déc. 2026) : `alluresDuClub` (le numéro et l'allure de chacun pour une saison), `casqueEn` (qui joue tête nue avant 1979-80) ; data/numeros.json vient des feuilles de match de la LNH (`scripts/numeros.mjs`, à la main, une demi-heure), data/allures.json des pixels des portraits (`scripts/allures.mjs`, à la main, une minute ; `--planche` pour les voir côte à côte)
 - `js/glace-lumiere.js` — Sur glace, l'image (24 déc. 2026), pur : `eclairer` (les plafonniers et l'ombre vers la bande, sur la surface), `tracer` (ce que les lames marquent), `ebranlement` (la caméra poussée du côté du coup).
 - `js/glace-doigt.js` — Sur glace, au doigt (24 déc. 2026), pur : `suivreLePouce` (le centre du bâton se fait tirer par le pouce), `viser` (la course du doigt s'il file, sinon le bâton), `feinteDuDoigt` (le deuxième doigt glissé en travers).
+- `js/glace-manette.js` — Sur glace, la manette (29 déc. 2026), pur : `course` (la course utile d'un bâton usé), `bougerLeDroit` (le bâton droit : arme, tir, feinte, pousse), `mainsDuDroit` (la rondelle le suit), `nommer` (les boutons de PlayStation et de Nintendo).
 - `js/glace-analyse.js` — Sur glace, l'analyse de l'entracte (25 déc. 2026), pure et sans dé : `sujet` (« Les Oilers », « L'Avalanche », « Le Wild » et l'accord du verbe), `analyser` (le pointage, les tirs, puis ce qui pèse le plus).
 - `js/glace-diffusion.js` — Sur glace, le conducteur de la diffusion (29 déc. 2026), pur et sans dé : `avantMatch`, `entrePeriodes`, `apresMatch` (des plans), `choisirHistoire` et `retenir` (la variété d'un match à l'autre), `noterLeTir` (d'où part chaque tir au but, le chemin d'un but) ; `check_diffusion`.
 - `js/glace-segments.js` — Sur glace, le dessin des plans de la diffusion (29 déc. 2026), pur, dans l'habillage de la télé : `segment` (un plan au HTML), `emission` (la régie d'un rideau : les points, le bouton), `toutesLesStats` ; `check_diffusion`, `check_tele`.
@@ -132,6 +133,7 @@ Dans les groupes `commun` et `glace` (la liste complète : `GROUPES`, scripts/li
 check_glace             la position d'un tir lue de la feuille, le danger, les icônes du tireur
 check_physique          Sur glace : la rondelle, la bande, le patineur, la lame, le filet, le gardien, le choc, la graine ; le match de l'IA, les règles sur des scènes
 essai_glace_doigt       Sur glace au téléphone (Chromium, 390 × 844) : chaque toucher court, aux boutons et à une main, fait son geste ou son refus se sent
+essai_glace_manette     Sur glace à la manette simulée : les menus, les boutons, le bâton droit, débranchée, au téléphone
 sons_glace.py           Sur glace : monte sons/*.mp3 à partir d'enregistrements CC0 (sons/SOURCES.txt)
 sons_orgue.py           Sur glace : écrit et joue les airs d'orgue et la fanfare de cuivres, sons/orgue.mp3 (numpy, aucun enregistrement)
 check_orgue             Sur glace : les airs de l'organiste tiennent dans leur fichier, aucun ne revient deux fois de suite
