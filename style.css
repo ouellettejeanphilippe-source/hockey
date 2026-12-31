@@ -4247,13 +4247,20 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .boss-eclaireur { display: flex; flex-direction: column; gap: var(--esp-1); font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); }
 .boss-eclaireur b { color: var(--encre); }
 
-/* À l'ordinateur : le visage de sa vedette et de son gardien, et les autres séries sous les boutons. */
-.eclaireur-visage, .serie-autres { display: none; }
+/* Le visage de sa vedette et de son gardien : partout au tournoi Sur table, à l'ordinateur seulement aux séries du 82-0. */
+.eclaireur-hommes div:has(> .eclaireur-visage) { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: var(--esp-3); align-content: start; align-items: center; }
+.eclaireur-visage { display: block; position: relative; grid-row: 1 / 4; width: 56px; height: 56px; border-radius: var(--r-1); overflow: hidden; background: var(--fond-3); }
+.eclaireur-visage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hub-eclaireur .eclaireur-hommes { margin-top: var(--esp-1); padding: 0; border: 0; }
+@media (max-width: 1199.98px) {
+  .boss .eclaireur-hommes div { display: flex; }
+  .boss .eclaireur-visage { display: none; }
+}
+/* À l'ordinateur, sous les boutons : les autres séries, ou le classement du tournoi. */
+.serie-autres, .tr-cote { display: none; }
 @media (min-width: 1200px) {
   body.hub-docke .hub-sheet :is(.hub-carte, .hub-volet) { background-image: none; }
-  .eclaireur-hommes div:has(> .eclaireur-visage) { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: var(--esp-3); align-items: center; }
-  .eclaireur-visage { display: block; position: relative; grid-row: 1 / 4; width: 56px; height: 56px; border-radius: var(--r-1); overflow: hidden; background: var(--fond-3); }
-  .eclaireur-visage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hub-sheet:not([data-vue="classement"]) .tr-cote { display: block; flex: 1 1 100%; min-width: 0; margin-top: var(--esp-2); }
   .serie-autres { display: block; flex: 1 1 100%; margin-top: var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); }
   .serie-autres h3 { margin: 0; padding: var(--esp-3); font: 800 var(--t-2)/1 var(--display); color: var(--encre-2); }
   .serie-autre { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--esp-3); min-height: 52px; padding: 0 var(--esp-3); border-top: 1px solid var(--filet-2); }
@@ -8204,7 +8211,7 @@ button.t-tuile { cursor: pointer; }
 .tr-choix-t1 { font: 800 var(--t-1)/1.1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
 .tr-choix-t2 { font: 700 var(--t-4)/1.15 var(--display); text-transform: uppercase; }
 .tr-choix-plustard { margin-left: auto; flex: none; width: 44px; height: 44px; border-radius: var(--r-2); border: 1px solid var(--filet); background: none; color: var(--encre-2); font-size: var(--t-4); }
-.tr-choix-score { margin: 12px 16px 0; padding: 10px 12px; border-radius: var(--r-2); background: var(--fond-2); display: flex; align-items: center; gap: 8px; font: 800 var(--t-3)/1.1 var(--display); text-transform: uppercase; }
+.tr-choix-score { margin: 12px 16px 0; padding: 10px 12px; border-radius: var(--r-2); background: var(--fond-2); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 800 var(--t-3)/1.1 var(--display); text-transform: uppercase; }
 .tr-choix-score .v { margin-left: auto; font-size: var(--t-2); letter-spacing: 0.06em; color: var(--bon); white-space: nowrap; }
 .tr-choix-score .v.perdu { color: var(--encre-2); }
 .tr-choix-consigne { margin: 16px 16px 4px; font: 800 var(--t-5)/1.05 var(--display); text-transform: uppercase; }
@@ -8440,15 +8447,11 @@ button.t-tuile { cursor: pointer; }
 .tbl tr.coupure td { border-bottom: 2px solid var(--or); }
 .tbl tr.mien td { background: color-mix(in srgb, var(--or) 14%, transparent); }
 /* La carte du prochain match et le niveau de l'adversaire, sous le bouton qui lance le match. */
-.hub-prochain { padding: 2px 0 4px; }
 .hub-quoi { font: 800 var(--t-1)/1.3 var(--display); letter-spacing: 0.09em; text-transform: uppercase; color: var(--or); }
 .hub-duel { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin-top: 4px; }
 .hub-club { display: flex; align-items: center; gap: 6px; font: 700 var(--t-3)/1.2 var(--display); letter-spacing: 0.03em; }
 .hub-carte-fin .hub-gros { font: 800 var(--t-4)/1.2 var(--display); letter-spacing: 0.03em; }
 .hub-carte-fin.gagne .hub-gros { color: var(--or); }
-.hub-niveau { flex: 1 1 100%; display: flex; align-items: center; justify-content: center; gap: var(--esp-2); }
-.hub-niveau-t { font: 700 var(--t-1)/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--encre-2); }
-.hub-niveau .seg button { min-height: 32px; }
 
 /* ---- Sur table, le repêchage et la fiche montrent les nombres du plateau, pas les vraies stats ---- */
 .pcard-axes .t-axe { min-width: 22px; padding: 0 2px; }
@@ -8494,12 +8497,23 @@ button.t-tuile { cursor: pointer; }
 }
 /* Le téléphone couché : la glace prend toute la hauteur à gauche (empilée, elle n'avait que 47 px de large) ; le volet glisse par-dessus la colonne de droite. */
 @media (orientation: landscape) and (min-width: 560px) and (max-width: 1199.98px) and (max-height: 560px) {
-  .table-sheet { --t-glace-l: min(42vw, calc(100dvh * var(--tcols, 13) / var(--trangs, 22))); max-width: none; display: grid; grid-template-columns: var(--t-glace-l) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  .table-sheet { --t-glace-l: calc(100% - clamp(368px, 47vw, 420px)); max-width: none; display: grid; grid-template-columns: var(--t-glace-l) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
   .table-sheet > * { grid-column: 2; }
   .table-sheet .t-plateau { grid-column: 1; grid-row: 1 / 4; align-items: center; }
   .table-sheet .t-panneau { align-self: end; }
   .table-sheet .t-bas:not(.plein) { max-height: 74dvh; }
   .table-sheet .mt-haut { min-height: 52px; }
+  .t-tuile { min-height: 58px; }
+  .t-tuile b { display: block; }
+}
+/* Le tournoi couché : la carte à gauche, les boutons à droite, toujours à l'écran ; la journée se lit dessous. */
+@media (orientation: landscape) and (min-width: 560px) and (max-width: 1199.98px) and (max-height: 560px) {
+  body.mode-table.hub-docke .hub-sheet[data-vue="match"] { display: grid; grid-template: "top top" auto "carte boite" auto "volet boite" 1fr / minmax(0, 1fr) 244px; }
+  body.mode-table.hub-docke .hub-sheet[data-vue="match"] .live-top { grid-area: top; }
+  body.mode-table.hub-docke .hub-sheet[data-vue="match"] .hub-carte { grid-area: carte; }
+  body.mode-table.hub-docke .hub-sheet[data-vue="match"] .hub-volet { grid-area: volet; }
+  body.mode-table.hub-docke .hub-sheet[data-vue="match"] .hub-actions { grid-area: boite; align-self: start; position: sticky; top: 53px; border: 0; }
+  body.mode-table.hub-docke .hub-sheet[data-vue="match"] .hub-actions .btn { flex: 1 1 100%; }
 }
 /* La pause, les règles et la feuille : une seule colonne, à toutes les tailles. */
 .table-sheet:has(> .t-plateau[hidden]) { display: flex; max-width: 900px; padding: 0; }

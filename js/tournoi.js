@@ -22,7 +22,7 @@
 
 import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR, TOURS_PAR_PERIODE, toursDuFormat, FIL_ABSENCE, HABILETES, alignementSans, habileteGagnee, habileteDe, statsDeTable } from './table.js';
 import { getPlayerKey, SLOTS } from './sim.js';
-import { avecArticle, deNom, cap, phraseDeClubs } from './util.js';
+import { avecArticle, deNom, cap, hommeEclaireur, pct3, phraseDeClubs } from './util.js';
 import { ouvrirTable } from './plateau.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 
@@ -682,7 +682,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
       <div class="tr-choix-tete"><div><div class="tr-choix-t1">Tournoi sur table · ${quand}</div><div class="tr-choix-t2" id="trChoixTitre">Entre deux matchs</div></div>
         <button type="button" class="tr-choix-plustard" aria-label="Plus tard">✕</button></div>
       <div class="tr-choix-score">${logo(T.clubs[MOI].tag, 22, T.clubs[MOI])} Toi ${gf} – ${ga} ${logo(T.clubs[adv].tag, 22, T.clubs[adv])} ${esc(T.clubs[adv].tag)}
-        <span class="v ${gagne ? '' : 'perdu'}">${gagne ? 'Victoire' : 'Défaite'}</span></div>
+        <span class="v ${gagne ? '' : 'perdu'}">${gagne ? 'Victoire' : 'Défaite'}${mt.r.fusillade || mt.r.vainqueur ? ' en tirs de barrage' : mt.r.prolongation ? ' en prolongation' : ''}</span></div>
       <div class="tr-choix-consigne">Choisis une chose<small>Une seule, pour le reste du tournoi. ${esc(nomDe(adv))} a choisi aussi.</small></div>
       <div class="tr-choix-cartes">${cartes}</div>
       <div class="tr-choix-pied">
@@ -731,14 +731,12 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const fa = T.fiches[adv];
     const meneur = meneursDuTournoi(T).pointeurs.find(x => x.club === adv);
     const ros = Object.values(T.clubs[adv].roster || {}).filter(p => p && p.p !== 'G');
-    const vedette = meneur ? `<b>${esc(meneur.nom)}</b> · ${meneur.B} B, ${meneur.A} A au tournoi`
-      : (() => { const p = ros.sort((x, y) => (y.pt || 0) - (x.pt || 0))[0]; return p ? `<b>${esc(p.n)}</b> · ${p.pt || 0} pts en saison` : ''; })();
+    const vedette = (meneur && ros.find(p => p.n === meneur.nom)) || ros.sort((x, y) => (y.pt || 0) - (x.pt || 0))[0];
     const gar = equipeDeTable(T.clubs[adv].nom, T.clubs[adv].tag, T.clubs[adv].roster, 'B').gardien;
     const eclaireur = `<div class="boss-eclaireur hub-eclaireur">
         <div class="gl-k">Rapport d'éclaireur</div>
         <div>📋 Au tournoi : ${fa.PJ ? `<b>${fa.V}-${fa.D}</b>, ${e(rangDe(adv))} · ${fa.BP} buts pour, ${fa.BC} contre` : 'pas encore joué'}</div>
-        ${vedette ? `<div>⭐ À surveiller : ${vedette}</div>` : ''}
-        ${gar ? `<div>🥅 Son gardien : <b>${esc(gar.n)}</b>${gar.sv ? ` · ${String(gar.sv.toFixed(3)).replace(/^0/, '')} en saison` : ''}</div>` : ''}
+        <div class="eclaireur-hommes">${hommeEclaireur(ctx.mug, 'À surveiller', vedette, meneur && vedette.n === meneur.nom ? `${meneur.B} B, ${meneur.A} A au tournoi` : `${(vedette && vedette.pt) || 0} pts en saison`)}${hommeEclaireur(ctx.mug, 'Son gardien', gar, gar && gar.sv ? `${pct3(gar.sv)} en saison` : '')}</div>
       </div>`;
     carte.innerHTML = `
       <div class="hub-prochain">
@@ -784,7 +782,8 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     }
     actions.innerHTML = mt
       ? `<button type="button" class="btn go hub-jouer">Jouer le match sur table</button>
-         <button type="button" class="btn hub-sauter">Le laisser se jouer</button>${choixNiveau}`
+         <button type="button" class="btn hub-sauter">Le laisser se jouer</button>${choixNiveau}
+         <div class="tr-cote"><h3 class="tr-jour">Classement</h3>${classementHtml()}</div>`
       : '<button type="button" class="btn go hub-suite">Voir le bilan du tournoi</button>';
   }
 
@@ -822,6 +821,14 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     </div>`;
   };
 
+  const classementHtml = () => `<div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>#</th><th>Club</th><th>PJ</th><th>V</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead>
+        <tbody>${classement(T).map((x, n) => `<tr class="${x.i === MOI ? 'mien' : ''} ${n === EN_SERIES - 1 ? 'coupure' : ''}">
+          <td>${n + 1}</td><td>${logo(x.c.tag, 18, x.c)} ${esc(x.c.nom)}</td>
+          <td>${x.f.PJ}</td><td>${x.f.V}</td><td>${x.f.D}</td><td>${x.f.BP}</td><td>${x.f.BC}</td><td><b>${x.f.PTS}</b></td>
+        </tr>`).join('')}</tbody></table></div>
+        <p class="tr-note">Les quatre premiers passent en séries.</p>`;
+
   function dessinerVolet() {
     if (onglet === 'journee') {
       const j = Math.min(T.jour, T.journees.length - 1);
@@ -832,13 +839,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
       return;
     }
     if (onglet === 'classement') {
-      volet.innerHTML = `<div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>#</th><th>Club</th><th>PJ</th><th>V</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead>
-        <tbody>${classement(T).map((x, n) => `<tr class="${x.i === MOI ? 'mien' : ''} ${n === EN_SERIES - 1 ? 'coupure' : ''}">
-          <td>${n + 1}</td><td>${logo(x.c.tag, 18, x.c)} ${esc(x.c.nom)}</td>
-          <td>${x.f.PJ}</td><td>${x.f.V}</td><td>${x.f.D}</td><td>${x.f.BP}</td><td>${x.f.BC}</td><td><b>${x.f.PTS}</b></td>
-        </tr>`).join('')}</tbody></table></div>
-        <p class="tr-note">Les quatre premiers passent en séries.</p>`;
+      volet.innerHTML = classementHtml();
       return;
     }
     if (onglet === 'series') {

@@ -21,7 +21,7 @@ import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 import { animerComptes } from './mouvement.js';
 import { jouerSon } from './sons.js';
 import { brancherEntractes } from './entracte.js';
-import { cap, nom, pct3, varsEquipe, pageDuClub, phraseDeClubs } from './util.js';
+import { cap, hommeEclaireur, nom, pct3, varsEquipe, pageDuClub, phraseDeClubs } from './util.js';
 
 /* La saison d'un club lue sur les feuilles jouées : ce que les séries n'ont plus en fiche, et les forces du bilan. */
 
@@ -562,7 +562,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     const boss = s.A === you ? s.B : s.A;
     const ved = vedetteDe(boss), gar = gardienDe(boss);
     const chim = (you.jourLignes && you.jourLignes[you.jourLignes.length - 1] && you.jourLignes[you.jourLignes.length - 1].chimie) || you.chimie || [0, 0, 0, 0];
-    const homme = (titre, p, note) => (p ? `<div><i class="eclaireur-visage">${ctx.mug(p)}</i><small>${titre}</small><b>${ctx.esc(p.n)}</b><span>${note}</span></div>` : '');
+    const homme = (...x) => hommeEclaireur(ctx.mug, ...x);
     const ligne = u => {
       const a = accordsDeLigne(boss.roster, u), c = chim[u] || 0;
       return `<b>${u + 1}${u ? 'e' : 're'}</b>
