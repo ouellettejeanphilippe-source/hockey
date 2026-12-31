@@ -78,7 +78,11 @@ Ce qui reste, et pourquoi :
 | `IDEE.FEU` | 0,15 | 0,10 à 0,20 | trop de tours du chapeau |
 | `IDEE.POUSSE` | 1,25 | 1,2 à 1,3 | le souffle gagne toujours |
 
-@@MESURES@@
+Mesuré le 31 déc. 2026, réglages finaux :
+
+- les quatre idées, 128 soirs chacune, toutes les cartes du soir : 78 à 80 % de victoires, de 2,30 à 2,66 buts attendus de plus ; chacune perd 0,3 à 1,4 but attendu si ses six cartes sont d'une autre couleur (`CARTES=soir mesure_deck`) ;
+- la saison, 128 runs du malin : 121,4 points, 23 Coupes (11,5 sur 64, cible 4 à 12), 19 % explosent. La version en ligne, 64 runs : 118,8 points, 4 Coupes ;
+- le juge des galons reste rouge, comme en ligne (le chapeau : 98 à 100 %) ; `grandMatch` passe de 83 à 95 %, au-dessus de sa borne de 85. La borne ne bouge pas : c'est à JP.
 
 ## 9. Les critères d'acceptation
 

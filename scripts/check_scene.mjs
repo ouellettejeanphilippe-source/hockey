@@ -2002,7 +2002,7 @@ async function verifierPlanDuSoir(page) {
     const r = b.getBoundingClientRect(), l = b.parentElement.getBoundingClientRect();
     return document.activeElement.closest('.pm-feuille') && r.left >= l.left && r.right <= l.right && b.dataset.v;
   });
-  await geste(page, 'deck-fermer');
+  await racine.locator('.pm-x').click(); await page.waitForTimeout(450);
   exiger('la séquence montre le dernier joueur choisi même au téléphone ; fermer garde la place libre', sequence && n > 12 && choisi === dernier && visible === dernier && await lire() === garde, `${n} joueurs, ${choisi}`);
   await geste(page, 'deck-place', '1');
   const bouton = await racine.locator('.pm-x').boundingBox();
