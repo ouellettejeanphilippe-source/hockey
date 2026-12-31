@@ -245,6 +245,7 @@ async function chargerLeDessin() {
   if (demande !== demandeDessin) return false;
   if (voulu && !rendu) { lisseRate = true; return true; }
   nouveau = voulu === 2 ? rendu : null;
+  lisse?.fermer();   // celui du menu continuait de peindre ses images pendant le match (dix par image de jeu) si on partait vite
   lisse = voulu === 1 ? rendu : null;
   lisse?.habiller(couleurs);
   return true;
@@ -680,12 +681,16 @@ async function peindreLeFond() {
   if (!bon()) return;
   taille = { ...taille, w: r.width, h: r.height, dpr: Math.min(2, window.devicePixelRatio || 1), large: r.width > r.height };
   G = geometrie(r.width > r.height ? 'couchee' : 'debout', 1); relief = null;
-  const e = nouveauMatch({ graine: 'menu', A, B, periode: 60, humains: ['A'], ia: null }), C = plan(Math.round(r.width), Math.round(r.height), G.axe === 'debout', (a, l) => auSol(G, a, l), mesBannieres().length > 0), gens = lesOfficiels(choix[locaux].saison);
-  C.libre = taille.large ? 0.23 : 0.5;   // couché, le panneau couvre la droite : les bannières pendent au milieu de ce qui reste
-  peindreUnPlan(C, im => {
+  const e = nouveauMatch({ graine: 'menu', A, B, periode: 60, humains: ['A'], ia: null }), gens = lesOfficiels(choix[locaux].saison);
+  const vue = n => Object.assign(plan(Math.round(r.width / n), Math.round(r.height / n), G.axe === 'debout', (a, l) => auSol(G, a, l), mesBannieres().length > 0), { libre: taille.large ? 0.23 : 0.5 }), C = vue(1);
+  // `libre` : couché, le panneau couvre la droite, les bannières pendent au milieu de ce qui reste.
+  // L'ébauche d'abord, au tiers de la taille (neuf fois moins de points) : au téléphone, le menu restait noir le temps de peindre l'image nette.
+  for (const n of [3, 1]) peindreUnPlan(vue(n), im => {
     if (!bon()) return;
     const [glace, monde] = F.n.children;
     glace.width = im.width; glace.height = im.height; glace.getContext('2d').putImageData(im, 0, 0);
+    if (F.peuple === cle) return;   // les joueurs y sont depuis l'ébauche
+    F.peuple = cle;
     etat = e; officiels = gens;   // le temps de dessiner : le menu n'a pas de match
     try { peupler(C, monde, performance.now()); } finally { etat = officiels = null; }
     F.n.classList.add('sg-peint');
@@ -1511,9 +1516,9 @@ const COMMANDES = {
   manette: [['Bâton gauche', 'patiner'], ['A ou RT', 'passer · changer · la mise au jeu'], ['X', 'tirer (touché : le poignet ; tenu : le frappé)'], ['RB', 'poke check ; tenu, le bâton reste sorti'], ['B', 'mise en échec'], ['Y', 'changer · feinte'], ['LB ou LT', 'à reculons'],
     ['Bâton droit vers le filet', 'tirer, le poignet'], ['Reculé, puis poussé', 'le frappé'], ['De côté', 'la rondelle suit ; d\'un coup sec, la feinte'], ['Sans la rondelle', 'mise en échec de ce côté'], ['RB tenu, bâton droit', 'pointer le poke check'], ['Start', 'la pause']],
   clavier: [['Flèches ou WASD', 'patiner'], ['Espace', 'passer · changer · la mise au jeu'], ['Maj', 'tirer (touchée : le poignet ; tenue : le frappé)'], ['Ctrl', 'mise en échec'], ['E', 'changer · feinte'], ['Q', 'à reculons'], ['Échap', 'la pause']],
-  deuxDoigts: [['Le pouce gauche', 'patiner'], ['Toucher à droite', 'passer · changer · la mise au jeu'], ['Glisser vers le filet', 'tirer, le poignet'], ['Reculer, puis pousser', 'le frappé'], ['Tenir posé sans la rondelle', 'le harpon, tant que tu tiens'], ['Glisser de côté', 'feinter'], ['Glisser vers l\'arrière', 'passer de ce côté'], ['Glisser sans la rondelle', 'mise en échec'], ['॥', 'la pause']],
-  uneMain: [['Le doigt posé', 'patiner (il glisse : le bâton)'], ['Lever vers le filet', 'tirer (le poignet ; d\'un coup vif, le frappé)'], ['Lever vers un coéquipier', 'passer'], ['Lever collé au porteur', 'mise en échec'], ['Glisser un 2e doigt de côté', 'feinter, la rondelle sur ta lame'], ['Tenir un 2e doigt sans la rondelle', 'le harpon, tant que tu tiens'], ['Lever à la mise au jeu', 'la prendre à la chute'], ['॥', 'la pause']],
-  boutons: [['Le pouce gauche', 'patiner'], ['Passe', 'passer · changer · la mise au jeu'], ['Tir', 'tirer (touché : le poignet ; tenu : le frappé)'], ['Échec', 'mise en échec'], ['Changer', 'changer · feinte'], ['॥', 'la pause']],
+  deuxDoigts: [['Le pouce gauche', 'patiner'], ['Toucher à droite', 'passer · changer · la mise au jeu'], ['Glisser vers le filet', 'tirer, le poignet'], ['Reculer, puis pousser', 'le frappé'], ['Tenir posé sans la rondelle', 'le harpon, tant que tu tiens'], ['Glisser de côté', 'feinter'], ['Glisser vers l\'arrière', 'passer de ce côté'], ['Glisser sans la rondelle', 'mise en échec'], ['Le bouton ॥', 'la pause']],
+  uneMain: [['Le doigt posé', 'patiner (il glisse : le bâton)'], ['Lever vers le filet', 'tirer (le poignet ; d\'un coup vif, le frappé)'], ['Lever vers un coéquipier', 'passer'], ['Lever collé au porteur', 'mise en échec'], ['Glisser un 2e doigt de côté', 'feinter, la rondelle sur ta lame'], ['Tenir un 2e doigt sans la rondelle', 'le harpon, tant que tu tiens'], ['Lever à la mise au jeu', 'la prendre à la chute'], ['Le bouton ॥', 'la pause']],
+  boutons: [['Le pouce gauche', 'patiner'], ['Passe', 'passer · changer · la mise au jeu'], ['Tir', 'tirer (touché : le poignet ; tenu : le frappé)'], ['Échec', 'mise en échec'], ['Changer', 'changer · feinte'], ['Le bouton ॥', 'la pause']],
 };
 const appareil = () => (document.body.classList.contains('manette') ? 'manette' : TACTILE ? (deuxDoigts() ? 'deuxDoigts' : uneMain() ? 'uneMain' : 'boutons') : 'clavier');
 const MOTS_APPAREIL = { manette: 'À la manette', clavier: 'Au clavier', deuxDoigts: 'Au doigt, à deux doigts', uneMain: 'Au doigt, à une main', boutons: 'Au doigt, aux boutons' };

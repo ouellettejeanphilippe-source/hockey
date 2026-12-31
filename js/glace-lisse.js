@@ -436,6 +436,7 @@ function peintreLisse(images, pleineCharge) {
     if (!attente) attente = requestIdleCallback(chauffer);
   }
   return {
+    fermer() { file = []; },   // remplacé : il n'a plus rien à préparer
     habiller(couleurs) { clubs = couleurs; visages.clear(); palettes = { arbitre: PALETTE_ARBITRE, juge: PALETTE_JUGE, ...Object.fromEntries(Object.entries(couleurs).flatMap(([eq, c]) => [[eq, paletteLisse(c)], ['g' + eq, paletteDuGardien(c)]])) }; taille = 0; },
     /*
      * Un patineur. `o` : { k (px CSS par m), dpr, angle (son cap à l'écran), ecran (x, y → px), lame, cuit : la taille où l'image se cuit, si ce n'est pas `k` (à chaque joueur la sienne, en perspective, tout se recuirait) }. `s.lisse` : l'image
