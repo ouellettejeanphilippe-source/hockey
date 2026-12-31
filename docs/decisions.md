@@ -6917,4 +6917,6 @@ JP : *Utiliser mêmes stats partout et adapter les moteurs en conséquence* ; *S
 
 **Posé sur la glace plus large (#886).** Les parts ci-dessus datent d'avant ses gardiens plus battables ; elles ne sont pas remesurées. L'enclave (check_physique, 0,19 exigé) est au bord : 0,191 en ligne et 0,188 avec ce réglage sur 40 matchs, donc le même chiffre au hasard près. Le deuxième avant s'offre plus près du filet (`SOUTIEN.enclave` 5,8, `poteau` 3,2, `large` 2, `PINCE.devant` 2,4) : 23,5 à 24,2 % sur 80 matchs par une mesure à part, mais 0,189 au juge sur 40 matchs et 0,194 sur ses 10. Borne pas touchée, marge à retrouver.
 
-**L'histoire de l'entracte** revenait deux entractes de suite quand c'était un chiffre (tirs, avantage, zone, échecs) : `DU_CHIFFRE` (js/glace-diffusion.js) saute maintenant les deux derniers.
+**L'histoire de l'entracte** revenait deux entractes de suite quand c'était un chiffre (tirs, avantage, zone, échecs) : la mémoire note maintenant à part l'histoire de l'entracte (`MARQUE`, js/glace-diffusion.js).
+
+**Frappé en pleine feinte**, un joueur continuait de se dessiner en feinte (check_glace_lisse, au CI de la #895) : le coup passe maintenant avant (`coup`, js/glace-lisse.js).

@@ -26,7 +26,7 @@ const USURE = 9;
 const usure = (genre, vus) => vus.reduce((n, v, k) => (v === genre ? n + USURE * Math.max(0, 1 - (vus.length - 1 - k) / MEMOIRE) : n), 0);
 export const choisirHistoire = (l, vus) => l.reduce((m, q) => { const v = q.poids - usure(q.genre, vus); return !m || v > m.v ? { q, v } : m; }, null)?.q || null;
 /* Seules les histoires s'usent : l'ouverture, le pointage ou les étoiles reviennent chaque fois. */
-export const retenir = (vus, plans) => [...vus, ...plans.filter(q => q.poids).map(q => q.genre)].slice(-MEMOIRE);
+export const retenir = (vus, plans) => [...vus, ...plans.filter(q => q.poids).flatMap(q => (q.entracte ? [q.genre, MARQUE + q.genre] : [q.genre]))].slice(-MEMOIRE);
 
 /* ---------- d'où ça tire ---------- */
 /* Un tir au but gardé par l'écran : { eq, p : sa période, x, y : en mètres, x vers le filet visé, but }. */
@@ -196,11 +196,12 @@ export function lesDevoirs(f) {
  * Rien de neuf à raconter ? Deux plans suffisent : jamais la même histoire deux fois de suite, ni ce que l'analyse vient de dire. Celle du
  * dernier entracte peut être loin derrière : un match sans histoire à l'entracte laisse quand même son avant-match et son chiffre.
  */
-const DE_L_ENTRACTE = ['but', 'gardien', 'duel', 'vedette', 'mises'], DU_CHIFFRE = ['tirs', 'an', 'zone', 'echecs'];   // ceux-ci servent aussi au chiffre du match : on saute les deux derniers
+const MARQUE = 'entracte:';   // la mémoire note à part l'histoire de l'entracte : le chiffre du match en partage les genres
 export function entrePeriodes(f) {
   const a = lAnalyse(f), dits = a.lignes.map(l => l.genre).filter(g => g !== 'tirs');
-  const vues = [...f.vus.slice(-3), f.vus.findLast(g => DE_L_ENTRACTE.includes(g)), ...f.vus.filter(g => DU_CHIFFRE.includes(g)).slice(-2), ...dits];
-  return [a, choisirHistoire(piecesDEntracte(f).filter(q => !vues.includes(q.genre)), f.vus), lesDevoirs(f)].filter(Boolean);
+  const vues = [...f.vus.slice(-3), f.vus.findLast(g => g.startsWith(MARQUE))?.slice(MARQUE.length), ...dits];
+  const q = choisirHistoire(piecesDEntracte(f).filter(p => !vues.includes(p.genre)), f.vus);
+  return [a, q && { ...q, entracte: true }, lesDevoirs(f)].filter(Boolean);
 }
 
 /* ---------- l'après-match ---------- */
@@ -222,7 +223,7 @@ export function apresMatch(f) {
   const etoiles = E.length ? { genre: 'etoiles', type: 'photos', titre: 'Les trois étoiles', gens: E.map((e, i) => ({ id: e.id, eq: e.eq, nom: e.nom, sous: `${'★'.repeat(i + 1)} ${e.gardien ? nb(e.stats.arrets, 'arrêt') : enChiffres(e.stats)}`.replace(/ 0 tir$/, '') })),
     dit: Gp.arrets >= 12 && E.some(e => e.id === Gp.id) ? `${Gp.nom} en a arrêté ${Gp.arrets}. Ça a pas suffi.` : part && part === P[premiere.eq] ? `${premiere.nom} est mêlé à tous les buts des siens.` : premiere?.gardien ? `Ce soir, le filet appartenait à ${premiere.nom}.` : '' } : null;
   // LE CHIFFRE DU MATCH : le plus parlant, pas celui d'hier
-  const l = piecesDEntracte(f).filter(q => DU_CHIFFRE.includes(q.genre));
+  const l = piecesDEntracte(f).filter(q => ['tirs', 'an', 'zone', 'echecs'].includes(q.genre));
   if (T[p] - T[g] >= ECART.tirs) l.push({ genre: 'vole', poids: 6, type: 'stat', titre: 'Le chiffre du match', mot: 'Tirs', a: T.A, b: T.B, dit: `${S[p].dit} ${S[p].accorde('a', 'ont')} tiré plus. ${S[g].dit} ${S[g].accorde('a', 'ont')} compté plus.` });
   const chiffre = choisirHistoire(l, f.vus);
   return [fin, but, etoiles, chiffre && { ...chiffre, titre: 'Le chiffre du match' }].filter(Boolean);
