@@ -3394,7 +3394,7 @@ function pas(etat, entrees, ev, aveugles) {
         }
       }
     }
-    if (etat.arret.reste === Infinity) { const F = etat.arret.fete; if (F && F.reste > 0) { feter(etat, F); F.reste -= PAS; } return; }
+    if (etat.arret.reste === Infinity) { const F = etat.arret.fete; if (F?.pas) F.pas(PAS); else if (F && F.reste > 0) { feter(etat, F); F.reste -= PAS; } return; }   // `pas` : la fête de la Coupe (js/glace-coupe.js)
     if (etat.arret.fete && etat.arret.reste > etat.arret.fete.fin) feter(etat, etat.arret.fete); else seReplacer(etat);
     if (M && !M.fini && !M.ronde && !M.fusillade && etat.arret.genre !== 'periode' && etat.arret.genre !== 'but') apresLeSifflet(etat, entrees, ev);
     etat.arret.reste -= PAS;

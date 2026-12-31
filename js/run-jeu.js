@@ -151,7 +151,7 @@ const caseChoisie = () => {
   const i = V.vise ?? V.tenu ?? V.bouge?.[1];
   return i == null ? '.al-observe [data-a=case], .al-observe[data-a=case], .al-observe .rn-vers-fiche, .al-observe + .rn-vers-fiche' : `[data-a=case][data-v="${i}"]`;
 };
-function montrer(html, { rouge = false, page = null } = {}) {
+function montrer(html, { page = null } = {}) {
   const meme = !!page && page === pageVue, bureau = comparaison(page), avant = comparaison(pageVue);
   // Le détail remplace la liste au téléphone. Une feuille ou les joueurs du club peuvent ensuite remplacer le détail.
   const match = /^(resultat|match-vu):/.test(page);
@@ -173,7 +173,6 @@ function montrer(html, { rouge = false, page = null } = {}) {
   if (recaler && bureau) places.delete(aligne ? 'joueurs-alignement' : V.onglet === 'masse' ? 'comptes' : page.startsWith('bureau:') ? 'serie' : 'adversaire');
   if (marche && !!duBanc !== !!(V.bancMarche && V.largeur === 'etroit')) places.delete('offres');
   const tenu = document.activeElement && plan.contains(document.activeElement) ? document.activeElement : null, geste = tenu && tenu.dataset.a ? [tenu.dataset.a, tenu.dataset.v] : null;
-  plan.className = `rn-plan${rouge ? ' rn-rouge' : ''}`;
   plan.innerHTML = html;
   for (const b of plan.querySelectorAll('[data-defile]')) {
     const nom = b.dataset.defile;
@@ -231,7 +230,7 @@ function montrer(html, { rouge = false, page = null } = {}) {
       : marche && geste && ['acheter-piece', 'monter-au-marche'].includes(geste[0]) ? ou.querySelector('.mq-ligne[role=status]')
       : duBanc && !V.bancMarche ? ou.querySelector('[data-a=banc-marche]')
       : bureau && retourBureau && ou.querySelector(retourBureau === 'liste' ? selection : retourBureau);
-    const cible = retour || memeBouton || ou.querySelector('.rn-menu .rn-on') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas :is(.go, .rn-combat):enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
+    const cible = retour || memeBouton || ou.querySelector('.rn-pauseur .go') || ou.querySelector('[data-ici], .pm-x') || moment || ou.querySelector('.rn-bas .go:enabled') || ou.querySelector('.pm-choix .pm-ici') || ou.querySelector('.rn-bas .rn-bt:enabled');
     if (cible) cible.focus({ preventScroll: cible !== moment && !cible.closest('.ct-controle .rn-boite') });
   }
   // Une page neuve entre du côté de son onglet ; une scène refaite ne rejoue rien.
@@ -563,23 +562,23 @@ function rendre() {
   V.carnet = lireMeta().carnet || [];
   ouvrirCeQuiSort();
   const dessous = () => {
-    if (V.ouverture) return [sceneOuverture(S, V), false, 'ouverture'];
+    if (V.ouverture) return [sceneOuverture(S, V), 'ouverture'];
     if (V.ecran === 'direct') return [sceneAttente('Le match se joue…')];
-    if (V.ecran === 'etal') return [sceneEtal(S), false, 'etal'];
-    if (V.ecran === 'histoire') return [sceneHistoire(S, V), false, 'histoire'];
-    if (V.ecran === 'plan') return [scenePlan(S, V, matchDuSoir()), enDuel(R.soir), 'plan'];
-    if (V.ecran === 'finir') return [sceneFinir(S), false, 'finir'];
-    if (V.ecran === 'club-vu') return [sceneClubVu(S, V), false, `club-vu:${V.clubVu}`];
-    if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), false, `match-vu:${V.matchVu}`];
+    if (V.ecran === 'etal') return [sceneEtal(S), 'etal'];
+    if (V.ecran === 'histoire') return [sceneHistoire(S, V), 'histoire'];
+    if (V.ecran === 'plan') return [scenePlan(S, V, matchDuSoir()), 'plan'];
+    if (V.ecran === 'finir') return [sceneFinir(S), 'finir'];
+    if (V.ecran === 'club-vu') return [sceneClubVu(S, V), `club-vu:${V.clubVu}`];
+    if (V.ecran === 'match-vu') return [sceneMatchVu(S, V), `match-vu:${V.matchVu}`];
     switch (R.phase) {
-      case 'repechage': return [sceneRepechage(S, V), false, `repechage:${R.rep.tour}:${R.rep.k}:${V.duo ? 'duo' : V.effectif ? 'effectif' : V.page || 0}`];
-      // Le bureau : son onglet, et à « Ce soir » sa vue (le quart tant qu'il n'est pas lu) ; un soir de duel, Ce soir est en rouge. Un soir neuf repart du haut.
+      case 'repechage': return [sceneRepechage(S, V), `repechage:${R.rep.tour}:${R.rep.k}:${V.duo ? 'duo' : V.effectif ? 'effectif' : V.page || 0}`];
+      // Le bureau : son onglet, et à « Ce soir » sa vue (le quart tant qu'il n'est pas lu). Un soir neuf repart du haut.
       case 'bureau': case 'series': { const quart = !R.series && (!R.quart.lu || V.vue === 'quart'), ceSoir = !V.onglet || V.onglet === 'bureau';
-        return [sceneBureau(S, V), ceSoir && !quart && !!R.soir && enDuel(R.soir), `${V.onglet || 'bureau'}:${ceSoir ? `${R.matchs.length}:${quart ? 'quart' : V.vue || ''}` : ''}:${V.segA || ''}:${V.chiffres ? 'chiffres' : ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}`]; }
-      case 'ballottage': return [sceneBallottage(S, V), false, 'ballottage'];
-      case 'feuille': return [sceneDuSoir(S, V), true, `serie:${V.vue || ''}`];
-      case 'resultat': return [sceneResultat(S, V), false, `resultat:${R.matchs.length}`];
-      case 'piece': return [scenePieceGagnee(S, V), false, 'piece'];
+        return [sceneBureau(S, V), `${V.onglet || 'bureau'}:${ceSoir ? `${R.matchs.length}:${quart ? 'quart' : V.vue || ''}` : ''}:${V.segA || ''}:${V.chiffres ? 'chiffres' : ''}:${V.segL || ''}:${V.segC || ''}:${V.part || ''}`]; }
+      case 'ballottage': return [sceneBallottage(S, V), 'ballottage'];
+      case 'feuille': return [sceneDuSoir(S, V), `serie:${V.vue || ''}`];
+      case 'resultat': return [sceneResultat(S, V), `resultat:${R.matchs.length}`];
+      case 'piece': return [scenePieceGagnee(S, V), 'piece'];
       case 'portes': {
         const choix = choixDeSignature(S, V);
         V.arrivant = choix.choisi?.p;
@@ -590,15 +589,15 @@ function rendre() {
           // Un départ proposé dépend de l'offre. On le retient quand le gérant le touche ou passe à la confirmation.
           if (V.ecran === 'echange') V.departs[V.groupe] = choix.depart.cle;
         }
-        return [sceneSignature(S, V, choix), false, V.ecran === 'echange' ? 'echange' : `portes:${R.portes.tour}`];
+        return [sceneSignature(S, V, choix), V.ecran === 'echange' ? 'echange' : `portes:${R.portes.tour}`];
       }
       case 'bilan': return [sceneBilan(S)];
-      case 'marche': return [sceneMarche(S, V), false, 'marche'];
+      case 'marche': return [sceneMarche(S, V), 'marche'];
       default: return [sceneFin(S, V)];
     }
   };
-  const [html, rouge, page] = dessous();
-  montrer(V.pause ? html + scenePause(S, V) : html, { rouge, page });
+  const [html, page] = dessous();
+  montrer(V.pause ? html + scenePause(S, V) : html, { page });
   // Ce que le dernier geste du rituel fait bouger ne bouge qu'une fois : une scène refaite ne le rejoue pas.
   if (V.ouverture) V.ouverture.anime = null;
 }
