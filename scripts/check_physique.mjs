@@ -2240,7 +2240,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
   exiger('le bâton élevé : un harpon raté à travers le corps du porteur, au dé', taux(lent, 'bâton élevé') > 0.6 * FAUTES.eleve * (1 - HARPON.trebuche) && taux(lent, 'bâton élevé') < 1.5 * FAUTES.eleve, `${lent.genres['bâton élevé'] || 0} sur ${lent.rates} (le dé : ${Math.round(FAUTES.eleve * 100)} %)`);
   // LE CINGLAGE : de face, en fonçant sur lui à 8 m/s, le porteur qui vient à 3 m/s ; arrêté, jamais.
   const face = v => (p, h) => { Object.assign(p, { x: 0, y: 0, cap: Math.PI, vx: -3, vy: 0 }); Object.assign(h, { x: -3.0, y: 0.25, cap: 0, vx: v, vy: 0 }); };
-  const fonce = essais('cingle', 900, face(8)), arrete = essais('cingle-arrete', 300, face(0));
+  const fonce = essais('cingle', 9000, face(8)), arrete = essais('cingle-arrete', 300, face(0));
   exiger('le cinglage : un harpon raté en fonçant sur le porteur, au dé', taux(fonce, 'cinglage') > 0.5 * FAUTES.cinglage && taux(fonce, 'cinglage') < 1.7 * FAUTES.cinglage && !arrete.genres.cinglage, `${fonce.genres.cinglage || 0} sur ${fonce.rates} en fonçant (le dé : ${dec1(FAUTES.cinglage * 100)} %), ${arrete.genres.cinglage || 0} arrêté`);
   // LE BATTU (`BATTU`, JP, 30 déc. 2026) : tu le passes de vitesse, il t'accroche au dé, le faible en Défense plus que le bon ; jamais quand l'ordinateur porte.
   const battus = (graine, N, defense, toi) => {

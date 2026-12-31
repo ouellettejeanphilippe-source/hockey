@@ -235,8 +235,8 @@ export function chanceDeSautiller(etat, s, vrel) {
   const R = etat.rondelle, revers = auRevers(s, Math.atan2(R.y - s.y, R.x - s.x)) ? SAUTILLE.revers : 1;
   return clamp(SAUTILLE.part * Math.max(0, 1 - SAUTILLE.jeu * (jeu - 10)) * presse * revers * Math.min(1, (vrel - SAUTILLE.vive) / SAUTILLE.plage), 0, SAUTILLE.max);
 }
-export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - coteDePasse(passeur.p)), PASSE.duelMin, PASSE.duelMax);
-export const PASSE = { tendue: 2.3, devant: 0.3, corps: 0.15, devants: [0, 0.5, 1, 1.5, 2], cotes: [0, 0.4, 0.8, 1.2], pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
+export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - 10) - PASSE.duelPasse * (coteDePasse(passeur.p) - 10), PASSE.duelMin, PASSE.duelMax);
+export const PASSE = { tendue: 2.3, devant: 0.3, corps: 0.15, devants: [0, 0.5, 1, 1.5, 2], cotes: [0, 0.4, 0.8, 1.2], pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelPasse: 0.02, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
 /*
  * LA PASSE LÉGÈREMENT ASSISTÉE (JP, 18 déc. 2026 : *léger autoaim à la nhl […] et passes*). Le bâton pointé à `pointe` rad
  * d'un coéquipier : elle se cale sur lui et le mène. Ailleurs, elle va au mieux placé, jamais dans le vide (JP, 17 déc. : *passe
@@ -446,9 +446,9 @@ export const ECHEC = { duree: 0.35, repos: 2, accel: 2, vMax: 1.15, derriere: 0.
 // au lieu de 29 ; NHL 94, ramené à une période de 2 min, ≈ 24) et la forme pèse (`FORME`). Avant : 55, 45, 60, 80.
 export const JAMBES = { usure: 1.8, repos: 6, changement: 65, presence: 25, volee: 70, frais: 85, souffle: 0.15 };   // `souffle` : ce que le SO de Sur table (2 à 6) ôte ou ajoute à l'usure, ±15 % (21 déc. 2026)
 /* AN, DN EN SITUATION (JP, 21 déc. 2026, sur carte : « En situation ») : ce que l'Avantage et le Désavantage sur 20 ôtent ou ajoutent,
- * ±15 % de 1 à 20, un 10 jouant comme avant ; en avantage numérique, à l'écart de sa passe et de son lancer ; en désavantage, à son
+ * ±35 % de 1 à 20 (±15 % jusqu'au 31 déc. 2026), un 10 jouant comme avant ; en avantage numérique, à l'écart de sa passe et de son lancer ; en désavantage, à son
  * harpon et aux passes qu'il coupe (sa Défense). */
-export const SPECIALES = { ecart: 0.15 };
+export const SPECIALES = { ecart: 0.35 };
 /*
  * LES LIGNES TOURNENT DANS L'ORDRE, COMME UN VRAI ENTRAÎNEUR (20 déc. 2026 ; JP, sur carte : *4 trios, 3 paires, 2
  * gardiens* ; le 4e trio et la 3e paire jouent moins). Mesuré avant : un joueur au banc reprend `JAMBES.repos` jambes par
@@ -777,6 +777,13 @@ function enSituation(s, situ) {
  * dans les couloirs de passe et la largeur de son corps devant un tir se multiplient par son `dn` ; ailleurs, 1. Ses collisions,
  * elles, ne changent pas. */
 export const couvre = s => (s.situ === 'dn' ? s.p.dn ?? 1 : 1);
+/* LE TIR DE LA POINTE PASSE (JP, 31 déc. 2026 : *l'adapter en fonction des stats*) : la largeur du corps qu'un tir de défenseur trouve
+ * devant lui, selon son Tir : `PERCE` de moins à 20, d'autant de plus à 0 ; un 10, comme avant. */
+const PERCE = 0.8;
+/* … et son lancer part plus vite (`POINTE_TIR` de plus à 20, de moins à 0), moins étalé d'autant au carré : de loin, c'est ce qui bat un gardien. */
+const POINTE_TIR = 0.4;
+const pointe = s => (s.poste === 'D' ? 1 + POINTE_TIR * (s.p.cotes.tir - 10) / 10 : 1);
+const devantLeTir = (etat, vol) => { const d = etat.rondelle.dernier, t = vol && d && d.tir ? parId(etat, d.id) : null; return t && t.poste === 'D' ? 1 - PERCE * (t.p.cotes.tir - 10) / 10 : 1; };
 export const penalisesDe = (etat, eq) => etat.match.penalites.filter(p => p.equipe === eq && p.avantage > 0).length;
 /* Combien de patineurs une équipe a droit sur la glace : cinq, trois en prolongation, moins ses punis, trois au moins. */
 export function droitSurGlace(etat, eq) {
@@ -1499,7 +1506,7 @@ function degager(etat, s, p) {
   } else if (q < 0) { vx += (p.vx * HARPON_COTE.reste - vx) * -q; vy += (p.vy * HARPON_COTE.reste - vy) * -q; }
   R.vx = vx + (etat.de() - 0.5) * h; R.vy = vy + (etat.de() - 0.5) * h;
 }
-const duelDeBaton = (s, p) => clamp(0.5 + (s.p.defense - coteDePasse(p.p) / 20) * 0.6, 0.25, 0.85);   // (1,4 − passe) / 0,03 jusqu'au 23 déc. 2026 : une formule de la passe d'avant, qui faisait d'un passeur de 10 un 10 sur 20
+const duelDeBaton = (s, p) => clamp(0.5 + (s.p.defense - p.p.maniement) * 0.6, 0.25, 0.85);   // (1,4 − passe) / 0,03 jusqu'au 23 déc. 2026 : une formule de la passe d'avant, qui faisait d'un passeur de 10 un 10 sur 20
 /*
  * LES RONDELLES VOLÉES (22 déc. 2026, JP : « Oui » à la ligne du sommaire ; « Mais juste le bâton ») : le harpon qui enlève la
  * rondelle au porteur adverse (elle saute, le vol compte dès qu'il la perd, qu'importe qui la reprend) et le bâton soulevé qui la
@@ -1783,7 +1790,7 @@ function rondelle(etat, entrees, ev) {
         // LE TIR INSTANTANÉ (`SNAP`) : touché d'un coup, du coup droit, juste après la prise.
         const snap = !revers && porteur.charge < SNAP.tape && etat.t - (porteur.priseT ?? -Infinity) < SNAP.fenetre + SNIPER.fenetre * (porteur.p.sniper || 0);
         const poignet = !snap && part < POIGNET.a;
-        const v = (snap || poignet) ? BATON.tirMax * (snap ? SNAP : POIGNET).vitesse * porteur.p.tir * (revers ? REVERS.tir : 1) : (BATON.tirMin + (BATON.tirMax - BATON.tirMin) * part) * porteur.p.tir * (revers ? REVERS.tir : 1);
+        const v = (snap || poignet) ? BATON.tirMax * (snap ? SNAP : POIGNET).vitesse * porteur.p.tir * pointe(porteur) * (revers ? REVERS.tir : 1) : (BATON.tirMin + (BATON.tirMax - BATON.tirMin) * part) * porteur.p.tir * pointe(porteur) * (revers ? REVERS.tir : 1);
         const haut = hauteurDuTir(etat, porteur, e, !snap), mv = monteeVoulue(etat, porteur, ang, v, haut, 1 + 0.5 * part);
         lancer(etat, porteur, ang, v, ecartDuTir(etat, porteur, ang, (snap ? SNAP.ecart : poignet ? POIGNET.ecart : 1 + VISEE.charge * part) * (revers ? REVERS.ecart : 1)), 0.5,
           mv ?? (snap ? (BATON.hauteurMin + BATON.hauteurMax) / 2 : BATON.hauteurMin + (BATON.hauteurMax - BATON.hauteurMin) * part) + gauss(etat.de) * BATON.ecartHauteur * (1 + part));
@@ -1873,7 +1880,7 @@ function rondelle(etat, entrees, ev) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
       if (hj === 'ramene' || (hj === 'differe' && !viseLaRondelle(s, entrees[s.id], R))) {
-        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s), 0.3) > 0) bloquer(etat, s, vol, ev);
+        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s) * devantLeTir(etat, vol), 0.3) > 0) bloquer(etat, s, vol, ev);
         continue;
       }
       // Le joueur visé rabat la passe soulevée jusqu'à son sommet (`BATON.soulevee`) : à la passe vive (18 déc. 2026), elle vole
@@ -1914,7 +1921,7 @@ function rondelle(etat, entrees, ev) {
         const vise = passeAMoi && (tirTenu || tirTampon) ? viseeAssistee(etat, s, s.cap, e && hyp(e.x || 0, e.y || 0) > 0.1 ? e : null) : null;
         if (vise != null) {
           const revers = auRevers(s, vise);
-          const vu = BATON.tirMax * BATON.uneTemps * s.p.tir * (revers ? REVERS.tir : 1), mv = monteeVoulue(etat, s, vise, vu, hauteurDuTir(etat, s, e || {}, !!tirTenu), 1);
+          const vu = BATON.tirMax * BATON.uneTemps * s.p.tir * pointe(s) * (revers ? REVERS.tir : 1), mv = monteeVoulue(etat, s, vise, vu, hauteurDuTir(etat, s, e || {}, !!tirTenu), 1);
           lancer(etat, s, vise, vu, ecartDuTir(etat, s, vise, BATON.uneTempsEcart * (revers ? REVERS.ecart : 1)), 0.3, mv ?? BATON.hauteurMax * 0.7 + gauss(etat.de) * BATON.ecartHauteur);
           tirer(etat, s, ev, 1, true, revers);
           s.tamponTir = -1;
@@ -1969,7 +1976,7 @@ function rondelle(etat, entrees, ev) {
     // Le corps (les patins, les jambières, le tronc jusqu'à un mètre) la dévie ; un lancer adverse, c'est un bloc. Celle
     // que son patin ramène sur sa lame passe entre ses patins.
     if (R.patin && R.patin.id === s.id && etat.t - R.patin.t < BOTTE.repos) continue;
-    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s), 0.3) > 0) bloquer(etat, s, vol, ev);
+    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s) * devantLeTir(etat, vol), 0.3) > 0) bloquer(etat, s, vol, ev);
   }
 }
 /* Le corps couché (`PLONGE`) : un segment en travers de son cap, que la rondelle basse frappe. */
@@ -1978,7 +1985,7 @@ function bloquerCouche(etat, s, vol, ev) {
   if (R.z > PLONGE.haut) return;
   const tx = -Math.sin(s.coucheCap), ty = Math.cos(s.coucheCap), h = PLONGE.long / 2;
   const t = clamp((R.x - s.x) * tx + (R.y - s.y) * ty, -h, h);
-  if (contreCercle(R, RONDELLE.rayon, s.x + tx * t, s.y + ty * t, PLONGE.epais * couvre(s), 0.25) > 0) bloquer(etat, s, vol, ev);
+  if (contreCercle(R, RONDELLE.rayon, s.x + tx * t, s.y + ty * t, PLONGE.epais * couvre(s) * devantLeTir(etat, vol), 0.25) > 0) bloquer(etat, s, vol, ev);
 }
 function bloquer(etat, s, vol, ev) {
   const d = etat.rondelle.dernier;
@@ -2341,7 +2348,7 @@ function ecartDuTir(etat, s, ang, facteur) {
   const lm = lame(s), sg = etat.equipes[s.equipe].attaque, xb = sg * LIGNE_BUT;
   if (lm.x * sg <= BLEUE || (xb - lm.x) * sg <= 0.5 || auContour(lm, sg)) return BATON.ecart * facteur * s.p.precision;
   const d = (xb - lm.x) / Math.cos(ang) * sg;
-  return VISEE.etale * Math.max(VISEE.plancher, s.p.precision ** 3) * facteur / Math.max(1, Math.abs(d));   // le cube, le meilleur tireur gardant `plancher` (le carré jusqu'au 23 déc. 2026 ; sans écart du tout, un 20 tirait pile au coin, où le gardien l'atteint) : moins d'écart pour tous, l'écart entre les cotes reste net
+  return VISEE.etale * Math.max(VISEE.plancher, s.p.precision ** 3) * facteur / pointe(s) ** 2 / Math.max(1, Math.abs(d));   // le cube, le meilleur tireur gardant `plancher` (le carré jusqu'au 23 déc. 2026 ; sans écart du tout, un 20 tirait pile au coin, où le gardien l'atteint) : moins d'écart pour tous, l'écart entre les cotes reste net
 }
 
 /*

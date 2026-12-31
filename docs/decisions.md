@@ -6893,3 +6893,24 @@ JP : *Faire que tous les modes de contrôles se valent*. **La mesure** (`mesure_
 | Clavier | 1,7 | 2,6 | 1,7 | 2,6 |
 
 Mesuré sur la glace plus large de la PR 886. **La cause** : la relance était « au doigt seulement » parce que, donnée à tous, l'ordinateur en profitait. Donnée à tous les humains, il n'en profite pas. Elle suit donc `e.dose`, le signe d'une main ; `e.doigt` est parti. **Le prix** : à la manette, le patin n'a plus tout à fait l'erre de NHL 94. **Essayés, retirés, sans effet mesuré** : le poke check tenu qui repart tout seul aux boutons, à la manette et au clavier ; la mise en échec du bouton pointée droit sur le porteur.
+
+### Sur glace suit les vraies stats (31 déc. 2026)
+
+JP : *Utiliser mêmes stats partout et adapter les moteurs en conséquence* ; *Sur glace à pas le même moteur, l'adapter en fonction des stats*. Sur carte, le gardien restant vers 40 % : « Oui, pousse-le ».
+
+**La mesure.** Un plan factoriel : chaque match tire au sort un 15 ou un 5 pour les dix cotes des avants, les dix des défenseurs et celle du gardien, l'autre club a l'inverse ; la régression dit ce que chaque cote rapporte en buts. En face, ce que les mêmes cotes expliquent des vrais résultats de 1384 clubs-saisons.
+
+| Part de l'effet | Vraie LNH | Avant (462 matchs) | Après (660 matchs) |
+|---|---|---|---|
+| Avants : Tir et Précision | 29 % | 23 % | 27 % |
+| Avants : Passe | 26 % | 37 % | 25 % |
+| Avants : Jeu | pas mesuré | 0 % | 15 % |
+| Défenseurs : Défense | 31 % | 57 % | 32 % |
+| Défenseurs : Tir et Précision | 28 % | 0 % | 14 % |
+| Gardien, dans un vrai club | 26 % | 45 % | 40 % |
+
+**Ce qu'on fait** (js/physique.js). La Passe du passeur pèse moitié moins dans une passe coupée (`PASSE.duelPasse`). Le duel de bâton oppose la Défense au Jeu du porteur, plus à sa Passe (`duelDeBaton`). Le lancer d'un défenseur au bon Tir passe mieux à travers les corps (`PERCE`) et part plus vite, plus juste (`POINTE_TIR`). Un joueur de 10 partout joue comme avant.
+
+**Pas réglé.** L'Avantage et le Désavantage ne se voient pas au pointage, même portés de ±15 à ±35 % (`SPECIALES`). Les défenseurs pèsent 17 % d'un match, 33 % en vrai. Le gardien reste au-dessus du 30 % voulu par JP.
+
+**Le test du cinglage** joue 9000 essais au lieu de 900 : sur 381 harpons ratés, le hasard donnait 4,7 % pour un dé de 2,5 % ; sur 3933, 3,0 %. Exigence inchangée.
