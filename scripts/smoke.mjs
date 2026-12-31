@@ -1370,6 +1370,13 @@ if (enabled) {
     if (cal.cases !== 82 || cal.fiche !== fiche82 || !cal.justes || cal.vues < 70) errors.push(`le calendrier : ${JSON.stringify(cal)} pour une fiche de ${fiche82}`);
     await page.waitForTimeout(500); // le bouton choisi grossit en arrivant
     await cibles44('tes 82 matchs');
+    {
+      const ecran = page.viewportSize();
+      await page.setViewportSize({ width: 1366, height: 768 });
+      const g = await page.$$eval('#resultHost .cal-toi button', l => ({ bas: l.at(-1).getBoundingClientRect().bottom, large: l[0].offsetWidth, coupes: l.filter(b => b.scrollWidth > b.clientWidth + 1).length }));
+      if (g.bas > 768 || g.large < 80 || g.coupes) errors.push(`les 82 matchs à l'ordinateur : ${JSON.stringify(g)}`);
+      await page.setViewportSize(ecran);
+    }
     await page.locator('#resultHost .cal-toi button').nth(3).click();
     if (!await page.waitForSelector('#gameModal', { state: 'visible', timeout: 5000 }).then(() => true, () => false)) errors.push('une case du calendrier n\'ouvre pas le sommaire du match');
     await page.keyboard.press('Escape');
@@ -1853,19 +1860,58 @@ if (enabled) {
     await page.waitForSelector('#playoffsSection .bk-serie', { timeout: 10000 });
     const series = await page.$$eval('#playoffsSection .bk-serie', l => l.length);
     /*
+     * LES SÉRIES EN RANGÉES (30 déc. 2026). Une rangée par série, aucun nom coupé du petit téléphone à l'ordinateur ; l'arbre et
+     * la rangée ouvrent la même fenêtre, un match y ouvre son sommaire, et on revient à la série.
+     */
+    {
+      const ecran = page.viewportSize();
+      for (const [width, height] of [[320, 640], [390, 844], [844, 390], [1366, 768]]) {
+        await page.setViewportSize({ width, height });
+        const x = await page.evaluate(() => {
+          const l = [...document.querySelectorAll('#playoffsSection .series')];
+          return { n: l.length, basses: l.filter(d => d.offsetHeight < 44).length, deborde: document.documentElement.scrollWidth - innerWidth,
+            coupes: [...document.querySelectorAll('#playoffsSection .serie-club')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };
+        });
+        if (x.n !== series || x.coupes.length || x.basses || x.deborde > 0) errors.push(`séries en rangées à ${width} px : ${JSON.stringify(x)}`);
+      }
+      const fenetre = () => page.$eval('#gameModalBody', e => e.innerText);
+      await page.click('#playoffsSection .bk-serie[data-serie="1"]');
+      await page.waitForSelector('#gameModalBody .mcard', { timeout: 5000 });
+      const arbre = await fenetre(), matchs = await page.$$eval('#gameModalBody .mcard', l => l.length);
+      await page.click('#gameModalBody .mcard');
+      await page.waitForSelector('#gameModalBody .som-per', { timeout: 5000 });
+      await page.click('#gameModalBody .serie-retour');
+      if (await fenetre() !== arbre) errors.push('le retour du sommaire ne ramène pas à la série');
+      await page.click('#closeGameBtn');
+      await page.click('#playoffsSection .series[data-serie="1"]');
+      if (await fenetre() !== arbre) errors.push('la rangée et l\'arbre n\'ouvrent pas la même série');
+      await page.click('#closeGameBtn');
+      await page.setViewportSize(ecran);
+      console.log(`   ${series} séries en rangées ; une série de ${matchs} matchs s'ouvre par l'arbre et par sa rangée`);
+    }
+    /*
      * L'ÉCRAN DU CHAMPION (30 déc. 2026). Gagner la Coupe dépend du tirage : on rouvre les séries qu'on vient de jouer dans la peau
      * du club qui l'a gagnée, tout révélé. Seize victoires, une case par ronde, trois pointeurs et un gardien, rien de coupé,
      * et le bouton à l'écran du téléphone à l'ordinateur.
      */
     {
       const ecran = page.viewportSize();
-      await page.evaluate(async () => {
+      const rouvrir = eliminee => page.evaluate(async eliminee => {
         const [{ ouvrirSeries }, { G, headshotHtml }, { teamLabel, teamShort, tagCourt }, { getTeamLogoHtml, getTeamBand }] = await Promise.all(['saison', 'game', 'bilan', 'logos'].map(m => import(new URL(`js/${m}.js`, document.baseURI).href)));
-        const nRondes = Math.max(...G.series.map(s => s.ronde)) + 1, you = G.series.find(s => s.ronde === nRondes - 1).winner, revele = [];
-        for (const s of G.series) revele[s.i] = s.feuilles.length;
-        ouvrirSeries({ series: G.series, nRondes, rondes: ['Premier tour', 'Deuxième tour', 'Demi-finales', 'Finale de la Coupe Stanley'], you, depuis: { ronde: nRondes - 1, revele }, onTermine: () => {},
+        const nRondes = Math.max(...G.series.map(s => s.ronde)) + 1, ronde = eliminee ? 0 : nRondes - 1, sienne = G.series.find(s => s.ronde === ronde), revele = [];
+        const you = !eliminee ? sienne.winner : sienne.winner === sienne.A ? sienne.B : sienne.A;
+        for (const s of G.series) revele[s.i] = s.ronde <= ronde ? s.feuilles.length : 0;
+        ouvrirSeries({ series: G.series, nRondes, rondes: ['Premier tour', 'Deuxième tour', 'Demi-finales', 'Finale de la Coupe Stanley'], you, depuis: { ronde, revele }, onTermine: () => {},
           ctx: { esc: t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), teamLabel, teamShort, tagCourt, logo: getTeamLogoHtml, band: getTeamBand, mug: headshotHtml } });
-      });
+      }, eliminee);
+      // Éliminé au premier tour : les sept autres séries se lisent, aucun nom coupé.
+      await rouvrir(true);
+      for (const [w, h] of [[320, 640], [390, 844], [844, 390], [768, 1024], [1366, 768]]) {
+        await page.setViewportSize({ width: w, height: h });
+        const c = await page.$$eval('#hubModal .hub-sr-nom', l => ({ n: l.length, coupes: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }));
+        if (c.n !== 14 || c.coupes.length) errors.push(`les autres séries, éliminé, à ${w} px : ${JSON.stringify(c)}`);
+      }
+      await rouvrir(false);
       for (const [w, h] of [[390, 844], [844, 390], [768, 1024], [1366, 768]]) {
         await page.setViewportSize({ width: w, height: h });
         await page.waitForTimeout(250);

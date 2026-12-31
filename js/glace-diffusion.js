@@ -192,10 +192,15 @@ export function lesDevoirs(f) {
     : d < 0 ? `Il en manque ${d === -1 ? 'un' : -d}. ${reste}` : d === 0 ? 'Égal. Le prochain but vaut cher.' : d === 1 ? 'Un but d\'avance, c\'est rien.' : `${d} buts d'avance. Personne regarde le tableau.`;
   return { genre: 'devoirs', type: 'liste', titre: `Au tableau ${s.de}`, cases: true, lignes: l.length ? l.slice(0, 3) : [{ eq, gros: P[eq] > P[o] ? 'Refaire la même chose' : 'Tirer, tirer, tirer', petit: `${nb(T[eq], 'tir')} contre ${T[o]}` }], dit };
 }
-/* Rien de neuf à raconter ? Deux plans suffisent : jamais la même histoire deux fois de suite, ni ce que l'analyse vient de dire. */
+/*
+ * Rien de neuf à raconter ? Deux plans suffisent : jamais la même histoire deux fois de suite, ni ce que l'analyse vient de dire. Celle du
+ * dernier entracte peut être loin derrière : un match sans histoire à l'entracte laisse quand même son avant-match et son chiffre.
+ */
+const DE_L_ENTRACTE = ['but', 'gardien', 'duel', 'vedette', 'mises'];   // les autres servent aussi au chiffre du match
 export function entrePeriodes(f) {
   const a = lAnalyse(f), dits = a.lignes.map(l => l.genre).filter(g => g !== 'tirs');
-  return [a, choisirHistoire(piecesDEntracte(f).filter(q => !f.vus.slice(-3).includes(q.genre) && !dits.includes(q.genre)), f.vus), lesDevoirs(f)].filter(Boolean);
+  const vues = [...f.vus.slice(-3), f.vus.findLast(g => DE_L_ENTRACTE.includes(g)), ...dits];
+  return [a, choisirHistoire(piecesDEntracte(f).filter(q => !vues.includes(q.genre)), f.vus), lesDevoirs(f)].filter(Boolean);
 }
 
 /* ---------- l'après-match ---------- */

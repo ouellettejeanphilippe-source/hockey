@@ -31,7 +31,7 @@ import { motDuRang, niveauDuCoach } from './coachs-reels.js';
 import { nomDuNiveau, niveauDe, groupeDuJoueur as groupeDe } from './niveaux.js';
 import { PRIX_PIECE } from './actes.js';
 import { lignesDeLaPiece, motsDeStats } from './impact.js';
-import { cartonDe, varsEquipe } from './repechage.js';
+import { cartonDe, imprimeDe, varsEquipe } from './repechage.js';
 import { carteHtml, carteDePiece, pochetteHtml, dosDeJeu, dosDeCarton, serieDe, photoAction, photoCouchee, cadrePhoto, cadrePhotoCouchee } from './cartes.js';
 import { troisEtoiles } from './entracte.js';
 import { getTeamBand, getTeamLogoHtml, couleurVive } from './logos.js';
@@ -76,7 +76,7 @@ const maj = s => s.charAt(0).toUpperCase() + s.slice(1);
 const jambes = ps => (ps.length ? Math.round(ps.reduce((a, p) => a + energieDe(p), 0) / ps.length) : 100);
 const jambesDe = p => Math.round(p.p === 'G' ? jambesGardien(p) : energieDe(p));
 const carteJ = p => `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${cartonDe(p, { rar: editionDe(p) })}</span>`;
-const carteP = cle => `<span class="rn-c">${carteDePiece(cle, { lecture: true, statique: true })}</span>`;
+const carteP = (cle, texteHtml = '') => `<span class="rn-c">${carteDePiece(cle, { lecture: true, statique: true, texteHtml })}</span>`;
 /* Les trois marches d'une pièce, en points. */
 const points = marche => `<span class="rn-or">${'●'.repeat(marche)}</span><span class="rn-gris">${'○'.repeat(3 - marche)}</span>`;
 /* Le même compte au demi-point, du premier choix au résultat. */
@@ -137,7 +137,120 @@ export const sceneAttente = (mot, fait = null) => `<main class="rn-milieu rn-att
 export const sceneHorsReseau = () => `<main class="rn-milieu rn-attente rn-hors-reseau" role="alert"><span>Pas de réseau : des saisons manquent pour ouvrir les vestiaires.</span><small class="rn-gris">Ça repart seul quand le réseau revient.</small></main>${bas(bt('Menu', 'quitter'), bt('Réessayer', 'reessayer', { cls: 'go' }))}`;
 /* La même carte au départ, dans le tirage du Club et à l'Album. */
 const clubDuCoach = x => esc(clubMot({ t: x.tag, s: x.saison }));
-const carteDuCoachHtml = x => carteHtml({ cle: 'coach', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: clubDuCoach(x),
+// Portraits d’archives de ces entraîneurs comme joueurs. Aucun rapprochement
+// de noms à l’affichage. Les autres cartes gardent le dessin de la philosophie.
+const PHOTOS_DU_BANC = {
+  "Adam Foote": 8456283,
+  "Adam Oates": 8449951,
+  "Al Arbour": 8444955,
+  "Al Sims": 8451364,
+  "Alex Delvecchio": 8445865,
+  "Andrew Brunette": 8459596,
+  "Barclay Plager": 8448155,
+  "Barry Melrose": 8449555,
+  "Bill Barber": 8445252,
+  "Bill White": 8449389,
+  "Bob Berry": 8445072,
+  "Bob Boughner": 8455666,
+  "Bob Gainey": 8446998,
+  "Bob Pulford": 8448227,
+  "Brad Park": 8450206,
+  "Brent Sutter": 8451794,
+  "Brian Sutter": 8451799,
+  "Bryan Trottier": 8451965,
+  "Butch Goring": 8447296,
+  "Charlie Burns": 8445289,
+  "Colin Campbell": 8445893,
+  "Craig Berube": 8445440,
+  "Craig Hartsburg": 8447667,
+  "Craig MacTavish": 8449020,
+  "Craig Patrick": 8448093,
+  "Craig Ramsay": 8450640,
+  "Curt Fraser": 8446957,
+  "Dale Hunter": 8448117,
+  "Dan Bylsma": 8455763,
+  "Dan Maloney": 8449104,
+  "Darryl Sutter": 8451801,
+  "Dave Lewis": 8448811,
+  "Dave Lowry": 8448834,
+  "Dave Tippett": 8451911,
+  "Dean Evason": 8446743,
+  "Denis Savard": 8451146,
+  "Derek King": 8448489,
+  "Dirk Graham": 8447345,
+  "Doug Risebrough": 8450845,
+  "Doug Weight": 8458361,
+  "Duane Sutter": 8451800,
+  "Eddie Johnston": 8450005,
+  "Eddie Olczyk": 8449973,
+  "Floyd Smith": 8449074,
+  "George Armstrong": 8444971,
+  "Gerard Gallant": 8447001,
+  "Gerry Cheevers": 8449853,
+  "Glen Hanlon": 8447505,
+  "Glen Sather": 8448788,
+  "Greg Gilbert": 8447169,
+  "Guy Carbonneau": 8446036,
+  "Guy Charron": 8446044,
+  "Jacques Lemaire": 8448756,
+  "Jean-Guy Talbot": 8449214,
+  "Jim Schoenfeld": 8451241,
+  "Joe Sacco": 8451093,
+  "Joel Quenneville": 8450633,
+  "John Anderson": 8444944,
+  "Keith Magnuson": 8449032,
+  "Ken Schinkel": 8448923,
+  "Kevin Dineen": 8446423,
+  "Kevin Lowe": 8448884,
+  "Kirk Muller": 8449740,
+  "Larry Robinson": 8450936,
+  "Lindy Ruff": 8451053,
+  "Lorne Henning": 8447740,
+  "Lou Angotti": 8444952,
+  "Luke Richardson": 8450824,
+  "Manny Malhotra": 8467334,
+  "Marco Sturm": 8464979,
+  "Mario Tremblay": 8451959,
+  "Martin St. Louis": 8466378,
+  "Mike Kitchen": 8448498,
+  "Mike Milbury": 8449617,
+  "Mike Murphy": 8449744,
+  "Mike Sullivan": 8458155,
+  "Orland Kurtenbach": 8447252,
+  "Pat Quinn": 8448240,
+  "Patrick Roy": 8451033,
+  "Paul Holmgren": 8447934,
+  "Paul MacLean": 8448981,
+  "Phil Esposito": 8446722,
+  "Phil Goyette": 8446623,
+  "Phil Housley": 8447989,
+  "Randy Carlyle": 8445938,
+  "Randy Cunneyworth": 8446261,
+  "Red Berenson": 8445067,
+  "Rick Kehoe": 8448420,
+  "Rick Tocchet": 8451925,
+  "Robbie Ftorek": 8446978,
+  "Rod Brind'Amour": 8445735,
+  "Ron Low": 8448891,
+  "Ron Stewart": 8449192,
+  "Ryan Craig": 8470065,
+  "Scott Arniel": 8445088,
+  "Scott Gordon": 8447291,
+  "Steve Kasper": 8448411,
+  "Steve Ludzik": 8448859,
+  "Ted Green": 8447406,
+  "Ted Harris": 8446717,
+  "Terry Crisp": 8445816,
+  "Terry O'Reilly": 8450075,
+  "Tom Rowe": 8451028,
+  "Tony Granato": 8447350,
+  "Travis Green": 8456430,
+  "Trent Yawney": 8452556,
+  "Wayne Cashman": 8446002,
+  "Wayne Gretzky": 8447400
+};
+const carteDuCoachHtml = (x, lire = false) => carteHtml({ cle: 'coach', illustration: x.cle, portrait: PHOTOS_DU_BANC[x.n],
+  texteHtml: lire ? esc([COACHS[x.cle].mot, motDuRang(x.cle, x.rang), PHOTOS_DU_BANC[x.n] ? 'Photo comme joueur' : 'Illustration du style de jeu'].join(' · ')) : '', niveau: niveauDuCoach(x.rang) - 1, genreCarte: 'synergie', ico: COACHS[x.cle].ico, nomHtml: esc(x.n), typeHtml: clubDuCoach(x),
   statique: true, lecture: true, style: varsCarton(getTeamBand(x.tag, x)) });
 /* Une lecture d'un trait : le bilan et le solde. */
 const trait = (nom, html) => milieu(html, 'rn-lecture rn-trait', nom);
@@ -478,7 +591,7 @@ function pieceDuPlan(S, k, { n, marche, compte, seuil, effet }, retenue) {
   if (!retenue) return { bouton };
   const joueurs = signesDe(S).map(p => [p, apportDe(k, p)]).filter(([, a]) => a > 0).sort((a, b) => b[1] - a[1]);
   const liste = joueurs.map(([p, a]) => `<span>${esc(p.n)}<b>+${chiffre(a)}</b></span>`).join('');
-  const fiche = `<section class="rn-detail-plan rn-t" aria-live="polite"><div>${carteP(k)}<div><h2>${esc(P.nom)}</h2>${impact}
+  const fiche = `<section class="rn-detail-plan rn-t" aria-live="polite"><div>${carteP(k, `${compte} · ${manque}<br>${impact}`)}<div><h2>${esc(P.nom)}</h2>${impact}
     <div>${compte} · ${manque}</div></div></div><h3>Compte ${esc(P.qui)}</h3>${liste || 'Personne chez toi ne compte encore.'}</section>`;
   return { bouton, fiche };
 }
@@ -1617,7 +1730,7 @@ const enveloppe = (t, mot, metal, saison) => `<span class="rn-c rn-env" style="-
 export function ceQuiSort(S, V) {
   const R = S.R, O = V.ouverture, a = R.apres;
   const joueur = p => { const ed = editionDe(p), niv = Math.max(0, niveauDe(p, S.donnees.shard(p.s).players));
-    return { palier: Math.min(4, Math.max(EDITIONS.indexOf(ed), niv)), mot: `${esc(nomDuNiveau(niv))} · ${esc(NOM_VARIANTE[ed])}`, face: carteJ(p), dos: `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${dosDeCarton(serieDe(p.s), ed)}</span>` }; };
+    return { palier: Math.min(4, Math.max(EDITIONS.indexOf(ed), niv)), mot: `${esc(nomDuNiveau(niv))} · ${esc(NOM_VARIANTE[ed])}`, face: carteJ(p), dos: `<span class="rn-c rn-cj" style="${varsEquipe(p)}">${dosDeCarton(serieDe(p.s), ed, false, imprimeDe(p))}</span>` }; };
   const piece = k => { const m = marcheDe(k, compteDe(k, signesDe(S))), P = PIECES[k];
     return { palier: m ? m + 1 : 0, mot: m ? `Chez toi : ${points(m)}` : `Compte ${esc(P.qui)}`, face: carteP(k), dos: `<span class="rn-c">${dosDeJeu({ niveau: P.cadre, genreCarte: P.genre })}</span>` }; };
   if (R.phase === 'portes' && R.portes.pochette) {
@@ -1849,7 +1962,7 @@ function philosophiesDuClub(m, voie) {
 function tirageDuClub(C, choisi) {
   const { actuel, apres, voie, achat, exemples } = C, nom = esc(COACHS[voie].nom);
   const effet = x => `${esc(COACHS[x.cle].nom)} · ×${virgule(x.maitrise)}<br>${esc(PIECES[PIECE_DU_COACH[x.cle]].nom)}`;
-  const carte = x => `<div class="ct-carte" data-coach="${esc(x.id)}"><span class="rn-c">${carteDuCoachHtml(x)}</span><div><b>${esc(x.n)}</b><small>${clubDuCoach(x)}<br>${effet(x)}</small></div></div>`;
+  const carte = x => `<div class="ct-carte" data-coach="${esc(x.id)}"><span class="rn-c">${carteDuCoachHtml(x, true)}</span><div><b>${esc(x.n)}</b><small>${clubDuCoach(x)}<br>${effet(x)}</small></div></div>`;
   if (!actuel) {
     const exemple = exemples?.[voie]?.exemple;
     return titreDuClub(`Exemple · ${nom}`, 'Tirage au départ') + (exemple ? carte(exemple) : exemples === false

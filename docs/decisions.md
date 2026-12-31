@@ -8,6 +8,10 @@ Douze cases indépendantes ne demandent aucun choix : on met la meilleure carte 
 
 Une seule de la même carte : à six places, un doublon ne sert à rien. Le lot de départ a donc quinze cartes différentes, et une pochette n'offre que du neuf.
 
+### Le détail des séries du 82-0 en rangées (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Les quinze séries étaient toutes dépliées sous l'arbre, plus de 6 000 pixels de haut au téléphone ; chacune tient maintenant sur une rangée, environ 1 500 en tout. La maquette dépliait la rangée sur place : c'était un accordéon, que JP a banni (28 oct. 2026). La rangée ouvre donc une fenêtre, comme le sommaire d'un match, et ta dernière série n'est plus ouverte d'avance. Rien n'est retiré : les noms complets et leur lien, le récit et les matchs sont dans la fenêtre.
+
 ### L'écran du champion du 82-0 (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Gagner la Coupe, le plus gros moment du mode, tenait en une ligne verte et sept pointages sur un écran noir. L'écran porte maintenant l'écusson dans l'or, la fiche des séries, le parcours, les meilleurs joueurs et la finale. Il ne vient que si tu gagnes ; JP n'a pas retenu l'écran de défaite proposé avec.
