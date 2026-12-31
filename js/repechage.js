@@ -157,14 +157,17 @@ export function pastilleNiveau(p) {
  * et dans la fiche. o : { nomClasse, clubClasse, eclat, debout (la carte couchée à l'endroit, la fiche) }
  */
 const sansTaille = html => html.replace(/ style="width:\d+px;height:\d+px;object-fit:contain"/, '');
+export function imprimeDe(p) {
+  const b = getTeamBand(p.t, p);
+  return { saison: p.s, cle: getPlayerKey(p), encres: [b.bg, b.plaque || b.stripe, b.stripe === b.plaque ? b.ink : b.stripe] };
+}
 export function cartonDe(p, o = {}) {
   // `rar` : l'édition tirée (un pack, le classeur) passe avant celle de la saison — on signe la carte qu'on a pigée.
   const rarete = o.rar || rareteJoueur(p);
   const traits = traitsAEdition(p, o.rar);
   const cle = getPlayerKey(p);
-  const bande = getTeamBand(p.t, p);
   return cartonHtml({
-    saison: p.s, joueur: p.n, equipe: TEAMFULL[p.t] || p.t, cle, encres: [bande.bg, bande.plaque || bande.stripe, bande.stripe === bande.plaque ? bande.ink : bande.stripe],
+    ...imprimeDe(p), joueur: p.n, equipe: TEAMFULL[p.t] || p.t,
     serie: serieDe(p.s), edition: rarete, portraitHtml: headshotHtml(p), actionSrc: photoAction(p), cadre: cadrePhoto(p),
     couchee: photoCouchee(p), cadreCouche: cadrePhotoCouchee(p), debout: o.debout,
     pos: esc(positionLabel(p)), posClasse: positionClass(p),

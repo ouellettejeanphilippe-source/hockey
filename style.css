@@ -1749,7 +1749,16 @@ a.spin-club:hover { background: var(--fond-2); }
 .carton > * { position: absolute; }
 /* Le dessin imprimé prend la place du recto dès que la photo et les encres sont prêtes.
    Le haut reste réservé aux indications du jeu. */
-.carton > carte-imprimee { inset: 0; pointer-events: none; z-index: 4; }
+:is(.carton, .cc-carte) > carte-imprimee:empty:not([data-secours]) {
+  background: var(--team-band, var(--noir)); box-shadow: inset 0 0 0 1cqw var(--team-stripe, white); z-index: 9;
+}
+:is(.carton, .cc-carte)[data-verso] > carte-imprimee canvas,
+.cc-carte[data-collection] > carte-imprimee canvas { display: block; width: 100%; height: 100%; }
+.cc-carte[data-collection] > :is(.carton-orne, .carton-photo, .carton-nom, .carton-club, .carton-deco),
+[data-verso] > :is(.carton-orne, .carton-deco) { opacity: 0; }
+.cc-carte[data-collection] > :is(.carton-pos, .cj-gemme, .cj-ruban, .carton-tirage, .carton-imprime, .carton-lueur, .carton-cadre, .carton-fini),
+[data-verso] > :is(.carton-lueur, .carton-fini, .carton-cadre) { z-index: 5; --ep: 1cqw; }
+:is(.carton, .cc-carte) > carte-imprimee { inset: 0; pointer-events: none; z-index: 4; }
 .carton[data-collection] > carte-imprimee { background: var(--noir); }
 .carton[data-collection] > carte-imprimee canvas { position: absolute; inset: 6% 0 0; width: 100%; height: 94%; }
 .carton[data-collection] > :is(.carton-orne, .carton-photo, .carton-nom, .carton-club, .carton-deco) { opacity: 0; }
@@ -3386,6 +3395,13 @@ a.spin-club:hover { background: var(--fond-2); }
   padding: var(--esp-2); overflow-y: auto; overscroll-behavior: contain; border-radius: 2.5% / 1.8%; background: var(--v-fond);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--v-encre) 22%, transparent), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
+.fc-verso[data-dessin] .cjv-panneau {
+  inset: var(--bande-haute) var(--retrait) var(--bande-basse); border-radius: 0; box-shadow: none;
+}
+.fc-verso[data-dessin] .cjv-nom { font-family: var(--police-serie), var(--display); font-weight: normal; }
+.fc-verso:is([data-dessin="2"], [data-dessin="5"]) .cjv-table-wrap { border-block: 3px double currentColor; }
+.fc-verso:is([data-dessin="3"], [data-dessin="6"]) .cjv-tete { border-left: 5px solid var(--team-stripe); padding-left: var(--esp-2); }
+.fc-verso:is([data-dessin="4"], [data-dessin="7"]) .cjv-table tbody tr:nth-child(odd) { background: color-mix(in srgb, currentColor 8%, transparent); }
 .cjv-panneau > * { flex-shrink: 0; }
 .fc-verso:is(.tc-rare, .tc-legendaire) { --v-marge: 6%; }
 .fc-verso:is(.tc-peu, .tc-hors) { --para: #b9c6d2; }
@@ -4800,7 +4816,14 @@ table.tbl tbody tr:last-child td { border-bottom: 0; }
 }
 .cs-glace.cs-jeu::before { background: var(--tc-motif), linear-gradient(color-mix(in srgb, var(--band) 22%, transparent), color-mix(in srgb, var(--band) 6%, transparent)); }
 .cs-jeu .carton-photo::after { display: none; }
-.tcj-art { position: absolute; left: 0; right: 0; top: 15cqw; bottom: 0; display: grid; place-items: center; color: color-mix(in srgb, var(--band) 70%, black); }
+.tcj-dessin { display: block; background-size: 400% 400%; background-repeat: no-repeat; }
+.tcj-art .tcj-dessin { position: absolute; inset: 0; }
+.tcj-dessin > img {
+  width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit;
+  background: linear-gradient(white, color-mix(in srgb, var(--band) 22%, white));
+}
+.tc[data-carte="coach"] .tcj-art { border-radius: 9% 9% 0 0; overflow: hidden; }
+.tcj-art { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: grid; place-items: center; color: color-mix(in srgb, var(--band) 70%, black); }
 .cs-jeu .tcj-art .tc-art-ico { font-size: 30cqw; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
 /* Une carte de jeu garde sa fenêtre à toutes les éditions : son dessin n'est pas une photo qui sort du cadre. */
 .cs-glace.cs-jeu:is(.tc-rare, .tc-legendaire)::before { display: block; }
@@ -4814,6 +4837,13 @@ table.tbl tbody tr:last-child td { border-bottom: 0; }
  */
 .tc-face { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 4.5% / 3.2%; background: none; color: inherit; font: inherit; text-align: inherit; }
 button.tc-face { cursor: pointer; }
+.lecture-du-dos {
+  width: min(86vw, 56dvh, 340px); margin: auto; padding: 0; border: 0;
+  background: transparent; color: var(--blanc); text-align: center; overflow: visible;
+}
+.lecture-du-dos::backdrop { background: color-mix(in srgb, var(--noir-pur) 80%, transparent); }
+.lecture-du-dos > .btn { margin-top: var(--esp-2); min-width: 50%; }
+.lecture-du-dos .tc-texte { flex: none; font-size: var(--t-3); overflow-wrap: anywhere; }
 button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset: 2px; }
 .tc-face.tourne-1 { animation: cj-tourne-1 0.2s ease-in forwards; }
 .tc-face.tourne-2 { animation: cj-tourne-2 0.34s var(--e-ressort); }
@@ -4838,7 +4868,8 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
   background: var(--band); color: var(--ink); clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
   font: 800 6.4cqw/1.05 var(--display); letter-spacing: 0.04em; text-transform: uppercase;
 }
-.tcv-tete > .tcj-ico { flex: none; display: grid; place-items: center; width: 10cqw; height: 10cqw; border-radius: 50%; background: white; font-size: 6.4cqw; box-shadow: 0 0 0 0.8cqw var(--stripe); }
+.tcv-corps > .tcj-dessin { margin: auto 0 0; aspect-ratio: 1; border: 1cqw double var(--band); }
+.tcv-tete > .tcj-dessin { flex: none; width: 17cqw; height: 17cqw; border-radius: 50%; background-color: white; font-size: 6.4cqw; box-shadow: 0 0 0 0.8cqw var(--stripe); }
 .tcv-nom { min-width: 0; overflow-wrap: anywhere; }
 .tcv-pied {
   flex: none; display: flex; justify-content: space-between; gap: var(--esp-2); margin-top: auto; padding-top: 1.4cqw;
