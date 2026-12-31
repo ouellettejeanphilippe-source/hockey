@@ -17,7 +17,7 @@
 import { CARTES, REGLE, DU_BADGE } from './combat.js';
 
 /* Les chiffres : les cartes d'une pochette, la chance qu'une des cartes soit une charge d'adjoint, le plancher du coup de pouce. */
-export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 2, PAR_POCHETTE: 3, P_CHARGE: 0.25, GARANTIE_NIVEAU: 3 };
+export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 1, PAR_POCHETTE: 3, P_CHARGE: 0.25, GARANTIE_NIVEAU: 3 };
 /* Tout ce qui sort d'une pochette : les cartes de jeu, à condition, et les huit cartes de badge (JP, 14 déc. 2026 : *par les pochettes, comme les autres*). */
 export const A_COLLECTIONNER = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'jeu' || CARTES[k].sorte === 'cond' || DU_BADGE.has(k));
 /* Le niveau de chaque carte d'une pochette : ◆ à ◆◆◆◆◆, dans cet ordre. */
@@ -50,13 +50,11 @@ export const BONUS = {
   plus: { nom: 'Une carte de plus', dit: 'Ta prochaine pochette a une carte de plus.', gagne: 'Gagné en gagnant un gros match aux cartes.' },
   garantie: { nom: 'Le coup de pouce', dit: `Ta prochaine pochette a une carte ${'◆'.repeat(COLLECTION.GARANTIE_NIVEAU)} ou mieux.`, gagne: 'Gagné en tenant un objectif du proprio à la fin d\'un quart.' },
 };
-/* Le lot de départ, donné une fois : quatorze cartes de niveau ◆ et ◆◆, des doublons compris, de quoi bâtir un premier paquet. */
-// V36 (docs/refonte-v36-banque-de-cartes.md § 5, amendé à la partie 11) : les sept générales du jeu à forces égales (l'ouverture et la
-// mi-période), deux Tableau pour l'ouverture, deux Dégagement pour le désavantage, puis une carte pour la zone, ta zone, l'avantage
-// et la réponse ; rien pour après ton but, le coup, la fin de match ni la prolongation. Quinze cartes.
-const LOT_DE_DEPART = ['deuxun', 'deuxun', 'entree', 'sortie', 'pointe', 'relais', 'echecavant', 'premiere', 'premiere', 'miseenjeu', 'couvrir', 'deviation', 'degagement', 'degagement', 'riposte'];
+/* Le lot de départ, donné une fois : quinze cartes différentes de niveau ◆ et ◆◆. */
+// Un deck de six cartes différentes (30 déc. 2026) : six dorées, et trois de chaque autre couleur, pour que les quatre idées se jouent dès le premier soir.
+const LOT_DE_DEPART = ['deuxun', 'entree', 'sortie', 'pointe', 'deviation', 'riposte', 'relais', 'premiere', 'miseenjeu', 'couvrir', 'degagement', 'decalage', 'echecavant', 'plombier', 'bousculer'];
 
-/* Le paquet de départ d'une run · bêta (JP, 12 déc. 2026) : le lot de départ, le même pour toutes les runs, deux au plus de la même carte. */
+/* Le paquet de départ d'une run · bêta (JP, 12 déc. 2026) : le lot de départ, le même pour toutes les runs. */
 export const paquetDeDepart = () => LOT_DE_DEPART.reduce((p, cle) => ({ ...p, [cle]: Math.min(COLLECTION.PAR_CARTE, (p[cle] || 0) + 1) }), {});
 
 const nivDe = cle => CARTES[cle].niveau || 1;
@@ -132,12 +130,14 @@ function niveauTire(de, plancher = 1) {
  * niveau ; un niveau que l'étage n'a pas prend le plus proche qu'il a (une pointue est ◆◆◆ ou ◆◆◆◆). `barbe` : La barbe peut sortir
  * (le quart IV et les séries : elle ne se joue qu'en séries). Sans `etage` (hors de la run), toute la banque, comme avant.
  * `familles` : les familles pointues ouvertes (FAMILLES_POINTUES) ; une pointue d'une famille fermée ne sort pas. null : toutes.
+ * `sauf` : les cartes que la run a déjà ; un deck en veut six différentes, donc la pochette n'offre que du neuf, tant qu'il en reste.
  */
-export function tirerLesCartes(J, de, { n = COLLECTION.PAR_POCHETTE, plancher = 1, bonus = null, etage = null, barbe = true, familles = null } = {}) {
+export function tirerLesCartes(J, de, { n = COLLECTION.PAR_POCHETTE, plancher = 1, bonus = null, etage = null, barbe = true, familles = null, sauf = null } = {}) {
   const B = bonus || { plus: 0, garantie: 0 }, total = n + (B.plus > 0 ? 1 : 0), garantie = B.garantie > 0;
   if (B.plus > 0) B.plus--;
   if (garantie) B.garantie--;
   const charge = de() < COLLECTION.P_CHARGE ? 1 + Math.floor(de() * (total - 1)) : -1;
+  const deja = sauf && new Set(sauf);
   return Array.from({ length: total }, (_, i) => {
     if (i === charge) {
       let r = de(), cle = CHANCES_DU_BANC[CHANCES_DU_BANC.length - 1][0];
@@ -145,11 +145,13 @@ export function tirerLesCartes(J, de, { n = COLLECTION.PAR_POCHETTE, plancher = 
       return { adjoint: cle };
     }
     const e = etage == null ? null : etageTire(de, etage);
-    const banque = A_COLLECTIONNER.filter(k => (e == null || etageDe(k) === e) && (barbe || k !== 'barbe') && (!familles || !familleDe(k) || familles.includes(familleDe(k))));
+    const permise = A_COLLECTIONNER.filter(k => (e == null || etageDe(k) === e) && (barbe || k !== 'barbe') && (!familles || !familleDe(k) || familles.includes(familleDe(k))));
+    const neuves = deja ? permise.filter(k => !deja.has(k)) : [], banque = neuves.length ? neuves : permise;
     // Le niveau que l'étage a, le plus proche du tiré (à égalité, le plus haut) ; la banque épurée n'a plus de ◆◆◆◆◆.
     const voulu = niveauTire(de, garantie && i === 0 ? Math.max(plancher, COLLECTION.GARANTIE_NIVEAU) : plancher);
     const niv = [...new Set(banque.map(nivDe))].sort((a, b) => Math.abs(a - voulu) - Math.abs(b - voulu) || b - a)[0], du = banque.filter(k => nivDe(k) === niv);
     const cle = du[Math.floor(de() * du.length)];
+    if (deja) deja.add(cle);
     return { cle, niv, sort: ajouter(J, cle), n: J.cartes[cle].n };
   });
 }

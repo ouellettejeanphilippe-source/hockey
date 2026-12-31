@@ -13,7 +13,7 @@ import { jouerLaRun, rouvrir } from './lib/run_robot.mjs';
 import { figer, matchACartes, cranDeLaLigue, ficheAuxCartes, RUN } from '../js/run.js';
 import { habillerLaLigue } from '../js/rogue.js';
 import { NOM_VARIANTE } from '../js/rarete.js';
-import { cartonDeFin } from '../js/plan.js';
+import { cartonDeFin } from '../js/deck.js';
 
 /* 1. Le cran, contre l'habillage : trois joueurs de valeurs 3, 2, 1 (le haut, le milieu, le bas d'un club). */
 const mots = [];

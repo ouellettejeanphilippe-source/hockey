@@ -20,7 +20,7 @@
  *                         défenseurs pincent
  *   la mise en jeu        le centre tient le bâton (sans le bouton : la chute, c'est ton avantage ; `MISE`) vers le
  *                         coéquipier où il veut l'envoyer : son défenseur le plus souvent, sinon l'ailier de la bande
- *   les tirs de barrage   le tireur fonce et lance de l'enclave (le tir de punition pareil)
+ *   les tirs de barrage   le tireur fonce, feinte et tire de l'autre côté (le tir de punition pareil)
  *   l'avantage numérique  le parapluie ; en désavantage, la boîte
  *   les défenseurs        reculent face au porteur qui descend sur eux ; ne se laissent jamais déborder : entre
  *                         l'attaquant le plus avancé et leur filet, à un écart qui grandit avec sa vitesse (`duBonCote`) ;
@@ -657,6 +657,13 @@ function cycler(etat, s, memo, a, but, u, miens, adv, pression) {
   memo.dirX = e.x; memo.dirY = e.y;
   return { ...e, x: e.x * k, y: e.y * k };
 }
+/*
+ * AUX TIRS DE BARRAGE, L'ORDI FEINTE (31 déc. 2026) : il fonçait et tirait droit, un tir que le gardien arrête 97 fois sur cent ; une séance a
+ * pris 149 tireurs, et la tienne était presque gagnée d'avance. Ton geste à toi (`mesure_maniement`) : à `des` m, la feinte (Y) d'un côté,
+ * `attend` s, puis le tir de l'autre, penché de `vise`. Au bâton (d'un côté puis de l'autre), essayé : il dérivait trop large, 1 %.
+ */
+const BARRAGE = { des: [6, 8], attend: [0.25, 0.4], vise: [0.5, 1], travers: 0.6 };
+const entre = (etat, [min, max]) => min + etat.de() * (max - min);
 const JEU_IA = { loin: 9, pres: 4, part: 0.5, duree: 0.35, travers: 0.8 };
 /*
  * L'AVANTAGE NUMÉRIQUE (le lot 6 ; mesuré, il ne valait rien : le club à cinq marquait 0,9 fois son rythme à forces
@@ -711,9 +718,9 @@ function faireLeTour(etat, s, memo, a, but, u, miens, adv, pression) {
  * plus, à `angle` rad au plus de l'axe du filet, le couloir ouvert (personne à `couloir` m de la ligne, sur ses `jusqua`
  * premiers). Il lance aussi à moins de `pres` m, ou pressé à `presse` m jusqu'à `presseLoin` m. Le coin : à `coinProf` m de
  * la ligne des buts, à plus de `coinLarge` m de l'axe. La charge du tir monte de `chargeMin` à `chargeMax` entre `chargeDe` et
- * `chargeDe` + `chargeSur` m. Aux tirs de barrage, il lance à `barrage` m, chargé de `barrageCharge`. Le filet désert, du centre, personne à `vide` m de la ligne.
+ * `chargeDe` + `chargeSur` m. Le filet désert, du centre, personne à `vide` m de la ligne.
  */
-const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, barrage: 7.5, barrageCharge: 0.35, vide: 1 };
+const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, vide: 1 };
 // Près du filet, elle ne monte pas à `POIGNET.a` (js/physique.js) : c'est le poignet, sans charge ; de loin, le frappé.
 const chargeDuTir = dBut => clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.chargeSur, LANCER_IA.chargeMin, LANCER_IA.chargeMax);
 /*
@@ -895,9 +902,16 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
   const enAvantage = M && penalisesDe(etat, autre(s.equipe)) > penalisesDe(etat, s.equipe);
   const fusillade = M && M.ronde;
   const couloir = couloirOuvert(R.x, R.y, but.x, but.y, adv, LANCER_IA.couloir, LANCER_IA.jusqua);
-  // Les tirs de barrage, le tir de punition : foncer, lancer de l'enclave.
+  // Les tirs de barrage, le tir de punition : foncer, puis tromper le gardien (`BARRAGE`).
   if (fusillade) {
-    if (dBut < LANCER_IA.barrage) return charger(memo, s, but, a, LANCER_IA.barrageCharge, etat);
+    const B = fusillade.plan ||= { cote: etat.de() < 0.5 ? -1 : 1, des: entre(etat, BARRAGE.des), attend: entre(etat, BARRAGE.attend), vise: entre(etat, BARRAGE.vise) };
+    if (B.t0 == null && dBut < B.des) { B.t0 = etat.t; return { x: a, y: -B.cote * BARRAGE.travers, feinte: true }; }
+    if (B.t0 != null) {
+      if (etat.t - B.t0 < B.attend) return { x: a, y: -s.y * 0.25 };
+      const m = hyp(1, B.vise), x = a / m, y = B.cote * B.vise / m;
+      memo.tir = { reste: 0.02, x, y }; memo.dirX = x; memo.dirY = y;
+      return { x, y, tir: true };
+    }
     const e = vers(s, but.x - a * 4, (etat.de() - 0.5) * 2);
     memo.dirX = e.x; memo.dirY = e.y;
     return e;

@@ -126,9 +126,11 @@ async function repris(ecran, { arret, essai = 0, avant, fin, ...plus }) {
       if (arret ? neuf && /^(gel|degagement)$/.test(e.arret.genre || '') && M.tirs.A + M.tirs.B >= 4 : !e.arret && !e.mej && k > 60 * (50 + 7 * essai)) break;
     }
     if (!arret) for (const G of e.gardiens) { G.arrets = 10; G.contre = 0; }   // de quoi dire, à coup sûr : « 10 arrêts, aucun but »
+    if (arret && M.fini && !autre) return null;   // aucun sifflet du tout, deux matchs sur trente (PR 890) : un autre match
     M.humain = H; g.etat = arret && M.fini && autre ? JSON.parse(autre) : figer(e);
     return JSON.stringify(g);
   }, { arret, essai, fin });
+  if (!garde) { await ctx.close(); return repris(ecran, { arret, essai, avant, fin, ...plus }); }
   await ctx.addInitScript(m => { if (!sessionStorage.getItem('__mis')) { localStorage.setItem('cap82_glace_match', m); sessionStorage.setItem('__mis', '1'); } }, garde);
   await ouvrir(p, R);
   await p.evaluate(() => document.querySelector('[data-sg="reprendre"]').click());

@@ -337,17 +337,17 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
     recu && !encore && JSON.stringify(R0.charges) === '{"physio":2}' && R0.maudites.crampe === 1 && R0.comptes.gloria === 4 && R0.bonus.plus === 2 && R0.bonus.garantie === 3 && !R0.apres.bonusCarte && !('bonusBilan' in R0)
       && !auMatch.some(y => y.cle === 'crampe') && auMatch.find(y => y.cle === 'gloria').compte === 4,
     `charges ${JSON.stringify(R0.charges)} · maudites ${JSON.stringify(R0.maudites)} · comptes ${JSON.stringify(R0.comptes)} · bonus ${JSON.stringify(R0.bonus)}`);
-  const Rn = { cartes: true, phase: 'bureau', plan: {}, paquet: { deuxun: 2 }, achetees: {}, charges: {}, maudites: {}, comptes: {}, bonus: { plus: 0, garantie: 0 } }, Rf = { cartes: true, phase: 'fin', paquet: {} };
+  const Rn = { cartes: true, phase: 'bureau', deck: null, paquet: { deuxun: 2 }, achetees: {}, charges: {}, maudites: {}, comptes: {}, bonus: { plus: 0, garantie: 0 } }, Rf = { cartes: true, phase: 'fin', paquet: {} };
   exiger('une run neuve, ou finie, ne reçoit rien de la collection', !heriterDeLaCollection(Rn, vieille) && !heriterDeLaCollection(Rf, vieille) && JSON.stringify(Rn.charges) === '{}' && !('charges' in Rf));
-  // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent (deux au plus
+  // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent (une seule
   // par carte) ; une carte qu'aucune n'absorbe quitte la run ; une fois.
   { const { convertirLaRun } = await import('../js/run.js'), fs = await import('node:fs');
     const table = JSON.parse(fs.readFileSync(new URL('../data/cartes-absorbees.json', import.meta.url), 'utf8'));
     const Rv = { cartes: true, phase: 'bureau', paquet: { transversale: 1, deuxun: 2, michigan: 1, egal: 1 }, achetees: { transversale: 1, michigan: 1, egal: 1 }, comptes: { trentecinq: 3 }, maudites: {},
       enCours: { paquet: [{ cle: 'transversale' }] } };
     const cv = convertirLaRun(Rv, table), encore = convertirLaRun(Rv, table), neuve = convertirLaRun({ cartes: true, paquet: { deuxun: 2 }, achetees: {} }, table);
-    exiger('une run d\'avant l\'épuration : ses cartes parties deviennent celles qui les absorbent, deux au plus par carte ; la carte morte part ; une fois',
-      !!cv && JSON.stringify(Rv.paquet) === '{"deuxun":2,"relais":1}' && Rv.achetees.deuxun === 1 && Rv.achetees.relais === 1 && !Rv.achetees.michigan && cv.n === 2 && cv.parties === 1 && cv.devenues.includes('relais')
+    exiger('une run d\'avant l\'épuration : ses cartes parties deviennent celles qui les absorbent, une seule de la même ; la carte morte part ; une fois',
+      !!cv && JSON.stringify(Rv.paquet) === '{"deuxun":1,"relais":1}' && Rv.achetees.deuxun === 1 && Rv.achetees.relais === 1 && !Rv.achetees.michigan && cv.n === 2 && cv.parties === 1 && cv.devenues.includes('relais')
         && !('trentecinq' in Rv.comptes) && encore === null && neuve === null,
       cv ? `${cv.n} devenues (${cv.devenues.join(', ')}), ${cv.parties} partie ; paquet ${JSON.stringify(Rv.paquet)}` : 'rien converti'); }
   // Les cartes d'une pochette (js/collection.js `tirerLesCartes`) : un dé fixe sort la même carte, nouvelle puis doublon.
@@ -380,15 +380,15 @@ exiger('le genre se relit dans la partie, le titre vide prend celui du genre', p
   exiger('hors du paquet, elle ne grandit pas', !Rc.comptes.batonchanceux);
   nourrirLaRun(Rc, { r: { ...v, gagne: false }, ceinture: {} });
   exiger('une défaite brise Gloria', !Rc.comptes.gloria);
-  // LA CARTE MAUDITE (V35, mécanique 6) : le pacte signé se brise et fait entrer une maudite, qui prend un moment du plan ; l'aumônier la sort.
+  // LA CARTE MAUDITE (V35, mécanique 6) : le pacte signé se brise et fait entrer une maudite, qui prend une place du deck ; l'aumônier la sort.
   const Rp = run({ pacte: 1 });
   nourrirLaRun(Rp, { r: { ...v, collection: { entrees: ['crampe'], sorties: [], brisees: ['pacte'] } }, ceinture: {} });
-  exiger('le pacte signé se brise, sa maudite entre à la run, hors de tes cartes : elle prendra un moment du plan', !Rp.paquet.pacte && !Rp.achetees.pacte && Rp.maudites.crampe === 1 && !cartesDeLaRun(Rp).some(y => y.cle === 'crampe'));
+  exiger('le pacte signé se brise, sa maudite entre à la run, hors de tes cartes : elle prendra une place du deck', !Rp.paquet.pacte && !Rp.achetees.pacte && Rp.maudites.crampe === 1 && !cartesDeLaRun(Rp).some(y => y.cle === 'crampe'));
   nourrirLaRun(Rp, { r: { ...v, collection: { entrees: [], sorties: ['crampe'], brisees: [] } }, ceinture: {} });
   exiger('l\'aumônier sort la maudite pour de bon', !Rp.maudites.crampe);
-  // LE PLAN DE MATCH (V43) : une run d'avant garde toutes ses cartes, celles qui attendaient à l'atelier comprises, et un match à cartes commencé se rejoue du début ; une fois.
-  const Ra = run({ deuxun: 1 }, { achetees: { gloria: 1, riposte: 2 }, enCours: { graine: 'x' } }), prises = heriterDeLaCollection(Ra, null), un = JSON.stringify(Ra), attendu = Object.entries({ ...paquetDeDepart() }).reduce((a, [, k]) => a + k, 0);
-  exiger('une run d\'avant le plan de match garde toutes ses cartes, l\'atelier compris, et part d\'un plan d\'office ; une fois', prises === true && JSON.stringify(Ra.plan) === '{}' && !('enCours' in Ra) && Ra.paquet.gloria >= 1 && Ra.paquet.riposte >= 2 && nombreDeCartes(Ra) > attendu && !heriterDeLaCollection(Ra, null) && JSON.stringify(Ra) === un, `${nombreDeCartes(Ra)} cartes, le lot de départ en a ${attendu}`);
+  // UN DECK (V43, V49) : une run d'avant garde toutes ses cartes, celles qui attendaient à l'atelier comprises, et un match à cartes commencé se rejoue du début ; une fois.
+  const Ra = run({ deuxun: 1 }, { achetees: { gloria: 1, riposte: 2 }, enCours: { graine: 'x' }, plan: { marque: { cle: 'sortie' } } }), prises = heriterDeLaCollection(Ra, null), un = JSON.stringify(Ra), attendu = Object.entries({ ...paquetDeDepart() }).reduce((a, [, k]) => a + k, 0);
+  exiger('une run d\'avant le deck garde toutes ses cartes, l\'atelier compris, et part d\'un deck d\'office ; son plan s\'en va, une fois', prises === true && Ra.deck === null && !('plan' in Ra) && !('enCours' in Ra) && Ra.paquet.gloria >= 1 && Ra.paquet.riposte === 1 && nombreDeCartes(Ra) > attendu && !heriterDeLaCollection(Ra, null) && JSON.stringify(Ra) === un, `${nombreDeCartes(Ra)} cartes, le lot de départ en a ${attendu}`);
 }
 /*
  * UN TOURNOI SUR TABLE FINI SE DIT FINI (la revue du 21 déc. 2026 : le menu offrait « Continuer » à un tournoi qui avait son

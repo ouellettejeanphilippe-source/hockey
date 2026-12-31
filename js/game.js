@@ -1381,7 +1381,7 @@ function setupEvents() {
       const r = document.getElementById('runModal');
       if (!r) return false;
       // Dans cet ordre : la pause d'abord (elle est par-dessus tout), puis la page ouverte, puis seulement le menu pause.
-      const b = r.querySelector('[data-a="reprendre"]') || r.querySelector('button[data-a="plan-fermer"]') || r.querySelector('[data-a="quitter-plan"]') || r.querySelector('[data-a^="fermer-"]') || r.querySelector('[data-a="pause"]');
+      const b = r.querySelector('[data-a="reprendre"]') || r.querySelector('button[data-a="deck-fermer"]') || r.querySelector('[data-a="quitter-plan"]') || r.querySelector('[data-a^="fermer-"]') || r.querySelector('[data-a="pause"]');
       if (b) b.click();
       return true;
     },

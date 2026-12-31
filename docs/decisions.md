@@ -1,5 +1,13 @@
 # Décisions et règles fermes — l'historique complet
 
+### Six cartes, une idée (30 déc. 2026)
+
+JP, devant le plan à douze situations : *c'est trop d'options et de choix là, simplifier le système, vois le comme comment le petit deck de Marvel Snap force à avoir une stratégie pour vrai*. Sur trois maquettes : *Six cartes, une idée*.
+
+Douze cases indépendantes ne demandent aucun choix : on met la meilleure carte dans chacune. Six places pour douze situations obligent à en laisser aller, et une idée qui grandit de sa couleur récompense un deck qui va ensemble. Une même prime pour les quatre couleurs a été essayée d'abord : l'attaque gagnait toujours (71 % contre 44 à 47). Chaque idée a donc sa façon de gagner, prise d'un modèle connu : la guerre d'usure de Lanchester, la décroissance géométrique, le hasard à risque croissant, la réserve. Écartées : deux cartes par période, trois cartes multipliées. Le détail : docs/refonte-v49-petit-deck.md.
+
+Une seule de la même carte : à six places, un doublon ne sert à rien. Le lot de départ a donc quinze cartes différentes, et une pochette n'offre que du neuf.
+
 ### Le Rogue sur la base commune (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*, bouton « Au combat » abricot compris. La moitié des écrans du Rogue était déjà en ardoise ; Ce soir, le quart, le bilan, la pause, les pochettes et la fin restaient bruns, en boîtes et en capitales, avec trois couleurs de bouton. La cause : l'ardoise tenait à une liste d'écrans, et chacun redisait son bouton, son onglet et son panneau. La base est maintenant écrite une fois et ces copies sont parties. Le fond rouge d'un soir de duel est parti aussi : c'est la porte « Leur jeu ce soir » qui annonce le duel. La fiche d'un joueur, partagée avec le 82-0, n'a pas changé.
@@ -6865,3 +6873,17 @@ Avec les seuils laissés en matchs réels : 780 fiches, 30 % de fragiles et 29 c
 ### « Installer le jeu » dans les Options, pas d'APK (30 déc. 2026)
 
 JP : *Ajouter option de télécharger en apk à partir du site pour meilleure performance?* **Le constat.** Un APK (une WebView, ou Chrome sans sa barre) dessine avec le même moteur que Chrome (developer.chrome.com/docs/webview) : pas de gain de fluidité attendu, pas mesuré sur un vrai appareil ; et Chrome fabrique déjà un APK quand on installe le site (web.dev/webapks). **Le choix de JP**, sur carte : un bouton « Installer » permanent, plutôt qu'un compteur d'images ou un vrai APK. La ligne du titre ne se montre qu'avec une partie à perdre, et son ✕ la ferme pour de bon ; la rangée des Options (`rangeeInstaller`, js/garde.js) reste. **Au passage.** Une page mise en plein écran répond à `display-mode: fullscreen` comme le jeu installé : le réglage « Plein écran » se cachait dès qu'on l'avait allumé. `installeEnPleinEcran` demande maintenant qu'il n'y ait pas de `fullscreenElement`.
+
+## Sur glace : les cinq façons de jouer se valent (31 déc. 2026)
+
+JP : *Faire que tous les modes de contrôles se valent*. **La mesure** (`mesure_controles`, scripts/lib/mains_glace.mjs) : le même joueur simulé, les mêmes matchs contre l'ordinateur, cinq mains qui passent par le vrai code de l'écran (des doigts posés, des bâtons, des touches). Pas une vraie main : elle classe les modes.
+
+| Écart de buts par match (± 0,3) | Avant, 48 matchs | Après, les mêmes | Avant, 48 autres | Après, 47 autres |
+|---|---|---|---|---|
+| Deux doigts | 2,7 | 2,7 | | |
+| Une main | 2,6 | 2,8 | | |
+| Boutons | 2,6 | 2,6 | | |
+| Manette | 2,1 | 3,3 | 2,1 | 2,7 |
+| Clavier | 1,7 | 2,6 | 1,7 | 2,6 |
+
+Mesuré sur la glace plus large de la PR 886. **La cause** : la relance était « au doigt seulement » parce que, donnée à tous, l'ordinateur en profitait. Donnée à tous les humains, il n'en profite pas. Elle suit donc `e.dose`, le signe d'une main ; `e.doigt` est parti. **Le prix** : à la manette, le patin n'a plus tout à fait l'erre de NHL 94. **Essayés, retirés, sans effet mesuré** : le poke check tenu qui repart tout seul aux boutons, à la manette et au clavier ; la mise en échec du bouton pointée droit sur le porteur.

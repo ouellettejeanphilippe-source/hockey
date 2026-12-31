@@ -48,7 +48,7 @@ import {
   seriesPerdues, pasDuSaut, CHANCE_DU_SOIR,
 } from './run.js';
 import { lectureDuJeu } from './combat.js';
-import { cartonDeFin, gestesDuPlan, suivreLePlan } from './plan.js';
+import { cartonDeFin, gestesDuDeck, suivreLeDeck } from './deck.js';
 import { chargerOrigines } from './origines.js';
 import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
@@ -210,8 +210,6 @@ function montrer(html, { page = null } = {}) {
       const joueur = joueurs.querySelector('[aria-pressed="true"]');
       if (joueur) joueurs.scrollLeft = joueur.getBoundingClientRect().left - joueurs.getBoundingClientRect().left - (joueurs.clientWidth - joueur.clientWidth) / 2;
     }
-  } else if (V.vu?.cle) {
-    for (const b of plan.querySelectorAll('button:not([data-a^="plan-"], [data-a="pause"]), [data-a="plan-moment"]')) b.disabled = true;
   }
   const champ = tenu?.dataset.filtre && plan.querySelector(`[data-filtre="${tenu.dataset.filtre}"]`);
   if (champ && !pause) {
@@ -219,10 +217,9 @@ function montrer(html, { page = null } = {}) {
     if (champ.type === 'search') champ.setSelectionRange(tenu.selectionStart, tenu.selectionEnd);
   } else if (feuille || document.body.classList.contains('nav-clavier')) {
     const ou = pause || feuille || plan, memeBouton = geste && [...ou.querySelectorAll(`button[data-a="${geste[0]}"]`)].find(b => !b.disabled && (b.dataset.v || '') === (geste[1] || ''));
-    // Après Confirmer, le moment reprend le focus : une deuxième pression sur Entrée ne joue pas le match.
-    const retourPlan = geste && ['plan-garder', 'plan-fermer'].includes(geste[0]);
-    const moment = (V.momentPlan && ou.querySelector(`[data-a="plan-moment"][data-v="${V.momentPlan}"]:enabled`))
-      || (retourPlan && (ou.querySelector('[data-a="plan-moment"]:enabled') || ou.querySelector('[data-a="quitter-plan"]:enabled')));
+    // La feuille fermée, sa place du deck reprend le focus : une deuxième pression sur Entrée ne joue pas le match.
+    const retourPlan = geste && ['sequence-lancer', 'deck-fermer'].includes(geste[0]);
+    const moment = (V.place != null && ou.querySelector(`[data-a="deck-place"][data-v="${V.place}"]`)) || (retourPlan && ou.querySelector('[data-a="deck-place"], [data-a="quitter-plan"]'));
     const selection = aligne ? caseChoisie() : '[aria-pressed=true]:is([data-a=contrat],[data-a=comparer-club],.rn-duo)';
     const retour = signature && !pause ? ou.querySelector(`[data-a="${retourOffres}"]`) || (!meme && (ou.querySelector('[data-a=fermer-echange], [data-ici]') || ou.querySelector('[data-a=garder-carte][aria-pressed=false], [data-a=relancer]:enabled') || ou.querySelector('[data-a=garder-carte], [data-a=pause]')))
       : geste?.[0] === 'fermer-album' ? ou.querySelector('.rn-album [aria-pressed=true]')
@@ -342,11 +339,11 @@ export async function ouvrirRun(c = {}) {
     const rapproche = d => d && (e.timeStamp - d.doigt < PLANCHER || t - d.t < PLANCHER);
     // Au téléphone, le bouton de la feuille recouvre celui du match. Un double toucher ne doit pas faire les deux.
     if (b.dataset.a === 'jouer-plan' && rapproche(feuilleFermee)) return;
-    if (b.closest('.pm-feuille') && ['plan-fermer', 'plan-garder'].includes(b.dataset.a)) feuilleFermee = { t, doigt: e.timeStamp };
+    if (b.closest('.pm-feuille') && ['deck-fermer', 'sequence-lancer'].includes(b.dataset.a)) feuilleFermee = { t, doigt: e.timeStamp };
     // Une marche, un échange ou la sortie du résultat peut placer une autre commande sous le même doigt.
     if (e.detail && rapproche(decision) && Math.hypot(e.clientX - decision.x, e.clientY - decision.y) < GLISSE_PX) return;
     if (e.detail && ['prendre-atout', 'activer-atout', 'remplacer-atout', 'ouvrir-voie', 'prendre-objet', 'fermer-club', 'prendre-coach', 'echanger', 'continuer', 'quitter-marche', 'acheter-piece', 'monter-au-marche',
-      'ouvrir-tout', 'ouvrir-suite', 'fermer-depart', 'vers-echange', 'fermer-echange', 'signer', 'relancer', 'passer', 'siecle', 'rien-signer'].includes(b.dataset.a)) decision = { t, doigt: e.timeStamp, x: e.clientX, y: e.clientY };
+      'ouvrir-tout', 'ouvrir-suite', 'fermer-depart', 'vers-echange', 'fermer-echange', 'signer', 'relancer', 'passer', 'siecle', 'rien-signer', 'deck-fermer', 'sequence-lancer'].includes(b.dataset.a)) decision = { t, doigt: e.timeStamp, x: e.clientX, y: e.clientY };
     const feuille = b.closest('.rn-resultat [data-defile=feuille]');
     if (feuille && b.dataset.a === 'fiche') V.joueurFeuille = { cle: b.dataset.v, haut: feuille.scrollTop };
     geste(b.dataset.a, b.dataset.v);
@@ -549,14 +546,13 @@ function rendre() {
   // QUI LA PORTE (V36, tranche 4) : les cartes du bureau comptent tes Européens et tes vétérans ; leurs origines se chargent une fois, puis la scène se redessine.
   if (S && S.R.cartes && !originesDemandees) { originesDemandees = true; chargerOrigines().then(() => { originesLues = true; if (S) rendre(); }); }
   V.largeur = largeurDe();
-  if (V.largeur !== 'etroit' && V.vu && !V.vu.cle) V.vu = null;
   V.hauteur = hauteurDe();
   if (V.ecran === 'solde' && V.solde) return montrer(sceneSolde(V.solde));
   if (V.ecran === 'club' && V.club) return montrer(sceneClub(V.club, V), { page: `club:${V.club.page}:${V.club.album ? `${V.club.album.seg}:${V.club.album.page}` : ''}` });
   if (!S) return V.ecran === 'depart' ? montrer(sceneDepart(V), { page: 'depart' }) : montrer(sceneAttente('Un instant…'));
   const R = S.R;
   if (R.cartes) V.J = relireLaCollection(jeuDuCartable()) || collectionNeuve();
-  // Alignement › Cartes montre le plan de ce soir, dès que les origines (lues par des cartes) sont là.
+  // Alignement › Cartes montre le deck de ce soir, dès que les origines (lues par des cartes) sont là.
   V.plan = R.cartes && V.onglet === 'alignement' && V.segA === 'paquet' && R.soir && R.phase === 'bureau' && originesLues ? matchDuSoir() : null;
   // Le carnet (V34, tranche 4) : les invites vues, au méta du Rogue, d'une run à l'autre.
   V.carnet = lireMeta().carnet || [];
@@ -740,10 +736,10 @@ function apresLeMatch(res) {
 
 /* ---------- le match à cartes de la bêta ---------- */
 /*
- * « AU MATCH » AUX CARTES (docs/refonte-v43-plan-de-match.md ; JP, 28 déc. 2026) : ton plan de match d'abord (`V.ecran` « plan »), une carte par
- * moment, que tu gardes ou que tu changes ; puis « Jouer le match ». Comme au match ordinaire, il est joué et compté AVANT d'être regardé :
- * le direct montre tes cartes partir à leur seconde, et le quitter reprend à son résultat. Le plan reste d'un match à l'autre.
- * `prets` : le match de ce soir, préparé pour lire le plan sans rien jouer ; il se refait quand l'alignement ou le plan bouge.
+ * « AU MATCH » AUX CARTES (docs/refonte-v49-petit-deck.md ; JP, 30 déc. 2026) : ton deck d'abord (`V.ecran` « plan »), une idée et six cartes, que tu
+ * gardes ou que tu changes ; puis « Jouer le match ». Comme au match ordinaire, il est joué et compté AVANT d'être regardé :
+ * le direct montre tes cartes partir à leur seconde, et le quitter reprend à son résultat. Le deck reste d'un match à l'autre.
+ * `prets` : le match de ce soir, préparé pour lire le deck sans rien jouer ; il se refait quand l'alignement ou le deck bouge.
  */
 let modeDuMatch = 'jouer', prets = null;
 function matchDuSoir() {
@@ -751,8 +747,8 @@ function matchDuSoir() {
   if (!prets || prets.cle !== cle) prets = { cle, M: preparerAuxCartes(S) };
   return prets.M;
 }
-const gestesPlan = gestesDuPlan(() => V, matchDuSoir, () => S.R, () => { jouerSon('valide'); garder(); });
-/* Le pays et la carrière des joueurs (V35) sont lus par des cartes : chargés avant de montrer le plan. */
+const gestesDeck = gestesDuDeck(() => V, matchDuSoir, () => S.R, () => { jouerSon('valide'); garder(); });
+/* Le pays et la carrière des joueurs (V35) sont lus par des cartes : chargés avant de montrer le deck. */
 function ouvrirLePlan() {
   const seance = S;
   chargerOrigines().then(() => { if (S !== seance || V.ecran === 'direct') return; V = { ecran: 'plan', intention: V.intention }; rendre(); });
@@ -765,10 +761,10 @@ function lancerAuxCartes() {
   garder();
   V = { ecran: 'direct', intention: V.intention };
   rendre();
-  const plan = suivreLePlan(M, { mug: headshotHtml, vif: c => couleurVive(M[c].T.tag, M[c].T) });
+  const deck = suivreLeDeck(M, { mug: headshotHtml, vif: c => couleurVive(M[c].T.tag, M[c].T) });
   diffuserMatch({ feuille: M.journal, A: M.A.T, B: M.B.T, ...affiche, graine, ctx: CTX_DU_DIRECT, reprises: lesReprises(M.journal, M.A.T, M.B.T), sansSortie: res.duel, passeFerme: !res.duel,
     onTermine: () => { if (S === seance) apresLeMatch(res); },
-    moteur: { carton: () => cartonDeFin(S.R.apres, M, S.R.apres && S.R.apres.sorte === 'serie' && S.R.series ? S.R.series.moi : null), lignes: plan.lignes, surTemps: plan.surTemps, jeu: t => lectureDuJeu(M, t), humain: M.humain } });
+    moteur: { carton: () => cartonDeFin(S.R.apres, M, S.R.apres && S.R.apres.sorte === 'serie' && S.R.series ? S.R.series.moi : null), lignes: deck.lignes, surTemps: deck.surTemps, jeu: t => lectureDuJeu(M, t), humain: M.humain } });
   envoi(M.A.T, M.B.T);
 }
 
@@ -1087,7 +1083,7 @@ const GESTES = {
     lancerLeMatch();
     return false;
   },
-  // La bêta : « Au match » (un soir ordinaire) et « Au combat » (un gros match) ouvrent ton plan de match, puis « Jouer le match ».
+  // La bêta : « Au match » (un soir ordinaire) et « Au combat » (un gros match) ouvrent ton deck, puis « Jouer le match ».
   'jouer-cartes': () => {
     const R = S.R;
     if (!R.cartes || !R.soir || !R.soir.chance || V.ecran === 'direct' || (R.phase !== 'bureau' && R.phase !== 'feuille')) return false;
@@ -1097,13 +1093,12 @@ const GESTES = {
     ouvrirLePlan();
     return false;
   },
-  'jouer-plan': () => { if (V.ecran === 'plan' && !V.vu) lancerAuxCartes(); return false; },
+  'jouer-plan': () => { if (V.ecran === 'plan') lancerAuxCartes(); return false; },
   'quitter-plan': () => { entrer(); return false; },
-  ...gestesPlan,
-  'plan-sequence': cle => { if (cle !== V.vu.cle) V.vu = { k: 'sequence', cle }; },
-  'plan-en-feu': qui => { V.vu.qui = qui; },
-  'plan-garder': () => {
-    if (V.vu?.k !== 'sequence') return gestesPlan['plan-garder']();
+  ...gestesDeck,
+  'sequence-choisir': cle => { if (cle !== V.vu.cle) V.vu = { k: 'sequence', cle }; },
+  'sequence-qui': qui => { V.vu.qui = qui; },
+  'sequence-lancer': () => {
     const { cle, qui } = V.vu; V.vu = null;
     jouerSon(poserLaSequence(S, cle, qui) ? 'valide' : 'refus'); garder();
   },

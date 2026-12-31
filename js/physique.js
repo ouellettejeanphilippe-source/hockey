@@ -1082,9 +1082,9 @@ const formeDe = s => { const j = clamp(s.jambes, 0, 100); return j >= FORME.seui
  * vitesse en travers de la nouvelle direction s'éteint à `morsure` par seconde de plus, celle qui part à reculons à `recul` fois ça
  * (le bâton à l'envers est aussi le freinage : l'arrêt raccourcit un peu, jamais sec), et
  * la poussée dans la nouvelle direction est `accel` fois plus franche ; l'effet monte de rien à `seuil` jusqu'au plein à
- * `plein` rad. En ligne droite, rien ne change. AU DOIGT SEULEMENT (`e.doigt`, js/sur-glace.js) : appliquée partout, l'IA en
- * profitait aussi et les buts tombaient de 4,77 à 3,50 par match (ses défenseurs rattrapaient mieux) ; la manette garde la croix
- * nette de NHL 94, le bâton virtuel du pouce gagne ce que la croix donnait.
+ * `plein` rad. En ligne droite, rien ne change. À LA MAIN SEULEMENT (`e.dose`, js/sur-glace.js) : appliquée partout, l'IA en
+ * profitait aussi et les buts tombaient de 4,77 à 3,50 par match (ses défenseurs rattrapaient mieux). Au doigt seul jusqu'au 31 déc. 2026 ;
+ * la manette et le clavier l'ont aussi (JP : *que tous les modes de contrôles se valent*) : c'était tout leur retard (`mesure_controles`).
  * PLUS SEC (JP, 23 déc. 2026 : *permettre changements de direction de patin plus sec*) : la relance commence dès 30° d'écart au
  * lieu de 60, le corps pivote jusqu'à `vire` fois plus vite en plus, et la poussée repart double. À la pointe, le virage de 90° glisse
  * 1,3 m au lieu de 1,9 et repart en 0,31 s au lieu de 0,35 ; à mi-vitesse, 0,4 m au lieu de 0,8. L'arrêt, la ligne droite et l'IA n'ont pas bougé.
@@ -1126,7 +1126,7 @@ function patiner(s, e, enJeu, tard = false) {
   s.freine = false;
   if (m > 0.1) {
     const phi = Math.atan2(e.y, e.x);
-    const kr = recul || !e.doigt ? 0 : relancer(s, phi, v);   // au doigt seulement : la manette et l'IA gardent le patin de NHL 94
+    const kr = recul || !e.dose ? 0 : relancer(s, phi, v);   // à la main seulement (`dose`) : l'IA garde le patin de NHL 94
     // À RECULONS : on regarde à l'opposé de là où l'on va (le défenseur face au porteur), et l'on pousse dans le bâton.
     const d = plier((recul ? phi + Math.PI : phi) - s.cap);
     if (!recul && Math.abs(d) > PATIN.envers && v > PATIN.lent) {
@@ -3304,6 +3304,7 @@ function commencerFusillade(etat, ev) {
   for (const eq of ['A', 'B']) {
     M.fusillade.ordre[eq] = etat.patineurs.filter(s => s.equipe === eq && !s.boxe).sort((a, b) => b.p.tir - a.p.tir).map(s => s.id);
   }
+  for (const g of etat.gardiens) g.feintesVues = 0;   // il repart à neuf, et apprend d'un tireur à l'autre
   ev.push({ type: 'fusillade' });
   arreter(etat, 'fusillade', null, 1.5);
 }
