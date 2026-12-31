@@ -12,6 +12,10 @@ Les adjoints ne changeaient rien : 91 victoires sur 128 avec eux comme sans eux.
 
 **Les histoires.** 83 exploits d'un joueur et d'une saison, et 9 surnoms, chacun lu dans sa source le 31 déc. 2026, gardée à côté et liée sur la fiche. Une citation ou un exploit sans source n'entre pas.
 
+### L'écran entre deux matchs et le bilan du tournoi (31 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Couché, l'écran entre deux matchs cachait le troisième choix et le bouton ; à l'ordinateur, trois phrases s'étiraient sur toute la largeur. Les trois choix se mettent côte à côte, avec le visage du joueur au lieu de ses initiales. Le bilan disait le champion en petit, au-dessus de deux tableaux, et « Nouvelle partie » attendait en bas du défilement : le champion est en gros avec son écusson, ton rang, ta fiche et ton parcours sont en tuiles, et le bouton reste à l'écran. La phrase du parcours reste, dite au lecteur d'écran. Rien n'est retiré.
+
 ### Sur table au téléphone couché, et l'accueil du tournoi (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Couché, la glace faisait 230 px sur 844, et le panneau à côté était surtout vide : une pièce choisie ne montrait que quatre colonnes de sa portée, et les tuiles perdaient les noms. La glace prend maintenant ce que le panneau n'utilise pas. À l'accueil du tournoi, le niveau de l'adversaire passait sous le pli et l'ordinateur laissait la moitié droite vide : les boutons vont à droite, le classement dessous dès 1200 px. La vedette et le gardien d'en face ont leur visage, par le même gabarit que les séries du 82-0 (`hommeEclaireur`, js/util.js).

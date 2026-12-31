@@ -244,9 +244,9 @@ function jouer(relireA) {
           const buts = F => F.buts.map(b => [b.cote, b.instant, b.marqueur && getPlayerKey(b.marqueur), (b.passeurs || []).map(getPlayerKey), !!b.an, !!b.dn, !!b.fusillade]);
           if (JSON.stringify(buts(f)) !== JSON.stringify(buts(M.f))) faute('archives', `${dit} : les buts`);
           if (JSON.stringify([f.tirs, f.arrets.A, f.arrets.B, f.vainqueur, !!f.ot, f.gfA, f.gfB]) !== JSON.stringify([M.f.tirs, M.f.arrets.A, M.f.arrets.B, M.f.vainqueur, M.f.ot, M.f.gfA, M.f.gfB])) faute('archives', `${dit} : les tirs, les arrêts ou le pointage`);
-          // « (12e) » : avant ce match, chaque pointeur du soir avait ce que le dernier match dit de lui.
+          // « (12e) » : avant ce match, chaque pointeur du soir avait ce que le dernier match dit de lui, de son côté (la même clé peut jouer des deux bords).
           const avant = dernierMatch(S).avant, pointeurs = new Set(f.buts.flatMap(b => [b.marqueur, ...(b.passeurs || [])]).filter(Boolean));
-          for (const p of pointeurs) { const a = avant.get(p), b = [...M.avant].find(([q]) => getPlayerKey(q) === getPlayerKey(p)); if (a && (!b || b[1].g !== a.g || b[1].a !== a.a)) faute('archives', `${dit} : avant, ${p.n}`); }
+          for (const p of pointeurs) { const a = avant.get(p), cote = F => q => F.alignes.A.includes(q) || q === F.gardienA, chezA = cote(f)(p), b = [...M.avant].find(([q]) => getPlayerKey(q) === getPlayerKey(p) && cote(M.f)(q) === chezA); if (a && (!b || b[1].g !== a.g || b[1].a !== a.a)) faute('archives', `${dit} : avant, ${p.n}`); }
           if ((M.e.cote === 'A' ? M.A : M.B) !== S.toi || M.e.gf !== x.gf || M.e.ga !== x.ga) faute('archives', `${dit} : sa tête`);
           vu.archives = (vu.archives || 0) + 1;
         }
@@ -538,7 +538,7 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
     ok = regle && monte && joueurs <= RUN.MIXTE['j:bronze'].joueurs && n0 === depart && n > n0 && borne && entrees && posee && match && aLaRun;
     dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${n} à la run ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; ${CARTES[cle].nom} au deck${posee ? '' : ' : NON'} ; ${aLaRun ? 'aucune charge' : 'aucune charge, la collection intacte : NON'}${match ? '' : ' ; le match n\'a pas toutes ces cartes'}${regle ? '' : ' ; une pochette se règle mal'}`;
   }
-  exiger('la pochette mixte et les cartes de la run : le prix monte, deux joueurs au plus, chaque carte gardée est à la run (une seule de la même), prend une place du deck et part au match, une charge va à la run', ok, dit);
+  exiger('la pochette mixte et les cartes de la run : le prix monte, deux joueurs au plus, chaque carte gardée est à la run (une seule de la même), prend une place du deck et part au match, plus aucune charge d\'adjoint', ok, dit);
 }
 // Le pont des jetons vers le plafond (V35, mécanique 11 ; JP, 12 déc. : alléger un salaire, jamais le plafond), sur des
 // copies de portes ouvertes : le boni allège l'arrivant contre ses jetons, l'adoucissant ne laisse que le quart de celui qui sort,

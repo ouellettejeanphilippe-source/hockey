@@ -8251,18 +8251,46 @@ button.t-tuile { cursor: pointer; }
 .tr-carte { display: grid; grid-template-columns: 52px 1fr; gap: 4px 12px; padding: 12px; border-radius: var(--r-2); border: 1px solid var(--filet); background: var(--fond-1); color: inherit; text-align: left; font: inherit; min-height: 44px; }
 .tr-carte[aria-pressed="true"] { border-color: var(--or); box-shadow: 0 0 0 1px var(--or) inset; }
 .tr-carte:disabled { opacity: 0.5; }
-.tr-visage { grid-row: span 3; position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--fond-3); font: 800 var(--t-4)/1 var(--display); box-shadow: 0 0 0 2px var(--filet); }
+.tr-visage { grid-row: span 3; position: relative; width: 52px; height: 52px; border-radius: 50%; background: var(--fond-3); box-shadow: 0 0 0 2px var(--filet); }
+.tr-visage .rond-visage { display: block; width: 100%; height: 100%; }
 .tr-carte[aria-pressed="true"] .tr-visage { box-shadow: 0 0 0 2px var(--or); }
 .tr-visage i { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: var(--t-1); background: var(--noir); box-shadow: 0 0 0 1px var(--filet); }
 .tr-quoi { font: 800 var(--t-1)/1.1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--or); }
 .tr-qui { font: 800 var(--t-4)/1.1 var(--display); text-transform: uppercase; }
 .tr-dit { color: var(--encre-2); font-size: var(--t-2); line-height: 1.4; }
 .tr-dit b { color: var(--encre); }
-.tr-choix-pied { margin-top: auto; padding: 12px 16px 16px; border-top: 1px solid var(--filet); display: flex; flex-direction: column; gap: 10px; }
+.tr-choix-pied { position: sticky; bottom: 0; background: var(--noir); margin-top: auto; padding: 12px 16px 16px; border-top: 1px solid var(--filet); display: flex; flex-direction: column; gap: 10px; }
 .tr-choix-eux { font-size: var(--t-2); color: var(--encre-2); }
 .tr-choix-eux b { color: var(--encre); }
 .tr-choix-prendre { min-height: 52px; border-radius: var(--r-2); border: 0; background: var(--or); color: var(--noir); font: 800 var(--t-4)/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
 .tr-choix-prendre small { display: block; font: 600 var(--t-1)/1.2 var(--corps); text-transform: none; letter-spacing: 0; margin-top: 2px; }
+/* Dès 700 px, et couché : les trois choix côte à côte, au centre, et ce que l'autre a pris à côté du bouton. */
+@media (min-width: 700px), (orientation: landscape) and (max-height: 500px) {
+  .tr-choix { --marge: max(16px, calc(50% - 540px)); }
+  .tr-choix-tete { padding-left: var(--marge); padding-right: var(--marge); }
+  .tr-choix-score, .tr-choix-consigne { margin-left: var(--marge); margin-right: var(--marge); }
+  .tr-choix-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 10px var(--marge) 0; }
+  .tr-carte { align-content: start; }
+  .tr-visage { grid-row: span 2; }
+  .tr-dit { grid-column: 1 / -1; }
+  .tr-choix-pied { flex-direction: row; align-items: center; margin-top: 24px; padding: 0 var(--marge) 16px; border-top: 0; }
+  .tr-choix-eux { flex: 1; }
+  .tr-choix-prendre { min-width: 260px; }
+}
+/* Couché, tout tient sans défiler : le pointage monte dans la tête, la consigne tient sur une ligne. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tr-choix { display: grid; grid-template-rows: auto auto 1fr auto; }
+  .tr-choix-tete, .tr-choix-score { grid-area: 1 / 1; }
+  .tr-choix-tete { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 6px; }
+  .tr-choix-score { justify-self: end; align-self: center; margin: 0 76px 0 0; padding: 0; background: none; }
+  .tr-choix-consigne { margin: 8px 16px 0; font-size: var(--t-4); }
+  .tr-choix-consigne small { display: inline; margin-left: 10px; }
+  .tr-choix-cartes { padding-top: 8px; }
+  .tr-carte { padding: 10px; }
+  .tr-dit { line-height: 1.3; }
+  .tr-choix-pied { margin-top: 6px; padding: 0 16px 8px; }
+  .tr-choix-prendre { min-height: 44px; }
+}
 .t-tag.t-tag-solide { border-color: var(--bon); color: var(--bon); }
 .t-tag.t-tag-fragile { border-color: var(--mauvais); color: var(--mauvais); }
 /* Les gestes de la pièce choisie : deux colonnes, le sûr d'abord, chaque cible de 44 px au moins. */
@@ -8469,8 +8497,36 @@ button.t-tuile { cursor: pointer; }
 .tr-p i { font-style: normal; display: block; font-size: var(--t-1); color: var(--mauvais); letter-spacing: 0.08em; }
 .tr-attente { color: var(--encre-3); font-size: var(--t-1); display: block; text-align: center; }
 .tr-note { font-size: var(--t-1); color: var(--encre-3); margin: 6px 0 0; }
-/* Ton parcours en une phrase, et l'enjeu du jour au hub (la revue du 21 déc.). */
-.tr-parcours { font-size: var(--t-2); line-height: 1.45; color: var(--encre); margin: 6px 0 0; }
+/* Le bilan : le champion en gros, tes quatre tuiles, les deux tableaux, et « Nouvelle partie » toujours à l'écran. */
+.tr-champion { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--filet); }
+.tr-champion .tr-verdict { margin: 0; font: 800 var(--t-5)/1.05 var(--display); text-transform: uppercase; }
+.tr-champion .tr-verdict.gagne { color: var(--or); }
+.tr-champion .tr-note { font-size: var(--t-2); color: var(--encre-2); }
+.tr-tuiles { display: flex; flex-wrap: wrap; gap: 8px 18px; padding-top: 12px; }
+.tr-tuiles b { display: block; font: 800 var(--t-5)/1.05 var(--display); }
+.tr-tuiles sup { font-size: 0.5em; }
+.tr-tuiles span { font-size: var(--t-1); color: var(--encre-2); }
+.tr-bilan-deux { display: grid; gap: 0 24px; }
+.tr-bilan-deux .tbl :is(th, td) { padding-left: 4px; padding-right: 4px; }
+.tr-homme { display: flex; align-items: center; gap: 10px; }
+.tr-homme .rond-visage { width: 28px; height: 28px; }
+.tr-bilan-pied { position: sticky; bottom: calc(-1 * var(--esp-4)); display: flex; margin: 8px 0 calc(-1 * var(--esp-4)); padding: 10px 0 var(--esp-4); border-top: 1px solid var(--filet); background: var(--fond-1); }
+@media (min-width: 700px), (orientation: landscape) and (min-width: 640px) and (max-height: 500px) {
+  .tr-bilan-deux { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .tr-bilan-pied .btn { flex: 0 0 auto; min-width: 260px; margin-left: auto; }
+}
+/* Couché, « Nouvelle partie » monte dans la tête de la feuille, et le champion et tes tuiles se partagent la rangée. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .tr-bilan-haut { display: flex; align-items: center; gap: 20px; border-bottom: 1px solid var(--filet); }
+  .tr-champion { flex: 1; min-width: 0; padding-bottom: 6px; border: 0; }
+  .tr-champion .tr-verdict, .tr-tuiles b { font-size: var(--t-4); }
+  .tr-tuiles { flex: 0 1 auto; flex-wrap: nowrap; gap: 14px; padding: 0; }
+  .tr-tuiles b { white-space: nowrap; }
+  .tr-bilan-pied { position: absolute; top: 14px; right: 76px; bottom: auto; margin: 0; padding: 0; border: 0; background: none; }
+  .tr-bilan-pied .btn { min-width: 160px; }
+}
+@media (orientation: landscape) and (max-width: 639.98px) and (max-height: 500px) { .tr-bilan-haut { display: block; } }
+/* L'enjeu du jour au hub (la revue du 21 déc.). */
 .hub-enjeu { font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); margin-top: 4px; }
 .hub-eclaireur { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--filet-2); }
 .tr-club { font-size: var(--t-1); color: var(--encre-2); padding-bottom: 6px; }

@@ -7,7 +7,7 @@ import { esc, auHasard as rnd, cap, phraseDeClubs } from './util.js';
 import { nomDuClub } from './club.js';
 import { getTeamBand, couleurVive, getTeamLogoHtml } from './logos.js';
 import { reglesDuPlateau, equipeDeTable, gagnantDuMatch, PERIODES, PERIODES_ECLAIR } from './table.js';
-import { CLUBS as CLUBS_TOURNOI, nouveauTournoi, ouvrirTournoi, relireTournoi, parcoursDuTournoi, classement as classementTournoi } from './tournoi.js';
+import { CLUBS as CLUBS_TOURNOI, nouveauTournoi, ouvrirTournoi, relireTournoi, parcoursDuTournoi, sortieDuTournoi, classement as classementTournoi } from './tournoi.js';
 import { nouvelleGraine } from './sim.js';
 import { state } from './data.js';
 import { ouvrirTable } from './plateau.js';
@@ -142,15 +142,23 @@ function montrerBilanTournoi(T) {
     }
   }
   const meneurs = [...fiches.values()].sort((x, y) => (y.b + y.a) - (x.b + x.a) || y.b - x.b).slice(0, 10);
-  const gagne = T.champion === 0;
-  const parcours = esc(parcoursDuTournoi(T));
+  const gagne = T.champion === 0, champion = T.clubs[T.champion ?? 0];
+  const rang = cl.findIndex(x => x.i === 0) + 1, f0 = T.fiches[0], sortie = sortieDuTournoi(T);
+  const tuile = (gros, petit) => `<div><b>${gros}</b><span>${petit}</span></div>`;
   $('gameModalTitle').textContent = 'Le tournoi sur table';
   $('gameModalBody').innerHTML = `
-    <p class="tr-verdict ${gagne ? 'gagne' : ''}">${gagne
-      ? 'Tu remportes le tournoi sur table.'
-      : esc(cap(phraseDeClubs('{le V} {V:remporte|remportent} le tournoi.', { V: T.clubs[T.champion ?? 0].nom })))}</p>
-    <p class="tr-parcours">${parcours}</p>
-    ${finale && finale.r ? `<p class="tr-note">Finale : ${esc(T.clubs[finale.a].nom)} ${finale.r.gfA} – ${finale.r.gfB} ${esc(T.clubs[finale.b].nom)}.</p>` : ''}
+    <div class="tr-bilan-haut">
+      <div class="tr-champion">${getTeamLogoHtml(champion.tag, 60, champion)}<div>
+        <p class="tr-verdict ${gagne ? 'gagne' : ''}">${gagne
+          ? 'Tu remportes le tournoi sur table.'
+          : esc(cap(phraseDeClubs('{le V} {V:remporte|remportent} le tournoi.', { V: champion.nom })))}</p>
+        ${finale && finale.r ? `<p class="tr-note">Finale : ${esc(T.clubs[finale.a].nom)} ${finale.r.gfA} – ${finale.r.gfB} ${esc(T.clubs[finale.b].nom)}.</p>` : ''}
+      </div></div>
+      <div class="tr-tuiles" role="group" aria-label="${esc(parcoursDuTournoi(T))}">
+        ${tuile(`${rang}<sup>${rang === 1 ? 'er' : 'e'}</sup>`, 'ton rang')}${tuile(`${f0.V}-${f0.D}`, 'ta fiche')}${tuile(`${f0.BP}-${f0.BC}`, 'buts pour, contre')}${tuile(sortie.ou, esc(sortie.mot || 'ton parcours'))}
+      </div>
+    </div>
+    <div class="tr-bilan-deux"><div>
     <h3 class="tr-jour">Le classement de la saison</h3>
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>#</th><th>Club</th><th>PJ</th><th>V</th><th>D</th><th>BP</th><th>BC</th><th>PTS</th></tr></thead>
@@ -158,12 +166,12 @@ function montrerBilanTournoi(T) {
         <td>${n + 1}</td><td>${getTeamLogoHtml(x.c.tag, 18, x.c)} ${esc(x.c.nom)}</td>
         <td>${x.f.PJ}</td><td>${x.f.V}</td><td>${x.f.D}</td><td>${x.f.BP}</td><td>${x.f.BC}</td><td><b>${x.f.PTS}</b></td>
       </tr>`).join('')}</tbody></table></div>
-    ${meneurs.length ? `<h3 class="tr-jour">Tes meneurs sur le plateau</h3>
+    </div>${meneurs.length ? `<div><h3 class="tr-jour">Tes meneurs sur le plateau</h3>
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>Joueur</th><th>B</th><th>A</th><th>PTS</th></tr></thead>
-      <tbody>${meneurs.map(f => `<tr><td>${lienJoueur(f.p)}</td><td>${f.b}</td><td>${f.a}</td><td><b>${f.b + f.a}</b></td></tr>`).join('')}</tbody>
-    </table></div>` : ''}
-    <div class="tr-actions"><button type="button" id="tournoiNouveau" class="btn">Nouvelle partie</button></div>`;
+      <tbody>${meneurs.map(f => `<tr><td><span class="tr-homme"><i class="rond-visage" aria-hidden="true">${headshotHtml(f.p)}</i>${lienJoueur(f.p)}</span></td><td>${f.b}</td><td>${f.a}</td><td><b>${f.b + f.a}</b></td></tr>`).join('')}</tbody>
+    </table></div></div>` : ''}</div>
+    <div class="tr-bilan-pied"><button type="button" id="tournoiNouveau" class="btn go">Nouvelle partie</button></div>`;
   openModal('gameModal');
   const b = $('tournoiNouveau');
   if (b) b.onclick = () => { closeModal('gameModal'); ouvrirNouvellePartie(); };
