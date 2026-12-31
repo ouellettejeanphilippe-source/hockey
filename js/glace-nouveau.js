@@ -51,11 +51,11 @@ function mainsDuGeste(pose) {
 // UN GESTE NE SAUTE PAS D'UN TEMPS À L'AUTRE (JP, 29 déc. 2026 : *plus naturel, plus fluide*). Les tables ci-dessus donnent deux à cinq
 // temps par geste ; les mains vont de l'un à l'autre, vite pour un tir ou une passe, et reviennent à leur place au lieu d'y sauter.
 const SUITE = {coup:36, geste:21, corps:19, lame:28, range:9, fini:.5};   // par seconde ; `range` : la palette étirée qui revient, la rondelle dessus ; `fini` : en pixels, sous lequel les mains sont revenues
-function mainsSuivies(avant,cible,pose,dt) {
+function mainsSuivies(avant,cible,pose,dt,suivi) {
   if(!avant && !cible)return null;
   const part=1-Math.exp(-dt*(/^(tir|passe|mejTape)/.test(pose) ? SUITE.coup : SUITE.geste));
-  const range=1-Math.exp(-dt*SUITE.range);
-  const mains=[0,1,2,3,4,5].map(i=>{const de=avant?.[i] || 0,a=cible?.[i] || 0;return de+(a-de)*(i>3 && Math.abs(a)<Math.abs(de) ? range : part);});
+  const range=suivi ? part : 1-Math.exp(-dt*SUITE.range);
+  const mains=[0,1,2,3,4,5,6,7].map(i=>{const de=avant?.[i] || 0,a=cible?.[i] || 0;return de+(a-de)*(i>3 && Math.abs(a)<Math.abs(de) ? range : part);});
   return cible || Math.max(Math.abs(mains[0]),Math.abs(mains[1]),Math.abs(mains[2])*30,Math.abs(mains[3]),Math.abs(mains[4]),Math.abs(mains[5]))>SUITE.fini ? mains : null;
 }
 
@@ -631,7 +631,7 @@ export async function ouvrirNouveau() {
     const feinte=nom==='feinteD' ? 1 : nom==='feinteG' ? -1 : 0;
     const lateral=carre*(.155+.032*vif)+feinte*.12+m.effort*.024*appui;
     const pliChoc=choc && extra ? extra.rot : 0;
-    const jeu=!calme && etat && actionDuJeu(s,gesteEcran,etat,now);
+    const jeu=!calme && etat && actionDuJeu(s,gesteEcran,etat,now,Math.max(0,-Math.sin(cap)));
     const inclinaison=Math.max(-.21,Math.min(.21,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)+pliChoc+virage*.035*Math.cos(cap)+(jeu?.rotation || 0)));
     if(choc && extra)plie+=Math.abs(extra.rot)*12+Math.abs(extra.corps?.[0] || 0)*2;
     m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
@@ -641,10 +641,11 @@ export async function ouvrirNouveau() {
     m.plie=(m.plie || 0)+(plie-(m.plie || 0))*suit(SUITE.corps);
     m.flex+=m.plie;
     m.frappe=calme ? 0 : jeu?.frappe ?? balancier(s,pose,now);
-    m.mains=calme || jeu?.frappe!=null || m.frappe ? null : mainsSuivies(m.mains,jeu && 'mains' in jeu ? jeu.mains : mainsDuGeste(pose),pose,dt);
+    m.mains=calme || jeu?.frappe!=null || m.frappe ? null : mainsSuivies(m.mains,jeu && 'mains' in jeu ? jeu.mains : mainsDuGeste(pose),pose,dt,jeu?.suivi);
     m.uneMain=(m.uneMain || 0)+((jeu?.uneMain || 0)-(m.uneMain || 0))*suit(SUITE.geste);
     if(!m.mains || m.uneMain<.02)m.uneMain=0;
     m.auSol=!!jeu?.auSol;
+    if(jeu?.regard && !place) {m.regard=jeu.regard;m.fin=now+120;}   // il regarde venir la passe
     m.leve = porte || jeu || recoit || nom==='harpon' || nom==='frappe' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     // La projection de la vitesse sur le cap distingue le recul de la
     // glisse. On garde le même cycle, même au milieu d'un changement de sens.
@@ -743,7 +744,9 @@ export async function ouvrirNouveau() {
     if(frappe || r.mains)r.tir=fouetter(r);
     if(r.mains && !r.auSol) {
       // Pendant une feinte ou une protection, la rondelle suit la palette.
-      const x=(r.tir.x+dx)*(miroir?-1:1),y=r.tir.y+dy;
+      // La palette se lève par-dessus elle en traversant ; elle reste sur la glace, un peu en avance.
+      const [,,,haut=0,,,devant=0,aCote=0]=r.mains;
+      const x=(r.tir.x+dx)*(miroir?-1:1)+devant*Math.cos(cap)-aCote*Math.sin(cap),y=r.tir.y+dy+haut+(devant*Math.sin(cap)+aCote*Math.cos(cap))*.58;
       r.px=112+transfert+x*Math.cos(penche)-y*Math.sin(penche);
       r.py=140+assise+x*Math.sin(penche)+y*Math.cos(penche);
     }

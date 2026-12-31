@@ -96,6 +96,27 @@ console.log(`${clubs.size} clubs, ${uniformes} uniformes vérifiés sur ${index.
     if(type==='leve')assert.ok(actionDuJeu(o,pose,e,80).mains[3]>0);
   }
 }
+{
+  // LE BÂTON VIT (JP, 31 déc. 2026) : porté, il va du coup droit au revers et revient, sans saut ; la main du joueur l'emporte ; la réception recule avec la passe.
+  for(const main of [-1,1]) for(const vite of [2,9.5]) {
+    const s={id:'A',equipe:'A',x:0,y:0,vx:vite,vy:0,cap:0,lat:main*.25,rayon:.5,surGlace:true,p:{main,maniement:.6}},e={rondelle:{porteur:'A',x:1,y:0},patineurs:[s],t:1};
+    const suivre=(de,n,dos)=>Array.from({length:n},(_,i)=>{const m=actionDuJeu(s,'glisse',e,de+i*1000/60,dos).mains;return {cote:(m[1]+m[5])*-main,loin:m[0]+m[4],rondelle:(m[1]+m[5]+m[7])*-main};});
+    const vus=suivre(1000,240),large=Math.max(...vus.map(v=>v.cote)),saut=Math.max(...vus.slice(1).map((v,i)=>Math.hypot(v.cote-vus[i].cote,v.loin-vus[i].loin,v.rondelle-vus[i].rondelle)));
+    assert.ok(large>(vite<8?25:12),`la palette ne va pas au revers : ${large.toFixed(1)} px à ${vite} m/s`);
+    assert.ok(Math.min(...vus.map(v=>v.cote))>-1 && vus.filter(v=>v.cote<3).length>20,'elle revient au coup droit');
+    assert.ok(saut<8,`la palette saute de ${saut.toFixed(1)} px`);
+    assert.ok(vus.some(v=>v.rondelle>v.cote+2),'la rondelle part avant la palette');
+    if(vite>8)assert.ok(Math.max(...vus.map(v=>v.loin))>8,'lancé, il la pousse devant');
+    assert.ok(Math.max(...suivre(5000,240,1).map(v=>v.cote))<large*.5,'vu de dos, la rondelle reste à côté du corps');
+    s.lat=-main*.6;
+    const mene=suivre(9000,90).slice(-20);
+    assert.ok(mene.every(v=>Math.abs(v.cote-.85*45)<1.5),'la main du joueur mène la palette');
+    s.lat=main*.25;
+    s.anim={passeVue:{x:-20,y:0}};noterAction(e,s,{type:'prise',passe:true},20000);
+    const recul=Array.from({length:26},(_,i)=>{const m=actionDuJeu(s,'recoit2',e,20000+i*16).mains;return m[0]+m[4];});
+    assert.ok(Math.min(...recul)<-15 && Math.abs(recul[25])<3,`la réception recule de ${Math.min(...recul).toFixed(1)} px, finit à ${recul[25].toFixed(1)}`);
+  }
+}
 let images=0;
 for(const hz of [30,60,120]) for(const main of [-1,1]) for(const agilite of [.95,1,1.05]) for(const porte of [true,false]) {
   const s={id:'A:1',p:{main,agilite,vMax:9},foulee:0,anim:{},lat:0};
