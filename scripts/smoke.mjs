@@ -1932,14 +1932,27 @@ if (enabled) {
         ouvrirSeries({ series: G.series, nRondes, rondes: ['Premier tour', 'Deuxième tour', 'Demi-finales', 'Finale de la Coupe Stanley'], you, depuis: { ronde, revele }, onTermine: () => {},
           ctx: { esc: t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), teamLabel, teamShort, tagCourt, logo: getTeamLogoHtml, band: getTeamBand, mug: headshotHtml } });
       }, eliminee);
+      // La Coupe sonne quand elle paraît, pas une fois l'écran quitté : on compte les notes que l'écran demande.
+      await page.evaluate(async () => {
+        (await import(new URL('js/sons.js', document.baseURI).href)).activerSons(true);
+        const P = AudioContext.prototype, cree = P.createOscillator;
+        window.__notes = 0;
+        P.createOscillator = function () { window.__notes++; return cree.call(this); };
+        Object.defineProperty(P, 'state', { configurable: true, get: () => 'running' });
+      });
+      const notes = () => page.evaluate(() => { const n = window.__notes; window.__notes = 0; return n; });
       // Éliminé au premier tour : les sept autres séries se lisent, aucun nom coupé.
       await rouvrir(true);
+      const sansCoupe = await notes();
       for (const [w, h] of [[320, 640], [390, 844], [844, 390], [768, 1024], [1366, 768]]) {
         await page.setViewportSize({ width: w, height: h });
         const c = await page.$$eval('#hubModal .hub-sr-nom', l => ({ n: l.length, coupes: l.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) }));
         if (c.n !== 14 || c.coupes.length) errors.push(`les autres séries, éliminé, à ${w} px : ${JSON.stringify(c)}`);
       }
+      await notes();
       await rouvrir(false);
+      const avecCoupe = await notes();
+      if (sansCoupe || avecCoupe < 9) errors.push(`la fanfare de la Coupe : ${avecCoupe} notes au champion (9 au moins), ${sansCoupe} à l'éliminé (0 attendue)`);
       for (const [w, h] of [[390, 844], [844, 390], [768, 1024], [1366, 768]]) {
         await page.setViewportSize({ width: w, height: h });
         await page.waitForTimeout(250);
