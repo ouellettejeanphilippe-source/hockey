@@ -207,7 +207,7 @@ export const pastilles = w => `<span class="live-pastilles">${'●'.repeat(w)}${
  *   sansSortie un gros match : pas de ✕
  *   passeFerme « Passer à la fin » ferme le direct (le Rogue, un soir ordinaire : son résultat est son sommaire, V34) ;
  *              sans elle, il mène au sifflet final et à « Continuer »
- *   moteur     le match à cartes (js/plan.js `suivreLePlan`) : `lignes()` les entrées de cartes à mêler au fil, `surTemps(t)`
+ *   moteur     le match à cartes (js/deck.js `suivreLeDeck`) : `lignes()` les entrées de cartes à mêler au fil, `surTemps(t)`
  *              suit l'horloge, `jeu(t)` ce que la glace montre, `carton()` le carton de fin, `humain` le côté joué. Sans lui, rien ne change.
  */
 /*

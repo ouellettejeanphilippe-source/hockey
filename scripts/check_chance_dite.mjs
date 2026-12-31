@@ -1,6 +1,6 @@
 /*
  * LA CHANCE DITE (la revue jouée, 21 déc. 2026 : « 91 % · très dangereuse » ne disait pas combien une carte de chance marque).
- * Au plan de match (js/plan.js), une carte de chance dit « 1 sur 6 » : le chiffre vient du moteur (`part`, et le
+ * Au deck (js/deck.js), une carte de chance dit « 1 sur 6 » : le chiffre vient du moteur (`part`, et le
  * lancer lu par `lireChance`, js/sim.js, sous un hasard à part). Ce juge le prouve, sur des soirs de runs à la bêta :
  *   1. lire la chance ne bouge aucun dé : les mêmes matchs, lus ou non, finissent pareil (pointage, lancers, dés, arrêts) ;
  *   2. dite, elle est vraie : les chances jouées marquent autant que la somme de ce qu'elles disaient (le rapport entre
@@ -28,7 +28,7 @@ for (const R0 of gardes) {
   COMBAT_MOTEUR.lireChance = lire;
   if (empreinte(M) === empreinte(N)) pareils++;
   const jouees = new Set();
-  for (const x of M[h].planJoue) {
+  for (const x of M[h].cartesDuSoir) {
     if (x.raison || x.option.but === null) { if (!x.raison && x.option.part) sans.add(x.cle); continue; }
     chances++; dit += x.option.but; varia += x.option.but * (1 - x.option.but); jouees.add(x.cle);
   }

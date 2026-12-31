@@ -1,5 +1,13 @@
 # Décisions et règles fermes — l'historique complet
 
+### Six cartes, une idée (30 déc. 2026)
+
+JP, devant le plan à douze situations : *c'est trop d'options et de choix là, simplifier le système, vois le comme comment le petit deck de Marvel Snap force à avoir une stratégie pour vrai*. Sur trois maquettes : *Six cartes, une idée*.
+
+Douze cases indépendantes ne demandent aucun choix : on met la meilleure carte dans chacune. Six places pour douze situations obligent à en laisser aller, et une idée qui grandit de sa couleur récompense un deck qui va ensemble. Une même prime pour les quatre couleurs a été essayée d'abord : l'attaque gagnait toujours (71 % contre 44 à 47). Chaque idée a donc sa façon de gagner, prise d'un modèle connu : la guerre d'usure de Lanchester, la décroissance géométrique, le hasard à risque croissant, la réserve. Écartées : deux cartes par période, trois cartes multipliées. Le détail : docs/refonte-v49-petit-deck.md.
+
+Une seule de la même carte : à six places, un doublon ne sert à rien. Le lot de départ a donc quinze cartes différentes, et une pochette n'offre que du neuf.
+
 ### Le bilan de saison du 82-0 sur deux colonnes, à l'ordinateur (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Le bilan faisait quatre écrans de haut en une colonne, avec des barres et des lignes étirées sur toute la largeur. Le rythme et les forces se lisent maintenant ensemble, les douze chiffres tiennent sur deux rangées. En bas de page, les derniers chapitres ne montent pas jusqu'à la barre : l'onglet touché s'allume quand même (« Ton impact » et « Vestiaire » allumaient « Forces »). Le téléphone et la tablette gardent une colonne.

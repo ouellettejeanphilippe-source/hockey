@@ -3,8 +3,8 @@
  * créer mode temporaire pour tester » ; « l'idée est que ça rend le jeu plus trading card game »). Les règles :
  * docs/refonte-v35-regles.md. Le moteur à cartes est js/combat.js (pur) ; cet écran est l'adaptation de celui du prototype.
  *
- * Trois pages : l'avant-match (treize clubs-saisons du prototype), ton plan de match (js/plan.js : une carte par moment, docs/refonte-v43-plan-de-match.md),
- * puis le match au direct (js/direct.js, son option `moteur`), qui joue ton plan tout seul. La fin est le sommaire du jeu (js/bilan.js).
+ * Trois pages : l'avant-match (treize clubs-saisons du prototype), ton deck (js/deck.js : une idée et six cartes, docs/refonte-v49-petit-deck.md),
+ * puis le match au direct (js/direct.js, son option `moteur`), qui joue ton deck tout seul. La fin est le sommaire du jeu (js/bilan.js).
  * La mini-saison de cinq matchs, son comptoir et son atelier sont partis le 13 déc. 2026 : la saison aux cartes est le Rogue · bêta (JP, 11 déc. 2026).
  *
  * Rien ne s'exécute à l'import : `ouvrirMatchCartes` pose la couche (#cartesModal) et ses écouteurs, la fermeture les enlève
@@ -12,19 +12,19 @@
  */
 import { autoRoster, copieDeJoueur, nouvelleGraine } from './sim.js';
 import { couleurVive } from './logos.js';
-import { creerMatch, jouerLeMatchACartes, lectureDuJeu, feuilleDeFin, identiteDe, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN, MOMENTS_DU_PLAN } from './combat.js';
+import { creerMatch, jouerLeMatchACartes, lectureDuJeu, feuilleDeFin, identiteDe, nomCourt, SOIRS, soirDeLaGraine, CARTES, FAMILLE, REGLE, RENCONTRES, ELAN, IDEE, TAILLE_DU_DECK, SITUATIONS_DU_MATCH } from './combat.js';
 import { chargerOrigines } from './origines.js';
 import { actionsDisponibles } from './actions.js';
 import { cadre, eq, imageDesClubs, page, peindre } from './cadre.js';
 import { lireLeClub, motDesCotes } from './cotes-sur-100.js';
 import { coupDEnvoi } from './mouvement.js';
 import { diffuserMatch } from './direct.js';
-import { planHtml, choixHtml, gestesDuPlan, suivreLePlan } from './plan.js';
+import { deckHtml, placeHtml, placeOuverte, gestesDuDeck, suivreLeDeck } from './deck.js';
 import { pluriel } from './util.js';
 import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
 import { sommaireHtml } from './bilan.js';
 import { jeuDuCartable } from './cartable.js';
-import { A_COLLECTIONNER, relireLaCollection } from './collection.js';
+import { A_COLLECTIONNER, paquetDeDepart, relireLaCollection } from './collection.js';
 
 /* Les treize clubs-saisons du prototype, d'époques différentes (son scripts/clubs.mjs), et leur nom court. */
 const CLUBS = [['1976-77', 'MTL', 'Canadiens'], ['1974-75', 'PHI', 'Flyers'], ['1984-85', 'EDM', 'Oilers'], ['1992-93', 'PIT', 'Penguins'], ['2001-02', 'DET', 'Red Wings'],
@@ -47,7 +47,7 @@ export function ouvrirMatchCartes(c) {
   document.body.classList.add('cartes-ouvert');
   el.addEventListener('click', surClic);
   window.addEventListener('keydown', surTouche);
-  E = { phase: 'avant', moi: 0, lui: 1, aMort: true, M: null, plan: {}, vu: null, feuille: null, local: 'A', graine: null, soir: null };
+  E = { phase: 'avant', moi: 0, lui: 1, aMort: true, M: null, deck: null, vu: null, feuille: null, local: 'A', graine: null, soir: null };
   nouveauSoir(false);
   rendre();
   chargerLesClubs([E.moi, E.lui]);
@@ -125,8 +125,9 @@ function choixDuClub() {
 }
 
 const REGLES = () => [
-  `TON PLAN DE MATCH : ${Object.keys(MOMENTS_DU_PLAN).length} moments, une carte chacun, choisies avant le match. Quand le moment arrive, ta carte part toute seule ; tu n'as rien à faire pendant le match. L'adversaire a son plan, lui aussi.`,
-  `LES MOMENTS : ${Object.values(MOMENTS_DU_PLAN).map(m => `${m.nom} (${m.quand})`).join(', ')}. Une carte de tous les jours rejoue chaque fois que son moment revient ; une carte « une fois » joue une fois par match.`,
+  `TON DECK : une idée et ${TAILLE_DU_DECK} cartes différentes, choisies avant le match. Une carte part toute seule chaque fois que sa situation arrive ; une carte « une fois », une seule fois par match. Si deux cartes servent à la même situation, la moins jouée part. Ce que tes cartes ne couvrent pas, tu le laisses aller. L'adversaire a son deck, lui aussi.`,
+  `LES SITUATIONS : ${Object.values(SITUATIONS_DU_MATCH).map(m => m.nom.charAt(0).toLowerCase() + m.nom.slice(1)).join(', ')}.`,
+  `TON IDÉE grandit chaque fois qu'une carte de sa couleur part. L'usure (rouge) : −${IDEE.JAMBES} de jambes à tout leur club, et tes tirs montent de ${Math.round(50 * IDEE.SUIVENT)} % par carte en deuxième, de ${Math.round(100 * IDEE.SUIVENT)} % ensuite. La trappe (bleue) : leurs tirs baissent de ${Math.round(100 * IDEE.TRAPPE)} % pour le reste du match, du double si tu mènes. Le feu (dorée) : chaque chance ratée rend la suivante ${Math.round(100 * IDEE.FEU)} % plus dangereuse, jusqu'à ton prochain but. Le souffle (verte) : +${IDEE.SOUFFLE} de jambes à tout ton club, et ses tirs montent de ${Math.round(100 * (IDEE.POUSSE - 1))} % pendant ${IDEE.MINUTES} minutes.`,
   'QUI LA JOUE : chaque carte propose le joueur de ton club qui en tire le plus. Tu peux en nommer un autre : son trio ou sa paire saute avec lui à ce moment-là, et ses jambes paient. Blessé ou au banc des punitions, un autre prend sa place.',
   `Une CARTE change des chances, elle ne garantit rien. Une carte d'attaque tente un jeu : il part ${Math.round(100 * REGLE.P_DEPART)} fois sur 100 (${Math.round(100 * REGLE.P_DEPART_ECHAPPEE)} pour l'échappée) ; s'il part, le lancer se tire comme tout lancer, avec les cotes du tireur et du gardien. « 1 sur 5 » compte déjà les deux.`,
   'LE DERNIER CHANGEMENT, comme au hockey : le visiteur joue sa carte d\'abord, et le coach du club local y répond en la voyant.',
@@ -163,11 +164,11 @@ function finHtml(M) {
 const courtDe = t => (CLUBS[indexDuTag(t.tag)] || { court: t.tag }).court;
 const ctxDuDirect = () => ({ ...ctx.direct, teamLabel: t => `${courtDe(t)} ${t.season || ''}`.trim(), teamShort: courtDe, tagCourt: t => t.tag });
 function lancerDirect() {
-  const M = E.M, plan = suivreLePlan(M, { mug: ctx.mug, vif: vifDe });
+  const M = E.M, deck = suivreLeDeck(M, { mug: ctx.mug, vif: vifDe });
   diffuserMatch({ feuille: M.journal, A: { ...M.A.T, isPlayer: true }, B: { ...M.B.T, isPlayer: false }, titre: SOIRS[E.soir] ? SOIRS[E.soir].nom : 'Un match', sousTitre: E.local === 'A' ? 'À domicile' : 'Sur la route',
     graine: Math.abs([...String(E.graine)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)) || 1, ctx: ctxDuDirect(), sansSortie: true,
     onTermine: () => { if (!E) return; E.phase = 'fin'; rendre(); },
-    moteur: { lignes: plan.lignes, surTemps: plan.surTemps, jeu: t => lectureDuJeu(M, t), humain: M.humain } });
+    moteur: { lignes: deck.lignes, surTemps: deck.surTemps, jeu: t => lectureDuJeu(M, t), humain: M.humain } });
   coupDEnvoi([E.moi, E.lui].map(k => ({ vif: ctx.band(CLUBS[k].tag, CLUBS[k].saison).bg, ecusson: ecusson(k, 120) })));
 }
 
@@ -185,10 +186,10 @@ function collectionHtml() {
     <p class="adt">${esc(tete)}</p>${sorte('badge', 'Les cartes de badge')}${sorte('jeu', 'Les jeux sur glace')}${sorte('cond', 'Les cartes à conditions')}</div>`;
 }
 
-/* Ton plan, avant de jouer : le même qu'au Rogue. */
+/* Ton deck, avant de jouer : le même qu'au Rogue. */
 function planDuSoir(M) {
-  return C.tete({ retour: 'changer', dit: 'Changer de clubs', titre: 'Plan de match', sous: `Contre ${CLUBS[E.lui].court}, une carte par moment`, aide: { geste: 'regles', dit: 'Les règles' } })
-    + `<div class="cd-corps"><div class="cd-lecture pm-milieu">${planHtml(M, ctx.mug)}</div></div>` + C.pied(C.bouton('jouer-plan', 'Jouer le match', { plein: true })) + (E.vu ? choixHtml(M, E.vu, ctx.mug) : '');
+  return C.tete({ retour: 'changer', dit: 'Changer de clubs', titre: 'Ton deck', sous: `Contre ${CLUBS[E.lui].court} : une idée, six cartes`, aide: { geste: 'regles', dit: 'Les règles' } })
+    + `<div class="cd-corps"><div class="cd-lecture pm-milieu">${deckHtml(M, ctx.mug)}</div></div>` + C.pied(C.bouton('jouer-plan', 'Jouer le match', { plein: true })) + (E.vu ? placeHtml(M, placeOuverte(M, E), ctx.mug) : '');
 }
 
 /* ---------- le rendu ---------- */
@@ -210,10 +211,10 @@ function nouveauSoir(alterner) {
   E.soir = soirDeLaGraine(E.graine);
   E.local = alterner ? (E.local === 'A' ? 'B' : 'A') : 'A';
 }
-/* Le match de ce soir, prêt et pas joué, avec ton plan ; il se prépare de nouveau à chaque carte posée. */
-const preparer = () => { E.M = creerMatch({ clubA: clubDe(E.moi), clubB: clubDe(E.lui), graine: E.graine, aMort: E.aMort, local: E.local, soir: E.soir, humain: 'A', plans: { A: E.plan } }); };
-/* Ton plan est fait pour ton club : un autre repart sans plan. */
-function prendreLeClub(k, i) { E[k] = i; if (k === 'moi') E.plan = {}; chargerLesClubs([i]); }
+/* Le match de ce soir, prêt et pas joué, avec ton deck ; il se prépare de nouveau à chaque carte choisie. */
+const preparer = () => { E.M = creerMatch({ clubA: clubDe(E.moi), clubB: clubDe(E.lui), graine: E.graine, aMort: E.aMort, local: E.local, soir: E.soir, humain: 'A', paquets: { A: base => [...base, ...Object.keys(paquetDeDepart()).map(cle => ({ cle }))] }, decks: { A: E.deck } }); };
+/* Ton deck est fait pour ton club : un autre repart du sien. */
+function prendreLeClub(k, i) { E[k] = i; if (k === 'moi') E.deck = E.decks = null; chargerLesClubs([i]); }
 const GESTES = {
   quitter() { fermerMatchCartes(); return true; },
   choisir(_, k) { E.cote = k; E.phase = 'choix'; chargerLesClubs(CLUBS.map((c, i) => i)); },
@@ -230,7 +231,7 @@ const GESTES = {
     preparer(); rendre();
     return true;
   },
-  ...gestesDuPlan(() => E, () => E.M, () => E, preparer),
+  ...gestesDuDeck(() => E, () => E.M, () => E, preparer),
   'jouer-plan'() { E.phase = 'match'; E.feuille = null; jouerLeMatchACartes(E.M); rendre(); lancerDirect(); return true; },
   fermer() { E.feuille = null; E.vu = null; },
   regles() { E.feuille = 'regles'; },

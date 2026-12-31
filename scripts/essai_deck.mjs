@@ -1,14 +1,14 @@
 /*
- * LE PLAN DE MATCH, AU DOIGT ET À LA SOURIS (docs/refonte-v43-plan-de-match.md ; JP, 28 déc. 2026). Le mode d'essai du menu,
+ * SIX CARTES, UNE IDÉE, AU DOIGT ET À LA SOURIS (docs/refonte-v49-petit-deck.md ; JP, 30 déc. 2026). Le mode d'essai du menu,
  * à 390 × 844 puis à 1280 × 800 :
  *
- *   1. les douze moments sont là, une carte chacun, sans rien qui dépasse de côté, et « Jouer le match » reste à l'écran ;
- *   2. un moment touché ouvre ses cartes ; un glissement les défile sans rien choisir ; une autre carte, puis un autre
- *      joueur, se prennent, et le plan les montre ;
- *   3. le match va au bout sans un geste : douze pastilles, la carte partie en grand, rien qui dépasse du direct, aucun mot sur la glace ;
+ *   1. quatre idées et six cartes sont là, sans rien qui dépasse de côté, et « Jouer le match » reste à l'écran ;
+ *   2. une place touchée ouvre ses cartes ; un glissement les défile sans rien choisir ; une autre carte, puis un autre
+ *      joueur, se prennent, et le deck les montre tout de suite ;
+ *   3. le match va au bout sans un geste : six pastilles, l'idée qui grandit, la carte partie en grand, rien qui dépasse du direct, aucun mot sur la glace ;
  *   4. « Passer à la fin » mène au résultat ; aucun texte sous 12 px, aucune erreur de page.
  *
- *   node scripts/essai_plan.mjs http://localhost:8000 [dossier]      (moins d'une minute ; le dossier reçoit les captures)
+ *   node scripts/essai_deck.mjs http://localhost:8000 [dossier]      (moins d'une minute ; le dossier reçoit les captures)
  */
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -48,14 +48,14 @@ await Promise.all([[390, 844], [1280, 800]].map(async ([L, H]) => {
     await page.click('#menuDepart [data-facon="cartes"]');
     await page.click('#menuDepart [data-menu="cartes"]');
     await page.click('#cartesModal [data-a="partir"]:not([disabled])');
-    await page.waitForSelector('.pm-plan');
-    await capture('plan');
-    const plan = await page.evaluate(() => ({ n: document.querySelectorAll('.pm-rang .pm-carte:not(.pm-vide)').length, fond: [...document.querySelectorAll('.pm-carte')].every(e => getComputedStyle(e).backgroundImage !== 'none' || e.matches('.pm-prise')), bas: document.querySelector('[data-a="jouer-plan"]').getBoundingClientRect().bottom }));
+    await page.waitForSelector('.dk-grille');
+    await capture('deck');
+    const plan = await page.evaluate(() => ({ n: document.querySelectorAll('.dk-carte:not(.dk-vide)').length, idees: document.querySelectorAll('[data-a="deck-idee"]').length, fond: [...document.querySelectorAll('.dk-carte')].every(e => getComputedStyle(e).backgroundImage !== 'none'), bas: document.querySelector('[data-a="jouer-plan"]').getBoundingClientRect().bottom }));
     const vuPlan = await lire(page, '#cartesModal');
-    exiger(`${taille} : douze moments, une carte chacun, « Jouer le match » à l'écran, rien ne dépasse`, plan.n === 12 && plan.fond && plan.bas <= H && !vuPlan.dehors.length, `${plan.n} cartes${plan.fond ? '' : ' sans leur fond'}, le bouton finit à ${Math.round(plan.bas)} px${vuPlan.dehors.length ? ` ; dehors : ${vuPlan.dehors.slice(0, 3)}` : ''}`);
+    exiger(`${taille} : quatre idées, six cartes, « Jouer le match » à l'écran, rien ne dépasse`, plan.n === 6 && plan.idees === 4 && plan.fond && plan.bas <= H && !vuPlan.dehors.length, `${plan.n} cartes${plan.fond ? '' : ' sans leur fond'}, le bouton finit à ${Math.round(plan.bas)} px${vuPlan.dehors.length ? ` ; dehors : ${vuPlan.dehors.slice(0, 3)}` : ''}`);
 
-    await page.click('[data-a="plan-moment"][data-v="egal"]');
-    await page.waitForSelector('.pm-choix .pm-ici');
+    // Une place dont la carte se porte par plusieurs joueurs.
+    let place = 0; for (; place < 6; place++) { await page.click(`[data-a="deck-place"][data-v="${place}"]`); await page.waitForSelector('.pm-choix .pm-ici'); if (await page.$('.pm-qui')) break; await page.click('.pm-x'); }
     const ici = () => page.evaluate(() => document.querySelector('.pm-choix .pm-ici').dataset.v);
     const avant = await ici(), cdp = await page.context().newCDPSession(page), avantQui = () => page.evaluate(() => { const b = document.querySelector('.pm-qui [aria-pressed="true"]'); return b ? b.dataset.v : null; });
     // Le doigt défile les joueurs, puis les cartes : ce qui est choisi ne bouge pas.
@@ -80,12 +80,12 @@ await Promise.all([[390, 844], [1280, 800]].map(async ([L, H]) => {
     const nom = second ? await second.$eval('b', b => b.textContent) : null;
     if (second) await second.click();
     await capture('choix');
-    const vuChoix = await lire(page, '.pm-feuille'), eux = await page.textContent('.pm-eux');
-    await page.click('.pm-garder');
+    const vuChoix = await lire(page, '.pm-feuille'), eux = await page.textContent('.dk-reste');
+    await page.click('.pm-x');
     await page.waitForSelector('.pm-feuille', { state: 'detached' });
-    const rang = await page.textContent('[data-a="plan-moment"][data-v="egal"]'), dite = await page.evaluate(async cle => (await import('./js/combat.js')).CARTES[cle].nom, voulue);
-    exiger(`${taille} : une autre carte et un autre joueur se prennent, le plan les montre`, voulue !== avant && rang.includes(dite) && (!nom || rang.includes(nom)), `${avant} → ${rang.trim()}${nom ? ` (${nom} nommé)` : ''}`);
-    exiger(`${taille} : la feuille dit leur carte, connue ou cachée`, /Leur carte : \S/.test(eux), eux);
+    const rang = await page.textContent(`[data-a="deck-place"][data-v="${place}"]`), dite = await page.evaluate(async cle => (await import('./js/combat.js')).CARTES[cle].nom, voulue);
+    exiger(`${taille} : une autre carte et un autre joueur se prennent, le deck les montre`, voulue !== avant && rang.includes(dite), `${avant} → ${rang.trim()}${nom ? ` (${nom} nommé)` : ''}`);
+    exiger(`${taille} : le deck dit ce que tu laisses aller et leur idée`, /Leur idée ce soir : (L'usure|La trappe|Le feu|Le souffle)/.test(eux), eux);
 
     await page.click('[data-a="jouer-plan"]');
     await page.waitForSelector('.pm-grande', { timeout: 30000 });
@@ -93,13 +93,13 @@ await Promise.all([[390, 844], [1280, 800]].map(async ([L, H]) => {
     await capture('direct');
     const direct = await page.evaluate(() => {
       const s = document.querySelector('#liveModal .live-sheet'), glace = document.querySelector('.gl-cadre').getBoundingClientRect();
-      const dessus = [...document.querySelectorAll('.pm-grande, .pm-suite, .pm-banc')].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < glace.bottom - 1 && r.bottom > glace.top + 1 && r.left < glace.right - 1 && r.right > glace.left + 1; });
+      const dessus = [...document.querySelectorAll('.pm-grande, .dk-jauge, .pm-suite, .pm-banc')].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top < glace.bottom - 1 && r.bottom > glace.top + 1 && r.left < glace.right - 1 && r.right > glace.left + 1; });
       // Au Rogue, la tête du direct a un ✕ de 44 px : 30 px de plus qu'ici, à garder libres.
       const libre = s.clientHeight - [...s.children].reduce((a, e) => a + e.offsetHeight, 0);
-      return { libre, pastilles: document.querySelectorAll('.pm-suite li').length, trop: Math.max(s.scrollHeight - s.clientHeight, Math.round(document.querySelector('#liveModal .live-controls').getBoundingClientRect().bottom - innerHeight)), dessus: dessus.map(e => e.className) };
+      return { libre, pastilles: document.querySelectorAll('.pm-suite li').length, idee: !!document.querySelector('.dk-jauge b'), trop: Math.max(s.scrollHeight - s.clientHeight, Math.round(document.querySelector('#liveModal .live-controls').getBoundingClientRect().bottom - innerHeight)), dessus: dessus.map(e => e.className) };
     });
     const vuDirect = await lire(page, '.live-etat');
-    exiger(`${taille} : au direct, douze pastilles et la carte partie, sous la glace, rien ne dépasse`, direct.pastilles === 12 && direct.trop <= 1 && direct.libre >= 30 && !direct.dessus.length && !vuDirect.dehors.length, `${direct.pastilles} pastilles, ${direct.libre} px libres${direct.dessus.length ? `, sur la glace : ${direct.dessus}` : ''}`);
+    exiger(`${taille} : au direct, six pastilles, l'idée et la carte partie, sous la glace, rien ne dépasse`, direct.pastilles === 6 && direct.idee && direct.trop <= 1 && direct.libre >= 30 && !direct.dessus.length && !vuDirect.dehors.length, `${direct.pastilles} pastilles, ${direct.libre} px libres${direct.dessus.length ? `, sur la glace : ${direct.dessus}` : ''}`);
 
     await page.click('.live-fin');
     const suite = await page.waitForSelector('#cartesModal .fin, #liveModal .live-suite', { state: 'visible' });

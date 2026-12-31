@@ -4,7 +4,7 @@
  * et chaque moment tirent de LEUR flux, `avecHasardIsole`). Il lit le moteur du jeu par `COMBAT_MOTEUR` (js/sim.js).
  *
  *   LE MATCH      roule tout seul, présence par présence, sur une seule horloge ; la rotation du coach.
- *   LE PLAN       avant le match, chaque club pose une carte à douze moments (`MOMENTS_DU_PLAN` ; docs/refonte-v43-plan-de-match.md) ; rien ne s'arrête.
+ *   LE DECK       avant le match, chaque club prend une idée et six cartes (`IDEES`, `deckDuSoir` ; docs/refonte-v49-petit-deck.md) ; rien ne s'arrête.
  *   UN MOMENT     le début d'une période, ou ce que le match amène : la carte de chaque club part toute seule, avec une option d'office de son
  *                 banc ; le visiteur d'abord, le banc local répond à ce qu'il a vu. La paire change ce que le moteur tire (RENCONTRES).
  *   LES JAMBES    une seule barre, sur 100 : celles de chaque joueur dans sa saison (`p.energie`), lues par unité (`jambesDUnite`). La glace, les
@@ -46,9 +46,8 @@ export const REGLE = {
   // chance REMPLACE une part des lancers de sa fenêtre. P_COIN : la chance qu'aller dans le coin donne un sifflet.
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
-  // PLAN_PARTAGE : au plan d'office, ce qu'un trio déjà pris perd de valeur à la carte suivante.
-  // K_REPONSE : ce que leur banc laisse d'une chance de carte, en moyenne (mesuré ; le chiffre dit au plan en tient compte, `butDeLaChance`).
-  Q_JEU: 1, VOL_P: 0.5, PLAN_PARTAGE: 0.15, K_REPONSE: 0.5, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2,
+  // K_REPONSE : ce que leur banc laisse d'une chance de carte, en moyenne (mesuré ; le chiffre dit au deck en tient compte, `butDeLaChance`).
+  Q_JEU: 1, VOL_P: 0.5, K_REPONSE: 0.5, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -137,7 +136,7 @@ export const CARTES = {
   /* ---------- l'ouverture d'une période ---------- */
   premiere: { sorte: 'jeu', famille: 'jeu', etage: 'generale', niveau: 2, usage: 'paquet', moments: ['ouverture'], nom: 'Le tableau', ico: '📝', cout: 0, badges: null, metier: ['passeur'], vise: 'un joueur', duree: 'un tir', texte: 'Jeu dessiné : ×1,8, part 80 %' },
   chacunmetier: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 4, usage: 'unefois', moments: ['ouverture'], si: 'huit badges différents, Argent ou mieux, en uniforme', siCourt: 'Huit badges', nom: 'Club complet', ico: '🧩', cout: 0, badges: null, qui: 'tes badges différents', vise: 'tout ton club', duree: '4 min', texte: '8 badges : toi ×1,25, eux ×0,85' },
-  coachchiffres: { sorte: 'jeu', famille: 'jeu', etage: 'club', niveau: 2, usage: 'unefois', moments: ['ouverture'], nom: 'Les chiffres', ico: '🧮', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'eux', duree: 'avant le match', texte: 'Tu vois tout leur plan' },
+  coachchiffres: { sorte: 'jeu', famille: 'jeu', etage: 'club', niveau: 2, usage: 'unefois', moments: ['ouverture'], nom: 'Les chiffres', ico: '🧮', cout: 0, badges: null, qui: 'ton entraîneur', vise: 'eux', duree: 'avant le match', texte: 'Tu vois tout leur deck' },
   hymne: { sorte: 'cond', famille: 'jeu', etage: 'club', niveau: 2, usage: 'paquet', moments: ['ouverture'], si: 'à domicile, en 1re période', siCourt: 'Chez toi, en 1re', nom: 'L\'hymne', ico: '🎤', cout: 0, badges: null, qui: 'tes partisans', elan: true, vise: 'tout ton club', duree: '5 min', texte: 'Tes tirs ×1,3 · élan +15' },
   decalage: { sorte: 'cond', famille: 'def', etage: 'club', niveau: 2, usage: 'paquet', moments: ['ouverture'], si: 'à domicile, en 1re, contre un club à deux fuseaux ou plus', siCourt: 'Chez toi, 2 fuseaux', nom: 'Le décalage', ico: '🕐', cout: 0, badges: null, qui: 'ta ville', vise: 'eux', duree: '4 min', texte: 'Leurs jambes −6, tirs ×0,88' },
   bataille: { sorte: 'cond', famille: 'att', etage: 'club', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'contre un club de ta province ou de ton État', siCourt: 'Ta province', nom: 'La bataille', ico: '🤼', cout: 0, badges: null, qui: 'ta province ou ton État', vise: 'tout ton club', duree: '4 min', texte: 'Toi ×1,18, eux ×1,08' },
@@ -146,7 +145,7 @@ export const CARTES = {
   palette93: { sorte: 'jeu', famille: 'att', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['ouverture'], nom: 'La palette', ico: '📐', cout: 0, badges: ['sniper'], vise: 'ton unité', duree: 'tout le match', texte: `Ses tirs ${plage(1.2)} · vu 25 %` },
   jambieres: { sorte: 'jeu', famille: 'def', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['ouverture'], nom: 'Les jambières', ico: '🦵', cout: 0, badges: null, gardien: true, qui: 'ton gardien', vise: 'tout ton club', duree: 'tout le match', texte: `Leurs tirs ${plage(0.85)} · vu 20 %` },
   polissage: { sorte: 'jeu', famille: 'jeu', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['ouverture'], nom: 'Le polissage', ico: '🧽', cout: 0, badges: null, qui: 'ton club', vise: 'ta prochaine carte', duree: 'une carte', texte: 'Ta prochaine carte revient · tu piges' },
-  aumonier: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['coupdur'], si: 'une maudite à ton plan', siCourt: 'Maudite au paquet', nom: 'L\'aumônier', ico: '⛪', cout: 0, badges: null, qui: 'ton club', vise: 'ton paquet', duree: 'pour la run', texte: 'Une maudite sort pour de bon · tu piges' },
+  aumonier: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 3, usage: 'unefois', moments: ['coupdur'], si: 'une maudite dans ton deck', siCourt: 'Maudite au paquet', nom: 'L\'aumônier', ico: '⛪', cout: 0, badges: null, qui: 'ton club', vise: 'ton paquet', duree: 'pour la run', texte: 'Une maudite sort pour de bon · tu piges' },
   rival: { sorte: 'cond', famille: 'rob', etage: 'generale', niveau: 3, usage: 'unefois', moments: ['ouverture'], si: 'contre ton rival du quart', siCourt: 'Contre ton rival', nom: 'Le rival', ico: '🥊', cout: 0, badges: null, qui: 'ton club', elan: true, vise: 'eux', duree: '3 min', texte: `Leurs tirs ${plage(0.85)} · élan +15` },
   barbe: { sorte: 'cond', famille: 'jeu', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['ouverture'], si: 'en séries', siCourt: 'En séries', nom: 'La barbe', ico: '🏆', cout: 0, badges: null, qui: 'ton club', vise: 'tout ton club', duree: '5 min', texte: `Toi ${plage(1.25)}, eux ×0,85` },
   oxygene: { sorte: 'jeu', famille: 'jeu', etage: 'pointue', niveau: 4, usage: 'unefois', moments: ['domine'], nom: 'L\'oxygène', ico: '💨', cout: -3, badges: null, qui: 'ton club', vise: 'ton unité', duree: 'tout de suite', texte: `+${3 * REGLE.JAMBES_CRAN} jambes à ceux qui sautent` },
@@ -466,7 +465,7 @@ function preparer(club, c, de, graine, frais = false, pret = null) {
   const etoiles = new Set(Object.values(L).filter(p => p && p.p !== 'G' && listeDe(p) && niveauDe(p, listeDe(p)) >= ETOILE));
   const S = { c, T, L, U, G, nom: club.nom, tag: club.tag, saison: club.saison, chef: club.chef || null, ville: club.ville || club.tag, collection: { entrees: [], sorties: [], brisees: [] }, deSuite: 0, epuisees: [], etoiles,
     pression: 0,
-    plan: {}, maudits: {}, planJoue: [], ceinture: { ...REGLE.CEINTURE }, arret: 1, mur: 0, bloc: 0, bloqueur: null, reservoir: null, mineureDue: false,
+    deck: null, maudites: [], cartesDuSoir: [], elanIdee: 0, ideeAu: [], braises: 0, etau: 1, placesDuSoir: TAILLE_DU_DECK, ceinture: { ...REGLE.CEINTURE }, arret: 1, mur: 0, bloc: 0, bloqueur: null, reservoir: null, mineureDue: false,
     blesses: [], finis: [], physio: [], tete: null, annonce: null, volJoue: false, cq: { n: 0, tirees: 0, buts: 0 }, jouePer: [0, 0, 0], cartesJouees: 0, jouees: {}, donne: {},
     poses: [], ordres: [], suivante: null, glace: null, coach: 'apparie', apparie: 0, credit: { F: [0.3, 0.2, 0.1, 0], D: [0.2, 0.1, 0] }, court: null, six: false, vol: null, rendues: 0, nouvelles: [], memoire: { tetes: [], porteurs: new Map() }, remplacement: null, robot: 'lecture', derniere: null };
   S.identite = identiteDe(club.saison, club.tag);
@@ -490,58 +489,75 @@ function batirLePaquet(S, de) {
   offres.sort((a, b) => b.palier - a.palier);
   const compte = {}, cartes = [];
   for (const o of offres) { if (cartes.length >= 9) break; if ((compte[o.cle] || 0) >= 2) continue; compte[o.cle] = (compte[o.cle] || 0) + 1; cartes.push({ cle: o.cle }); }
-  // Le pain du paquet : quatre générales, puis deux cartes de club qu'il peut porter (V36 : l'étage de la carte, `etage`).
+  // Le pain du paquet : quatre générales, celles de son idée d'abord (30 déc. 2026), puis deux cartes de club qu'il peut porter (V36 : l'étage de la carte, `etage`).
   const portable = k => !CARTES[k].badges || [...S.U.F.flat(), ...S.U.D.flat()].some(p => porte(S, p, CARTES[k]));
   const deLEtage = e => Object.keys(CARTES).filter(k => CARTES[k].etage === e && !DU_BADGE.has(k) && portable(k));
-  const pain = melanger(deLEtage('generale'), de).slice(0, 4), conds = melanger(deLEtage('club'), de).slice(0, 2);
+  const couleur = IDEES[ideeDuClub(S)].famille, pain = melanger(deLEtage('generale'), de).sort((a, b) => (CARTES[b].famille === couleur) - (CARTES[a].famille === couleur)).slice(0, 4), conds = melanger(deLEtage('club'), de).slice(0, 2);
   cartes.push(...pain.map(cle => ({ cle })), ...conds.map(cle => ({ cle })), { cle: 'mise' }, { cle: 'arret' }, { cle: 'reservoir' });
   const gb = S.G ? badgesDe(S.G)[0] : null;
   if (gb && gb.palier >= 3) cartes.push({ cle: 'vol' });
   S.paquet = cartes;
 }
 /*
- * LE PLAN DE MATCH (JP, 28 déc. 2026 : *sélectionner les « cartes du match » en amont, car c'est pas compréhensible pour le joueur in
- * the game* ; sur cartes : *un plan de match*, *les 10 moments tout de suite* ; docs/refonte-v43-plan-de-match.md). Avant le match,
- * chaque club pose une carte par moment ; pendant le match rien ne s'arrête, et à son moment la carte part toute seule, chaque fois
- * qu'il revient (une carte « une fois » : la première fois seulement). `genres` : les situations du moteur qui sont ce moment ;
- * `cartes` : les moments d'une carte (`CARTES[…].moments`) qui y ont leur place ; `aussi` : une carte d'ailleurs, sans badge, pour qu'un
- * club sans dur à cuire ait quand même de quoi jouer. Un moment sans carte joue celle de base
- * (`CARTE_DU_MOMENT`). `quand` se lit sur le plan.
+ * LES SITUATIONS DU MATCH (JP, 30 déc. 2026 : *je veux des vraies situations où un coach réagirait*) : `genres`, ce que le moteur appelle ainsi ;
+ * `cartes`, les moments d'une carte (`CARTES[…].moments`) qui y ont leur place ; `aussi`, une carte d'ailleurs. `quand` se lit sur la carte, `reste` quand aucune carte n'y sert.
+ * `fois` : combien de fois par match et par club elle vient, mesuré (scripts/mesure_deck.mjs) ; le deck d'office s'en sert.
  */
-export const MOMENTS_DU_PLAN = {
-  // `marque` et `contre` gardent leur clé, que les plans sauvegardés portent ; depuis le 30 déc. 2026, c'est le pointage, et plus le but.
-  marque: { nom: 'Tu mènes', quand: 'une fois par période', genres: ['mene'], cartes: ['clou', 'mi'] },
-  contre: { nom: 'Tu tires de l\'arrière', quand: 'une fois par période', genres: ['traine'], cartes: ['reponse', 'mi'] },
-  egal: { nom: 'C\'est égal', quand: 'une fois par période', genres: ['egal'], cartes: ['ouverture', 'mi'] },
-  domine: { nom: 'Ils te dominent', quand: `${REGLE.DOMINE.eux} tirs à ${REGLE.DOMINE.toi} en ${REGLE.DOMINE.min} min`, genres: ['domine'], cartes: ['domine'], aussi: ['relais'] },
-  sanstir: { nom: 'Plus un tir', quand: `rien depuis ${REGLE.SANS_TIR} min`, genres: ['sanstir'], cartes: ['mi'] },
-  grostrio: { nom: 'Leur gros trio', quand: 'quand il saute', genres: ['grostrio'], cartes: ['grostrio'], aussi: ['couvrir'] },
-  avantage: { nom: 'En avantage', quand: 'punition chez eux', genres: ['avantage'], cartes: ['avantage'] },
-  desavantage: { nom: 'En désavantage', quand: 'punition chez toi', genres: ['desavantage'], cartes: ['desavantage'] },
-  zone: { nom: 'Mise en jeu', quand: 'devant un filet', genres: ['zone', 'tenir', 'echappee'], cartes: ['zone', 'tenir', 'echappee'] },
-  brasse: { nom: 'Une bataille', quand: 'après une bagarre', genres: ['coup'], cartes: ['coup'], aussi: ['bousculer'] },
-  coupdur: { nom: 'Un coup dur', quand: `blessé, ou 2 buts en ${REGLE.COUP_DUR} min`, genres: ['coupdur'], cartes: ['coupdur'], aussi: ['premiere', 'arret', 'discours'] },
-  fin: { nom: 'Fin serrée', quand: 'un but, 5 min à jouer', genres: ['finserree', 'derniere', 'garder', 'prolongation'], cartes: ['finserree+', 'finserree-', 'derniere', 'garder', 'prolongation'] },
+export const SITUATIONS_DU_MATCH = {
+  mene: { nom: 'Tu mènes', reste: 'tes avances', quand: 'quand tu mènes', fois: 1.5, genres: ['mene'], cartes: ['clou', 'mi'] },
+  traine: { nom: 'Tu tires de l\'arrière', reste: 'tes retards', quand: 'en retard', fois: 1.5, genres: ['traine'], cartes: ['reponse', 'mi'] },
+  egal: { nom: 'C\'est égal', reste: 'l\'égalité', quand: 'à égalité', fois: 1.0, genres: ['egal'], cartes: ['ouverture', 'mi'] },
+  domine: { nom: 'Ils te dominent', reste: 'leurs poussées', quand: 'sous pression', fois: 0.9, genres: ['domine'], cartes: ['domine'], aussi: ['relais'] },
+  sanstir: { nom: 'Plus un tir', reste: 'tes silences', quand: 'plus un tir', fois: 0.8, genres: ['sanstir'], cartes: ['mi'] },
+  grostrio: { nom: 'Leur gros trio', reste: 'leur gros trio', quand: 'leur gros trio', fois: 3, genres: ['grostrio'], cartes: ['grostrio'], aussi: ['couvrir'] },
+  avantage: { nom: 'L\'avantage', reste: 'l\'avantage', quand: 'en avantage', fois: 4.3, genres: ['avantage'], cartes: ['avantage'] },
+  desavantage: { nom: 'Le désavantage', reste: 'le désavantage', quand: 'en désavantage', fois: 4.3, genres: ['desavantage'], cartes: ['desavantage'] },
+  zone: { nom: 'La mise en jeu', reste: 'les mises en jeu', quand: 'mise en jeu', fois: 2.3, genres: ['zone', 'tenir', 'echappee'], cartes: ['zone', 'tenir', 'echappee'] },
+  brasse: { nom: 'Une bataille', reste: 'les batailles', quand: 'une bataille', fois: 0.5, genres: ['coup'], cartes: ['coup'], aussi: ['bousculer'] },
+  coupdur: { nom: 'Un coup dur', reste: 'les coups durs', quand: 'un coup dur', fois: 0.9, genres: ['coupdur'], cartes: ['coupdur'], aussi: ['premiere', 'arret', 'discours'] },
+  fin: { nom: 'La fin serrée', reste: 'les fins serrées', quand: 'fin serrée', fois: 0.5, genres: ['finserree', 'derniere', 'garder', 'prolongation'], cartes: ['finserree+', 'finserree-', 'derniere', 'garder', 'prolongation'] },
 };
-/* Le moment du plan où tombe une situation du match. */
-const momentDuPlan = genre => Object.keys(MOMENTS_DU_PLAN).find(k => MOMENTS_DU_PLAN[k].genres.includes(genre)) || null;
-/* Une carte a-t-elle sa place à ce moment ? */
-export const vaAuMoment = (cle, k) => !!CARTES[cle] && CARTES[cle].sorte !== 'maudite' && (CARTES[cle].moments.some(g => MOMENTS_DU_PLAN[k].cartes.includes(g)) || (MOMENTS_DU_PLAN[k].aussi || []).includes(cle));
-// La carte de base d'un moment : une qui rejoue (pas « une fois »), sans condition, sans badge à porter, la générale avant celle de club.
-const rangDuMoment = k => { const c = CARTES[k]; return (c.usage === 'unefois' ? 8 : 0) + (c.sorte === 'cond' ? 4 : 0) + (c.badges ? 2 : 0) + (c.etage === 'generale' ? 0 : c.etage === 'club' ? 1 : 3); };
-const BASES_CHOISIES = { marque: 'echecavant', contre: 'riposte', egal: 'entree', sanstir: 'pointe', coupdur: 'premiere' };
-export const CARTE_DU_MOMENT = Object.fromEntries(Object.keys(MOMENTS_DU_PLAN).map(k => [k, BASES_CHOISIES[k] || Object.keys(CARTES).filter(c => vaAuMoment(c, k)).sort((a, b) => rangDuMoment(a) - rangDuMoment(b))[0]]));
+const situationDe = genre => Object.keys(SITUATIONS_DU_MATCH).find(k => SITUATIONS_DU_MATCH[k].genres.includes(genre)) || null;
+/* Une carte part-elle dans cette situation ? */
+export const sertA = (cle, k) => !!CARTES[cle] && CARTES[cle].sorte !== 'maudite' && (CARTES[cle].moments.some(g => SITUATIONS_DU_MATCH[k].cartes.includes(g)) || (SITUATIONS_DU_MATCH[k].aussi || []).includes(cle));
+export const situationsDe = cle => Object.keys(SITUATIONS_DU_MATCH).filter(k => sertA(cle, k));
 /*
- * LES MAUDITES AU PLAN : chacune prend un moment ce soir, tiré de la graine du match, et le plan le montre avant le match ; ta carte y
- * reste posée et revient au match suivant. Rend { moment: clé de la maudite }.
+ * SIX CARTES, UNE IDÉE (docs/refonte-v49-petit-deck.md ; JP, 30 déc. 2026 : *c'est trop d'options et de choix là, simplifier le système* ; *comment le
+ * petit deck de Marvel Snap force à avoir une stratégie pour vrai* ; sur maquettes, *Six cartes, une idée*). Un deck : une idée, celle par quoi tu
+ * gagnes ce soir, et six cartes différentes. Une carte part chaque fois que sa situation vient ; une situation sans carte passe, tu la laisses aller.
+ * L'idée grandit à chaque carte de sa couleur qui part (`servirLIdee`), chacune à sa façon :
+ *   l'usure     le coût d'une guerre d'usure (Lanchester) : tout leur club y laisse des jambes, qui ne reviennent pas ;
+ *   la trappe   une décroissance géométrique : leurs tirs baissent pour le reste du match, deux fois plus vite pendant que tu mènes ;
+ *   le feu      un hasard qui se souvient (la loi géométrique à risque croissant) : chaque chance ratée grossit la suivante, un but remet à zéro ;
+ *   le souffle  une réserve : tout ton club reprend des jambes et pousse, cinq minutes.
  */
-export function momentsMaudits(graine, cles) {
-  const libres = melanger(Object.keys(MOMENTS_DU_PLAN), generateur(`${graine}:maudites`));
-  return Object.fromEntries(cles.slice(0, libres.length).map((cle, i) => [libres[i], cle]));
+export const TAILLE_DU_DECK = 6;
+export const IDEES = {
+  usure: { nom: 'L\'usure', famille: 'rob', couleur: 'rouge', dit: 'Chaque carte rouge qui part enlève des jambes à tout leur club, pour la soirée. En troisième, ils ne suivent plus.' },
+  trappe: { nom: 'La trappe', famille: 'def', couleur: 'bleue', dit: 'Chaque carte bleue qui part étouffe leurs tirs pour le reste du match, deux fois plus quand tu mènes.' },
+  feu: { nom: 'Le feu', famille: 'att', couleur: 'dorée', dit: 'Chaque carte dorée qui rate rend la suivante plus dangereuse. Tu marques, et le feu repart à zéro.' },
+  souffle: { nom: 'Le souffle', famille: 'jeu', couleur: 'verte', dit: 'Chaque carte verte qui part redonne des jambes à tout ton club et le fait pousser cinq minutes.' },
+};
+export const IDEE = { JAMBES: 4, SUIVENT: 0.1, TRAPPE: 0.07, FEU: 0.15, SOUFFLE: 5, POUSSE: 1.25, MINUTES: 5,
+  // Ce qu'une carte de la couleur ajoute de buts à chaque départ, pour bâtir le deck d'office.
+  VAUT: 0.15 };
+/* L'idée qui va à un vrai club, lue sur sa saison (`identiteDe`) : le plus puni use, le plus dur à marquer trappe, le plus marqueur met le feu ; sans trait, il a du souffle. */
+const ideeDuClub = S => ({ dur: 'usure', def: 'trappe', att: 'feu' })[S.identite.trait] || 'souffle';
+/* L'idée d'un club se nourrit de la carte qui part. `S.ideeAu` garde chaque pas, pour le direct et le sommaire. */
+function servirLIdee(M, S, cle) {
+  const I = IDEES[S.deck.idee], O = M[autre(S.c)];
+  if (CARTES[cle].famille !== I.famille || S.deck.idee === 'feu') return;
+  S.elanIdee++;
+  if (S.deck.idee === 'usure') for (const p of [...O.U.F.flat(), ...O.U.D.flat()]) perdreJambes(p, IDEE.JAMBES);
+  else if (S.deck.idee === 'trappe') { const k = 1 - IDEE.TRAPPE * (ecartDe(M, S.c) > 0 ? 2 : 1); S.etau *= k; effet(M, O.c, k, 99, I.nom); }
+  else if (S.deck.idee === 'souffle') { for (const p of [...S.U.F.flat(), ...S.U.D.flat()]) p.energie = Math.min(100, energieDe(p) + IDEE.SOUFFLE); effet(M, S.c, IDEE.POUSSE, IDEE.MINUTES, I.nom); }
+  S.ideeAu.push({ t: M.horloge, n: S.elanIdee, k: S.etau });
 }
+/* Le feu : ce que les chances ratées depuis ton dernier but ajoutent au danger de la prochaine. */
+const braise = S => (S.deck && S.deck.idee === 'feu' ? 1 + IDEE.FEU * S.braises : 1);
 /*
- * CE QU'UNE CARTE VAUT, en buts, pour l'ordre des cartes et le plan d'office (mesuré le 30 déc. 2026, chaque carte contre le même moment vide ;
- * scripts/mesure_plan.mjs). Une chance vaut sa chance d'entrer, moins les lancers qu'elle remplace si elle part ; un effet, ce qu'il ajoute ou enlève
+ * CE QU'UNE CARTE VAUT, en buts, pour l'ordre des cartes et le deck d'office (mesuré le 30 déc. 2026, chaque carte contre la même situation
+ * vide). Une chance vaut sa chance d'entrer, moins les lancers qu'elle remplace si elle part ; un effet, ce qu'il ajoute ou enlève
  * d'un match ordinaire (`BUTS_MIN` par minute), sur la glace qu'il reste (`GLACE` : celle d'un trio, celle d'un club à forces égales) ; une carte qui peut
  * être vue, ce qui reste une fois payé ; un cran de jambes pris au trio coûte `CRAN`, autant qu'une petite carte rapporte. `VAUT` : celles qui ne donnent ni chance ni lancers.
  */
@@ -557,7 +573,7 @@ export const valeurDe = op => {
  * dont la carte prend le nom, avec ce qu'elle vaut sur lui. Lu sur le match, sans rien poser ni tirer ; vide pour une carte que
  * personne ne porte (le banc, la foule, le gardien).
  */
-export function porteursAuPlan(M, c, cle) {
+export function porteursDeLaCarte(M, c, cle) {
   const S = M[c], out = [];
   for (const g of ['F', 'D']) S.U[g].forEach((js, u) => js.forEach(p => {
     const op = apercuDeCarte(M, S, { id: 'apercu', cle, qui: getPlayerKey(p) });
@@ -566,32 +582,62 @@ export function porteursAuPlan(M, c, cle) {
   return out.sort((a, b) => b.v - a.v);
 }
 /*
- * LE PLAN D'OFFICE : pour chaque moment, la carte du club qui vaut le plus, et son porteur ; un trio déjà pris compte moins
- * (`REGLE.PLAN_PARTAGE`), pour que le premier ne joue pas tout. L'adversaire joue le sien ; toi, tu pars du tien et tu le changes.
+ * LE DECK D'OFFICE : le problème de la couverture maximale, résolu glouton. Une situation vient `fois` fois et se partage entre les cartes qui y
+ * servent ; à chaque tour, la carte qui ajoute le plus de buts entre, la couleur de l'idée comptée. `idee` nulle : la meilleure des quatre.
+ * L'adversaire joue le sien ; toi, tu pars du tien et tu le changes.
  */
-function planDOffice(M, c, cles, deja = {}) {
-  const reste = {}, pris = {}, plan = {}, lus = {}, porteurs = cle => (lus[cle] ||= porteursAuPlan(M, c, cle)); for (const k of cles) reste[k] = (reste[k] || 0) + 1;
-  for (const k of Object.keys(MOMENTS_DU_PLAN)) {
-    if (deja[k]) continue;
-    let mieux = null;
-    for (const cle of new Set([...cles, CARTE_DU_MOMENT[k]])) {
-      if (cle === 'pacte') continue;   // son prix dure toute la run : il se pose à la main
-      const base = cle === CARTE_DU_MOMENT[k] && !(reste[cle] > 0);
-      if (!vaAuMoment(cle, k) || (!base && !(reste[cle] > 0))) continue;
-      const choix = porteurs(cle).map(x => ({ ...x, v: x.v * (1 - REGLE.PLAN_PARTAGE * (pris[`${x.g}${x.u}`] || 0)) })).sort((a, b) => b.v - a.v)[0] || null;
-      if (!choix && CARTES[cle].badges) continue;
-      const op = choix ? null : apercuDeCarte(M, M[c], { id: 'apercu', cle });
-      const v = (choix ? choix.v : op ? valeurDe(op) : 0) + (base ? 0 : 0.01 * (CARTES[cle].niveau || 1));
-      if (!mieux || v > mieux.v) mieux = { v, cle, choix, base };
+export function deckDOffice(M, c, cles, idee = null, deja = []) {
+  const S = M[c], cartes = [...new Set(cles)].filter(cle => !deja.some(x => x.cle === cle) && CARTES[cle].sorte !== 'maudite' && cle !== 'pacte').map(cle => {   // le prix du pacte dure toute la run : il se pose à la main
+    const L = porteursDeLaCarte(M, c, cle), op = L.length ? null : CARTES[cle].badges ? null : apercuDeCarte(M, S, { id: 'apercu', cle });
+    return L.length || op ? { cle, v: L.length ? L[0].v : valeurDe(op), qui: L.length ? getPlayerKey(L[0].p) : null } : null;
+  }).filter(Boolean);
+  const fixes = deja.map(x => { const L = porteursDeLaCarte(M, c, x.cle), y = L.find(z => getPlayerKey(z.p) === x.qui) || L[0], op = y ? null : apercuDeCarte(M, S, { id: 'apercu', cle: x.cle }); return { cle: x.cle, v: y ? y.v : op ? valeurDe(op) : 0, qui: y ? getPlayerKey(y.p) : null }; });
+  const somme = (deck, i) => {
+    let s = 0; const prises = {};
+    for (const k of Object.keys(SITUATIONS_DU_MATCH)) { const l = deck.filter(x => sertA(x.cle, k)); for (const x of l) (prises[x.cle] ||= { x, n: 0 }).n += SITUATIONS_DU_MATCH[k].fois / l.length; }
+    for (const { x, n } of Object.values(prises)) s += (usageDe(x.cle) === 'unefois' ? 1 - Math.exp(-n) : n) * (x.v + (CARTES[x.cle].famille === IDEES[i].famille ? IDEE.VAUT : 0));
+    return s;
+  };
+  const batir = i => {
+    const deck = fixes.slice();
+    while (deck.length < TAILLE_DU_DECK) {
+      let mieux = null;
+      for (const x of cartes) { if (deck.includes(x)) continue; const v = somme([...deck, x], i); if (!mieux || v > mieux.v) mieux = { x, v }; }
+      if (!mieux) break;
+      deck.push(mieux.x);
     }
-    if (!mieux) continue;
-    if (!mieux.base) reste[mieux.cle]--;
-    if (mieux.choix) { const t = `${mieux.choix.g}${mieux.choix.u}`; pris[t] = (pris[t] || 0) + 1; }
-    plan[k] = { cle: mieux.cle, ...(mieux.choix ? { qui: getPlayerKey(mieux.choix.p) } : {}), ...(mieux.base ? { base: true } : {}) };
-  }
-  return plan;
+    return { idee: i, cartes: deck.map(({ cle, qui }) => ({ cle, ...(qui ? { qui } : {}) })), v: somme(deck, i) };
+  };
+  const { v, ...deck } = (idee ? [batir(idee)] : Object.keys(IDEES).map(batir)).sort((a, b) => b.v - a.v)[0];
+  return deck;
 }
-
+/*
+ * LE DECK QUI JOUE CE SOIR : le tien tel que tu l'as bâti (`R.deck`, { idee, cartes: [{ cle, qui }] }), complété d'office : une carte brisée laisse
+ * sa place, un joueur absent la cède au meilleur porteur. Une maudite prend une place, la dernière d'abord : `cartes` garde les six, `S.places` dit
+ * combien jouent.
+ */
+function deckDuSoir(M, S, choisi) {
+  const ai = S.paquet.map(x => x.cle), bon = choisi && IDEES[choisi.idee] ? choisi : null;
+  const deja = bon ? bon.cartes.filter((x, i, l) => ai.includes(x.cle) && l.findIndex(y => y.cle === x.cle) === i).slice(0, TAILLE_DU_DECK) : [];
+  const d = deckDOffice(M, S.c, ai, bon ? bon.idee : S.identite.fiche ? ideeDuClub(S) : null, deja);
+  return { idee: d.idee, cartes: d.cartes.map(x => ({ id: `${S.c}:${x.cle}`, ...x, ...(S.paquet.find(y => y.cle === x.cle && y.compte) ? { compte: S.paquet.find(y => y.cle === x.cle && y.compte).compte } : {}) })) };
+}
+export const placesLibres = S => Math.max(0, TAILLE_DU_DECK - S.maudites.length);
+const cartesActives = S => S.deck.cartes.slice(0, placesLibres(S));
+/* Ce que tu laisses aller : les situations où aucune de tes cartes ne part. */
+export const laisseAller = cles => Object.keys(SITUATIONS_DU_MATCH).filter(k => !cles.some(cle => sertA(cle, k)));
+/*
+ * CE QUE TU SAIS DE LEUR DECK, avant le match : leur idée, toujours ; leurs cartes, si quelqu'un les a vues. Ton rival déjà affronté et Les chiffres
+ * dans ton deck montrent tout ; un club déjà affronté, ses cartes de pointage ; Le vidéo, ses unités spéciales ; L'éclaireur, sa fin de match ; trois
+ * entraîneurs sur huit, deux situations. Le moteur, lui, ne lit pas ce que tu sais.
+ */
+const POINTAGE = ['mene', 'traine', 'egal'];
+const QUI_VOIT = { video: ['avantage', 'desavantage'], eclaireur: ['fin'], COACHS: { tortue: ['mene', 'traine'], rapaces: ['zone', 'fin'], profondeur: ['brasse', 'zone'] } };
+export function leursCartesVues(M) {
+  const S = M[M.humain], L = M.lecture || {}, tout = L.connu >= 2 || cartesActives(S).some(x => x.cle === 'coachchiffres');
+  const vus = [...(L.connu ? POINTAGE : []), ...(QUI_VOIT.COACHS[L.coach] || []), ...['video', 'eclaireur'].flatMap(a => (S.ceinture[a] > 0 ? QUI_VOIT[a] : []))];
+  return cartesActives(M[autre(M.humain)]).filter(x => tout || vus.some(k => sertA(x.cle, k)));
+}
 /*
  * `local` : qui est à domicile (le dernier changement est à lui : le visiteur envoie d'abord). `soir` : la situation du match. `humain` : le côté joué à l'écran.
  * La run (V35, docs/refonte-v35-beta.md § 3.4) : `equipes` { A, B }, deux clubs déjà prêts (des copies : leurs jambes, leur infirmerie, leur filet
@@ -600,56 +646,7 @@ function planDOffice(M, c, cles, deja = {}) {
  * `ereintant` : un soir de dos-à-dos de la run, comme `playGame` le joue (`soirEreintant`) — la robustesse pèse plein à chaque lancer, et le
  * dé de blessure d'une carte sort `BLESSURE_EREINTANT` fois plus souvent (le risque qu'elle annonce aussi).
  */
-/*
- * POSER UNE CARTE AU PLAN (JP, 28 déc. 2026 : *sélectionner les « cartes du match » en amont*) : à ce moment, celle-là, portée par `qui`
- * (la clé d'un joueur, ou rien : son meilleur porteur). Tu en as autant d'exemplaires que `max` : de trop, elle quitte l'autre
- * moment où elle était, qui repart d'office. `cle` nulle : ce moment repart d'office. Le plan reste d'un match à l'autre.
- */
-export function poserAuPlan(S, k, cle, qui = null, max = Infinity) {
-  if (!MOMENTS_DU_PLAN[k] || (cle && !vaAuMoment(cle, k))) return false;
-  const P = { ...(S.R.plan || {}) };
-  delete P[k];
-  if (cle) {
-    const ailleurs = Object.keys(P).filter(m => P[m].cle === cle);
-    if (ailleurs.length >= max) delete P[ailleurs[0]];
-    P[k] = { cle, ...(qui ? { qui } : {}) };
-  }
-  S.R.plan = P;
-  return true;
-}
-/* La même répartition pour l'aperçu et le match. Les choix explicites passent avant ceux du coach.
- * Une carte brisée libère sa place ; un joueur absent cède la sienne au meilleur porteur disponible. */
-export function completerLePlan(M, S, poses) {
-  const reste = S.paquet.map(x => x.cle), tien = {};
-  for (const [k, x] of Object.entries(poses || {})) {
-    if (!x || !MOMENTS_DU_PLAN[k] || !vaAuMoment(x.cle, k)) continue;
-    const n = reste.indexOf(x.cle), base = n < 0 && x.cle === CARTE_DU_MOMENT[k];
-    if (n < 0 && !base) continue;
-    if (!base) reste.splice(n, 1);
-    const L = porteursAuPlan(M, S.c, x.cle), p = L.find(y => getPlayerKey(y.p) === x.qui) || L[0];
-    tien[k] = { cle: x.cle, ...(p ? { qui: getPlayerKey(p.p) } : {}), ...(base ? { base } : {}) };
-  }
-  const plan = { ...planDOffice(M, S.c, reste, tien), ...tien };
-  for (const [k, x] of Object.entries(plan)) {
-    const carte = S.paquet.find(y => y.cle === x.cle && y.compte);
-    plan[k] = { id: `${S.c}:${k}`, ...x, ...(carte ? { compte: carte.compte } : {}) };
-  }
-  return plan;
-}
-/*
- * CE QUE TU SAIS DE LEUR PLAN, avant le match (docs/refonte-v43-plan-de-match.md ; il remplace le brouillard sur leurs cotes, parti avec l'arrêt) :
- * leur carte d'un moment se lit si quelqu'un l'a vue. Ton rival déjà affronté et Les chiffres à ton plan montrent tout ; un club déjà
- * affronté, ses trois cartes de pointage ; Le vidéo, ses unités spéciales ; L'éclaireur, sa fin de match ; trois entraîneurs sur huit, deux moments.
- * Rend la clé de leur carte, ou rien : le moteur, lui, ne lit pas ce que tu sais.
- */
-export const POINTAGE = ['marque', 'contre', 'egal'];
-const QUI_VOIT = { video: ['avantage', 'desavantage'], eclaireur: ['fin'], COACHS: { tortue: ['marque', 'contre'], rapaces: ['zone', 'fin'], profondeur: ['brasse', 'zone'] } };
-export function leurCarte(M, k) {
-  const h = M.humain, S = M[h], L = M.lecture || {}, vus = [...(L.connu ? POINTAGE : []), ...(QUI_VOIT.COACHS[L.coach] || []), ...['video', 'eclaireur'].flatMap(a => (S.ceinture[a] > 0 ? QUI_VOIT[a] : []))];
-  const x = M[autre(h)].plan[k];
-  return x && (L.connu >= 2 || vus.includes(k) || Object.entries(S.plan).some(([m, y]) => y.cle === 'coachchiffres' && !S.maudits[m])) ? x.cle : null;
-}
-export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, local = 'A', soir = soirDeLaGraine(graine), humain = null, cartes = true, coachs = null, frais = false, leger = false, paquets = null, plans = null, maudites = null, ceintures = null, equipes = null, intentions = null, mortSubite = false, ereintant = false, lecture = null }) {
+export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, local = 'A', soir = soirDeLaGraine(graine), humain = null, cartes = true, coachs = null, frais = false, leger = false, paquets = null, decks = null, maudites = null, ceintures = null, equipes = null, intentions = null, mortSubite = false, ereintant = false, lecture = null }) {
   const de = generateur(`${graine}:avant`);
   const A = preparer(clubA, 'A', de, graine, frais, equipes && equipes.A), B = preparer(clubB, 'B', de, graine, frais, equipes && equipes.B);
   const fatiguer = S => { for (const p of [...S.U.F.flat(), ...S.U.D.flat()]) p.energie = Math.max(40, energieDe(p) - 8); };
@@ -669,10 +666,10 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
   M.journal.A = A.T; M.journal.B = B.T;
   if (soir === 'foule') M.effets.push({ cible: local, k: 1.06, de: 0, jusqu: 99, nom: 'La foule' });
   avecHasardIsole(`${graine}:ouvrir`, () => ouvrirLeMatch(M));
-  // LE PLAN DES DEUX CLUBS : le tien tel que tu l'as posé, complété d'office ; ce qu'une maudite prend ne joue pas ce soir.
+  // LE DECK DES DEUX CLUBS : le tien tel que tu l'as bâti, complété d'office ; la place qu'une maudite prend ne joue pas ce soir.
   if (cartes) for (const S of [A, B]) {
-    S.plan = completerLePlan(M, S, plans?.[S.c]);
-    S.maudits = (maudites && maudites[S.c]) || {};
+    S.maudites = (maudites && maudites[S.c]) || []; S.placesDuSoir = placesLibres(S);
+    S.deck = deckDuSoir(M, S, decks?.[S.c]);
   }
   return M;
 }
@@ -836,7 +833,7 @@ function uniteSuivante(M, S) {
   return { trio: o && tient('F', o.trio) ? o.trio : tient('F', w.trio) ? w.trio : prochain(S, 'F', G ? G.trio : null, courtDe(M, S)), paire: o && tient('D', o.paire) ? o.paire : tient('D', w.paire) ? w.paire : prochain(S, 'D', G ? G.paire : null), ordonne: !!(o && o.trio != null), nom: o ? o.nom || null : null };
 }
 /*
- * CELUI QUE TON PLAN NOMME (JP, 28 déc. 2026 : *un moyen de privilégier un joueur*) : à forces égales, son trio ou sa paire prend la
+ * CELUI QUE TON DECK NOMME (JP, 28 déc. 2026 : *un moyen de privilégier un joueur*) : à forces égales, son trio ou sa paire prend la
  * présence qui suit (`S.voulu`) ; un ordre laissé par une carte d'avant lui cède. Blessé, au cachot : la carte trouve son meilleur porteur.
  */
 function nommer(M, S, carte) {
@@ -877,7 +874,7 @@ function deployer(M, c, a) {
   // Un ordre posé par une carte attend le prochain changement du trio (ou le sifflet).
   const o = (changeF || M.sifflet) ? S.ordres.shift() || null : null;
   if (o) { if (o.trio != null && S.U.F[o.trio].length) { trio = o.trio; nF = true; ordonne = true; } if (o.paire != null && S.U.D[o.paire].length) { paire = o.paire; nD = true; } }
-  // Celui que le plan nomme (`nommer`) part tout de suite, au sifflet comme au vol (la mi-période « au changement ») : cette présence-là est en plus de la rotation, elle ne se déduit pas de la part de glace de l'unité (`clorePresence`).
+  // Celui que le deck nomme (`nommer`) part tout de suite, au sifflet comme au vol (la mi-période « au changement ») : cette présence-là est en plus de la rotation, elle ne se déduit pas de la part de glace de l'unité (`clorePresence`).
   const w = S.voulu; let vF = false, vD = false;
   if (w) { if (!nF && w.trio != null && S.U.F[w.trio].length) { trio = w.trio; nF = true; ordonne = true; vF = true; } if (!nD && w.paire != null && S.U.D[w.paire].length) { paire = w.paire; nD = true; vD = true; } S.voulu = null; }
   if (!nF && changeF) { trio = prochain(S, 'F', M.sifflet ? null : trio, court); nF = true; }
@@ -902,12 +899,14 @@ function deployer(M, c, a) {
  */
 const surLaGlace = (x, un) => !!x && x.sit === 'FE' && (un.g === 'D' ? x.pd : x.u) === un.u;
 const joue = (e, t, R) => (e.unite ? e.glace > EPS && !!R && surLaGlace(R[e.unite.cote], e.unite) : t < e.jusqu - EPS && t >= e.de - EPS);
-const multTirs = (M, c, t, R = null) => M.effets.reduce((k, e) => (e.cible === c && joue(e, t, R) ? k * e.k : k), 1) * (1 + ELAN.TIRS * partDElan(M, c, t));
+const multTirs = (M, c, t, R = null) => M.effets.reduce((k, e) => (e.cible === c && joue(e, t, R) ? k * e.k : k), 1) * (1 + ELAN.TIRS * partDElan(M, c, t)) * usure(M, c, t);
+/* L'usure : ce que chaque carte rouge partie ajoute à tes tirs, rien en première, la moitié en deuxième, le plein ensuite. */
+const usure = (M, c, t) => (M[c].deck?.idee === 'usure' ? 1 + IDEE.SUIVENT * M[c].elanIdee * Math.min(1, Math.floor((t + EPS) / 20) / 2) : 1);
 const effet = (M, cible, k, minutes, nom, unite = null) => M.effets.push(unite ? { cible, k, de: M.horloge, minutes, glace: minutes, unite, nom } : { cible, k, de: M.horloge, jusqu: M.horloge + minutes, nom });
 
 /* ---------- l'horloge avance ---------- */
 /*
- * JOUER LE MATCH, d'un trait (JP, 28 déc. 2026 : plus un seul arrêt) : à chaque moment, la carte que chaque club y a posée part,
+ * JOUER LE MATCH, d'un trait (JP, 28 déc. 2026 : plus un seul arrêt) : à chaque moment, la carte de chaque club qui y sert part,
  * puis le jeu reprend. LE DERNIER CHANGEMENT reste au club local : le visiteur joue d'abord, le banc local lit la classe de sa carte
  * et y répond par son option d'office (`repondre`).
  */
@@ -918,7 +917,7 @@ export function jouerLeMatchACartes(M) {
       const x = M.file[0], per = Math.floor((M.horloge + EPS) / 20);
       avecHasardIsole(`${M.graine}:m${M.arrets.length}`, () => {
         // Un club de gros match qui a une intention la joue toute la période (JP, question 3 : sa seule carte) : celle du pointage ne part pas.
-        const moment = c => { const k = momentDuPlan(x.genres[c]); return POINTAGE.includes(k) && c !== M.humain && M.intentions?.[c] ? null : k; };
+        const moment = c => { const k = situationDe(x.genres[c]); return POINTAGE.includes(k) && c !== M.humain && M.intentions?.[c] ? null : k; };
         x.moment = { A: moment('A'), B: moment('B') };
         x.phase = { A: phaseDeLArret(M, x, 'A'), B: phaseDeLArret(M, x, 'B') };
         x.m = {};
@@ -932,8 +931,8 @@ export function jouerLeMatchACartes(M) {
     avecHasardIsole(`${M.graine}:p${M.presences.length}`, () => { if (M.mineure) presenceSpeciale(M); else presenceEgale(M); apresLaPresence(M); });
   }
 }
-/* La carte que ce club joue à ce moment : celle de son plan, sauf une maudite qui le prend, ou une carte « une fois » déjà partie. */
-const carteDuMoment = (S, k) => (!k || S.maudits[k] || !S.plan[k] || S.epuisees.includes(S.plan[k].id) ? null : S.plan[k]);
+/* La carte du deck qui part à ce moment : de celles qui y servent, la moins jouée ce soir, puis l'ordre du deck ; jamais une « une fois » déjà partie. */
+const carteDuMoment = (S, k) => (k ? cartesActives(S).filter(x => sertA(x.cle, k) && !S.epuisees.includes(x.id)).sort((a, b) => (S.jouees[a.cle] || 0) - (S.jouees[b.cle] || 0))[0] || null : null);
 /*
  * LA FEUILLE, DANS LES MOTS DU JEU (le direct, le sommaire, et la run qui la compte : js/run.js `resDuMatchACartes`) : le
  * pointage, le gardien de chaque club, et au sifflet le vainqueur ; les patineurs habillés (ceux du départ et ceux qui sont
@@ -953,7 +952,7 @@ const ecartDe = (M, c) => M.pointage[c] - M.pointage[autre(c)];
 /* Le genre de l'arrêt pour chaque club : l'avantage de l'un est le désavantage de l'autre. */
 const DUO = { pun: ['avantage', 'desavantage'], but: ['clou', 'reponse'], zone: ['zone', 'tenir'], coup: ['coup', 'coup'], echappee: ['echappee', 'tenir'] };
 const genresDuSignal = s => ({ [s.c]: DUO[s.type][0], [autre(s.c)]: DUO[s.type][1] });
-/* Ce que le match amène est-il un moment du plan ? Chaque punition, chaque but, chaque gros coup ; la mise en jeu, une fois par période devant chaque filet. */
+/* Ce que le match amène est-il une situation du deck ? Chaque punition, chaque but, chaque gros coup ; la mise en jeu, une fois par période devant chaque filet. */
 const filetVu = (M, s) => `zone${Math.floor((M.horloge + EPS) / 20)}${s.c}`;
 const conforme = (M, s) => (s.type !== 'zone' && s.type !== 'echappee') || !M.vus[filetVu(M, s)];
 const arretDe = (genres, plus = {}) => ({ genres, rdv: false, fondus: { A: [], B: [] }, ...plus });
@@ -1083,6 +1082,7 @@ function signalerBut(M, b) {
   const c = b.cote, o = autre(c), n = { A: 0, B: 0 }; for (const x of M.journal.buts) n[x.cote]++;
   void n; M.signaux.push({ type: 'but', c, but: b }); pousser(M, c, ELAN.BUT, b.instant);
   M[c].six = false; M[o].six = false;
+  if (M[c].braises) { M[c].braises = 0; M[c].ideeAu.push({ t: b.instant, n: 0 }); }
 }
 /* Un lancer du moteur, à son instant, par ceux qui sont sur la glace. Rend 'but', 'gel' (le gardien gèle la rondelle) ou null. */
 function tirer(M, c, t, mode, uOff, uDef, P) {
@@ -1296,7 +1296,7 @@ function rembourser(M, S, it, pourquoi = null) {
   const p = it.acteur, assis = p && estAssis(M, p, M.horloge), blesse = p && S.blesses.some(b => b.joueur === p);
   const raison = pourquoi || (blesse ? `${nomCourt(p)} est sorti blessé` : assis ? `${nomCourt(p)} était au cachot` : `${p ? nomCourt(p) : S.tag} n'a pas eu sa présence à temps`);
   if (it.paye) payer(M, S, it.paye.g, it.paye.u, it.paye.n, 'rendu');
-  if (it.carte) { const e = S.epuisees.indexOf(it.carte.id); if (e >= 0) S.epuisees.splice(e, 1); const j = S.planJoue.find(y => y.arret === it.arret && y.carte === it.carte); if (j) j.rendue = true; S.rendues++; }
+  if (it.carte) { const e = S.epuisees.indexOf(it.carte.id); if (e >= 0) S.epuisees.splice(e, 1); const j = S.cartesDuSoir.find(y => y.arret === it.arret && y.carte === it.carte); if (j) j.rendue = true; S.rendues++; }
   M.cours.dire(M.horloge, S.c, `${it.nom} n'a pas eu lieu : ${raison}. ${it.carte ? 'Carte et jambes rendues' : 'Jambes rendues'}`, { carte: it.nom, rate: true, rendu: true });
 }
 /* L'ÉVÉNEMENT D'UN CHOIX, à sa seconde, avec ceux qui sont sur la glace. Rend la raison de l'arrêt si la présence finit là. */
@@ -1322,6 +1322,8 @@ function jouerLaPose(M, it, t, P, U) {
     if (gagne === false) deDeBlessure(M, S, a, { bagarre: true }, t);
     return 'bagarre';
   }
+  // Le feu : la chance ratée grossit la suivante ; un but l'éteint (`signalerBut`).
+  if (it.origine === 'carte' && S.deck?.idee === 'feu') S.ideeAu.push({ t, n: ++S.braises });
   // Une chance de qualité : UNE TENTATIVE. Elle part ou non (sa chance est sur la carte) ; si elle part, son lancer se tire comme tout lancer.
   const x = it.cq, mode = P[c].sit;
   it.p = Math.min(0.95, (it.p ?? (x.echappee ? REGLE.P_DEPART_ECHAPPEE : REGLE.P_DEPART)) * (it.kPhase || 1));
@@ -1433,25 +1435,25 @@ const genresDe = (genre, d) => [genre, ...(d >= 0 ? [`${genre}+`] : []), ...(d <
 const NOM_MOMENTS = cle => [...new Set(CARTES[cle].moments.map(g => GENRES[g.replace(/[+-]$/, '')].nom))].join(', ');
 /* L'option d'une carte à ce moment : son porteur (le meilleur palier libre), son coût, son risque, ce qu'elle pose. Ou { raison } si elle ne se joue pas. */
 /*
- * LA CARTE MAUDITE (V35, mécanique neuve 6) : injouable, elle prend un moment du plan (`momentsMaudits`). Le pacte en fait entrer une à
- * la run après le match (`S.collection`, lu par js/run.js `nourrirLaRun`) ; l'aumônier en sort une et libère son moment ; la crampe part
- * d'elle-même quand deux cartes de ton plan partent de suite.
+ * LA CARTE MAUDITE (V35, mécanique neuve 6) : injouable, elle prend une place du deck (`placesLibres`). Le pacte en fait entrer une à
+ * la run après le match (`S.collection`, lu par js/run.js `nourrirLaRun`) ; l'aumônier en sort une et libère sa place ; la crampe part
+ * d'elle-même quand deux cartes de ton deck partent de suite.
  */
 const MAUDITES = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'maudite');
 function maudire(M, S, brisee) {
   const cle = MAUDITES[Math.floor(MOTEUR.de() * MAUDITES.length)];
   S.collection.entrees.push(cle);
   if (brisee) S.collection.brisees.push(brisee);
-  M.cours.dire(M.horloge, S.c, `${CARTES[cle].ico} ${CARTES[cle].nom} entre dans tes cartes : elle prendra un moment de ton plan`, { carte: CARTES[cle].nom, rate: true });
+  M.cours.dire(M.horloge, S.c, `${CARTES[cle].ico} ${CARTES[cle].nom} entre dans tes cartes : elle prendra une place de ton deck`, { carte: CARTES[cle].nom, rate: true });
 }
 function retirerUneMaudite(S, cle = null) {
-  const k = Object.keys(S.maudits).find(m => !cle || S.maudits[m] === cle); if (!k) return null;
-  const m = S.maudits[k]; S.maudits = { ...S.maudits }; delete S.maudits[k]; return m;
+  const i = S.maudites.findIndex(m => !cle || m === cle); if (i < 0) return null;
+  const m = S.maudites[i]; S.maudites = S.maudites.filter((_, j) => j !== i); return m;
 }
 function benir(M, S) {
   const cle = retirerUneMaudite(S); if (!cle) return;
   S.collection.sorties.push(cle);
-  M.cours.dire(M.horloge, S.c, `L'aumônier : ${CARTES[cle].nom} s'en va pour de bon, son moment se libère`, { carte: 'L\'aumônier' });
+  M.cours.dire(M.horloge, S.c, `L'aumônier : ${CARTES[cle].nom} s'en va pour de bon, sa place se libère`, { carte: 'L\'aumônier' });
 }
 function optionDeCarte(M, S, carte, genres, x) {
   if (CARTES[carte.cle].sorte === 'maudite') return { raison: 'maudite : elle prend un moment, elle ne se joue pas' };
@@ -1558,7 +1560,7 @@ const JEUX = {
   chacunmetier: X => { const n = new Set([...X.S.U.F.flat(), ...X.S.U.D.flat()].flatMap(p => badgesDe(p).filter(b => b.palier >= 2).map(b => b.cle))).size;
     if (n < 8) return nonOfferte(`se joue avec huit badges différents, Argent ou mieux, en uniforme (${n})`);
     return [{ nom: '', condition: { dit: `huit badges différents en uniforme (${n})`, ok: true }, texte: 'Un club complet, chacun son métier : tu lances plus et ils lancent moins, quatre minutes.', lecture: [['tes badges différents', n], ['il en faut', 8]], classe: 'jeu', vise: 'club', go: X.suite(X.plus(1.25, 4), X.moins(0.85, 4)) }]; },
-  coachchiffres: X => [{ nom: '', bref: 'Tu vois tout leur plan', texte: 'Le dépisteur a tout compté : à ton plan, leurs cartes se lisent toutes avant le match.', lecture: [['ton entraîneur', X.ep(X.anChef)]], classe: 'repos', go: () => X.M.cours.dire(X.t, X.c, 'Les chiffres : leur plan était connu d\'avance', { carte: 'Les chiffres' }) }],
+  coachchiffres: X => [{ nom: '', bref: 'Tu vois tout leur deck', texte: 'Le dépisteur a tout compté : dans ton deck, elle montre toutes leurs cartes avant le match.', lecture: [['ton entraîneur', X.ep(X.anChef)]], classe: 'repos', go: () => X.M.cours.dire(X.t, X.c, 'Les chiffres : leur plan était connu d\'avance', { carte: 'Les chiffres' }) }],
   hymne: X => (X.M.local !== X.c || X.per !== 0 ? nonOfferte('se joue à domicile, en première période') : [{ nom: '', condition: { dit: 'à domicile, en première période', ok: true }, texte: 'La foule chante l\'hymne national : tout ton club démarre en feu, tu lances plus cinq minutes.', lecture: [['à domicile', 'oui'], ['période', 1]], classe: 'jeu', go: X.plus(1.3, 5) }]),
   decalage: X => (!X.chez || X.per !== 0 || !(X.geo.fuseaux >= 2) ? nonOfferte(`se joue chez toi, en première, contre un club à deux fuseaux ou plus (${X.geo.fuseaux || 0})`) : [{ nom: '', condition: { dit: `chez toi, contre un club à ${X.geo.fuseaux} fuseaux`, ok: true }, texte: 'Ils ont traversé le continent : leurs joueurs perdent des jambes, et ils lancent moins quatre minutes.', lecture: [['fuseaux', X.geo.fuseaux], ['il faut', 2]], classe: 'ferme',
     go: X.suite(() => { for (const p of X.M[X.o].U.F.flat().concat(X.M[X.o].U.D.flat())) perdreJambes(p, 6); X.M.cours.dire(X.t, X.c, 'Le décalage : leurs jambes partent', { carte: 'Le décalage' }); }, X.moins(0.88, 4)) }]),
@@ -1570,10 +1572,10 @@ const JEUX = {
     return [{ nom: '', condition: { dit: `${X.compte} victoire${X.compte > 1 ? 's' : ''} de suite`, ok: true }, texte: `La chanson joue depuis ${X.compte} victoire${X.compte > 1 ? 's' : ''} : tout ton club lance plus, cinq minutes.`, lecture: [['victoires de suite', X.compte], ['plafond', REGLE.GRANDIT_MAX]], classe: 'repos', go: X.plus(1 + 0.04 * n, 5) }]; },
   palette93: X => [{ nom: '', texte: `${X.n(X.T)} joue avec une palette hors norme : les tirs de son trio lèvent mieux jusqu'à la fin du match.`, porteur: X.T, lecture: X.vsG(X.T), classe: 'att', go: X.mesure(REGLE.MESURE_PALETTE, X.plus(selon(1.2, X.tir(X.T), X.arr, 8), 60 - X.t), X.T) }],
   jambieres: X => [{ nom: '', texte: `${X.n(X.S.G)} ferme mieux l'angle jusqu'à la fin du match.`, porteur: X.S.G, lecture: [[`${X.n(X.S.G)} · Arrêts`, X.arrMoi], ['leur attaque', X.attEux]], classe: 'ferme', go: X.mesure(REGLE.MESURE_EQUIPEMENT, X.moins(selon(0.85, X.arrMoi, X.attEux, -6), 60 - X.t)) }],
-  polissage: X => [{ nom: '', bref: 'Une carte d\'une fois rejouera', texte: 'La prochaine carte « une fois » de ton plan pourra rejouer quand son moment reviendra.', lecture: [], classe: 'repos', go: () => { X.S.polie = true; } }],
-  aumonier: X => { const n = Object.keys(X.S.maudits).length;
-    if (!n) return nonOfferte('se joue quand une carte maudite prend un moment de ton plan');
-    return [{ nom: '', condition: { dit: `${n} maudite${n > 1 ? 's' : ''} à ton plan`, ok: true }, bref: 'Une maudite s\'en va', texte: 'Il bénit ton club : une carte maudite s\'en va pour de bon et son moment se libère.', lecture: [['maudites', n]], classe: 'repos', go: () => benir(X.M, X.S) }]; },
+  polissage: X => [{ nom: '', bref: 'Une carte d\'une fois rejouera', texte: 'La prochaine carte « une fois » de ton deck pourra rejouer.', lecture: [], classe: 'repos', go: () => { X.S.polie = true; } }],
+  aumonier: X => { const n = X.S.maudites.length;
+    if (!n) return nonOfferte('se joue quand une carte maudite prend une place de ton deck');
+    return [{ nom: '', condition: { dit: `${n} maudite${n > 1 ? 's' : ''} dans ton deck`, ok: true }, bref: 'Une maudite s\'en va', texte: 'Il bénit ton club : une carte maudite s\'en va pour de bon et sa place se libère.', lecture: [['maudites', n]], classe: 'repos', go: () => benir(X.M, X.S) }]; },
   // LE RIVAL (neuve, § 3.4) : le soir de rivalité, que la run pose quand l'adversaire est ton rival du quart (js/run.js).
   rival: X => (X.M.soir !== 'rivalite' ? nonOfferte('se joue contre ton rival du quart') : [{ nom: '', condition: { dit: 'contre ton rival du quart', ok: true }, texte: 'Ce club-là, tu le connais par cœur : ils lancent moins trois minutes, et ton banc pousse.', lecture: [['ta défense', X.defMoi], ['leur attaque', X.attEux]], classe: 'ferme', vise: 'club', go: X.moins(selon(0.85, X.defMoi, X.attEux, -4), 3) }]),
   // LA BARBE (neuve) : en séries seulement (`M.mortSubite`, que la run pose pour un match de série).
@@ -1655,7 +1657,7 @@ function optionsDeJeu(M, S, carte, genres) {
   const spe = m && M.cours.profil[c][sit], vague = g => spe[g].flatMap(x => x.joueurs).filter((p, i, l) => libre(p) && l.indexOf(p) === i).slice(0, spe[g][0].joueurs.length);
   // L'unité spéciale, sans celui qui est au cachot : le suivant de sa vague prend sa place.
   const F = spe ? vague('F') : (S.U.F[u] || []).filter(libre), D = spe ? vague('D') : (S.U.D[pd] || []).filter(libre);
-  // CELUI QUE TON PLAN NOMME (JP, 28 déc. 2026 : *un moyen de privilégier un joueur*) saute pendant une punition même s'il n'est pas des unités spéciales : il prend la dernière place.
+  // CELUI QUE TON DECK NOMME (JP, 28 déc. 2026 : *un moyen de privilégier un joueur*) saute pendant une punition même s'il n'est pas des unités spéciales : il prend la dernière place.
   const nomme = carte.qui ? [...S.U.F.flat(), ...S.U.D.flat()].find(p => getPlayerKey(p) === carte.qui && libre(p)) || null : null, invite = !!spe && !!nomme && !F.includes(nomme) && !D.includes(nomme);
   if (invite) { const l = groupeDe(nomme) === 'D' ? D : F; if (l.length) l[l.length - 1] = nomme; }
   if (F.length < (m ? 2 : 3) || D.length < 1) return { raison: 'il manque un joueur à l\'unité qui saute' };
@@ -1680,7 +1682,7 @@ function optionsDeJeu(M, S, carte, genres) {
       // Pendant une punition, le tireur (et son passeur) entrent dans l'unité spéciale qui saute.
       if (mm && !dn) mm.plus.push(tireur, ...(plus.passeur ? [plus.passeur] : []));
       if (dn) (mm.plusDN ||= []).push(tireur);
-      S.poses.push({ S, sorte: 'chance', acteur: tireur, origine: 'carte', nom, carte: plus.sans ? null : carte, expire: t + 2.5, paye: null, p, ...(dn ? { dn: true } : {}), cq: { tireur, passeur: plus.passeur || null, q: q * REGLE.Q_JEU * kM, pMax: plus.seul ? REGLE.P_MAX_ECHAPPEE : REGLE.P_MAX_CQ, cle: carte.cle, seul: !!plus.seul, dit: plus.dit || null } }); }, { v: p * q * kM, joueur: tireur, q: q * kM, lancer: { tireur, passeur: plus.passeur || null, q: q * REGLE.Q_JEU * kM, pMax: plus.seul ? REGLE.P_MAX_ECHAPPEE : REGLE.P_MAX_CQ, seul: !!plus.seul } }),
+      S.poses.push({ S, sorte: 'chance', acteur: tireur, origine: 'carte', nom, carte: plus.sans ? null : carte, expire: t + 2.5, paye: null, p, ...(dn ? { dn: true } : {}), cq: { tireur, passeur: plus.passeur || null, q: q * REGLE.Q_JEU * kM * braise(S), pMax: plus.seul ? REGLE.P_MAX_ECHAPPEE : REGLE.P_MAX_CQ, cle: carte.cle, seul: !!plus.seul, dit: plus.dit || null } }); }, { v: p * q * kM, joueur: tireur, q: q * kM, lancer: { tireur, passeur: plus.passeur || null, q: q * REGLE.Q_JEU * kM * braise(S), pMax: plus.seul ? REGLE.P_MAX_ECHAPPEE : REGLE.P_MAX_CQ, seul: !!plus.seul } }),
     // `X.vers` : l'unité visée par l'option qui se joue (posée par son `fx`, juste avant `go`) ; rien : tout le club.
     // Chaque geste dit aussi ce qu'il joue, pour le dos de la carte (V36) : `effets` (qui lance plus ou moins, de combien, combien de minutes), `q` (le danger d'une chance), `bulle`.
     vers: null, moins: (k, min) => Object.assign(() => effet(M, o, fortM(k), min, nom, X.vers), { tirs: true, effets: [{ qui: 'eux', k: fortM(k), min }] }), plus: (k, min) => Object.assign(() => effet(M, c, fortM(k), min, nom, X.vers), { tirs: true, effets: [{ qui: 'toi', k: fortM(k), min }] }),
@@ -1715,7 +1717,7 @@ function optionsDeJeu(M, S, carte, genres) {
   const dechaine = S.frelon && FAMILLE[carte.cle] === 'def';
   if (dechaine) X.moins = (k, min) => (k < 1 ? X.plus(2 - k, min) : Object.assign(() => effet(M, o, fortM(k), min, nom, X.vers), { tirs: true, effets: [{ qui: 'eux', k: fortM(k), min }] }));
   // Une carte qui ne ferait rien ici le dit (`{ raison }`) au lieu d'offrir une option vide.
-  // CELUI QUE LE PLAN NOMME tient le rôle que la carte nomme : le tireur, sinon le passeur, sinon le costaud ; un défenseur, le sien.
+  // CELUI QUE LE DECK NOMME tient le rôle que la carte nomme : le tireur, sinon le passeur, sinon le costaud ; un défenseur, le sien.
   X.nomme = nomme && (F.includes(nomme) || D.includes(nomme)) ? nomme : null;
   let brut = JEUX[carte.cle](X);
   if (nomme && (F.includes(nomme) || D.includes(nomme)) && Array.isArray(brut) && brut[0] && brut[0].porteur && brut[0].porteur !== nomme) {
@@ -1873,7 +1875,7 @@ function construire(M, x, c) {
   // La carte que ce club a posée à ce moment ; elle part, ou elle dit pourquoi elle reste.
   const main = [], carte = x.moment ? carteDuMoment(S, x.moment[c]) : null;
   if (carte) {
-    const op = optionDeCarte(M, S, carte, SITUATIONS.includes(genre) || (MOMENTS_DU_PLAN[x.moment[c]].aussi || []).includes(carte.cle) ? CARTES[carte.cle].moments : genres), usage = usageDe(carte.cle), bout = y => y.aBout || (y.risque && y.risque.blessure > 0.2);
+    const op = optionDeCarte(M, S, carte, SITUATIONS.includes(genre) || (SITUATIONS_DU_MATCH[x.moment[c]].aussi || []).includes(carte.cle) ? CARTES[carte.cle].moments : genres), usage = usageDe(carte.cle), bout = y => y.aBout || (y.risque && y.risque.blessure > 0.2);
     const y = op.raison ? null : op.liste ? op.liste[0] : { ...op, classe: CLASSE[carte.cle] };
     if (/^se joue à :/.test(op.raison || '')) main.length = 0;   // l'autre filet, l'autre pointage : son moment n'est pas là, elle attend
     else if (!y || (y.condition && !y.condition.ok) || bout(y)) main.push({ carte, raison: op.raison || (y && bout(y) ? 'ses joueurs sont à bout de jambes' : `il fallait ${y && y.condition ? y.condition.dit : 'autre chose'}`) });
@@ -1925,7 +1927,7 @@ function rencontresDe(as, bs) {
 /* LES DEUX CARTES SE RETOURNENT à la seconde de l'arrêt : chacune se paie et pose le sien, puis la paire change ce que le moteur tirera. */
 function appliquerLaPaire(M, x, cles) {
   const t = M.horloge, C = M.cours, J = M.journal, ordre = [autre(M.local), M.local], op = {}, neuves = {}, per = Math.floor((t + EPS) / 20);
-  // Chaque club joue la carte de son plan et, gratuite, une option d'office (son coach, un adjoint). Toutes les classes d'un côté
+  // Chaque club joue la carte de son deck et, gratuite, une option d'office (son coach, un adjoint). Toutes les classes d'un côté
   // croisent celles de l'autre (`rencontresDe`) ; la carte nomme le moment.
   const ops = {};
   for (const c of ordre) {
@@ -1942,9 +1944,9 @@ function appliquerLaPaire(M, x, cles) {
     const S = M[c], avant = new Set(S.poses);
     for (const o of ops[c]) {
     if (o.sorte === 'carte') {
-      S.jouePer[Math.min(2, per)]++; S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; C.donner(S, o.carte.cle, 'n');
+      S.jouePer[Math.min(2, per)]++; S.cartesJouees++; S.jouees[o.carte.cle] = (S.jouees[o.carte.cle] || 0) + 1; servirLIdee(M, S, o.carte.cle); C.donner(S, o.carte.cle, 'n');
       if (usageDe(o.carte.cle) === 'unefois') { if (S.polie) { S.polie = false; C.dire(t, c, `Le polissage : ${CARTES[o.carte.cle].nom} pourra rejouer`, { carte: 'Le polissage' }); } else S.epuisees.push(o.carte.id); }
-      S.planJoue.push({ moment: x.moment[c], t, arret: M.arrets.length, carte: o.carte, cle: o.carte.cle, qui: o.porteur || null, option: { texte: o.texte, but: o.but ?? null, effets: o.effets || [] } });
+      S.cartesDuSoir.push({ moment: x.moment[c], t, arret: M.arrets.length, carte: o.carte, cle: o.carte.cle, qui: o.porteur || null, option: { texte: o.texte, but: o.but ?? null, effets: o.effets || [] } });
     }
     const vues = new Set(S.poses), e0 = M.effets.length;
     o.fx();
@@ -1970,7 +1972,7 @@ function appliquerLaPaire(M, x, cles) {
     // Ce que la carte a posé, pour le sommaire : des minutes où tu lances plus, des minutes où ils lancent moins.
     if (o.sorte === 'carte') for (const e of M.effets.slice(e0)) { const min = e.minutes ?? e.jusqu - e.de; if (e.cible === c && e.k > 1) C.donner(S, o.carte.cle, 'plus', min); else if (e.cible !== c && e.k < 1) C.donner(S, o.carte.cle, 'moins', min); }
     }
-    for (const y of x.m[c].main) S.planJoue.push({ moment: x.moment[c], t, arret: M.arrets.length, carte: y.carte, cle: y.carte.cle, qui: null, raison: y.raison });
+    for (const y of x.m[c].main) S.cartesDuSoir.push({ moment: x.moment[c], t, arret: M.arrets.length, carte: y.carte, cle: y.carte.cle, qui: null, raison: y.raison });
     S.deSuite = ops[c].some(o => o.sorte === 'carte') ? S.deSuite + 1 : 0;
     if (S.deSuite >= 2 && retirerUneMaudite(S, 'crampe')) { S.deSuite = 0; C.dire(t, c, 'Deux cartes de suite : la crampe passe, elle quitte le match', { carte: 'La crampe' }); }
     neuves[c] = S.poses.filter(it => !avant.has(it));
@@ -2011,7 +2013,7 @@ function appliquerLaPaire(M, x, cles) {
 /* Les classes d'un choix (une clé ou plusieurs) : ce que l'autre banc en lit. */
 const classesDuChoix = (m, choix) => [].concat(choix ?? []).map(cle => (m.options.find(y => y.cle === cle) || {}).classe).filter(Boolean);
 /*
- * CE QUE LE BANC JOUE à ce moment : la carte du plan, si elle part, et une option d'office — un adjoint s'il lui reste une charge et
+ * CE QUE LE BANC JOUE à ce moment : la carte du deck, si elle part, et une option d'office — un adjoint s'il lui reste une charge et
  * que le club n'est pas en avance (le préparateur, toujours), sinon ce que son coach fait d'habitude. `vu` : les classes que l'autre banc
  * vient de jouer, quand celui-ci joue en second ; contre une chance, son coach ferme, ou envoie sa meilleure unité.
  */
