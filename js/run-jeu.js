@@ -1,7 +1,7 @@
 /*
  * LE ROGUE, À L'ÉCRAN (V30, docs/refonte-v30-2.md § 3.8 ; JP, 16 nov. 2026 : *un EHM, mais avec un côté rogue*). La coquille
  * de la run : une scène plein écran (`#runModal`), en fluide du téléphone à l'ordinateur (V31), sans en-tête de site. Ce
- * module charge les saisons, ouvre ou reprend la séance (js/run.js), garde la run à chaque geste (`cap82_run`), et joue les
+ * module charge les saisons, ouvre ou reprend la séance (js/run.js), garde la run à chaque geste (`cap82_beta`), et joue les
  * gestes des scènes (js/run-scenes.js : chaque bouton porte `data-a`).
  *
  * EN SAISON, L'ACCUEIL EST LE MATCH (V34, docs/refonte-v34.md ; JP, 7 déc. 2026) : la run arrive au bureau, le soir y est né,
@@ -58,9 +58,11 @@ import {
   scenePlan, sceneOuverture, ceQuiSort, sceneFinir, leClub,
 } from './run-scenes.js';
 
-const CLE = 'cap82_run';
-/* La run bêta (V35, docs/refonte-v35-beta.md § 3.2) : la même coquille, sa propre clé ; `cle` est celle de la séance, choisie à l'ouverture. */
-const CLE_BETA = 'cap82_beta';
+/*
+ * UN SEUL ROGUE, À CARTES (JP, 31 déc. 2026 : *garder juste le bêta*). Sa run garde la clé que la bêta avait : celle qu'on jouait
+ * continue. `CLE_ANCIENNE` : une run commencée sans cartes, qui se finit avec ses règles ; aucune run neuve ne s'y écrit.
+ */
+const CLE = 'cap82_beta', CLE_ANCIENNE = 'cap82_run';
 let cle = CLE;
 /*
  * Ta chance de ce soir se compte en tranches de `TRANCHE` matchs, pour ne pas figer l'écran. `PLANCHER` (ms) : « Au match »
@@ -308,7 +310,7 @@ function fermer() {
 /* Ouvrir le Rogue : la run gardée reprend où elle en était ; sinon, le départ. */
 export async function ouvrirRun(c = {}) {
   ctx = c; V = {};
-  cle = c.beta ? CLE_BETA : CLE;
+  cle = c.ancienne ? CLE_ANCIENNE : CLE;
   // Le Rogue se teinte de ton club, comme le 82-0 (le noir, les filets, l'onglet choisi) ; l'interface retrouve sa teinte à la fermeture.
   teinteDAvant = applyTeamColors('YOU');
   racine = document.createElement('div');
@@ -358,11 +360,11 @@ export async function ouvrirRun(c = {}) {
     montrer(sceneAttente('On rouvre ta saison…'));
     lireLesForces(true);
     if (!(await charger('On rouvre ta saison…'))) return;
-    // L'ÉPURATION (V36, § 3.8) : une run · bêta qui nomme des cartes parties les voit devenir celles qui les absorbent ; sans
+    // L'ÉPURATION (V36, § 3.8) : une run qui nomme des cartes parties les voit devenir celles qui les absorbent ; sans
     // la table (une coquille d'avant, hors ligne), une carte partie quitte la run, comme celle qu'aucune n'absorbe.
     if (R.cartes && convertirLaRun(R, await fetch('data/cartes-absorbees.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})))) { try { localStorage.setItem(cle, JSON.stringify(R)); } catch { /* le stockage plein : la run continue en mémoire */ } }
     S = ouvrirSeance(donnees(), R);
-    // LA MIGRATION (V36, tranche 2) : une run · bêta d'avant reçoit, une fois, la force que la collection lui gardait (ses
+    // LA MIGRATION (V36, tranche 2) : une run d'avant reçoit, une fois, la force que la collection lui gardait (ses
     // charges, ses maudites, ses comptes, ses bonus) ; puis la collection l'oublie, et n'est plus que l'album.
     if (S.R.cartes) {
       const x = jeuDuCartable(), J = relireLaCollection(x);
@@ -385,6 +387,7 @@ export async function ouvrirRun(c = {}) {
   return versLeDepart(arret);
 }
 async function versLeDepart(arret = null) {
+  cle = CLE;   // après une run d'avant, la suivante est à cartes
   S = null; V = {};
   lireLesForces(false);
   montrer(sceneAttente('On sort les dossiers des coachs…'));
@@ -395,7 +398,7 @@ async function versLeDepart(arret = null) {
   if (!tires[cle]) { tires[cle] = nouvelleGraine(); ecrireMeta({ ...lireMeta(), tirageDuDepart: tires }); }
   const meta = lireMeta();
   V = { ecran: solde ? 'solde' : 'depart', solde, arret, graine: tires[cle], coachs, numero: (meta.runs || 0) + 1,
-    beta: cle === CLE_BETA, saison: null, posee: null, cran: meta.cran || 0, fourni: !joueursDuCartable().length };
+    saison: null, posee: null, cran: meta.cran || 0, fourni: !joueursDuCartable().length };
   relireLeDepart(meta);
   rendre();
   preparerLeMonde();
@@ -524,12 +527,12 @@ function relireLaFin(m) { V.medailles = m.ecussons || 0; V.approche = prochaineM
 async function commencer() {
   if (V.ecran !== 'depart') return;
   // Une rotation pendant le chargement ne doit pas rouvrir les choix ni permettre un deuxième départ.
-  const depart = V, { graine, numero, cran, controle, piece, beta, saison, posee } = V, c = V.loto[V.coach];
+  const depart = V, { graine, numero, cran, controle, piece, saison, posee } = V, c = V.loto[V.coach];
   const coach = { id: c.id, n: c.n, saison: c.saison, tag: c.tag, cle: c.cle, rang: c.rang, maitrise: c.maitrise };
   V.ecran = 'chargement';
   montrer(sceneAttente('On ouvre les vestiaires…'));
   if (!(await charger('On ouvre les vestiaires…')) || V !== depart) return;
-  S = creerLaRun(donnees(), { graine, numero, exigence: cran, cartable: joueursDuCartable(), depart: true, controle, piece, coach, cartes: beta, saison, posee });
+  S = creerLaRun(donnees(), { graine, numero, exigence: cran, cartable: joueursDuCartable(), depart: true, controle, piece, coach, cartes: true, saison, posee });
   poserClubLu(() => (S ? { team: S.toi } : null));
   coachAuCartable(c, numero);
   const m = lireMeta();
@@ -734,7 +737,7 @@ function apresLeMatch(res) {
   if (res.gagne && res.duel) pic(plan);
 }
 
-/* ---------- le match à cartes de la bêta ---------- */
+/* ---------- le match à cartes ---------- */
 /*
  * « AU MATCH » AUX CARTES (docs/refonte-v49-petit-deck.md ; JP, 30 déc. 2026) : ton deck d'abord (`V.ecran` « plan »), une idée et six cartes, que tu
  * gardes ou que tu changes ; puis « Jouer le match ». Comme au match ordinaire, il est joué et compté AVANT d'être regardé :
@@ -1161,7 +1164,7 @@ async function ouvrirLaPochette(cle) {
   const R = S.R, vus = new Set(R.vus);
   montrer(sceneAttente('On ouvre la pochette…'));
   const r = await tirerJoueursDuPack(cle, { graine: `${R.graine}:pochette`, n: R.achats, params: { poste: 'F' }, saisons: [...SHARDS.keys()], shard: shardCharge, libre: p => !vus.has(getPersonKey(p)) }).catch(() => null);
-  // Dans la bêta, la pochette est mixte : ses cartes vont à ta collection (l'album), qui se garde tout de suite.
+  // La pochette est mixte : ses cartes vont à ta collection (l'album), qui se garde tout de suite.
   const J = R.cartes ? V.J || collectionNeuve() : null;
   if (!r || !r.cartes.length || !acheterLaPochette(S, cle, r.cartes.map(x => x.p), J)) { jouerSon('refus'); return rendre(); }
   if (J) garderLeJeu(J);

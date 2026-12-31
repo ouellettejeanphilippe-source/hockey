@@ -5,7 +5,7 @@
  *
  * Trois pages : l'avant-match (treize clubs-saisons du prototype), ton deck (js/deck.js : une idée et six cartes, docs/refonte-v49-petit-deck.md),
  * puis le match au direct (js/direct.js, son option `moteur`), qui joue ton deck tout seul. La fin est le sommaire du jeu (js/bilan.js).
- * La mini-saison de cinq matchs, son comptoir et son atelier sont partis le 13 déc. 2026 : la saison aux cartes est le Rogue · bêta (JP, 11 déc. 2026).
+ * La mini-saison de cinq matchs, son comptoir et son atelier sont partis le 13 déc. 2026 : la saison aux cartes est le Rogue (JP, 11 déc. 2026).
  *
  * Rien ne s'exécute à l'import : `ouvrirMatchCartes` pose la couche (#cartesModal) et ses écouteurs, la fermeture les enlève
  * et rend la main au menu. Les données passent par le jeu (`ctx.shard`, `ctx.logo`, `ctx.mug`, le contexte du direct).
@@ -175,11 +175,11 @@ function lancerDirect() {
 /*
  * TA COLLECTION, en feuille : chaque carte à collectionner, par sorte puis par niveau, celles que tu as avec leurs exemplaires
  * celles qui manquent en gris. L'album, et rien d'autre (V36, tranche 2) : les charges d'adjoint, les maudites et les bonus
- * vivent dans la run. Elle se remplit au Rogue · bêta, par ses pochettes ; avant ta première, la même grille, toute grise.
+ * vivent dans la run. Elle se remplit au Rogue, par ses pochettes ; avant ta première, la même grille, toute grise.
  */
 function collectionHtml() {
   const J = relireLaCollection(jeuDuCartable());
-  const tete = J ? `${Object.keys(J.cartes).length} sur ${A_COLLECTIONNER.length} cartes · ${pluriel(Object.values(J.cartes).reduce((a, x) => a + x.n, 0), 'exemplaire')}` : 'Elle commence à ta première pochette, au Rogue · bêta.';
+  const tete = J ? `${Object.keys(J.cartes).length} sur ${A_COLLECTIONNER.length} cartes · ${pluriel(Object.values(J.cartes).reduce((a, x) => a + x.n, 0), 'exemplaire')}` : 'Elle commence à ta première pochette, au Rogue.';
   const sorte = (s, titre) => `<h4>${titre}</h4>${[1, 2, 3, 4, 5].map(niv => { const ks = A_COLLECTIONNER.filter(k => (CARTES[k].sorte || 'badge') === s && (CARTES[k].niveau || 1) === niv); if (!ks.length) return '';
     return `<div class="cj-table">${ks.map(k => { const x = J && J.cartes[k]; return `<span class="${x ? '' : 'cj-manque'}">${faceDeJeu({ cle: k, sorte: 'carte', fois: x ? x.n : 0 })}</span>`; }).join('')}</div>`; }).join('')}`;
   return `<div class="feuille collection" role="dialog" aria-label="Ta collection"><div class="fh"><h3>Ta collection</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div>

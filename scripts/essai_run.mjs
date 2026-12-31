@@ -54,6 +54,8 @@ const DOSSIER = process.argv[3] || null;
 const GRAINE = process.env.GRAINE || 'v30-essai';
 /* Un soir ordinaire : « Au match », « Passer à la fin », « Continuer ». Un de plus le premier soir d'un quart et un soir de trou ; un de moins en mouvement réduit. */
 const TOUCHERS_MAX = 3, PAS_MAX = 700, BAS = '.rn-bas';
+// Le bouton du match : « Simuler » un soir ordinaire, « Au combat » (ton deck) un gros match.
+const JOUER = ':is([data-a="jouer"], [data-a="jouer-cartes"])';
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, reducedMotion: 'reduce' });
@@ -70,7 +72,7 @@ if (DOSSIER) fs.mkdirSync(DOSSIER, { recursive: true });
 /* Le doigt sur une page : ce qu'elle garde, un bouton s'il est là et allumé (`ou` : dans le bas, dans le milieu…), le toucher (compté). */
 const doigtSur = p => {
   const d = { n: 0 };
-  d.run = () => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('cap82_run') || 'null'); } catch { return null; } });
+  d.run = () => p.evaluate(() => { try { return JSON.parse(localStorage.getItem('cap82_beta') || 'null'); } catch { return null; } });
   d.la = (a, v = null, ou = '') => p.$(`#runModal ${ou} [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}:not([disabled])`);
   // Le bouton se cherche au moment du toucher, comme un doigt : ta chance qui s'écrit redessine la scène, et un bouton trouvé juste avant n'y est plus.
   d.toucher = async (a, v = null, attente = 220, ou = '') => { if (!await d.la(a, v, ou)) return false; await p.locator(`#runModal ${ou} [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}:not([disabled])`).first().click(); d.n++; await p.waitForTimeout(attente); return true; };
@@ -78,12 +80,14 @@ const doigtSur = p => {
   // Une sauvegarde posée sur une page neuve, puis le Rogue ouvert.
   d.poser = async R => {
     await p.goto(BASE, { waitUntil: 'networkidle' });
-    await p.evaluate(r => { localStorage.clear(); localStorage.setItem('cap82_run', JSON.stringify(r)); }, R);
+    await p.evaluate(r => { localStorage.clear(); localStorage.setItem('cap82_beta', JSON.stringify(r)); }, R);
     await d.rouvrir();
   };
   d.rouvrir = async () => { await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 }); await d.ouvrir(); };
+  // Un soir ordinaire se simule ; un gros match ouvre ton deck, puis se joue aux cartes.
+  d.jouer = async attente => { if (await d.la('jouer', null, BAS)) return d.toucher('jouer', null, attente, BAS); return (await d.toucher('jouer-cartes', null, 300, BAS)) && d.toucher('jouer-plan', null, attente); };
   // « Au match » allumé : ta chance est écrite. S'il ne vient pas, l'erreur dit ce que l'écran montrait.
-  d.auMatch = () => p.waitForSelector(`#runModal ${BAS} [data-a="jouer"]:not([disabled])`, { timeout: 30000 }).catch(async e => {
+  d.auMatch = () => p.waitForSelector(`#runModal ${BAS} ${JOUER}:not([disabled])`, { timeout: 30000 }).catch(async e => {
     if (DOSSIER) await p.screenshot({ path: `${DOSSIER}/essai-bloque.png` });
     const R = await d.run(), bas = await p.$$eval(`#runModal ${BAS} button`, l => l.map(x => `${x.dataset.a}${x.disabled ? ' (éteint)' : ''} « ${x.textContent} »`).join(' | ')).catch(() => '');
     throw new Error(`« Au match » ne s'allume pas : phase ${R && R.phase}, match ${R ? R.matchs.length + 1 : '?'}, le bas : ${bas || 'vide'} — ${e.message.split('\n')[0]}`);
@@ -152,7 +156,7 @@ async function leSoirPorteSesGestes() {
     const ecran = await page.evaluate(() => {
       const aux = document.querySelector('#runModal .rn-filet button[data-v="aux"][aria-pressed="true"] b');
       return { affiche: !!document.querySelector('#runModal .rn-geste.rn-on[data-a="affiche"]'),
-        aux: !!aux && document.querySelector('#runModal [data-a="jouer"]').textContent.includes(aux.textContent.split(' · ')[0]),
+        aux: !!aux && document.querySelector('#runModal .rn-bas :is([data-a="jouer"], [data-a="jouer-cartes"])').textContent.includes(aux.textContent.split(' · ')[0]),
         chance: document.querySelector('#runModal .rn-chance b')?.textContent || '' };
     });
     return JSON.stringify([R.soir.sorte, R.soir.filet || 'partant', R.soir.chance, ecran]);
@@ -179,12 +183,12 @@ async function leSoirPorteSesGestes() {
   await toucher('onglet', 'bureau', 250);
   // Une pochette ouverte pour vrai, rien signé : on revient à Ce soir, le soir intact.
   r.pochette = null;
-  if (R0.jetons >= RUN.POCHETTES['j:bronze'] && await toucher('etal', null, 300, '.rn-hud') && await toucher('pochette', 'j:bronze', 200)) {
+  if (R0.jetons >= RUN.MIXTE['j:bronze'].base && await toucher('etal', null, 300, '.rn-hud') && await toucher('pochette', 'j:bronze', 200)) {
     await page.waitForSelector('#runModal [data-a="rien-signer"]:not([disabled])', { timeout: 60000 });
     await photo('pochette');
     await toucher('rien-signer', null, 400);
     const R1 = await run();
-    r.pochette = (await etat()) === pose && R1.phase === 'bureau' && R1.jetons === R0.jetons - RUN.POCHETTES['j:bronze'];
+    r.pochette = (await etat()) === pose && R1.phase === 'bureau' && R1.jetons === R0.jetons - RUN.MIXTE['j:bronze'].base;
   }
   // Quitter au menu, rouvrir : la run où elle était, le soir avec.
   const R2 = await run(), garde = R => JSON.stringify([R.phase, R.matchs, R.jetons, R.joueurs.map(j => j.k)]);
@@ -216,11 +220,11 @@ async function pas({ affiches = true } = {}) {
     vu.pointages.push([await pointageVu(page), pointageGarde(await run())]);
     await toucher('continuer', null, 0);
     // Le soir d'après naît : tant que ta chance n'est pas écrite, « Au match » est éteint et le dit.
-    const e = await page.evaluate(sel => { const b = document.querySelector(sel); let R = null; try { R = JSON.parse(localStorage.getItem('cap82_run') || 'null'); } catch { /* illisible : rien à juger */ } return b ? { eteint: b.disabled, mot: b.textContent, ecrite: !!(R && R.soir && R.soir.chance) } : null; }, `#runModal ${BAS} [data-a="jouer"]`);
+    const e = await page.evaluate(sel => { const b = document.querySelector(sel); let R = null; try { R = JSON.parse(localStorage.getItem('cap82_beta') || 'null'); } catch { /* illisible : rien à juger */ } return b ? { eteint: b.disabled, mot: b.textContent, ecrite: !!(R && R.soir && R.soir.chance) } : null; }, `#runModal ${BAS} ${JOUER}`);
     if (e && !e.ecrite) vu.eteints.push(e.eteint && /Ta chance se calcule/.test(e.mot));
     await page.waitForTimeout(300);
     if (soir) {
-      const suite = !!(await page.$(`#runModal ${BAS} [data-a="jouer"], #runModal ${BAS} [data-a="vue"]`));
+      const suite = !!(await page.$(`#runModal ${BAS} ${JOUER}, #runModal ${BAS} [data-a="vue"]`));
       if (suite && !soir.autre) vu.soirs.push({ n: D.n - soir.debut, sorte: soir.ballottage ? 'trou' : soir.quart ? 'quart' : 'ordinaire', reclames: soir.reclames || 0 });
       soir = null;
     }
@@ -253,17 +257,19 @@ async function pas({ affiches = true } = {}) {
     `${avant.jetons} → ${apres.jetons} → ${fin.jetons} jetons`);
     return (await toucher('quitter-marche', null, 400)) && 'marché';
   }
-  if (await la('jouer', null, BAS)) {
+  if (await page.$(`#runModal ${BAS} ${JOUER}:not([disabled])`)) {
     const R = await run(), c = R.soir, ordinaire = c.sorte === 'match' && R.phase === 'bureau';
     vu.allumes.push(!!c.chance);
     if (!soir) soir = { debut: D.n };
     if (!ordinaire) soir.autre = true;
     // Le soir porte ses gestes : une fois, un soir ordinaire passé le huitième match, quand la caisse paie une pochette (au seizième, sans elle).
-    if (affiches && !gestes && ordinaire && R.quart.affiches > 0 && R.matchs.length >= 8 && (R.jetons >= RUN.POCHETTES['j:bronze'] || R.matchs.length >= 16) && await page.$('#runModal .rn-filet button[data-v="aux"]:not([disabled])')) { soir.autre = true; gestes = await leSoirPorteSesGestes(); vu.affiches++; return 'gestes'; }
+    if (affiches && !gestes && ordinaire && R.quart.affiches > 0 && R.matchs.length >= 8 && (R.jetons >= RUN.MIXTE['j:bronze'].base || R.matchs.length >= 16) && await page.$('#runModal .rn-filet button[data-v="aux"]:not([disabled])')) { soir.autre = true; gestes = await leSoirPorteSesGestes(); vu.affiches++; return 'gestes'; }
     // Une affiche, le premier soir ordinaire (le début seulement).
     if (affiches && !vu.affiches && ordinaire && await toucher('affiche', '1', 500)) { vu.affiches++; soir.autre = true; await photo('affiche'); }
-    // Mouvement réduit : le direct ne s'ouvre pas, on arrive au résultat — ou au ballottage, un soir de trou.
-    await toucher('jouer', null, 300, BAS);
+    // Mouvement réduit : le direct d'un match simulé ne s'ouvre pas, on arrive au résultat — ou au ballottage, un soir de trou.
+    // Un gros match, aux cartes, s'ouvre au direct : on passe à la fin, puis au sommaire.
+    await D.jouer(300);
+    for (const sel of ['.live-fin', '.live-suite']) { const b = page.locator(`#liveModal ${sel}`); if (await b.isVisible().catch(() => false)) { await b.click(); D.n++; await page.waitForTimeout(500); } }
     return 'match';
   }
   if (await la('match-de-serie')) { soir = null; return (await toucher('match-de-serie', null, 300)) && 'séries'; }
@@ -327,7 +333,7 @@ for (let k = 0; k < PAS_MAX; k++) {
   if (!apresRepechage && await page.$('#runModal [data-a="repecher"]')) { tours++; if (await page.$('#runModal [data-a="relancer-roulette"]') && !(await la('relancer-roulette'))) relancesMortes++; }
   const quoi = await pas();
   if (!quoi) { await page.waitForTimeout(300); continue; }
-  if (quoi === 'quart' && vu.quarts === 1) { const R = await run(); apresRepechage = { joueurs: R.joueurs.length, phase: R.phase, banc: R.banc.length, lu: R.quart.lu, soir: !!R.soir && !!(await page.$(`#runModal ${BAS} [data-a="jouer"]`)) }; await photo('ce-soir'); }
+  if (quoi === 'quart' && vu.quarts === 1) { const R = await run(); apresRepechage = { joueurs: R.joueurs.length, phase: R.phase, banc: R.banc.length, lu: R.quart.lu, soir: !!R.soir && !!(await page.$(`#runModal ${BAS} ${JOUER}`)) }; await photo('ce-soir'); }
 }
 exiger('… et au repêchage, « Relancer » ne se montre pas quand il n\'en reste aucune', tours >= 5 && relancesMortes === 0, `${tours} tours`);
 const debut = await run();
@@ -353,7 +359,7 @@ let tardive = null, troue = null;
 const ASSEZ = {};
 for (let g = 1; g <= 6 && !(tardive && troue); g++) {
   try {
-    await jouerLaRun('malin', g, { espion: (m, S) => {
+    await jouerLaRun('malin', g, { beta: true, espion: (m, S) => {
       if (m !== 'bureau') return;
       const R = S.R, copie = () => JSON.parse(JSON.stringify(figer(S)));
       if (!troue && !R.series && R.soir && R.soir.sorte === 'match' && trouDuSoir(S)) troue = copie();
@@ -367,7 +373,7 @@ for (let g = 1; g <= 6 && !(tardive && troue); g++) {
 exiger('une saison de robot arrive au 80e match', !!tardive, tardive ? `graine ${tardive.graine}` : 'aucune en six graines');
 if (tardive) {
   await toucher('pause'); await toucher('menu', null, 500);
-  await page.evaluate(r => { localStorage.setItem('cap82_run', JSON.stringify(r)); }, tardive);
+  await page.evaluate(r => { localStorage.setItem('cap82_beta', JSON.stringify(r)); }, tardive);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
   const avant = ((await meta()) || {}).ecussons || 0;
@@ -420,8 +426,8 @@ if (tardive) {
     await d2.auMatch();
     if (prepare) await prepare();
     const R = await lu();
-    Object.assign(r, { n0: R.matchs.length, petit: await p2.$eval(`#runModal ${BAS} [data-a="jouer"] small`, el => el.textContent).catch(() => '') });
-    await d2.toucher('jouer', null, 200, BAS);
+    Object.assign(r, { n0: R.matchs.length, petit: await p2.$eval(`#runModal ${BAS} ${JOUER} small`, el => el.textContent).catch(() => '') });
+    await d2.jouer(200);
     while (r.reclames < 3 && await d2.la('reclamer')) { await d2.reclamer(); r.reclames++; }
     await p2.waitForSelector('#liveModal .live-fin', { state: 'visible', timeout: 20000 });
     r.sorte = (await lu()).matchs.at(-1).sorte;
@@ -447,11 +453,11 @@ if (tardive) {
       await p2.waitForTimeout(1500);
       const R2 = await lu();
       r.double = { matchs: R2.matchs.length - r.n0, phase: R2.phase, direct: await directVisible(), ou: await p2.$eval('#runModal .rn-onglets .rn-on', el => el.dataset.v).catch(() => '') };
-      if (!(await p2.$(`#runModal ${BAS} [data-a="jouer"]`))) await clic('#runModal .rn-onglets [data-a="onglet"][data-v="bureau"]', 300);
+      if (!(await p2.$(`#runModal ${BAS} ${JOUER}`))) await clic('#runModal .rn-onglets [data-a="onglet"][data-v="bureau"]', 300);
     } else await d2.toucher('continuer', null, 400);
     r.n = d2.n - t0;
     // Ce que le match ouvre (une pièce, des portes) se règle sans rien prendre : hors compte.
-    for (let k = 0; k < 6 && !(await p2.$(`#runModal ${BAS} [data-a="jouer"], #runModal ${BAS} [data-a="vue"]`)); k++) {
+    for (let k = 0; k < 6 && !(await p2.$(`#runModal ${BAS} ${JOUER}, #runModal ${BAS} [data-a="vue"]`)); k++) {
       const o = await d2.ouverture(ouvertureVue ? null : 'ouverture');
       if (o) { if (!ouvertureVue) ouvertureVue = o; continue; }
       const b = await p2.$('#runModal [data-a="piece-passee"]:not([disabled]), #runModal [data-a="passer"]:not([disabled])');
@@ -574,7 +580,7 @@ if (tardive) {
   {
     await d2.auMatch();
     const n0 = (await lu()).matchs.length;
-    await d2.toucher('jouer', null, 200, BAS);
+    await d2.jouer(200);
     while (await d2.la('reclamer')) await d2.reclamer();
     await p2.waitForSelector('#liveModal .live-fin', { state: 'visible', timeout: 20000 });
     await d2.rouvrir();
@@ -599,7 +605,7 @@ if (tardive) {
   await p2.close();
   /*
    * À L'ORDINATEUR, AU CLAVIER (V31, docs/refonte-v31.md § 3.6 ; JP, 25 nov. 2026 : *tout le Rogue en fluide*). La même run,
-   * à 1440 × 900, mouvement réduit (« Au match » va droit au résultat) : le focus ne tombe pas d'un rendu à l'autre, il
+   * à 1440 × 900, mouvement réduit : le focus ne tombe pas d'un rendu à l'autre, il
    * revient au bouton qui avance — un soir ordinaire se joue en « Entrée » seulement ; l'en-tête ne bouge pas de Ce soir à
    * Ce soir ; Échap ferme d'abord ce qui est ouvert par-dessus (la page d'un club, la pause), et sous la pause la scène ne
    * se touche pas.
@@ -608,13 +614,17 @@ if (tardive) {
     const p3 = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
     p3.on('pageerror', e => erreurs.push(e.message));
     await doigtSur(p3).poser(gardee);
-    const etat = () => p3.evaluate(sel => { const R = JSON.parse(localStorage.getItem('cap82_run') || 'null'), f = document.activeElement, c = document.querySelector('#runModal .rn-hud .rn-coeurs'), e = document.querySelector('#runModal .rn-hud > :first-child');
-      return { phase: R && R.phase, matchs: R ? R.matchs.length : 0, tenu: f && f.dataset ? f.dataset.a || '' : '', ceSoir: !!document.querySelector(sel), hud: c && e ? [Math.round(c.getBoundingClientRect().left), Math.round(c.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().left)].join() : '' }; }, `#runModal ${BAS} [data-a="jouer"]:not([disabled])`);
+    const etat = () => p3.evaluate(sel => { const R = JSON.parse(localStorage.getItem('cap82_beta') || 'null'), f = document.activeElement, c = document.querySelector('#runModal .rn-hud .rn-coeurs'), e = document.querySelector('#runModal .rn-hud > :first-child');
+      return { phase: R && R.phase, matchs: R ? R.matchs.length : 0, tenu: f && f.dataset ? f.dataset.a || '' : '', ceSoir: !!document.querySelector(sel), hud: c && e ? [Math.round(c.getBoundingClientRect().left), Math.round(c.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().left)].join() : '' }; }, `#runModal ${BAS} ${JOUER}:not([disabled])`);
     // « Entrée » ; devant une pièce gagnée ou des portes, le focus est sur un choix (jamais sur « Passer ») : on y passe à la souris.
     // Après elle, on laisse le soir d'après naître : « Au match » s'allume quand ta chance est écrite, et reprend le focus.
-    const pose = async () => { await p3.waitForTimeout(300); await p3.waitForFunction(sel => !document.querySelector(sel), `#runModal ${BAS} [data-a="jouer"][disabled]`, { timeout: 10000 }).catch(() => {}); await p3.waitForTimeout(150); };
+    const pose = async () => { await p3.waitForTimeout(300); await p3.waitForFunction(sel => !document.querySelector(sel), `#runModal ${BAS} ${JOUER}[disabled]`, { timeout: 10000 }).catch(() => {}); await p3.waitForTimeout(150); };
     const renoncer = async () => { const b = await p3.$('#runModal [data-a="piece-passee"]:not([disabled]), #runModal [data-a="passer"]:not([disabled])'); if (b) { await b.click(); await pose(); } return !!b; };
-    const entree = async () => { if (await renoncer()) return false; await p3.keyboard.press('Enter'); await pose(); return true; };
+    const entree = async () => { if (await renoncer()) return false; const deck = (await etat()).tenu === 'jouer-plan'; await p3.keyboard.press('Enter'); if (deck) await p3.waitForSelector('#liveModal', { state: 'visible', timeout: 20000 }); await pose();
+      // Aux cartes, le match s'ouvre au direct : au clavier aussi, « La fin », puis la suite.
+      const direct = p3.locator('#liveModal .live-fin, #liveModal .live-suite');
+      for (let i = 0; i < 20 && await p3.locator('#liveModal').isVisible(); i++) { if (await direct.count()) await direct.first().press('Enter', { timeout: 2000 }).catch(() => {}); await p3.waitForTimeout(300); }
+      await pose(); return true; };
     // Jusqu'à Ce soir : le résultat gardé, puis ce qui le suit (un bilan, un marché : chacun a son bouton qui avance).
     await entree();
     for (let i = 0; i < 12 && !(await etat()).ceSoir; i++) await entree();
@@ -622,11 +632,11 @@ if (tardive) {
     if (e.ceSoir && e.phase === 'bureau') {
       const n0 = e.matchs, huds = [e.hud], tenus = [e.tenu];
       let appuis = 0, tours = 0, detour = false;
-      // Un soir : « Au match », « Continuer ». On s'arrête à Ce soir, un match de plus. Un détour à la souris (une pièce, des portes) : le focus ne se juge plus.
+      // Un soir : « Au match », « Jouer le match » (ton deck), « Continuer ». On s'arrête à Ce soir, un match de plus. Un détour à la souris (une pièce, des portes) : le focus ne se juge plus.
       do { const clavier = await entree(); if (clavier) appuis++; else detour = true; e = await etat(); huds.push(e.hud); if (!detour) tenus.push(e.tenu); } while (appuis < 8 && ++tours < 14 && !(e.ceSoir && e.matchs === n0 + 1));
-      const ordinaire = appuis === TOUCHERS_MAX - 1;
-      exiger('à l\'ordinateur, un soir se joue au clavier en « Entrée » seulement : le focus revient au bouton qui avance', e.ceSoir && e.matchs === n0 + 1 && tenus.every(Boolean), `${appuis} « Entrée » de Ce soir à Ce soir${ordinaire ? ' (un soir ordinaire, mouvement réduit : un de plus au direct)' : ' (le soir ouvrait autre chose)'} ; tenu : ${tenus.join(' → ')}`);
-      exiger('… et l\'en-tête ne bouge pas de Ce soir à Ce soir : son écusson et ses cœurs au même pixel', new Set(huds).size === 1 && !!huds[0], [...new Set(huds)].join(' | '));
+      const ordinaire = appuis === TOUCHERS_MAX;
+      exiger('à l\'ordinateur, un soir se joue au clavier en « Entrée » seulement : le focus revient au bouton qui avance', e.ceSoir && e.matchs === n0 + 1 && tenus.every(Boolean), `${appuis} « Entrée » de Ce soir à Ce soir${ordinaire ? ' (un soir ordinaire, aux cartes)' : ' (le soir ouvrait autre chose)'} ; tenu : ${tenus.join(' → ')}`);
+      exiger('… et l\'en-tête ne bouge pas de Ce soir à Ce soir : son écusson et ses cœurs au même pixel', !!huds[0] && !!huds.at(-1) && new Set(huds.filter(Boolean)).size === 1, [...new Set(huds.filter(Boolean))].join(' | '));   // ton deck prend tout l'écran, sans en-tête
       // Échap ferme la page d'un club, puis ouvre la pause ; sous la pause la scène ne se touche pas ; Échap reprend.
       await p3.click('#runModal [data-a="club-vu"]');
       await p3.waitForTimeout(400);
@@ -662,7 +672,7 @@ if (tardive) {
   exiger('« Le départ » à l\'écran, les clubs se classent derrière, sans rien toucher', pret && !!(await p4.$('#runModal [data-a="prendre-coach"]')), pret ? `${Object.keys((await monde()).forces).length} clubs` : 'rien en une minute');
   await p4.evaluate(() => { window.__mots = []; });
   await p4.click('#runModal [data-a="prendre-coach"]');
-  await p4.waitForFunction(() => localStorage.getItem('cap82_run'), null, { timeout: 60000 }).catch(() => {});
+  await p4.waitForFunction(() => localStorage.getItem('cap82_beta'), null, { timeout: 60000 }).catch(() => {});
   let mots = await p4.evaluate(() => window.__mots);
   exiger('… et le bouton ne classe plus rien', pret && !mots.some(m => /classe/.test(m)), [...new Set(mots)].join(' · '));
   // Une mise à jour du jeu, les mêmes cotes : la run en cours garde le classement de sa version.

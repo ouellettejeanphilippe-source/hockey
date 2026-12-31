@@ -6941,3 +6941,14 @@ JP : *Utiliser mêmes stats partout et adapter les moteurs en conséquence* ; *S
 **L'histoire de l'entracte** revenait deux entractes de suite quand c'était un chiffre (tirs, avantage, zone, échecs) : la mémoire note maintenant à part l'histoire de l'entracte (`MARQUE`, js/glace-diffusion.js).
 
 **Frappé en pleine feinte**, un joueur continuait de se dessiner en feinte (check_glace_lisse, au CI de la #895) : le coup passe maintenant avant (`coup`, js/glace-lisse.js).
+
+## Un seul Rogue, à cartes, et un joueur trop servi qui se fait surveiller (31 déc. 2026)
+
+JP : *pour le rogue, garder juste le beta, mais assurer que les cartes brisent pas le jeu*. Puis, sur carte : *Leur défense le surveille*.
+
+- **La clé ne bouge pas.** Le devis (docs/refonte-v40-bascule.md) voulait les runs neuves sous `cap82_run`. La run à cartes garde `cap82_beta` : les bêtas en cours continuent sans conversion, et un appareil resté à l'ancienne version ne lit pas une run qu'il ne comprend pas. `cap82_run` se finit avec ses règles, par son bouton, puis plus rien ne s'y écrit.
+- **Ce qui brisait** : aucune des quatre idées (l'usure, la trappe, le feu, le souffle) ne domine, même avec le deck le plus abusif trouvé (67 à 74 % de victoires). Le problème était un seul joueur : il prenait 6,3 des 7,3 lancers de carte d'un match, marquait trois buts dans 42 % des matchs et quatre dans 22 %, contre 8 % et environ 1 % sans cartes. Le chapeau se gravait dans 98 % des saisons.
+- **Choisi** : chaque chance de carte qu'un joueur prend rend sa prochaine 40 % moins dangereuse (`DEJA_SERVI` 0,6), et le deck d'office étale ses tireurs. Trois buts : 16 % ; quatre : 5 %.
+- **Écarté** : deux départs au plus par carte (22 et 10 %) ; une baisse de 30 % (19 et 7 %).
+- **Le plafond baisse aussi** : les chances les plus dangereuses sont coupées à un maximum ; baisser seulement le danger d'avant la coupe leur laissait presque tout. Le jeu et le chiffre affiché baissent maintenant de 40 % pile, et `check_deck` l'exige.
+- **Le chapeau à quatre buts** : choisi par JP le 22 déc. (PR 670), il attendait ce jour.

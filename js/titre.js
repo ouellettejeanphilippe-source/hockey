@@ -43,9 +43,9 @@ const active = partieActive(), versLeJeu = lu('cap82_mode') || (lu('cap82_sessio
 function titre() {
   document.getElementById('boot').style.display = 'none';
   afficherMenu({
-    vierge, enJeu: false, glace: true, cartes: true, exhibition: true, beta: true, charger: jeu,
+    vierge, enJeu: false, glace: true, cartes: true, exhibition: true, charger: jeu,
     absent: b => {
-      const nom = b.dataset.menu, mode = ['rogue', 'beta', 'glace', 'cartes', 'exhibition'].includes(nom);
+      const nom = b.dataset.menu, mode = ['rogue', 'ancienne', 'glace', 'cartes', 'exhibition'].includes(nom);
       direHorsReseau({ apres: mode ? ['cap82_mode', JSON.stringify({ nom, vierge })] : null, retour: () => b.focus({ preventScroll: true }) });
     },
   });

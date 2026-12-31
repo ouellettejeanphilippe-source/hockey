@@ -240,8 +240,8 @@ export function importer(texte) {
 }
 
 /*
- * CE QUE L'ÉCRAN TITRE DIT DU ROGUE, lu au stockage sans charger son code (24 déc. 2026) : une run est-elle en cours (`cap82_run`,
- * la bêta `cap82_beta`), et la ligne de sa carrière (js/rogue.js `lireMeta`), rien à la première visite.
+ * CE QUE L'ÉCRAN TITRE DIT DU ROGUE, lu au stockage sans charger son code (24 déc. 2026) : une run est-elle en cours (`cap82_beta`,
+ * une run d'avant les cartes `cap82_run`), et la ligne de sa carrière (js/rogue.js `lireMeta`), rien à la première visite.
  */
 const lu = cle => { try { return JSON.parse(localStorage.getItem(cle) || 'null'); } catch { return null; } };
 export const runEnCours = cle => { const r = lu(cle); return !!r && r.phase !== 'fin'; };

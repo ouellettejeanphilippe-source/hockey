@@ -158,8 +158,8 @@ function lesAffiches(ctx) {
     {
       id: 'rogue', nom: 'La <br>saison', mot: 'Tu es le DG. 82 soirs, un plafond qui mord, les séries.', etat: carriereDuRogue(),
       image: `<img src="img/actions/${PHOTOS[Math.floor(Date.now() / 864e5) % PHOTOS.length]}.webp" alt="" fetchpriority="high">`,
-      actions: `<button type="button" class="btn gold" data-menu="rogue">${runEnCours('cap82_run') ? 'Continuer' : 'Commencer'}</button>`
-        + (ctx.beta ? `<button type="button" class="btn" data-menu="beta">${runEnCours('cap82_beta') ? 'Continuer la bêta' : 'Bêta · à cartes'}</button>` : ''),
+      actions: `<button type="button" class="btn gold" data-menu="rogue">${runEnCours('cap82_beta') ? 'Continuer' : 'Commencer'}</button>`
+        + (runEnCours('cap82_run') ? '<button type="button" class="btn" data-menu="ancienne">Finir ton ancienne run</button>' : ''),
     },
     {
       id: 'saison', nom: 'Le <br>82-0', mot: 'La roulette sort un vestiaire, tu piges 23 joueurs, la saison se joue d\'un coup.', etat: etatDePartie('saison'),
@@ -423,7 +423,7 @@ function gesteDuMenu(m, b) {
   else if (quoi === 'titre') { fermerMenu(); if (ctx.titre) ctx.titre(); else afficherMenu({ ...ctx, enJeu: false }); }
   else if (quoi === 'reprendre') { if (ctx.enJeu && id === lireIndex().actif) ctx.continuer(); else ctx.reprendre(id); }
   else if (quoi === 'nouvelle') ctx.nouvelle(b.dataset.genre);
-  else if (quoi === 'rogue' || quoi === 'beta') ctx[quoi].ouvrir();
+  else if (quoi === 'rogue' || quoi === 'ancienne') ctx[quoi].ouvrir();
   else if (quoi in FACONS) ctx[quoi]();
   else if (quoi === 'options') ctx.options();
   else if (quoi === 'regles') ctx.regles();

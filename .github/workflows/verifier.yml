@@ -248,23 +248,6 @@ jobs:
           node-version: "20"
       - run: node scripts/tout.mjs rogue-mesure
 
-  # LA BÊTA MESURÉE, SANS BLOQUER, LA NUIT (docs/refonte-v40-bascule.md, tranche 1 ; JP, 22 déc. 2026 : la bêta devient La
-  # saison). La même mesure que rogue-mesure (BETA=1), aux bornes d'aujourd'hui : aucune ne bouge, et trois sont rouges ou au
-  # bord en bêta. Tant que JP ne les a pas tranchées, elle ne bloque rien et ne rougit pas la nuit ; elle entre dans les
-  # GROUPES le jour où ses bornes sont vertes.
-  rogue-beta:
-    if: github.event_name != 'pull_request'
-    continue-on-error: true
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - name: La bêta à cartes, mesurée (lisible, non bloquante)
-        run: BETA=1 GRAINES=64 FILS=4 node scripts/mesure_run.mjs
-
   # LE VERDICT : vert si chaque travail l'est. Un travail sauté ne passe que si le tri a dit qu'il n'avait rien à juger.
   verifier:
     needs: [terrain, commun, glace, moteur, reprises, rogue, table, navigateur, glace-ecran, table-ecran, rogue-ecran, rogue-mesure]

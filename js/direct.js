@@ -76,7 +76,10 @@ function ongletsDuMatch(modal, rendre) {
     feed.hidden = !!cle && cle !== 'fil';
     stats.hidden = !cle || !rendre[cle];
     const a = k => ici.some(o => o[0] === k);
-    glace.hidden = a('glace') && cle !== 'glace';
+    // Au match à cartes, une classe : le téléphone couché garde la glace à côté du sommaire (style.css).
+    const ranger = a('glace') && cle !== 'glace', cartes = !!glace.closest('.debout');
+    glace.hidden = ranger && !cartes;
+    glace.classList.toggle('live-rangee', ranger && cartes);
     etat.hidden = a('plan') ? cle !== 'plan' : ici.length > 0 && cle !== 'glace';
     stats.innerHTML = rendre[cle] ? rendre[cle]() : '';
     if (cle === 'fil') feed.scrollTop = 0; else stats.scrollTop = 0;

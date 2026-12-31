@@ -1275,12 +1275,12 @@ function contexteDuMenu({ vierge = false, enJeu = true } = {}) {
     glace: mode('glace', () => import('./sur-glace.js'), ({ ouvrirSurGlace }) => ouvrirSurGlace(ctxExhibition(fini))),
     // LE MATCH À CARTES (10 déc. 2026, js/match-cartes.js) : un mode d'essai, chargé au clic ; aucune partie, retour au menu.
     cartes: mode('cartes', () => import('./match-cartes.js'), ({ ouvrirMatchCartes }) => ouvrirMatchCartes(ctxExhibition(fini))),
-    // LE ROGUE · BÊTA (V35, js/run-jeu.js) : la même saison au match à cartes, sa run à part (`cap82_beta`) ; retour au menu.
-    beta: {
-      ouvrir: mode('beta', () => import('./run-jeu.js'), ({ ouvrirRun }) => ouvrirRun({ beta: true, onFerme: fini })),
+    // UNE RUN D'AVANT LES CARTES (JP, 22 déc. 2026 : *elle se finit avec ses règles*) : le menu ne l'offre que s'il en reste une (`cap82_run`).
+    ancienne: {
+      ouvrir: mode('ancienne', () => import('./run-jeu.js'), ({ ouvrirRun }) => ouvrirRun({ ancienne: true, onFerme: fini })),
     },
     // LE ROGUE (V30, js/run-jeu.js) : la saison dont tu es le DG, chargée à la demande, sans partie de l'index ; elle se referme sur le
-    // Menu, sa run gardée (`cap82_run`). La dernière ligne de son carton : rien à la première visite (1.0, R8).
+    // Menu, sa run gardée (`cap82_beta`). La dernière ligne de son carton : rien à la première visite (1.0, R8).
     rogue: {
       ouvrir: mode('rogue', () => import('./run-jeu.js'), ({ ouvrirRun }) => ouvrirRun({ onFerme: fini })),
       // Un fichier de l'ancien Rogue vient d'être importé : il se solde comme au démarrage.

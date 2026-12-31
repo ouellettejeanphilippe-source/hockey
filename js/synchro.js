@@ -82,8 +82,8 @@ function etatLocal() {
 }
 /* Ce qu'une sauvegarde contient, en une ligne : où en est la run, ce que le club a gagné, les parties. Vide : rien n'est joué. */
 export function resumeDe(cles) {
-  const R = json(cles.cap82_run), M = json(cles.cap82_rogue), ix = json(cles.cap82_parties), S = json(cles[GLACE]), mots = [];
-  if (R && Array.isArray(R.matchs) && R.phase !== 'fin') mots.push(R.series ? 'Rogue, en séries' : R.quart ? `Rogue, ${R.matchs.length} match${R.matchs.length > 1 ? 's' : ''} joué${R.matchs.length > 1 ? 's' : ''}` : 'Rogue, au repêchage');
+  const enRoute = ['cap82_beta', 'cap82_run'].map(k => json(cles[k])).filter(r => r && Array.isArray(r.matchs) && r.phase !== 'fin'), R = enRoute[0], M = json(cles.cap82_rogue), ix = json(cles.cap82_parties), S = json(cles[GLACE]), mots = [];
+  if (R) mots.push(R.series ? 'Rogue, en séries' : R.quart ? `Rogue, ${R.matchs.length} match${R.matchs.length > 1 ? 's' : ''} joué${R.matchs.length > 1 ? 's' : ''}` : 'Rogue, au repêchage');
   if (M && (M.runs || M.ecussons)) mots.push(`${M.runs || 0} run${M.runs > 1 ? 's' : ''}, ${M.ecussons || 0} médailles`);
   const n = ix && Array.isArray(ix.parties) ? ix.parties.filter(p => p.resume && !p.resume.vierge).length : 0;
   if (n) mots.push(`${n} partie${n > 1 ? 's' : ''}`);

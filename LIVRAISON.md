@@ -26,7 +26,7 @@ Le plan de travail courant. Le plan de la 1.0 et ses jalons, tous livrés, sont 
 - [x] **Deux juges du lot 2** (4.339.0) : check_arret connaît la cession et la pige ciblée de la règle A, et compte les cartes ; check_finir fait naître hors d'atteinte — aucune carte perdue.
 - [x] **essai_820, le sigle après le tour** (4.343.0) : l'essai touche le sigle une fois la carte retournée ; aucun défaut du jeu.
 - [x] **La page des règles resserrée, essai_finir** (4.347.0) : 2 857 mots pour 2 880 au plus ; essai_finir fait naître hors d'atteinte dans la bêta.
-- [ ] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : le devis docs/refonte-v40-bascule.md ; la tranche 1 (le CI mesure la bêta) attend l'accord sur son branchement, les tranches 2 à 4 les juges rouges (les Coupes, les galons).
+- [x] **La bêta devient La saison** (JP : *elle se finit avec ses règles*) : docs/refonte-v40-bascule.md, tranches 1 et 2 ; la suite plus bas (V40).
 - [ ] **Le chapeau** (JP : *attendre les chiffres*) : le tableau des galons et de leurs pistes, à JP.
 - [ ] **La run 2** (JP : *garder le handicap, rendre le choix*) : chaque tour de repêchage offre au moins deux joueurs que tu peux payer ; mesurer trois façons avant de coder.
 - [ ] **Sur glace, le dessin lisse des joueurs, en essai** (4.305.0, corrigé en 4.315.0, plus d'images en 4.317.0 ; JP : *Essaie b*, puis *Fusionne, puis corrige*) : le réglage aux commandes de la pause, Pixels d'office — js/glace-lisse.js ; `check_glace_lisse`. JP l'essaie au téléphone, puis tranche : le garder, le mettre d'office (il faudra alors un gardien et un arbitre lisses), ou l'enlever.
@@ -45,7 +45,8 @@ Les trois constats au statut (a) du rapport (hors du dépôt) ; une PR chacun.
 ## V40, la bêta devient La saison (JP, 22 déc. 2026 ; docs/refonte-v40-bascule.md)
 
 - [x] **Tranche 1, le CI mesure la bêta** (4.298.0) : le travail `rogue-beta`, `BETA=1 GRAINES=64 FILS=4 mesure_run`, aux bornes d'aujourd'hui, hors des needs de `verifier` et de `fusionner` : lisible, non bloquant.
-- [ ] Tranches 2 à 4 : quand JP aura tranché les Coupes et les galons.
+- [x] **Tranche 2, un seul Rogue** (31 déc. 2026 ; JP : *garder juste le beta, mais assurer que les cartes brisent pas le jeu*) : « Commencer » ouvre la run à cartes, « Finir ton ancienne run » seulement s'il en reste une ; leur défense surveille le joueur que tes cartes servent (`DEJA_SERVI`) ; le chapeau à quatre buts ; les juges et le CI mesurent la run à cartes — `essai_un_rogue`, `check_deck`, `check_run`, `mesure_run`.
+- [ ] **Tranche 3, l'ancien Rogue part du code** (les branches `!R.cartes`, `cap82_run`) : le jour que JP fixe, quand plus personne n'a d'ancienne run.
 
 ## La revue jouée du Rogue à cartes (21 déc. 2026)
 
