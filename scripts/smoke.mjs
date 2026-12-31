@@ -779,7 +779,9 @@ async function drafter(etiquette) {
           const bas = [...document.querySelectorAll('#navbar, .actionbar')].map(x => x.getBoundingClientRect()).filter(x => x.height > 0);
           return { mot: e.textContent.trim(), warn: e.classList.contains('warn') || e.classList.contains('bad'), couvre: bas.some(x => r.bottom > x.top + 1 && r.top < x.bottom) };
         });
-        if (t && !t.warn) errors.push(`une signature lève un toast qui ne dit rien qu'on ne voie : « ${t.mot} »`);
+        // Le mot du travailleur de service (« Le jeu marche hors ligne ») arrive quand les visages finissent de se garder, pas à cause de la signature : il tombait
+        // dessus sur une machine lente (CI, graine kvochs, 30 déc. 2026).
+        if (t && !t.warn && !/^Le jeu marche hors ligne/.test(t.mot)) errors.push(`une signature lève un toast qui ne dit rien qu'on ne voie : « ${t.mot} »`);
         if (t && t.couvre && !toastVu) errors.push(`le toast couvre la barre du bas : « ${t.mot} »`);
         if (t) toastVu = true;
       }
@@ -1182,6 +1184,31 @@ if (enabled) {
       if (recule > 40) errors.push(`deux chapitres du bilan touchés de suite : la page revient de ${recule} px vers le premier`);
       console.log(`   le bilan par chapitres : ${ch.join(' · ')} · domicile ${d.join('-')}, route ${r.join('-')} · ${tuiles.length} chiffres`);
       await deuxCaptures('bilan-rythme', '#resultHost [data-bl="rythme"]');
+      // Chaque onglet touché s'allume, lui et pas un autre, et le titre de son chapitre reste sous la barre (30 déc. 2026 : en bas de page,
+      // « Ton impact » et « Vestiaire » allumaient « Forces »). À l'ordinateur, le rythme et les forces sont côte à côte.
+      const ecran = page.viewportSize();
+      for (const [w, h] of [[ecran.width, ecran.height], [1366, 768]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(200);
+        const rates = [];
+        for (const k of ch) {
+          await page.click(`#resultHost .bl-sauts [data-bl-saut="${k}"]`);
+          const etat = () => page.evaluate(q => {
+            const barre = document.querySelector('#resultHost .bl-sauts-fond').getBoundingClientRect(), s = document.querySelector(`#resultHost [data-bl="${q}"]`).getBoundingClientRect();
+            return { haut: Math.round(s.top - barre.bottom), vu: s.top < innerHeight - 40, allume: (document.querySelector('#resultHost .bl-sauts [aria-current="true"]') || { dataset: {} }).dataset.blSaut };
+          }, k);
+          // Le saut défile en douceur, et part tard sur une machine lente : on attend que le chapitre arrive et se pose, jusqu'à 5 s.
+          const bon = v => v.allume === k && v.vu && v.haut >= -4;
+          let x = await etat();
+          for (let i = 0, avant = null; i < 33 && !(bon(x) && avant === x.haut); i++) { avant = x.haut; await page.waitForTimeout(150); x = await etat(); }
+          if (!bon(x)) rates.push(`${k} ${JSON.stringify(x)}`);
+        }
+        if (rates.length) errors.push(`les onglets du bilan à ${w} px : ${rates.join(' · ')}`);
+        const l = await page.evaluate(() => { const r = q => document.querySelector(`#resultHost [data-bl="${q}"]`).getBoundingClientRect(), a = r('rythme'), b = r('forces'); return { cote: Math.abs(a.top - b.top) < 8 && b.left >= a.right, large: document.documentElement.scrollWidth }; });
+        if (l.cote !== (w >= 1100) || l.large > w + 1) errors.push(`le bilan à ${w} px : ${JSON.stringify(l)}`);
+        else if (!rates.length) console.log(`   le bilan à ${w} px : ${ch.length} onglets, chacun allume le sien${l.cote ? ', le rythme à côté des forces' : ''}`);
+      }
+      await page.setViewportSize(ecran);
     }
   }
   // Le bilan porte les tableaux les plus larges du jeu (onze colonnes) : s'il
@@ -1289,9 +1316,26 @@ if (enabled) {
     /* À L'ORDINATEUR (lot 52) : les 23 tuiles sur un écran, la défense à droite des trios, aucun nom coupé, même à la tablette ; « Jouer les séries » à côté de la fiche. */
     {
       const vue = page.viewportSize(), vus = {};
-      for (const [w, h] of [[1366, 768], [768, 1024]]) {
+      // Les noms viennent du tirage : les trois plus durs du jeu se jugent aussi, dans les tuiles les plus étroites (30 déc. 2026 : « Langenbrunner » se coupait à la tablette, et tous les noms entre 1 100 et 1 300 px).
+      const pires = () => page.evaluate(() => {
+        const l = [...document.querySelectorAll('#resultHost .rrow')], b = e => e.getBoundingClientRect(), rates = [];
+        // La première tuile avec des matchs ratés : au téléphone, la marque est à côté du nom.
+        const marque = l[0].querySelector('.inj') ? null : document.createElement('span');
+        if (marque) { marque.className = 'inj'; marque.textContent = '🩹 24'; l[0].querySelector('.rs').append(marque); }
+        for (const [r, chiffre] of [[l[0], '110 <small>PTS</small>'], [document.querySelector('#resultHost .rr-droite .rrow'), '110 <small>PTS</small>'], [l.find(e => !e.querySelector('.rr-pm')), '45-20-10']]) for (const nom of chiffre[0] === '4' ? ['Bobrovsky', 'Vanbiesbrouck'] : ['Cammalleri', 'Langenbrunner', 'Forsbacka Karlsson']) {
+          const s = r.querySelector('.lien-joueur > span'), avant = s.innerHTML, classe = r.className, cle = r.querySelector('.rr-cle'), chiffres = cle.innerHTML;
+          s.textContent = nom; r.classList.toggle('nom-long', nom.length > 10); cle.innerHTML = chiffre;
+          if (s.scrollWidth > s.clientWidth + 1 || (b(s).right > b(cle).left && b(s).top < b(cle).bottom) || b(s).bottom > b(r.querySelector('.rr-ba')).top + 3) rates.push(`${nom} (${r.offsetWidth} px)`);
+          s.innerHTML = avant; r.className = classe; cle.innerHTML = chiffres;
+        }
+        if (marque) marque.remove();
+        return rates;
+      });
+      for (const [w, h] of [[1366, 768], [1300, 768], [1100, 768], [768, 1024], [680, 900], [390, 844]]) {
         await page.setViewportSize({ width: w, height: h });
         await page.waitForTimeout(250);
+        const durs = await pires();
+        if (durs.length) errors.push(`Lignes après la saison à ${w} px, un nom long se coupe : ${durs.join(', ')}`);
         vus[w] = await page.evaluate(() => {
           const l = [...document.querySelectorAll('#resultHost .rrow')], b = e => e.getBoundingClientRect(), nom = l.map(e => e.querySelector('.lien-joueur > span'));
           const s = b(document.querySelector('#playoffsBtn')), f = b(document.querySelector('#resultHost .score'));
@@ -1808,6 +1852,35 @@ if (enabled) {
     await page.click('#hubModal .hub-suite');
     await page.waitForSelector('#playoffsSection .bk-serie', { timeout: 10000 });
     const series = await page.$$eval('#playoffsSection .bk-serie', l => l.length);
+    /*
+     * L'ÉCRAN DU CHAMPION (30 déc. 2026). Gagner la Coupe dépend du tirage : on rouvre les séries qu'on vient de jouer dans la peau
+     * du club qui l'a gagnée, tout révélé. Seize victoires, une case par ronde, trois pointeurs et un gardien, rien de coupé,
+     * et le bouton à l'écran du téléphone à l'ordinateur.
+     */
+    {
+      const ecran = page.viewportSize();
+      await page.evaluate(async () => {
+        const [{ ouvrirSeries }, { G, headshotHtml }, { teamLabel, teamShort, tagCourt }, { getTeamLogoHtml, getTeamBand }] = await Promise.all(['saison', 'game', 'bilan', 'logos'].map(m => import(new URL(`js/${m}.js`, document.baseURI).href)));
+        const nRondes = Math.max(...G.series.map(s => s.ronde)) + 1, you = G.series.find(s => s.ronde === nRondes - 1).winner, revele = [];
+        for (const s of G.series) revele[s.i] = s.feuilles.length;
+        ouvrirSeries({ series: G.series, nRondes, rondes: ['Premier tour', 'Deuxième tour', 'Demi-finales', 'Finale de la Coupe Stanley'], you, depuis: { ronde: nRondes - 1, revele }, onTermine: () => {},
+          ctx: { esc: t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'), teamLabel, teamShort, tagCourt, logo: getTeamLogoHtml, band: getTeamBand, mug: headshotHtml } });
+      });
+      for (const [w, h] of [[390, 844], [844, 390], [768, 1024], [1366, 768]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(250);
+        const c = await page.evaluate(() => {
+          const e = document.querySelector('#hubModal .coupe'), b = document.querySelector('#hubModal .hub-suite').getBoundingClientRect();
+          return e ? { fiche: e.querySelector('.coupe-tete span').textContent, route: e.querySelectorAll('.coupe-route > div').length, gars: e.querySelectorAll('.coupe-gars > div').length,
+            coupes: [...e.querySelectorAll('b, span, small')].filter(x => x.scrollWidth > x.clientWidth + 1 && x.clientWidth).map(x => x.textContent.trim()), bouton: b.top >= 0 && b.bottom <= innerHeight + 1, large: e.scrollWidth <= e.clientWidth + 1 } : null;
+        });
+        if (!c || !/^16-\d+ en séries$/.test(c.fiche) || c.route !== 4 || c.gars !== 4 || c.coupes.length || !c.bouton || !c.large) errors.push(`l'écran du champion à ${w} px : ${JSON.stringify(c)}`);
+        else if (w === 1366) console.log(`   l'écran du champion : ${c.fiche}, quatre séries, quatre joueurs, le bouton à l'écran à quatre tailles`);
+      }
+      await page.setViewportSize(ecran);
+      await page.click('#hubModal .hub-suite');
+      await page.waitForTimeout(200);
+    }
     console.log(`   séries : ${noeuds} nœuds au tableau en cours, ${xe}, ${series} séries au tableau final`);
     if (!series) errors.push('séries : aucun tableau final');
     // Les rondes pas encore nées (S79) s'y dessinent « à venir » : le tableau en cours a ses quinze places.

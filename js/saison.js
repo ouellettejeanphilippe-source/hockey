@@ -598,6 +598,23 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
       return `<div class="serie-autre">${club(x.A)}<b>${wA}–${wB}</b>${club(x.B)}</div>`;
     }).join('')}</div>`;
   };
+  /* L'ÉCRAN DU CHAMPION : ton écusson, tes séries une à une, tes trois meilleurs pointeurs et ton gardien des séries, la finale match par match. */
+  const coupeHtml = finale => {
+    const compte = compterFeuilles(feuillesRevelees()), gars = [...compte].filter(([p]) => equipeDe.get(p) === you), { v, d } = ficheSeries(you);
+    const adversaire = t => ctx.esc(ctx.teamShort(t)).replace(/ (\d{4}-\d{2})$/, ' <span>$1</span>');
+    const route = series.filter(s => s.A === you || s.B === you).sort((a, b) => a.ronde - b.ronde).map(s => {
+      const t = s.A === you ? s.B : s.A;
+      return `<div><small>${ctx.esc(nomRondeCourt(s.ronde))}</small>${ctx.logo(t.tag, 24, t)}<span>${adversaire(t)}</span><b>${Math.max(s.wA, s.wB)}–${Math.min(s.wA, s.wB)}</b></div>`;
+    });
+    const homme = (p, mot) => `<div><i>${ctx.mug(p)}</i><b>${ctx.esc(p.n)}</b><span>${mot}</span></div>`;
+    const pointeurs = gars.filter(([p]) => p.p !== 'G').sort((a, b) => b[1].pts - a[1].pts || b[1].g - a[1].g).slice(0, 3);
+    const gardien = gars.filter(([p, c]) => p.p === 'G' && c.sa).sort((a, b) => b[1].sa - a[1].sa)[0];
+    return `<div class="coupe">
+      <div class="coupe-tete"><i>${ctx.logo(you.tag, 84, you)}</i><small>Champions de la Coupe Stanley</small><b>${ctx.esc(ctx.teamLabel(you))}</b><span>${v}-${d} en séries</span></div>
+      <h3>Ton parcours</h3><div class="coupe-route">${route.join('')}</div>
+      <h3>Tes meilleurs en séries</h3><div class="coupe-gars">${pointeurs.map(([p, c]) => homme(p, `${c.pts} pts · ${c.g} B`)).join('')}${gardien ? homme(gardien[0], `${pct3(gardien[1].sv / gardien[1].sa)} · ${gardien[1].w} V`) : ''}</div>
+      <h3>La finale</h3>${lesSept(finale)}</div>`;
+  };
   const grilleDe = liste => `<div class="hub-series">${liste.map(s => carteSerie(s, false)).join('')}</div>`;
   const voletSerie = () => {
     const s = maSerie(ronde);
@@ -751,10 +768,10 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     // finie, le champion quand tout l'est.
     if (toutFini) {
       const champ = finale.winner;
-      carte.innerHTML = `<div class="live-bilan ${champ === you ? 'gagne' : 'perdu'}">
-        <div class="live-bilan-titre">${champ === you ? 'Ta formation soulève la Coupe Stanley' : `${ctx.esc(ctx.teamLabel(champ))} soulève la Coupe`}</div>
+      carte.innerHTML = champ === you ? coupeHtml(finale) : `<div class="live-bilan perdu">
+        <div class="live-bilan-titre">${ctx.esc(ctx.teamLabel(champ))} soulève la Coupe</div>
         ${s ? lesSept(s) : ''}<div class="hub-carte-note">${ctx.esc(cap(etatDeSerie(ctx, finale, finale.wA, finale.wB)))}.</div></div>`;
-      actions.innerHTML = `<button class="btn gold hub-suite">Voir le tableau des séries</button>`;
+      actions.innerHTML = `<div class="hub-barre"><button class="btn gold hub-suite">Voir le tableau des séries</button></div>`;
       actions.querySelector('.hub-suite').onclick = fermer;
       return;
     }
