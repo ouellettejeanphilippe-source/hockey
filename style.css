@@ -5700,6 +5700,7 @@ button.ov-carte { cursor: pointer; }
   :is(.sg-feuille, .t-bas):has(> .mt-titre) { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
   :is(.sg-feuille, .t-bas):has(> .mt-titre) > * { grid-column: 1 / -1; }
   :is(.sg-feuille, .t-bas):has(> .mt-titre) > .mt-onglets { grid-area: 3 / 1; }
+  .sg-feuille > .mt-pied .btn { font-size: var(--t-2); white-space: nowrap; }
   :is(.sg-feuille, .t-bas):has(> .mt-titre) > .mt-pied { grid-area: 3 / 2; padding: 0 var(--esp-2); border-top: 0; border-bottom: 1px solid var(--filet); }
   :is(.sg-feuille, .t-bas):has(> .mt-titre) > .mt-corps { grid-row: 4; }
 }
@@ -6398,6 +6399,7 @@ body.sur-glace { overflow: hidden; }
   .sg-soirs { height: 34px; }
   .sg-soirs .sg-soir-ce-soir { height: 34px; }
   .sg-duels li { min-height: 36px; }
+  .sg-classement li { min-height: 25px; font-size: var(--t-3); }
   /* LE RAIL : la tête, les choix et le bouton qui avance à gauche ; à droite, tout le reste. */
   .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) { grid-template: auto minmax(0, 1fr) auto / 176px minmax(0, 1fr); column-gap: var(--esp-3); padding: 0 calc(var(--esp-3) + var(--safe-d)) 0 calc(var(--esp-3) + var(--safe-g)); }
   .sg-accueil:is([data-pas="trios"], [data-pas="regles"]) :is(.cd-corps, .cd-lecture, .cd-pied) { display: contents; }
@@ -6416,11 +6418,11 @@ body.sur-glace { overflow: hidden; }
   .sg-colonne:last-child { flex-grow: 2; }
   .sg-colonne .sg-j { min-height: 0; height: clamp(44px, 12vh, 60px); grid-template: auto auto / minmax(0, 1fr) auto; align-content: center; padding: 2px 5px; }
   .sg-colonne > * { flex: none; }
-  .sg-colonne .sg-j-p { position: absolute; right: 5px; bottom: 4px; }
+  .sg-colonne .sg-j-p { position: absolute; right: 5px; bottom: 5px; letter-spacing: 0; }
   .sg-colonne .sg-j-p > span { display: none; }
   .sg-colonne .sg-j-ov { font-size: var(--t-4); }
   .sg-colonne .sg-j-nom { grid-area: 1 / 1; font-size: var(--t-2); text-overflow: ellipsis; }
-  .sg-colonne .sg-j-c { grid-area: 2 / 1 / 3 / 3; }
+  .sg-colonne .sg-j-c { grid-area: 2 / 1 / 3 / 3; gap: 4px; }
   .cd .sg-colonne .sg-titre-u { margin-top: 2px; font-size: var(--t-1); gap: var(--esp-1); letter-spacing: 0.06em; white-space: nowrap; }
   .sg-accueil[data-pas="trios"] .sg-dit { grid-area: 2 / 1; align-self: center; margin-top: 40px; text-align: left; }
   .sg-fiche { align-content: start; }

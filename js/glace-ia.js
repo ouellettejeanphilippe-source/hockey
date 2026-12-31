@@ -58,11 +58,18 @@ const hyp = Math.hypot;
 
 /*
  * LE FILET EST DANS LE CHEMIN (30 déc. 2026) : derrière lui, visant droit au travers, il poussait dedans sans avancer (7,7 s mesurées,
- * et le hors-jeu avec). Il passe par le poteau le plus court.
+ * et le hors-jeu avec). Il passe par le poteau le plus court. Et devant lui, visant le porteur caché derrière, il restait planté là
+ * (31 déc. 2026 : douze secondes sans que personne presse) : il en fait le tour, du côté de ce qu'il vise.
  */
 const DETOUR_FILET = { large: FILET.large / 2 + 0.7, fond: 0.3 };
 function parLeFilet(s, tx, ty) {
   const g = Math.sign(s.x), x = s.x * g, dos = LIGNE_BUT + FILET.profond;
+  if (x < LIGNE_BUT && x > 0 && tx * g > LIGNE_BUT + DETOUR_FILET.fond) {
+    const y = s.y + (ty - s.y) * (LIGNE_BUT - x) / (tx * g - x);
+    if (Math.abs(y) >= DETOUR_FILET.large) return null;
+    const cote = (Math.sign(ty) || Math.sign(s.y) || 1) * (DETOUR_FILET.large + 0.3);
+    return { x: g * (Math.abs(s.y - cote) > 0.5 ? LIGNE_BUT - 0.5 : dos + DETOUR_FILET.fond), y: cote };
+  }
   if (x < dos + DETOUR_FILET.fond || tx * g > LIGNE_BUT || Math.abs(s.y) >= DETOUR_FILET.large) return null;
   const y = s.y + (ty - s.y) * (x - dos) / (x - tx * g);
   return Math.abs(y) < DETOUR_FILET.large ? { x: g * (dos + DETOUR_FILET.fond), y: (Math.sign(s.y + ty) || 1) * (DETOUR_FILET.large + 0.3) } : null;

@@ -21,7 +21,7 @@ const dire = (f, l) => { const v = l.filter(Boolean); return v[f.n % v.length]; 
 
 /* ---------- la variété ---------- */
 /* Ce que coûte d'avoir été vu : beaucoup hier, plus rien `MEMOIRE` histoires plus tard ; et chaque fois compte (29 déc. 2026 : quatre « D'où ça tire » en huit matchs). */
-const MEMOIRE = 24;
+const MEMOIRE = 30;   // cinq matchs : à 24, les mêmes quatre histoires d'avant-match revenaient en ronde (31 déc. 2026)
 const USURE = 9;
 const usure = (genre, vus) => vus.reduce((n, v, k) => (v === genre ? n + USURE * Math.max(0, 1 - (vus.length - 1 - k) / MEMOIRE) : n), 0);
 export const choisirHistoire = (l, vus) => l.reduce((m, q) => { const v = q.poids - usure(q.genre, vus); return !m || v > m.v ? { q, v } : m; }, null)?.q || null;

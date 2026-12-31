@@ -236,7 +236,7 @@ export function chanceDeSautiller(etat, s, vrel) {
   return clamp(SAUTILLE.part * Math.max(0, 1 - SAUTILLE.jeu * (jeu - 10)) * presse * revers * Math.min(1, (vrel - SAUTILLE.vive) / SAUTILLE.plage), 0, SAUTILLE.max);
 }
 export const chanceDeCouper = (defenseur, passeur) => clamp(0.5 + PASSE.duel * (defenseur.p.defense * 20 - 10) - PASSE.duelPasse * (coteDePasse(passeur.p) - 10), PASSE.duelMin, PASSE.duelMax);
-export const PASSE = { tendue: 2.3, devant: 0.3, corps: 0.15, devants: [0, 0.5, 1, 1.5, 2], cotes: [0, 0.4, 0.8, 1.2], pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelPasse: 0.02, duelMin: 0.1, duelMax: 0.9, vive: 3, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
+export const PASSE = { tendue: 2.3, devant: 0.3, corps: 0.15, devants: [0, 0.5, 1, 1.5, 2], cotes: [0, 0.4, 0.8, 1.2], pointe: 0.7, detour: 0.8, couvert: 1.5, duel: 0.04, duelPasse: 0.02, duelMin: 0.1, duelMax: 0.9, vive: 3, laissee: 1, etale: 0.6 };   // `pointe` : 0,45 rad (26°) avant le 18 déc. 2026 ; ±40°, vers les ±50° de NHL 94
 /*
  * LA PASSE LÉGÈREMENT ASSISTÉE (JP, 18 déc. 2026 : *léger autoaim à la nhl […] et passes*). Le bâton pointé à `pointe` rad
  * d'un coéquipier : elle se cale sur lui et le mène. Ailleurs, elle va au mieux placé, jamais dans le vide (JP, 17 déc. : *passe
@@ -1831,10 +1831,12 @@ function rondelle(etat, entrees, ev) {
   const vol = hyp(R.vx, R.vy) > 12;
   // Une passe morte (partie vive, retombée sous `PASSE.vive`) n'est plus une passe : sans ça, l'adversaire qui avait perdu
   // son duel passait à travers la rondelle arrêtée, et les autres ne la prenaient qu'à `BATON.coupe` devant eux (18 déc.
-  // 2026). La passe laissée, lente dès le départ, reste une passe.
+  // 2026). La passe laissée, lente dès le départ, reste une passe, `PASSE.laissee` s : coupée au départ, elle restait à celui qui n'y
+  // était plus, et deux joueurs la regardaient à leurs pieds (31 déc. 2026, trois secondes).
   if (R.passeVers) {
-    if (hyp(R.vx, R.vy) >= PASSE.vive) R.passeVive = true;
-    else if (R.passeVive) { R.passeDe = null; R.passeVers = null; R.duels = null; }
+    R.passeLente = hyp(R.vx, R.vy) >= PASSE.vive ? 0 : (R.passeLente || 0) + PAS;
+    if (!R.passeLente) R.passeVive = true;
+    else if (R.passeVive || R.passeLente > PASSE.laissee) { R.passeDe = null; R.passeVers = null; R.duels = null; }
   }
   for (const s of etat.patineurs) {
     if (!s.surGlace) continue;
@@ -2399,7 +2401,7 @@ function lancer(etat, s, vise, v, ecart, elan, montee = 0, loin = null) {
   R.vx = Math.cos(ang) * vt; R.vy = Math.sin(ang) * vt;
   R.z = montee > 0 ? 0.02 : 0; R.vz = Math.max(0, montee);
   R.porteur = null;
-  R.passeDe = null; R.passeVers = null; R.duels = null; R.passeVive = false;
+  R.passeDe = null; R.passeVers = null; R.duels = null; R.passeVive = false; R.passeLente = 0;
   s.lachee = BATON.lachee;
   s.charge = 0;
   toucher(etat, s, true);
@@ -3105,7 +3107,7 @@ function tomber(etat, ev) {
   const v = clamp(Math.sqrt(MEJ.arrivee ** 2 + 2 * RONDELLE.frottement * G * d), 2, MEJ.vitesse);
   R.vx = Math.cos(vise) * v; R.vy = Math.sin(vise) * v;
   // Une passe tirée au coéquipier : il la prend comme une passe, et les siens le savent.
-  if (cg) { toucher(etat, cg, false); cg.lachee = MEJ.lies; if (cible) { R.passeDe = cg.id; R.passeVers = cible.id; R.duels = null; R.passeVive = false; } }
+  if (cg) { toucher(etat, cg, false); cg.lachee = MEJ.lies; if (cible) { R.passeDe = cg.id; R.passeVers = cible.id; R.duels = null; R.passeVive = false; R.passeLente = 0; } }
   if (c[perdant]) c[perdant].lachee = MEJ.battu;
   if (etat.match) etat.match.mej[gagnant]++;
   ev.push({ type: 'mej', equipe: gagnant, vers: cible ? cible.id : null, timing });
