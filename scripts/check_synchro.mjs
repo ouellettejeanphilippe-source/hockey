@@ -224,6 +224,35 @@ const svg = svgDuQr(lien, 'Le code'), mQr = codeQr(lien);
 exiger('… le lien d\'un jeton tient dans un code qu\'un téléphone lit (57 modules au plus), noir sur blanc, sa marge de quatre modules autour', mQr.length <= 57 && svg.includes(`viewBox="0 0 ${mQr.length + 8} ${mQr.length + 8}"`) && svg.includes('fill="#fff"') && !svg.includes(JETON) && codeQr(`${PAGE}#brancher=github_pat_${'x'.repeat(82)}`).length <= 57, `${mQr.length} modules`);
 exiger('… un texte trop long pour la version 15 ne rend rien, jamais un code faux', codeQr('z'.repeat(521)) === null && svgDuQr('z'.repeat(521), '') === '');
 
+/* ---------- la saison de Sur glace (JP, 31 déc. 2026, sur carte : « Ta saison sur tous tes appareils ») ---------- */
+{
+  const saison = (n, plus = {}) => ({ v: 1, toi: 'MTL', graine: 'g', fiches: { MTL: {} }, soirs: [], tiens: Array.from({ length: n }, () => ({})), bannieres: [], ...plus });
+  const [T, O] = [stockage(), stockage()], iciS = app => JSON.parse(app.getItem('cap82_glace_saison') || 'null');
+  github.gists.clear();
+  sur(T); jouer(T, 'cap82_glace_saison', saison(4)); jouer(T, 'cap82_glace', { camera: 'tele' }); jouer(T, 'cap82_glace_match', { etat: '{}' });
+  await brancher(JETON);
+  exiger('la saison de Sur glace part en ligne, pas l\'affiche ni le match qui attend, et le menu la nomme', Object.keys(enLigne().cles).join() === 'cap82_glace_saison' && enLigne().resume === 'Sur glace, 4 matchs de saison', enLigne().resume);
+  sur(O); r = await brancher(JETON);
+  exiger('… l\'ordi vierge la reçoit', r.etat === 'recue' && iciS(O).tiens.length === 4 && O.getItem('cap82_glace') === null, r.etat);
+  jouer(O, 'cap82_glace_saison', saison(5)); await synchroniser();
+  sur(T); r = await synchroniser({ occupe: () => true });
+  exiger('… en plein match, ce qui arrive attend : rien ne bouge ici', r.etat === 'attend' && iciS(T).tiens.length === 4, r.etat);
+  r = await synchroniser({ occupe: () => false });
+  exiger('… le match quitté, elle arrive ; l\'affiche d\'ici ne bouge pas', r.etat === 'recue' && iciS(T).tiens.length === 5 && /tele/.test(T.getItem('cap82_glace')), r.etat);
+  // la mise à jour du jeu : une saison jouée ici avant que la clé suive, une sauvegarde en ligne qui ne la connaît pas
+  github.gists.clear(); for (const x of [T, O]) x.clear();
+  sur(T); jouer(T, 'cap82_run', run(2)); await brancher(JETON);
+  sur(O); await brancher(JETON); jouer(O, 'cap82_glace_saison', saison(7));
+  sur(T); jouer(T, 'cap82_run', run(3)); await synchroniser();
+  sur(O); r = await synchroniser();
+  exiger('une saison que là-bas ne connaît pas encore ne fait pas de conflit et ne s\'efface pas', r.etat === 'recue' && iciS(O).tiens.length === 7 && JSON.parse(O.getItem('cap82_run')).matchs.length === 3, r.etat);
+  r = await synchroniser(); sur(T); const r2 = await synchroniser();
+  exiger('… elle part à la passe d\'après, et l\'autre appareil la reçoit', r.etat === 'envoyee' && r2.etat === 'recue' && iciS(T).tiens.length === 7, `${r.etat} ${r2.etat}`);
+  jouer(T, 'cap82_glace_saison', saison(8)); await synchroniser(); sur(O); jouer(O, 'cap82_glace_saison', saison(9)); r = await synchroniser();
+  exiger('… deux saisons qui ont avancé chacune de leur côté : le menu demande', r.etat === 'conflit' && /9 matchs/.test(r.conflit.ici.resume) && /8 matchs/.test(r.conflit.la.resume), r.etat);
+  sur(A);
+}
+
 debrancher();
 exiger('débrancher oublie le jeton ; la partie reste ici, la sauvegarde reste en ligne', !etatDeLaSynchro().branchee && !/ghp_/.test(A.getItem('cap82_synchro')) && JSON.parse(A.getItem('cap82_run')).matchs.length === 15 && github.gists.size === 1);
 r = await synchroniser();

@@ -33,7 +33,7 @@ import { ATTRAPE_DE_LA_DROITE } from '../data/mitaines.js';
 import { bleueFermee, seReplacer, cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
-import { COUPE, accrocher, bannieresDe, commencerLaFete, dureeDeLaFete } from './glace-coupe.js';
+import { COUPE, accrocher, bannieresDe, commencerLaFete, dureeDeLaFete, rassembler } from './glace-coupe.js';
 import { SERIES, jouerLeSoir, nouvelleSaison, prochain, relireLaSaison } from './glace-saison.js';
 import { C, ecranDeLaSaison, ecranDesClubs, ecranDuChoix, ecranDuMenu, motDeLaSaison, poserLesSaisons } from './glace-menus.js';
 import { LIEUX, flocons, lieuDuMatch } from './glace-lieux.js';
@@ -719,15 +719,17 @@ function pasDuMenu() {
  * L'affiche du joueur se met de côté (`choix.avantSaison`) le temps d'une saison et revient quand il en sort : les deux clubs, le lieu et les
  * règles du soir viennent du calendrier. `choix.soir` nomme le soir que le match joue ; il se garde avec le match, et le pointage ne compte
  * qu'une fois, pour ce soir-là.
+ * Cette clé suit d'un appareil à l'autre (js/synchro.js), et les bannières voyagent dedans ; l'affiche et le match qui attend restent ici.
  */
 const CLE_SAISON = 'cap82_glace_saison', PRETES = ['A', 'B', 'domicile', 'lieu', 'series', 'strategie', 'strategieB', 'lignes', 'deux'];
 let saison = null;
 const lireLaSaison = () => { try { return relireLaSaison(localStorage.getItem(CLE_SAISON)); } catch { return null; } };
-const garderLaSaison = () => { try { localStorage.setItem(CLE_SAISON, JSON.stringify(saison)); } catch { /* elle vit jusqu'à la fermeture */ } };
+const garderLaSaison = () => { try { localStorage.setItem(CLE_SAISON, JSON.stringify({ ...saison, bannieres: choix.bannieres })); } catch { /* elle vit jusqu'à la fermeture */ } };
 const pourLaSaison = () => chemin.includes('saison') || (pas === 'choix' && !chemin.includes('clubs'));
 const cleDuSoir = S => `${S.graine}|${S.tiens.length}`;
 function quitterLaSaison() {
   saison = lireLaSaison();
+  if (Array.isArray(saison?.bannieres)) choix.bannieres = rassembler(choix.bannieres, saison.bannieres);
   if (choix.avantSaison) { Object.assign(choix, choix.avantSaison); choix.avantSaison = null; }
   choix.soir = null;
   ecrire(choix);
@@ -754,9 +756,10 @@ async function commencerLaSaison() {
 const pasDeLaSaison = () => ecranDeLaSaison(saison, surnom, entier);
 /* Le match fini : s'il jouait ce soir-ci, son pointage entre dans la saison. Rend le mot du sommaire, null hors de la saison. */
 function compterLeSoir(M) {
-  if (!choix.soir || !saison || choix.soir !== cleDuSoir(saison)) return null;
+  if (!choix.soir || !saison) return null;
+  if (choix.soir !== cleDuSoir(saison)) { choix.soir = null; return 'Ta saison a avancé'; }   // joué sur l'autre appareil pendant que celui-ci attendait
   const { avant, apres } = jouerLeSoir(saison, { pour: M.pointage.A, contre: M.pointage.B, dp: !!(M.prolongation || M.fusillade) });
-  garderLaSaison(); choix.soir = null; choix.bannieres = accrocher(choix.bannieres, saison); ecrire(choix);
+  choix.soir = null; choix.bannieres = accrocher(choix.bannieres, saison); garderLaSaison(); ecrire(choix);
   if (saison.fin) return saison.fin.coupe === saison.toi ? 'La Coupe est à toi' : 'Ta saison est finie';
   if (saison.series) return saison.series.passes.length || saison.tiens.at(-1).ronde ? 'Les séries continuent' : `${ord(apres)} : tu vas en séries`;
   return apres === avant ? `Toujours ${ord(apres)}` : apres < avant ? `Tu montes au ${ord(apres).replace('1er', 'premier')} rang` : `Tu descends au ${ord(apres)} rang`;
@@ -4968,8 +4971,8 @@ function finDuMatch() {
   effacerLeMatch();
   const M = etat.match, D = choix.diffusion, g = M.vainqueur, p = g === 'A' ? 'B' : 'A';
   // la saison le compte tout de suite : fermer pendant la fête ou l'après-match ne perd pas le match
-  const duSoir = !!choix.soir; motDuSoir = compterLeSoir(M);
-  if (duSoir && motDuSoir && saison.fin?.coupe === saison.toi) feterLaCoupe(); else apresLeMatch();
+  const compte = !!saison && choix.soir === cleDuSoir(saison); motDuSoir = compterLeSoir(M);
+  if (compte && saison.fin?.coupe === saison.toi) feterLaCoupe(); else apresLeMatch();
   Object.assign(D, { n: D.n + 1, dernier: { clubs: [clubDe('A'), clubDe('B')], pointage: `${M.pointage[g]} à ${M.pointage[p]}`, vainqueur: clubDe(g) } });
   ecrire(choix);
 }

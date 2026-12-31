@@ -27,7 +27,8 @@ try { vierge = !localStorage.getItem('cap82_opts') && !lireIndex().parties.lengt
  */
 const ancre = location.hash;
 if (ancre.startsWith('#brancher=')) history.replaceState(null, '', location.pathname + location.search);
-const suivre = () => suivreLaSynchro({ recharger: () => location.reload(), dire: dessinerLaSynchro });
+const enMatch = () => !!document.getElementById('glaceModal') && !document.querySelector('.sg-accueil');   // un match de Sur glace : pas de rechargement au milieu
+const suivre = () => suivreLaSynchro({ recharger: () => location.reload(), occupe: enMatch, dire: dessinerLaSynchro });
 const synchro = brancherParLeLien(ancre).then(r => { if (!r || r.etat !== 'recue') return suivre(); location.reload(); return r; });
 const recue = Promise.race([synchro.catch(() => null), new Promise(r => setTimeout(r, 3000))]).then(r => !!r && r.etat === 'recue');
 

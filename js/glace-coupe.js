@@ -101,6 +101,8 @@ export const COUPE = [
 /* ---------- les bannières ---------- */
 /* Celles d'un club, de la plus vieille année à la plus récente : [{ club, annee }], une par saison gagnée. */
 export const bannieresDe = (gagnees, club) => gagnees.filter(b => b.club === club).sort((a, b) => a.annee.localeCompare(b.annee));
+/* Celles d'ici et celles venues d'un autre appareil avec la saison : chacune une seule fois. */
+export const rassembler = (ici, venues) => [...ici, ...venues.filter(b => b?.club && b.annee && !ici.some(x => x.graine === b.graine && x.club === b.club && x.annee === b.annee))];
 /* `gagnees` avec celle de cette saison, si elle est gagnée et pas déjà là. */
 export function accrocher(gagnees, S) {
   if (!S?.fin || S.fin.coupe !== S.toi || gagnees.some(b => b.graine === S.graine)) return gagnees;
