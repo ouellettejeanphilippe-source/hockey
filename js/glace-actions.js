@@ -1,6 +1,7 @@
 // Sur glace, dessin Nouveau. Les décisions appartiennent à physique.js :
 // on lit son résultat et on garde seulement le temps du geste à l'écran.
-import { L, W, COIN, PASSE, lame, TAMPON, HARPON } from './physique.js';
+import { L, W, COIN, PASSE, BATON, lame, TAMPON, HARPON } from './physique.js';
+import { toucher } from './glace-maniement.js';
 
 export function noterAction(etat,s,v,now) {
   const noter=(q,nom,duree)=>{
@@ -16,6 +17,7 @@ export function noterAction(etat,s,v,now) {
       noter(s,'souleve',205);
       if(v.ok)noter(autre(),'perdBaton',240);
       break;
+    case 'prise': if(v.passe)noter(s,'amorti',AMORTI.duree);break;
     case 'echec':
       if(!v.fort && v.poids>0)noter(autre(),'vacille',350);
       break;
@@ -38,9 +40,28 @@ function lutte(s,etat) {
   return Math.sign((o.y-s.y)*Math.cos(s.cap)-(o.x-s.x)*Math.sin(s.cap)) || 1;
 }
 
+// LA RÉCEPTION : la palette recule avec la passe et se referme dessus, plus loin pour une passe plus vive, puis revient.
+const AMORTI={duree:430,recul:23,monte:.24,plein:18};
+function amortir(s,t) {
+  const p=s.anim.passeVue || {x:0,y:0},v=Math.hypot(p.x,p.y) || 1,c=Math.cos(s.cap),n=Math.sin(s.cap);
+  const part=t<AMORTI.monte ? Math.sin(Math.PI/2*t/AMORTI.monte) : Math.cos(Math.PI/2*(t-AMORTI.monte)/(1-AMORTI.monte))**2;
+  const k=AMORTI.recul*Math.min(1,v/AMORTI.plein)*part/v;
+  return {avance:(p.x*c+p.y*n)*k,cote:(p.y*c-p.x*n)*k,part};
+}
+// LE PORTEUR : la lame va où ta main l'envoie (`s.lat`, js/physique.js) ; laissée tranquille, les touches la promènent.
+// Vu de dos (`dos`, 0 à 1), elle ne traverse pas : son corps cacherait la rondelle.
+function porter(s,etat,now,dos) {
+  const main=s.p?.main || -1,demande=s.lat-main*BATON.cote;
+  const presse=etat.patineurs.some(q=>q.surGlace && q.equipe!==s.equipe && !(q.auSol>0) && distance(q,s)<3);
+  const g=toucher(s,now,presse,Math.abs(demande)>.12 || s.freine);
+  const x=g.loin*PAR_METRE,y=(demande-main*g.cote*(1-.65*dos))*PAR_METRE;
+  return {mains:[x*.5,y*.5,0,4*g.leve,x*.5,y*.5,g.devance*PAR_METRE,-main*g.avance*(1-.65*dos)*PAR_METRE],
+    suivi:true,pli:2+2*g.leve,rotation:.03*y/PAR_METRE};
+}
+
 // Les mains sont décrites dans le repère du patineur (avance, côté,
 // rotation, hauteur). La reprise les reprojette dans sa propre caméra.
-export function actionDuJeu(s,pose,etat,now) {
+export function actionDuJeu(s,pose,etat,now,dos=0) {
   if(s.auSol>0 || etat.arret || etat.mej || /^(boxe|coup|fete|leve|releve)/.test(pose))return;
   const a=s.anim?.actionNeuve;
   const t=a ? (now-a.debut)/a.duree : 1;
@@ -66,10 +87,12 @@ export function actionDuJeu(s,pose,etat,now) {
   }
   // LE BÂTON S'ÉTIRE (`TEND`, js/physique.js ; JP, 29 déc. 2026 : *on dirait que la puck se téléporte*) : la prise, le poke check et la garde. Les
   // mains font une part du chemin, la palette va jusqu'au point du moteur ; une main lâche quand c'est loin.
+  const amorti=t<1 && a.nom==='amorti' && !/^(tir|frappe|passe|charge|feinte)/.test(pose) && amortir(s,Math.max(0,t));
   if(s.tendu && !/^(tir|frappe|passe|charge)/.test(pose)) {
-    const x=s.tendu.av*PAR_METRE,y=s.tendu.lat*PAR_METRE,d=Math.hypot(x,y),q=Math.min(1,22/d);
+    const x=s.tendu.av*PAR_METRE+(amorti?.avance || 0),y=s.tendu.lat*PAR_METRE+(amorti?.cote || 0),d=Math.hypot(x,y),q=Math.min(1,22/(d || 1));
     return {mains:[x*q,y*q,0,0,x*(1-q),y*(1-q)],uneMain:borne((d-14)/20),pli:6*borne(d/40)};
   }
+  if(amorti)return {mains:[amorti.avance*.6,amorti.cote*.6,0,0,amorti.avance*.4,amorti.cote*.4],pli:3+6*amorti.part};
   if(pose==='harpon' && s.petit>0 && !(s.harpon>0))return {mains:[5+4*Math.sin(Math.PI*s.petit/HARPON.duree),0,0]};
   const r=etat.rondelle;
   if(r.passeVers===s.id && !r.porteur && !/^(tir|frappe|passe|charge)/.test(pose)) {
@@ -81,9 +104,16 @@ export function actionDuJeu(s,pose,etat,now) {
     // La passe dépasse la prise ordinaire. Présenter le bout du bâton
     // du bon côté, puis refermer la deuxième main à la réception.
     const cote=(r.y-s.y)*Math.cos(s.cap)-(r.x-s.x)*Math.sin(s.cap);
+    (s.anim ||= {}).passeVue={x:r.vx,y:r.vy};
+    const regard=Math.abs(cote)>1 ? Math.sign(cote) : 0;
     if(d>1 && d<PASSE.tendue+1.6) {
       const q=borne((PASSE.tendue+1.6-d)/1.6);
-      return {mains:[13*q,Math.max(-15,Math.min(15,cote*10))*q,0],uneMain:q,pli:6*q};
+      return {mains:[13*q,Math.max(-15,Math.min(15,cote*10))*q,0],uneMain:q,pli:6*q,regard};
+    }
+    // Plus loin, il l'attend : la palette posée devant, ouverte du côté d'où elle vient, les genoux qui plient.
+    if(d>1) {
+      const q=borne((11-d)/5);
+      return {mains:[12*q,Math.max(-15,Math.min(15,cote*5))*q,0],pli:5*q,regard};
     }
   }
   if(/^(glisse|repos|patin|protege|virage|freinage)/.test(pose)) {
@@ -93,5 +123,6 @@ export function actionDuJeu(s,pose,etat,now) {
       return {pli:5+4*effort,rotation:cote*(.09+.08*effort),pas:cote*8*effort,
         mains:[-4,cote*(5+7*effort),0]};
     }
+    if(r.porteur===s.id)return porter(s,etat,now,dos);
   }
 }

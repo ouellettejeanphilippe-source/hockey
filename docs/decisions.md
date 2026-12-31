@@ -8,6 +8,12 @@ Douze cases indépendantes ne demandent aucun choix : on met la meilleure carte 
 
 Une seule de la même carte : à six places, un doublon ne sert à rien. Le lot de départ a donc quinze cartes différentes, et une pochette n'offre que du neuf.
 
+### Sur glace : le bâton qui reçoit et qui contrôle la rondelle (31 déc. 2026)
+
+JP : *améliorer animation bâton pour réception et contrôle de rondelle*. Dans le dessin Nouveau, le porteur patinait le bâton figé : le maniement de Lisse n'y avait jamais été branché, et la lame que le pouce déporte ne se voyait pas. La réception avait deux positions, une de trop près et une de trop loin.
+
+**Choisi.** La rondelle glisse du coup droit au revers et la palette passe par-dessus ; après deux allers-retours, une pause. Collé, des touches plus courtes ; lancé, il la pousse devant. À la réception, il présente la palette du côté de la passe, la regarde venir, et recule avec elle selon sa vitesse. **De dos**, la traversée est réduite au tiers : à pleine largeur, le corps cachait la rondelle. Rien ne change dans le moteur.
+
 ### Le Rogue sur la base commune (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*, bouton « Au combat » abricot compris. La moitié des écrans du Rogue était déjà en ardoise ; Ce soir, le quart, le bilan, la pause, les pochettes et la fin restaient bruns, en boîtes et en capitales, avec trois couleurs de bouton. La cause : l'ardoise tenait à une liste d'écrans, et chacun redisait son bouton, son onglet et son panneau. La base est maintenant écrite une fois et ces copies sont parties. Le fond rouge d'un soir de duel est parti aussi : c'est la porte « Leur jeu ce soir » qui annonce le duel. La fiche d'un joueur, partagée avec le 82-0, n'a pas changé.
