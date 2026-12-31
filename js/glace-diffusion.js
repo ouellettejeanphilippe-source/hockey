@@ -196,10 +196,10 @@ export function lesDevoirs(f) {
  * Rien de neuf à raconter ? Deux plans suffisent : jamais la même histoire deux fois de suite, ni ce que l'analyse vient de dire. Celle du
  * dernier entracte peut être loin derrière : un match sans histoire à l'entracte laisse quand même son avant-match et son chiffre.
  */
-const DE_L_ENTRACTE = ['but', 'gardien', 'duel', 'vedette', 'mises'];   // les autres servent aussi au chiffre du match
+const DE_L_ENTRACTE = ['but', 'gardien', 'duel', 'vedette', 'mises'], DU_CHIFFRE = ['tirs', 'an', 'zone', 'echecs'];   // ceux-ci servent aussi au chiffre du match : on saute les deux derniers
 export function entrePeriodes(f) {
   const a = lAnalyse(f), dits = a.lignes.map(l => l.genre).filter(g => g !== 'tirs');
-  const vues = [...f.vus.slice(-3), f.vus.findLast(g => DE_L_ENTRACTE.includes(g)), ...dits];
+  const vues = [...f.vus.slice(-3), f.vus.findLast(g => DE_L_ENTRACTE.includes(g)), ...f.vus.filter(g => DU_CHIFFRE.includes(g)).slice(-2), ...dits];
   return [a, choisirHistoire(piecesDEntracte(f).filter(q => !vues.includes(q.genre)), f.vus), lesDevoirs(f)].filter(Boolean);
 }
 
@@ -222,7 +222,7 @@ export function apresMatch(f) {
   const etoiles = E.length ? { genre: 'etoiles', type: 'photos', titre: 'Les trois étoiles', gens: E.map((e, i) => ({ id: e.id, eq: e.eq, nom: e.nom, sous: `${'★'.repeat(i + 1)} ${e.gardien ? nb(e.stats.arrets, 'arrêt') : enChiffres(e.stats)}`.replace(/ 0 tir$/, '') })),
     dit: Gp.arrets >= 12 && E.some(e => e.id === Gp.id) ? `${Gp.nom} en a arrêté ${Gp.arrets}. Ça a pas suffi.` : part && part === P[premiere.eq] ? `${premiere.nom} est mêlé à tous les buts des siens.` : premiere?.gardien ? `Ce soir, le filet appartenait à ${premiere.nom}.` : '' } : null;
   // LE CHIFFRE DU MATCH : le plus parlant, pas celui d'hier
-  const l = piecesDEntracte(f).filter(q => ['tirs', 'an', 'zone', 'echecs'].includes(q.genre));
+  const l = piecesDEntracte(f).filter(q => DU_CHIFFRE.includes(q.genre));
   if (T[p] - T[g] >= ECART.tirs) l.push({ genre: 'vole', poids: 6, type: 'stat', titre: 'Le chiffre du match', mot: 'Tirs', a: T.A, b: T.B, dit: `${S[p].dit} ${S[p].accorde('a', 'ont')} tiré plus. ${S[g].dit} ${S[g].accorde('a', 'ont')} compté plus.` });
   const chiffre = choisirHistoire(l, f.vus);
   return [fin, but, etoiles, chiffre && { ...chiffre, titre: 'Le chiffre du match' }].filter(Boolean);

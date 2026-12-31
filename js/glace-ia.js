@@ -1381,7 +1381,7 @@ function formationDe(s, a, genre, ref, fixes, miens, forme = {}) {
  * portent pas vont `devant` m plus loin que le porteur au moins (ils restaient à la bleue : 8,4 m de la rouge en moyenne).
  */
 // (23 déc. 2026) Le porteur déjà à `pres` m du filet, il s'offre au poteau éloigné (`poteau` m) : ils visaient la même place.
-const SOUTIEN = { porteur: 0, enclave: 7, pres: 9, poteau: 3.5, large: 2.5, devant: 3 };
+const SOUTIEN = { porteur: 0, enclave: 5.8, pres: 9, poteau: 3.2, large: 2, devant: 3 };
 /*
  * LE DÉCROCHAGE (23 déc. 2026) : la rondelle à `prof` m du fond le long de la bande, un avant monte sur la même bande, à `haut` m
  * d'elle vers la bleue et à `bande` m de la bande, pour lui offrir la passe d'en haut (le cycle) ; la rondelle libre là, le deuxième
@@ -1618,7 +1618,7 @@ function appuisDe(etat, porteur, a, u, miens, adv) {
  * sa pointe jusqu'à son retour (la rondelle à nous, `anous` m : il descend, il remonte), pendant que celui du filet attend devant la rondelle regagnée, et recule comme un défenseur si la rondelle sort.
  * LA RONDELLE LIBRE CHEZ EUX, perdue par les nôtres : celui du filet y va aussi, au lieu de la chasser à trois (l'enclave gardée 19,5 → 21 % du temps, 60 matchs).
  */
-const PINCE = { bande: 6.5, fond: 4, marge: 0.4, parPince: 0.12, style: 0.2, porteur: 1.4, course: 2.2, tient: 1.8, repos: 0.8, bas: 4, anous: 8, sort: 3, avance: 5, devant: 3 };
+const PINCE = { bande: 6.5, fond: 4, marge: 0.4, parPince: 0.12, style: 0.2, porteur: 1.4, course: 2.2, tient: 1.8, repos: 0.8, bas: 4, anous: 8, sort: 3, avance: 5, devant: 2.4 };
 function pincer(etat, s, a, u, miens, adv, porteur) {
   const E = etat.equipes[s.equipe], R = etat.rondelle, enZone = u(R.x) > BLEUE + 0.3;
   let P = E.pointe;
