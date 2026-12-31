@@ -178,7 +178,7 @@ export const FICHE = {
     { cle: 'desavantage', mot: 'Désavantage', joue: 'harpon, passes coupées, tirs bloqués ; le placement : la boîte', params: ['dn', 'cotes.dn'] },
   ],
   gardien: [
-    { cle: 'arrets', mot: 'Arrêts', joue: 'la réaction, la largeur, les rebonds, le harpon, les sorties', params: ['reaction', 'demi', 'controle', 'harpon', 'defi', 'mord', 'suivi'] },
+    { cle: 'arrets', mot: 'Arrêts', joue: 'la réaction, la largeur, les rebonds, le harpon, les sorties, la passe en travers', params: ['reaction', 'demi', 'controle', 'harpon', 'defi', 'mord', 'suivi', 'traverse'] },
   ],
   faits: [
     { cle: 'poidsLb', mot: 'Poids', joue: 'masse, pointe, virage', params: ['masse', 'vMax', 'agilite'] },

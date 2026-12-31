@@ -33,6 +33,16 @@ JP, sur maquette : *Oui, comme sur l'image*. Gagner la Coupe, le plus gros momen
 ### Le bilan de saison du 82-0 sur deux colonnes, à l'ordinateur (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Le bilan faisait quatre écrans de haut en une colonne, avec des barres et des lignes étirées sur toute la largeur. Le rythme et les forces se lisent maintenant ensemble, les douze chiffres tiennent sur deux rangées. En bas de page, les derniers chapitres ne montent pas jusqu'à la barre : l'onglet touché s'allume quand même (« Ton impact » et « Vestiaire » allumaient « Forces »). Le téléphone et la tablette gardent une colonne.
+### Sur glace : la glace plus large, le poke check plus long, l'écart refermé (30 déc. 2026)
+
+JP : *élargir un peu la glace* et *pokecheck beaucoup plus long*, puis : *plus d'espace pour aider visibilité, mais plus use gap close*.
+
+- **La glace** : 28,5 m de large au lieu de 25,9 (85 pieds à la LNH, 98 sur la grande glace). Aux caméras La 94 et La télé, les joueurs gardent leur taille à l'écran.
+- **Le poke check** : 3,4 m au lieu de 2,2 ; la garde tenue, 3 m au lieu de 2, et elle ferme sur toute la longueur du bâton (75 % des passes à 1,9 m, contre 9 % au repos). Les vols au bâton montent d'environ moitié, chez les deux clubs.
+- **L'écart** : mesuré, un défenseur reculait à la moitié de la vitesse du porteur, loin de son couloir, et les deux partaient ensemble. Changer seulement la distance visée ne changeait rien (quatre réglages) ; avancer toute la ligne montait les échappées de 3,1 à 6. Ce qui marche : un seul monte (`MONTE`), au ressort amorti sur la place et la vitesse du porteur, l'autre couvre. En zone, un défenseur est devant le porteur à moins de 4,2 m 68 % du temps au lieu de 36 % (12 m passé la rouge) ; les échappées 3,8 → 3,0 par match, les buts à peu près pareils (3,5 → 3,2 pour un humain simulé, 40 matchs).
+- **Les couloirs de la zone neutre** : la largeur les ouvrait (0,513 → 0,498) ; les ailiers montent plus au large (`MONTEE.couloir` 0,27 → 0,32) et quittent moins le leur (`APPUI.couloir` 2,5) : 0,521 sur 96 matchs.
+- **Les buts** : marié au filet désert (#884), l'IA contre l'IA tombait à 2,91 buts par match (100 matchs ; 3,16 sans ce lot) sous les 3 de `check_possession`. Des tirs plus justes (`VISEE.etale` 0,1 et 0,09) n'y changeaient rien (2,77 et 2,66), un gardien plus mince seul (1,0) à peine (3,03). Retenu : `demi` 1,0, sa largeur d'avant le 23 déc. ; `surPasse` 0,5 au lieu de 0,7, plus `surPasseCote` par point d'Arrêts (la transversale : 30 buts sur 100 contre un 18, 45 contre un 8) ; `trous.haut` et `cinq` 0,045. Mesuré : 3,24 entre ordis ; un pouce simulé marque 2,7 buts par match (2,0 avant) et en donne 1,45 (1,6 avant), 40 matchs. `trous.haut` à 0,07 : 3,1 buts pour le joueur, trop.
+- **Les gels** : sur la glace plus large, le gardien avait moins souvent un adversaire à 3 m et relançait (3,58 → 2,83 gels par match) ; `relance.pres` 4 les ramène à 3,65.
 
 ### L'écran des séries du 82-0, à l'ordinateur (30 déc. 2026)
 

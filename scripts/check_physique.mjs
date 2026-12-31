@@ -187,11 +187,13 @@ function jouer(e, entrees, s) {
     borne('… sur 5 à 6 % de la glace (NHL 94 : 8,3 %)', (toi.x - x0) / L, 0.045, 0.065);
   }
   {
-    const { e, toi } = lance(-10), h = [];
+    const { e, toi } = lance(-8), h = [];
     for (let t = 0; t < 2; t += DT) { avancer(e, { toi: { x: 0, y: 1 } }, DT); h.push({ ang: Math.atan2(toi.vy, toi.vx), x: toi.x, y: toi.y }); }
     const i60 = h.findIndex(p => p.ang >= Math.PI / 3);
     let arc = 0; for (let i = 1; i <= i60; i++) arc += Math.hypot(h[i].x - h[i - 1].x, h[i].y - h[i - 1].y);
-    borne('le virage à pleine vitesse : son rayon, en part de la largeur de la glace (NHL 94 : 22 à 26 % ; ici plus serré)', arc / h[i60].ang / W, 0.17, 0.22);
+    // contre la largeur de la LNH, 85 pieds, pas la nôtre, élargie sans que le patin change, et loin du plot, qu'il heurtait ; la borne n'a pas bougé
+    // (JP, 31 déc. 2026, sur carte : « Oui, adapter ce test »)
+    borne('le virage à pleine vitesse : son rayon, en part de la largeur de la glace de la LNH (NHL 94 : 22 à 26 % ; ici plus serré)', arc / h[i60].ang / 25.91, 0.17, 0.22);
   }
   {
     const e = glaceVide('nhl94'), toi = e.patineurs[0];

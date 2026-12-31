@@ -225,7 +225,7 @@ export function champ(c, G, v) {
  * En mètres de la vue (`l` en long, `a` en travers, `z` la hauteur) : où elle est, ce qu'elle vise ; `k`, la focale, debout et couché.
  */
 const RELIEF = {
-  derriere: { ressort: 5, recul: 16, part: 0.5, large: 0.55, loin: 14, vite: 13, monte: 0.55, debout: { o: [-8.5, 0.93, 6], vise: [9, 0.93, -0.6], k: 1.3 }, couche: { o: [-10.5, 0.93, 7], vise: [9, 0.93, -1.9], k: 0.8 } },
+  derriere: { ressort: 5, recul: 16, part: 0.5, large: 0.42, loin: 20, vite: 13, monte: 0.55, debout: { o: [-8.5, 0.93, 6], vise: [9, 0.93, -0.6], k: 1.3 }, couche: { o: [-10.5, 0.93, 7], vise: [9, 0.93, -1.9], k: 0.8 } },
   cote: { ressort: 4.5, part: 0.35, debout: { o: [-23, 0.95, 15], vise: [1, 0.95, -5.5], k: 1.3 }, couche: { o: [-23, 0.95, 15], vise: [1, 0.95, -4.8], k: 0.62 } },
 };
 /* Un pas de `dt` s ; `c.r` : ses ressorts { l, a, e (le recul), vl, va, ve }. Rend la caméra de js/glace-arene.js. */

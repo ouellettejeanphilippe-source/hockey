@@ -10,7 +10,7 @@ try {
   const bilan=await page.evaluate(async()=>{
     const {PLUS,DU_GARDIEN}=await import('./js/glace-gestes.js');
     const {ouvrirNouveau}=await import('./js/glace-nouveau.js');
-    const {BATON}=await import('./js/physique.js');
+    const {BATON,W}=await import('./js/physique.js');
     const {getTeamBand}=await import('./js/logos.js');
     const {teams}=await (await fetch('./data/index.json')).json();
     const r=await ouvrirNouveau();
@@ -79,7 +79,7 @@ try {
           const s={...joueur(),x:0,y:0,rayon:.5,equipe:'A',surGlace:true};
           const o={...s,id:'B:1',equipe:'B',x:1,anim:{}};
           const e={patineurs:[s,o],t:1,rondelle:{x:10,y:0}};
-          if(nom==='bande'){s.y=o.y=12;e.rondelle={x:.5,y:12};}
+          if(nom==='bande'){s.y=o.y=W/2-.95;e.rondelle={x:.5,y:s.y};}
           if(nom==='petit')s.petit=.12;
           if(nom==='allonge' || nom==='arme') {
             const d=nom==='arme'?5:3;

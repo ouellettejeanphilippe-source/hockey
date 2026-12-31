@@ -39,12 +39,13 @@ import { generateur, gauss, entierDeGraine, borne as clamp, adverse as autre, su
 const PIED = 0.3048;
 /*
  * LA PATINOIRE DE SUR GLACE (JP, 2 nov. 2026 : *resize la patinoire, pour qu'en 16:9 la zone offensive ou défensive
- * remplisse, et adapte la zone neutre aussi* ; *rapetisser*). La largeur de la LNH (85 pieds), la longueur rapetissée
+ * remplisse, et adapte la zone neutre aussi* ; *rapetisser*). La largeur, 10 % de plus que la LNH (JP, 30 déc. 2026 : *élargir un peu la glace*, *plus
+ * d'espace pour aider visibilité* ; 25,9 m avant), la longueur rapetissée
  * (52 m au lieu de 61 ; 44,6 jusqu'au 16 déc. 2026) : la largeur de la glace en travers d'un écran 16:9 montre en long une zone entière, de la
  * bleue à la bande du fond, ou toute la zone neutre, d'une bleue à l'autre. Les filets, les cercles, l'enclave, les
  * coins et la ligne des buts gardent leurs vraies mesures.
  */
-export const W = 85 * PIED;                  // 25,91 : la largeur de la LNH
+export const W = 28.5;                       // 93,5 pieds (85 à la LNH, 98 sur la grande glace internationale)
 export const BLEUE = 7.5;                    // la ligne bleue, de part et d'autre du centre (7,62 à la LNH) : la zone neutre fait 15 m
 const ZONE_GLACE = 18.5;                     // une zone, de la bleue à la bande du fond (22,9 m à la LNH ; 14,8 avant le 16 déc. 2026, JP sur carte : *entre les deux, 52 m*)
 export const L = 2 * (BLEUE + ZONE_GLACE);   // 52 m (61 à la LNH)
@@ -269,12 +270,13 @@ export const GARDIEN = {
   // transversales (un faible y mord autant qu'avant). Entiers, avec un trait « Mur » de 8 % de largeur, le gardien faisait 53 % de la victoire.
   pese: 0.2, peseFeinte: 0.5,
   reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
-  demi: 1.04,        // la demi-largeur qu'il couvre, à une cote de 10, m (1,0 jusqu'au 23 déc. 2026 : les tirs plus justes sortaient moins du cadre et entraient plus, 3,2 → 4 buts par club ; docs/decisions.md). JP, 20 déc. 2026, sur carte : *gardien large comme avant* (essayé à 0,88 le
+  demi: 1.0,        // la demi-largeur qu'il couvre, à une cote de 10, m (1,0 jusqu'au 23 déc. 2026 : les tirs plus justes sortaient moins du cadre et entraient plus, 3,2 → 4 buts par club ; docs/decisions.md). JP, 20 déc. 2026, sur carte : *gardien large comme avant* (essayé à 0,88 le
                      // même jour : le tir droit en échappée à 17 %, mais deux à trois buts de plus par match ; à 1,0, c'est la feinte qui le bat). CE QU'IL DESSINE (20 déc. 2026 : 2 m, entre son dessin en garde, 1,88 m,
                      // et en papillon, 2,2 m ; 73 % du filet de 2,74 m. Un pouce simulé encaisse 2,98 buts par match, 3,02 avant ; à 0,94, 3,83) ; avant le filet agrandi : avec la rondelle, un peu plus des deux tiers du filet, ceux de NHL 94 (0,57) ; 0,62 pour les 4 à 5 buts par match (18 déc. 2026 ; 0,50 avant, 0,58 avant le 18 déc.)
-  trous: { haut: 0.03, cinq: 0.03, corps: 0, bas: 0.02, basGlisse: 0.15, glisse: 1.5 },   // haut 0,08 et cinq 0,05 jusqu'au 23 déc. 2026 (les tirs plus justes et la hauteur choisie montaient les buts de 3,2 à 3,9 par club)   // bas, basGlisse (23 déc. 2026, la hauteur choisie) : le tir au ras de la glace, lui debout, le long des jambières ; et sous lui quand il glisse de côté à plus de `glisse` m/s   // ce qui passe quand même, un dé par tir : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (0,30, 0,20 et 0,04 avant le 19 déc. 2026 : la géométrie décide, le dé presque plus)
+  // `haut` et `cinq` 0,03 du 23 au 30 déc. 2026 ; `haut` 0,07 : le joueur marquait 3,1 buts par match au lieu de 2, et le tir de loin rentrait
+  trous: { haut: 0.045, cinq: 0.045, corps: 0, bas: 0.02, basGlisse: 0.15, glisse: 1.5 },   // haut 0,08 et cinq 0,05 jusqu'au 23 déc. 2026 (les tirs plus justes et la hauteur choisie montaient les buts de 3,2 à 3,9 par club)   // bas, basGlisse (23 déc. 2026, la hauteur choisie) : le tir au ras de la glace, lui debout, le long des jambières ; et sous lui quand il glisse de côté à plus de `glisse` m/s   // ce qui passe quand même, un dé par tir : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (0,30, 0,20 et 0,04 avant le 19 déc. 2026 : la géométrie décide, le dé presque plus)
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
-  surPasse: 0.7,     // la part de sa vitesse quand il suit une passe en route (JP, 18 déc. 2026 : le tir sur réception, l'arme reine)
+  surPasse: 0.5, surPasseCote: 0.015,   // la part de sa vitesse quand il suit une passe en route, et ce que sa cote y ajoute (JP, 18 déc. 2026 : le tir sur réception, l'arme reine) ; 0,7 pour tous jusqu'au 30 déc. 2026 : la glace plus large et les défenseurs qui montent ôtaient des buts, le beau jeu les rend
   sortie: 1.1,       // jusqu'où il sort devant sa ligne, m, d'autant plus que la rondelle est loin (le porteur seul : `defi.sortie`)
   rebond: 0.35,      // ce qu'un rebond garde de la vitesse
   // CE QUI L'ARRÊTE (JP, 26 déc. 2026 : *gants, plus de chance d'arrêt de jeu, bloquer vers le coin, pad vers l'enclave* ; `partTouchee`) : `gele`, la part
@@ -283,7 +285,7 @@ export const GARDIEN = {
   gele: { mitaine: 0.6, bouclier: 0.02, jambiere: 0.06, corps: 0.25 }, centre: 0.25, enclave: 0.6, etouffe: 0.45, repousse: 0.25,   // `repousse` : ce que l'arrêt la déplace, m, au plus
   // SANS PERSONNE SUR LUI, IL RELANCE (JP, 30 déc. 2026, sur carte : « Oui, il relance vers un coéquipier » ; 14 des 32 arrêts d'un match venaient de lui) :
   // ce qu'il garderait, aucun adversaire à `pres` m, il le tient `tient` s, puis le donne à un coéquipier ouvert (le couloir refermé entre-temps, il passe à `serre` m d'un adversaire, sinon le long de la bande) ; pressé, ou personne d'ouvert, il gèle.
-  relance: { pres: 3, tient: 0.3, haut: 1, serre: 0.8 },
+  relance: { pres: 4, tient: 0.3, haut: 1, serre: 0.8 },   // `pres` 3 avant la glace plus large (30 déc. 2026) : pressé de plus loin, il gelait une fois sur quatre de moins
   coin: [0.75, 1.3], // le rebond du bouclier, et celui que le tronc contrôle, part de côté, vers le coin, à cet angle de l'axe du filet, rad ; l'autre sort devant
   demiCercle: 1.8,   // le demi-cercle : une rondelle libre plus lente que `lente` dedans, il va la couvrir, s'il y est le premier
   // L'ÉCRAN (2 nov. 2026) : un patineur, de l'une ou l'autre équipe, sur la ligne de la rondelle au gardien (à `ecranLarge`
@@ -351,17 +353,18 @@ export const CHUTE = { seuil: 300, bande: 1.5 };   // l'écart d'élan, kg·m/s,
 /*
  * LE BÂTON S'ÉTIRE (JP, 29 déc. 2026 : *l'aimant est trop fort présentement, on dirait que la puck se téléporte*). Mesuré : une passe était prise à
  * 2,4 m de la lame, freinée net, puis aspirée à 15 m/s ; une rondelle libre, à 1 m. Maintenant c'est la lame qui va la chercher (la cinématique
- * inverse d'un bras à une seule allonge : `bras` m du corps au plus, à `vite` m/s), et la rondelle garde son erre jusqu'à `pres` m d'elle ; elle n'est
+ * inverse d'un bras à une seule allonge : `bras` m du corps au plus, à `vite` m/s, `sorti` au poke check), et la rondelle garde son erre jusqu'à `pres` m d'elle ; elle n'est
  * guidée que d'`accel` m/s² au plus, pendant `duree` s. Puis les deux reviennent ensemble devant lui, à `retour` m/s. `voit` : m du corps d'où la lame s'avance déjà.
  */
-const TEND = { bras: 2.4, vite: 12, retour: 5, pres: 0.35, duree: 0.45, accel: 130, mini: 4, voit: 3.6 };
+const TEND = { bras: 2.4, vite: 12, sorti: 16, retour: 5, pres: 0.35, duree: 0.45, accel: 130, mini: 4, voit: 3.6 };
 /*
  * LA GARDE (JP, 29 déc. 2026 : *poke check plus similaire aux jeux modernes, c'est aussi outil de spacing*) : le bouton du poke check tenu sans la
  * rondelle, à eux ou libre, garde le bâton sorti à `loin` m, vers où le pouce pointe, sinon vers la rondelle (`cone` rad du cap au plus). La
  * lame y ferme les lignes de passe (`coupe` fois sa chance de couper) et l'ordinateur la lit (js/glace-ia.js) ; elle coûte de la pointe (`vMax`).
  */
-const GARDE = { loin: 2, cone: 1.1, vMax: 0.88, coupe: 1.25 };
-export const HARPON = { duree: 0.25, portee: 2.2, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
+const GARDE = { loin: 3, cone: 1.1, vMax: 0.88, coupe: 1.25 };
+// `portee` : 2,2 jusqu'au 30 déc. 2026 (JP : *poke check beaucoup plus long*), le corps, le bras et le bâton tendus d'une main
+export const HARPON = { duree: 0.25, portee: 3.4, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
 /*
  * LE JEU PHYSIQUE ET LES FAUTES (2 nov. 2026, le lot 4 ; docs/revue-sur-glace-2026-11.md, la proposition 6).
  *
@@ -379,7 +382,8 @@ export const LEVE = { pres: 1.5, cote: [0.9, 2.3], portee: 1.8, force: 0.55, lac
  *   - à travers son corps (il protège, le harpon passe par lui) : le bâton élevé (`eleve` des fois).
  * Le trébuchement (`HARPON.trebuche`) reste à part : par-derrière, à toute vitesse, il le fait tomber.
  */
-export const FAUTES = { rapide: 6, accroche: 0.1, ralenti: 0.55, fonce: 5, cinglage: 0.025, eleve: 0.08 };
+// `touche` : m d'un corps à l'autre au-delà desquels le bâton n'atteint plus son corps, ses mains seulement
+export const FAUTES = { touche: 2, rapide: 6, accroche: 0.1, ralenti: 0.55, fonce: 5, cinglage: 0.025, eleve: 0.08 };
 /*
  * LA BAGARRE (NHLPA 93 l'avait, pas NHL 94 ; le moteur de la saison aussi, `tirerPhysique`, js/sim.js) : après une grosse mise en
  * échec (`gros` fois le seuil de chute) ou une punition, le frappé et le frappeur (le puni et sa victime) laissent tomber
@@ -639,7 +643,7 @@ export function parametresDuGardien({ arrets: cote = 10, droite = false, traits 
   const arrets = 10 + GARDIEN.pese * (cote - 10);
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
   const engage = clamp(1 - GARDIEN.cote * (cote > 10 ? GARDIEN.peseFeinte : 1) * (cote - 10), 0.5, 1.5);   // un gardien ordinaire s'engage trop et se laisse emporter, un grand moins
-  return poserLesTraits({ reaction: GARDIEN.reaction - 0.004 * (arrets - 10), demi: GARDIEN.demi + 0.005 * (arrets - 10), vMax: GARDIEN.vMax, controle: 0.25 + 0.025 * arrets, harpon: GARDIEN.harpon.chance + GARDIEN.harpon.parArret * arrets,
+  return poserLesTraits({ reaction: GARDIEN.reaction - 0.004 * (arrets - 10), demi: GARDIEN.demi + 0.005 * (arrets - 10), vMax: GARDIEN.vMax, traverse: GARDIEN.surPasse + GARDIEN.surPasseCote * (cote - 10), controle: 0.25 + 0.025 * arrets, harpon: GARDIEN.harpon.chance + GARDIEN.harpon.parArret * arrets,
     defi: GARDIEN.defi.sortie * engage, mord: engage, suivi: GARDIEN.suivi / clamp(1 - GARDIEN.cote * (arrets - 10), 0.5, 1.5), main: droite ? 1 : -1 }, traits);   // `main` : la main de sa mitaine, −1 la gauche (presque tous), 1 la droite (data/mitaines.js)
 }
 /* Ce que la rondelle touche du gardien `Gd` : la jambière en bas, le tronc dans l'axe, sinon sa mitaine ou son bouclier, selon la main qui attrape. */
@@ -1194,7 +1198,10 @@ function ouTendre(etat, s, e, porte) {
   const a = (x, y, bras = TEND.bras) => { const m = hyp(x, y) || 1, k = Math.min(1, bras / m); return { av: x * k, lat: y * k }; };
   if (porte) return s.tend ? a(u, v) : null;
   if (s.auSol > 0) return null;
-  if (s.harpon > 0) return d < porteeDuHarpon(s) + 0.3 && u > 0.3 ? a(u, v) : { av: porteeDuHarpon(s), lat: 0 };
+  if (s.harpon > 0) {   // la rondelle aux siens, ou une passe qui lui vient : il la reçoit à portée de bras, pas du bout du harpon
+    const p = R.porteur && parId(etat, R.porteur), loin = R.passeVers === s.id || (p && p.equipe === s.equipe) ? TEND.bras : porteeDuHarpon(s);
+    return d < loin + 0.3 && u > 0.3 ? a(u, v, loin) : { av: loin, lat: 0 };
+  }
   if (!R.porteur && R.z < 0.35 && u > 0 && d < TEND.voit && !(s.lachee > 0) && (!R.passeVers || R.passeVers === s.id)) return a(u, v);
   if (!s.garde) return null;
   const q = e && e.garde, ang = q && hyp(q.x || 0, q.y || 0) > 0.3 ? plier(Math.atan2(q.y, q.x) - s.cap) : Math.atan2(v, u), g = clamp(ang, -GARDE.cone, GARDE.cone);
@@ -1254,7 +1261,7 @@ function manier(etat, s, e, ev) {
 
   } else s.feinte = 0;
   const loin = s.feinte > 0 ? null : ouTendre(etat, s, e, porte), av0 = av, lat1 = lat;
-  if (loin) { av = loin.av; lat = loin.lat; vite = TEND.vite; }
+  if (loin) { av = loin.av; lat = loin.lat; vite = s.harpon > 0 || s.garde ? TEND.sorti : TEND.vite; }
   else if (s.tendu) vite = TEND.retour;   // étirée, elle revient sans claquer
   const pas = vite * PAS, lat0 = s.lat;
   s.lat += clamp(lat - s.lat, -pas, pas);
@@ -1574,7 +1581,7 @@ function petitHarpon(etat, s, ev) {
  */
 function fauteDeBaton(etat, s, p, protege, ev) {
   const d = hyp(p.x - s.x, p.y - s.y) || 1e-9;
-  const derriere = (p.x - s.x) * Math.cos(p.cap) + (p.y - s.y) * Math.sin(p.cap) > 0;
+  const pres = d < FAUTES.touche, derriere = pres && (p.x - s.x) * Math.cos(p.cap) + (p.y - s.y) * Math.sin(p.cap) > 0;   // du bout du bâton, il n'atteint pas ses patins
   const fonce = ((s.vx - p.vx) * (p.x - s.x) + (s.vy - p.vy) * (p.y - s.y)) / d;
   const enMatch = etat.match && !etat.match.ronde;
   const adresse = 1 - parQualite(s, HARPON_COTE.fautes);   // le bon en prend moins, le faible plus (`HARPON_COTE`)
@@ -1589,7 +1596,7 @@ function fauteDeBaton(etat, s, p, protege, ev) {
   } else if (derriere && hyp(p.vx, p.vy) > FAUTES.rapide && etat.de() < FAUTES.accroche * epoque) {
     p.vx *= FAUTES.ralenti; p.vy *= FAUTES.ralenti;
     if (enMatch) punir(etat, s, 'accrochage', ev, p);
-  } else if (protege && etat.de() < FAUTES.eleve * epoque) {
+  } else if (pres && protege && etat.de() < FAUTES.eleve * epoque) {
     if (enMatch) punir(etat, s, 'bâton élevé', ev, p);
   } else if (!protege && fonce > FAUTES.fonce && etat.de() < FAUTES.cinglage * epoque) {
     if (enMatch) punir(etat, s, 'cinglage', ev, p);
@@ -1827,7 +1834,8 @@ function rondelle(etat, entrees, ev) {
     if (s.lachee > 0) { s.lachee -= PAS; if (!(R.passeVers === s.id && R.passeDe !== s.id)) continue; }
     if (s.auSol > 0) { if (s.couche > 0) bloquerCouche(etat, s, vol, ev); continue; }
     const lm = lameAuRepos(s), garde = s.garde ? lame(s) : null;
-    const dl = garde ? Math.min(hyp(R.x - lm.x, R.y - lm.y), hyp(R.x - garde.x, R.y - garde.y)) : hyp(R.x - lm.x, R.y - lm.y);
+    // le bâton en garde ferme sur toute sa longueur, de la lame au repos à la lame tendue
+    const dl = garde ? surLaLigne(R.x, R.y, lm.x, lm.y, garde.x, garde.y, true).ecart : hyp(R.x - lm.x, R.y - lm.y);
     const devant = (R.x - s.x) * Math.cos(s.cap) + (R.y - s.y) * Math.sin(s.cap) > 0;
     const vrel = hyp(R.vx - s.vx, R.vy - s.vy);
     if (R.z > 1.4) continue;   // trop haut pour tout le monde
@@ -2675,7 +2683,7 @@ function gardien(etat, Gd, ev) {
   Gd.vx += ax * PAS; Gd.vy += ay * PAS;
   // Une passe en route, il la suit moins vite qu'un porteur (`GARDIEN.surPasse`) : la transversale le prend à contre-pied.
   // Au sol (le papillon), il glisse moins vite (`GARDIEN.papillon.lent`).
-  const v = hyp(Gd.vx, Gd.vy), vMax = plonge ? PLONGEON.elan : Gd.p.vMax * (R.passeVers && !R.porteur ? GARDIEN.surPasse : 1) * (Gd.papillon > 0 ? P.lent : 1) * (versMoi && tirAdverse ? GARDIEN.surTir : 1);
+  const v = hyp(Gd.vx, Gd.vy), vMax = plonge ? PLONGEON.elan : Gd.p.vMax * (R.passeVers && !R.porteur ? Gd.p.traverse ?? GARDIEN.surPasse : 1) * (Gd.papillon > 0 ? P.lent : 1) * (versMoi && tirAdverse ? GARDIEN.surTir : 1);
   if (v > vMax) { Gd.vx *= vMax / v; Gd.vy *= vMax / v; }
   Gd.x += Gd.vx * PAS; Gd.y += Gd.vy * PAS;
   // Sorti de son demi-cercle (derrière ou à côté du filet), le filet l'arrête comme un patineur.
@@ -3773,7 +3781,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
   const T = touches;
   const arretDe = v => v * v / (2 * RONDELLE.frottement * G);
   return [
-    `La patinoire fait ${dec(L, 1)} m sur ${dec(W, 1)} (${dec(200 * PIED, 0)} sur ${dec(W, 1)} à la LNH) : rapetissée pour qu'une zone, ${dec(L / 2 - BLEUE, 1)} m de la bleue à la bande, ou la zone neutre, ${dec(2 * BLEUE, 0)} m, remplisse un écran 16:9 ; les coins sont des arcs de ${dec(COIN, 1)} m, la ligne de but est à ${dec(L / 2 - LIGNE_BUT, 2)} m de la bande.`,
+    `La patinoire fait ${dec(L, 1)} m sur ${dec(W, 1)} (${dec(200 * PIED, 0)} sur ${dec(85 * PIED, 1)} à la LNH) : rapetissée pour qu'une zone, ${dec(L / 2 - BLEUE, 1)} m de la bleue à la bande, ou la zone neutre, ${dec(2 * BLEUE, 0)} m, remplisse un écran 16:9 ; les coins sont des arcs de ${dec(COIN, 1)} m, la ligne de but est à ${dec(L / 2 - LIGNE_BUT, 2)} m de la bande.`,
     `La rondelle pèse ${Math.round(RONDELLE.masse * 1000)} g et perd ≈ ${dec(RONDELLE.frottement * G, 1)} m/s par seconde : une passe à ${kmh(BATON.passe)} km/h meurt après ${Math.round(arretDe(BATON.passe))} m, un tir à ${kmh(BATON.tirMax)} km/h traverserait ${Math.round(arretDe(BATON.tirMax))} m.`,
     `La bande rend ${Math.round(RONDELLE.bande * 100)} % de la vitesse qui la frappe, le poteau ${Math.round(RONDELLE.poteau * 100)} %, la maille du filet ${Math.round(RONDELLE.filet * 100)} %. Le long de la bande, elle perd ${Math.round(RONDELLE.longe * 100)} % de la poussée qui la frappe ; celle qui la frôle à moins de ${kmh(RONDELLE.colle)} km/h en travers ne rebondit pas : elle la longe, collée.`,
     `Un patineur ordinaire pèse ${PATIN.masse} kg (un vrai joueur, son poids à la LNH), pousse à ${dec(PATIN.accel)} m/s² jusqu'à ${kmh(PATIN.vMax)} km/h, et garde son erre : le bâton lâché, il ne perd que la moitié de sa vitesse en ${dec(Math.LN2 / PATIN.glisse)} s et glisse ${Math.round(distanceDErre(PATIN.vMax))} m de sa pointe ; le bâton à l'envers, il freine à ${PATIN.frein} m/s² de plus et s'arrête en ${dec(distanceDArret(PATIN.vMax))} m ; sa cote sur 20 fait sa pointe, à ±${Math.round(PATIN.ecart * 100)} % d'un 1 à un 20 (deux patineurs ne sont jamais loin l'un de l'autre), ses cotes Tir, Jeu, Défense et Robustesse son lancer, sa passe, son harpon et son équilibre.`,
