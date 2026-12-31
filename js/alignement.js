@@ -14,7 +14,7 @@ import { glisserDeposer } from './deposer.js';
 import { motDuBadge } from './gerant.js';
 import { couleurVive, fondEquipe, getTeamBand, getTeamLogoHtml } from './logos.js';
 import { $, G, MODE, ZONE_DESSUS_TITLE, ZONE_SOUS_TITLE, capLeft, capUsed, chiffreCle, displayStats, estRenfort, formatName, headshotHtml, positionClass, positionLabel, render, roleTag, saveGame, saveOpts, setOption, setView, signes, slotsLeft, toast, totalCases, zoneEcart, zoneTag } from './game.js';
-import { EN_LISTE, ajusterCartes, carteMiniHtml, lesCotes, pastilleNiveau, rareteJoueur, slotShort, uniteNom } from './repechage.js';
+import { ajusterCartes, carteMiniHtml, lesCotes, pastilleNiveau, rareteJoueur, slotShort, uniteNom } from './repechage.js';
 import { ouvrirFiche, porteeRevele, showPlayerModal } from './fiche.js';
 
 /* La carte d'un joueur de l'alignement : sa fiche de saison une fois la ligue lancée, sa carte sinon. */
@@ -293,12 +293,11 @@ function retirer(s, p) {
 
 /*
  * LES LIGNES D'UN COUP D'ŒIL (lot 39, 29 déc. 2026, sur maquette ; JP : *je veux coup d'oeil plus facile, pas perte d'info*).
- * Au téléphone, une tuile par joueur, trio par trio : tout le club à l'écran au lieu de trois joueurs. La tuile garde le visage,
+ * Une tuile par joueur, trio par trio : tout le club à l'écran, du téléphone à l'ordinateur (lot 58, JP : *Oui, comme sur l'image*). La tuile garde le visage,
  * le nom, le chiffre clé, le salaire, les badges et le niveau ; quand il est mal placé, elle dit sa zone en rouge à la place du
  * niveau. Le reste vit à « Tous les chiffres », la rangée d'avant, à un toucher. Un état d'écran, jamais sauvegardé.
  */
 let tousLesChiffres = false;
-const enTuiles = () => !tousLesChiffres && matchMedia(EN_LISTE).matches;
 
 // Le mot du chiffre clé, court, pour une tuile de réserviste ou de trio ; « ,927 » d'un gardien et un « +0,55 » se disent tout seuls.
 const MESURE_COURTE = { PTS: 'pts', PUN: 'pun', 'MÉ/M': 'mé', 'TB/M': 'tb' };
@@ -338,14 +337,12 @@ function uniteEnTuiles(title, slots, group, unit) {
   return el;
 }
 
-/** La tête des Lignes au téléphone : les deux vues et « Aligner au mieux » ; un joueur tenu, ses gestes à la même place. */
+/** La tête des Lignes : les deux vues et « Aligner au mieux » ; un joueur tenu, ses gestes à la même place. */
 function teteDesLignes() {
-  const host = $('lignesTete'), tel = matchMedia(EN_LISTE).matches;
-  document.body.dataset.lignes = enTuiles() ? 'tuiles' : 'chiffres';
-  host.hidden = !tel;
+  const host = $('lignesTete');
+  document.body.dataset.lignes = tousLesChiffres ? 'chiffres' : 'tuiles';
   host.innerHTML = '';
-  if (!tel) return;
-  const tenu = enTuiles() && G.selectedSlot !== null ? SLOTS.find(s => s.i === G.selectedSlot) : null, p = tenu && G.roster[tenu.i];
+  const tenu = !tousLesChiffres && G.selectedSlot !== null ? SLOTS.find(s => s.i === G.selectedSlot) : null, p = tenu && G.roster[tenu.i];
   const bouton = (mot, geste, cls = '') => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = `lt-geste ${cls}`; b.textContent = mot; b.onclick = geste;
@@ -363,7 +360,7 @@ function teteDesLignes() {
     const b = bouton(mot, () => { tousLesChiffres = tout; G.selectedSlot = null; render(); }, tousLesChiffres === tout ? 'on' : '');
     b.setAttribute('aria-pressed', String(tousLesChiffres === tout));
   }
-  if (alignable()) host.appendChild(boutonAuMieux('lt-geste'));
+  if (alignable()) host.appendChild(boutonAuMieux());
 }
 
 /** Le toucher d'une case : la choisir, puis l'autre case déplace ou permute ; une case vide se vise. */
@@ -608,18 +605,18 @@ function alignerAuMieux() {
 }
 // Le bouton d'alignement sert où l'alignement se règle, au repêchage — jamais sur table, ni au bilan.
 const alignable = () => !surTable() && !G.done && SLOTS.some(s => G.roster[s.i]);
-function boutonAuMieux(cls = 'btn') {
+function boutonAuMieux() {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = `${cls} ln-auto`;
-  b.textContent = cls === 'btn' ? '🤖 Aligner au mieux' : 'Aligner au mieux';
+  b.className = 'lt-geste ln-auto';
+  b.textContent = 'Aligner au mieux';
   b.title = 'Poste, côté, zone et affinité, pesés ensemble. Tu peux tout retoucher après.';
   // Nov. 2026 : le bouton agit (il ouvrait une fenêtre à une seule option : un toucher pour rien).
   // Le moteur lit une trentaine d'alignements : le bouton le dit d'abord, puis le calcul part.
   b.onclick = () => {
     if (b.ariaBusy === 'true') return;
     b.ariaBusy = 'true';
-    b.textContent = cls === 'btn' ? 'Le moteur compare les trios…' : 'Un instant…';
+    b.textContent = 'Un instant…';
     requestAnimationFrame(() => setTimeout(alignerAuMieux));
   };
   return b;
@@ -630,8 +627,7 @@ export function renderRoster() {
   if (!host) return;
   host.innerHTML = '';
   teteDesLignes();
-  const uneUnite = enTuiles() ? uniteEnTuiles : lineEl;
-  if (alignable() && $('lignesTete').hidden) host.appendChild(boutonAuMieux());
+  const uneUnite = tousLesChiffres ? lineEl : uniteEnTuiles;
 
   UNIT_NAMES_F.forEach((name, u) => {
     const slots = SLOTS.filter(s => s.group === 'F' && s.unit === u && !s.scratch);
