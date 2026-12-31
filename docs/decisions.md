@@ -1,5 +1,13 @@
 # Décisions et règles fermes — l'historique complet
 
+### Six cartes, une idée (30 déc. 2026)
+
+JP, devant le plan à douze situations : *c'est trop d'options et de choix là, simplifier le système, vois le comme comment le petit deck de Marvel Snap force à avoir une stratégie pour vrai*. Sur trois maquettes : *Six cartes, une idée*.
+
+Douze cases indépendantes ne demandent aucun choix : on met la meilleure carte dans chacune. Six places pour douze situations obligent à en laisser aller, et une idée qui grandit de sa couleur récompense un deck qui va ensemble. Une même prime pour les quatre couleurs a été essayée d'abord : l'attaque gagnait toujours (71 % contre 44 à 47). Chaque idée a donc sa façon de gagner, prise d'un modèle connu : la guerre d'usure de Lanchester, la décroissance géométrique, le hasard à risque croissant, la réserve. Écartées : deux cartes par période, trois cartes multipliées. Le détail : docs/refonte-v49-petit-deck.md.
+
+Une seule de la même carte : à six places, un doublon ne sert à rien. Le lot de départ a donc quinze cartes différentes, et une pochette n'offre que du neuf.
+
 ### Le Rogue sur la base commune (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*, bouton « Au combat » abricot compris. La moitié des écrans du Rogue était déjà en ardoise ; Ce soir, le quart, le bilan, la pause, les pochettes et la fin restaient bruns, en boîtes et en capitales, avec trois couleurs de bouton. La cause : l'ardoise tenait à une liste d'écrans, et chacun redisait son bouton, son onglet et son panneau. La base est maintenant écrite une fois et ces copies sont parties. Le fond rouge d'un soir de duel est parti aussi : c'est la porte « Leur jeu ce soir » qui annonce le duel. La fiche d'un joueur, partagée avec le 82-0, n'a pas changé.

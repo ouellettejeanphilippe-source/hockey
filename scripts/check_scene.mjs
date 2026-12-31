@@ -1944,83 +1944,76 @@ if (saves.resultat) {
   if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/ecran-320x568-en-tete.png` });
   await page.close();
 }
-/* Le même soir par les deux entrées du plan. Une consultation n'écrit rien ; un choix se confirme une fois. */
+/* Le même soir par les deux entrées du deck. Une consultation n'écrit rien ; un choix se prend tout de suite. */
 async function verifierPlanDuSoir(page) {
   const racine = page.locator('#runModal'), lire = () => page.evaluate(() => localStorage.getItem('cap82_beta'));
   const colonne = racine.locator('.rn-plan-cartes'), carte = colonne.locator('.pm-choix .pm-ici'), joueurs = colonne.locator('.pm-qui button');
-  const moments = colonne.locator('ol.pm-plan .pm-rang'), taille = async (width, height) => {
+  const places = racine.locator('.dk-carte'), jouer = racine.locator('[data-a="jouer-plan"]'), deck = async () => JSON.parse(await lire()).deck, taille = async (width, height) => {
     await page.setViewportSize({ width, height });
     await page.waitForSelector(width < 700 ? '.pm-milieu' : '.rn-plan-cartes');
   };
   await page.waitForSelector('#runModal [data-a="jouer-cartes"]:enabled');
   await geste(page, 'onglet', 'alignement'); await geste(page, 'seg-a', 'paquet');
-  await page.waitForSelector('.pm-plan');
+  await page.waitForSelector('.dk-grille');
   const tailles = ECRANS_DU_PLAN, fautes = [];
   for (const [L, H] of tailles) {
     await taille(L, H);
-    await mesurer(page, 'Les cartes du plan', { garde: false });
+    await mesurer(page, 'Les cartes du deck', { garde: false });
     const bon = await colonne.evaluate(el => {
       const [g, d] = el.querySelectorAll('.rn-col');
       return g && d && g.getBoundingClientRect().right < d.getBoundingClientRect().left
-        && !document.querySelector('.pm-feuille, .pm-voile') && d.querySelector('.pm-eux') && d.querySelector('.pm-detail')
-        && [...el.querySelectorAll('.rn-col, .pm-qui, .pm-quand, .pm-carte, button')].every(x => x.scrollWidth <= x.clientWidth + 1);
+        && !document.querySelector('.pm-feuille, .pm-voile') && g.querySelector('.dk-reste') && d.querySelector('.pm-detail')
+        && [...el.querySelectorAll('.rn-col, .pm-qui, .dk-carte, .pm-carte, button')].every(x => x.scrollWidth <= x.clientWidth + 1);
     });
-    if (!bon || await moments.count() !== 12 || await joueurs.count() < 2) fautes.push(L);
+    if (!bon || await places.count() !== 6 || await racine.locator('[data-a="deck-idee"]').count() !== 4) fautes.push(L);
   }
-  exiger('Alignement › Cartes : les douze moments à gauche, les cartes et les joueurs à droite, sans débordement', !fautes.length, fautes.length ? `à revoir à ${fautes.join(', ')} px` : tailles.map(t => t.join(' × ')).join(', '));
-  const avant = await lire(), autre = await colonne.locator('.pm-choix .pm-carte:not(.pm-ici)').first().getAttribute('data-v');
-  await geste(page, 'plan-carte', autre);
-  const bloque = !await racine.locator('[data-a="onglet"]:enabled, [data-a="seg-a"]:enabled, [data-a="plan-moment"]:enabled').count();
+  exiger('Alignement › Cartes : l’idée et les six cartes à gauche, ce qui peut les remplacer à droite, sans débordement', !fautes.length, fautes.length ? `à revoir à ${fautes.join(', ')} px` : tailles.map(t => t.join(' × ')).join(', '));
+  const avant = await lire(), ouvrables = await places.count(); let i = 0;
+  for (; i < ouvrables; i++) { await geste(page, 'deck-place', String(i)); if (await joueurs.count() > 1) break; }
+  const cle = await carte.getAttribute('data-v'), qui = await colonne.locator('.pm-qui button[aria-pressed="false"]').last().getAttribute('data-v');
   await taille(390, 844);
   const feuille = await racine.evaluate(el => !!el.querySelector('.pm-milieu[inert]') && !!document.activeElement.closest('.pm-feuille') && el.querySelector('.pm-feuille .pm-ici')?.dataset.v);
-  await taille(820, 1180);
-  const retour = await carte.getAttribute('data-v');
   await page.keyboard.press('Escape');
-  await page.waitForSelector('[data-a="plan-moment"]:enabled');
-  exiger('le choix passe du PC au téléphone et revient ; Échap l’annule sans quitter ni enregistrer', bloque && feuille === autre && retour === autre && avant === await lire() && !await racine.locator('.rn-pauseur, [data-a="plan-garder"]').count(), `${autre} → ${feuille} → ${retour}`);
-  const cle = await carte.getAttribute('data-v'), qui = await colonne.locator('.pm-qui button[aria-pressed="false"]').last().getAttribute('data-v');
-  await geste(page, 'plan-qui', qui); await geste(page, 'plan-carte', cle);
-  const apercu = await moments.locator('.pm-carte').allTextContents();
-  await geste(page, 'plan-garder');
-  const pose = JSON.parse(await lire()).plan?.marque;
+  const fermee = !await racine.locator('.pm-feuille, .rn-pauseur').count();
+  await taille(820, 1180);
+  exiger('la place ouverte passe du PC au téléphone ; Échap la ferme sans quitter ni enregistrer', feuille === cle && fermee && avant === await lire(), `${cle} → ${feuille}`);
+  await geste(page, 'deck-place', String(i)); await geste(page, 'deck-qui', qui);
+  const nomme = (await deck()).cartes[i], annonce = await places.allTextContents();
   await geste(page, 'onglet', 'bureau'); await geste(page, 'jouer-cartes');
   await taille(1440, 900);
-  await mesurer(page, 'Le plan avant de jouer', { garde: false });
-  const relu = await moments.locator('.pm-carte').allTextContents();
-  exiger('le joueur nommé dans Alignement reste dans le plan de Ce soir, avec toutes les cartes annoncées', pose?.qui === qui && pose.cle === cle && apercu.join() === relu.join() && await colonne.locator('.pm-qui [aria-pressed="true"]').getAttribute('data-v') === qui, `${cle} · ${qui}`);
-  await geste(page, 'plan-carte', autre);
-  const jouer = racine.locator('[data-a="jouer-plan"]'), confirmer = racine.locator('[data-a="plan-garder"]'), interdit = await jouer.isDisabled(), place = await confirmer.boundingBox();
-  await confirmer.focus(); await page.keyboard.press('Enter');
-  const focus = await page.evaluate(() => document.activeElement.dataset.a);
-  await page.keyboard.press('Enter');
-  const partie = await jouer.boundingBox();
-  exiger('une confirmation suivie d’une deuxième pression ne joue pas le match', interdit && focus === 'plan-moment' && partie && place.x + place.width <= partie.x && await jouer.isEnabled() && JSON.parse(await lire()).plan?.marque?.cle === autre, `focus : ${focus}`);
+  await mesurer(page, 'Le deck avant de jouer', { garde: false });
+  exiger('le joueur nommé dans Alignement reste dans le deck de Ce soir, avec les six cartes annoncées', nomme.cle === cle && nomme.qui === qui && annonce.join() === (await places.allTextContents()).join(), `${cle} · ${qui}`);
+  await geste(page, 'deck-place', '0');
+  const autre = await colonne.locator('.pm-choix .pm-carte:not(.pm-ici)').first().getAttribute('data-v');
+  await geste(page, 'deck-carte', autre);
+  const prise = (await deck()).cartes[0].cle === autre && await jouer.isEnabled(), idee = (await deck()).idee, une = await racine.locator('[data-a="deck-idee"][aria-pressed="false"]').first().getAttribute('data-v');
+  await geste(page, 'deck-idee', une); const neuve = (await deck()).idee;
+  await geste(page, 'deck-idee', idee);
+  exiger('une carte touchée entre tout de suite ; une autre idée refait le deck, et la première retrouve le sien', prise && neuve === une && (await deck()).cartes[0].cle === autre, `${autre} ; ${idee} → ${neuve} → ${idee}`);
   const garde = await lire();
   await geste(page, 'sequence-ouvrir');
   const n = await joueurs.count(), dernier = await joueurs.last().getAttribute('data-v');
-  await geste(page, 'plan-en-feu', dernier);
+  await geste(page, 'sequence-qui', dernier);
   const choisi = await colonne.locator('.pm-qui [aria-pressed="true"]').getAttribute('data-v');
-  const sequence = await colonne.locator('[data-a="plan-sequence"]').count() === 3 && await jouer.isDisabled();
+  const sequence = await colonne.locator('[data-a="sequence-choisir"]').count() === 3;
   await taille(390, 844);
   await page.keyboard.press('ArrowDown');
   const visible = await racine.locator('.pm-feuille .pm-qui [aria-pressed="true"]').evaluate(b => {
     const r = b.getBoundingClientRect(), l = b.parentElement.getBoundingClientRect();
     return document.activeElement.closest('.pm-feuille') && r.left >= l.left && r.right <= l.right && b.dataset.v;
   });
-  await taille(820, 1180);
-  await geste(page, 'plan-fermer');
-  exiger('la séquence montre le dernier joueur choisi même au téléphone ; Annuler garde la place libre', sequence && n > 12 && choisi === dernier && visible === dernier && await lire() === garde && await jouer.isEnabled(), `${n} joueurs, ${choisi}`);
-  await taille(390, 844);
-  await geste(page, 'plan-moment', 'egal');
-  const bouton = await confirmer.boundingBox();
+  await racine.locator('.pm-x').click(); await page.waitForTimeout(450);
+  exiger('la séquence montre le dernier joueur choisi même au téléphone ; fermer garde la place libre', sequence && n > 12 && choisi === dernier && visible === dernier && await lire() === garde, `${n} joueurs, ${choisi}`);
+  await geste(page, 'deck-place', '1');
+  const bouton = await racine.locator('.pm-x').boundingBox();
   await page.mouse.dblclick(bouton.x + bouton.width / 2, bouton.y + bouton.height / 2);
-  exiger('au téléphone, deux pressions sur Garder ne lancent pas le match derrière la feuille', !await confirmer.count() && await jouer.count() === 1 && await lire() === garde);
+  exiger('au téléphone, deux pressions sur Fermer ne touchent rien derrière la feuille', !await racine.locator('.pm-feuille').count() && await jouer.count() === 1 && await lire() === garde);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#runModal [data-a="jouer-cartes"]:enabled');
   await page.setViewportSize({ width: LARGEUR, height: HAUTEUR });
 }
 
-/* LA BÊTA À CARTES : la pochette ouverte et le plan de match disent qui porte une carte chez toi. */
+/* LA BÊTA À CARTES : la pochette ouverte et le deck disent qui porte une carte chez toi. */
 const beta = { pochette: null, plan: null, sequence: null };
 {
   let R0 = null; const ASSEZ = new Error('assez');
@@ -2046,23 +2039,23 @@ const beta = { pochette: null, plan: null, sequence: null };
         // Rien ne dépasse ni ne s'écrase : chaque carte tient son texte dans sa hauteur, et aucune ne chevauche sa voisine.
         return { n: c.length, chez: c.filter(x => /Chez toi : \S/.test(x.textContent)).length, deborde: tous.filter((x, i) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1 || (i && r(x).top < r(tous[i - 1]).bottom - 1)).map(x => x.textContent.slice(0, 30)) }; });
       await mesurer(page, 'la pochette ouverte · bêta');
-      // Alignement › Cartes, le plan de match, un moment touché : ses cartes, et le visage de qui porte celle qui est posée.
+      // Alignement › Cartes, le deck, une place touchée : ses cartes, et le visage de qui porte celle qui est posée.
       if (await geste(page, 'rien-signer') && await geste(page, 'onglet', 'alignement') && await geste(page, 'seg-a', 'paquet')) {
-        await page.waitForSelector('#runModal .pm-plan');
-        await mesurer(page, 'Alignement, le plan · bêta');
-        // Au plus petit téléphone, le plan défile jusqu'à sa dernière rangée.
+        await page.waitForSelector('#runModal .dk-grille');
+        await mesurer(page, 'Alignement, le deck · bêta');
+        // Au plus petit téléphone, le deck défile jusqu'à sa dernière ligne.
         await page.setViewportSize({ width: 360, height: 640 }); await page.waitForTimeout(300);
-        beta.bout = await page.evaluate(() => { const m = document.querySelector('#runModal .pm-milieu'), l = [...m.querySelectorAll('.pm-rang')].pop(); m.scrollTop = 1e4; const v = l.getBoundingClientRect().bottom <= m.getBoundingClientRect().bottom + 1; m.scrollTop = 0; return v; });
+        beta.bout = await page.evaluate(() => { const m = document.querySelector('#runModal .pm-milieu'), l = [...m.querySelectorAll('.dk-reste, .dk-ligne')].pop(); m.scrollTop = 1e4; const v = l.getBoundingClientRect().bottom <= m.getBoundingClientRect().bottom + 1; m.scrollTop = 0; return v; });
         await page.setViewportSize({ width: LARGEUR, height: HAUTEUR }); await page.waitForTimeout(300);
-        await geste(page, 'plan-moment', 'egal');
+        await geste(page, 'deck-place', '1');
         beta.plan = await page.evaluate(() => { const f = document.querySelector('#runModal .pm-feuille'), c = f && [...f.querySelectorAll('.pm-choix > .pm-carte')]; if (!f) return null;
-          return { moments: document.querySelectorAll('#runModal .pm-plan:not(.pm-sequence) .pm-rang').length, cartes: c.length, chez: !!f.querySelector('.pm-carte .pm-vis'), deborde: c.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.dataset.v) }; });
-        // La séquence, sous les douze moments : ses trois cartes, un porteur, « Lancer », et la place dit qui est en feu.
+          return { places: document.querySelectorAll('#runModal .dk-carte').length, cartes: c.length, chez: !!f.querySelector('.pm-carte .pm-vis'), deborde: c.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.dataset.v) }; });
+        // La séquence, sous les six cartes : ses trois cartes, un porteur, « Lancer », et la place dit qui est en feu.
         await page.locator('#runModal .pm-x').click(); await page.waitForTimeout(450);
         if (beta.plan && await geste(page, 'sequence-ouvrir')) {
           beta.sequence = await page.evaluate(() => { const f = document.querySelector('#runModal .pm-feuille'); return f && { cartes: f.querySelectorAll('.pm-choix > .pm-carte').length, coupe: [...f.querySelectorAll('.pm-carte')].some(x => x.scrollWidth > x.clientWidth + 1) }; });
-          await geste(page, 'plan-garder');
-          if (beta.sequence) beta.sequence.court = await page.evaluate(() => (document.querySelector('#runModal .pm-sequence .pm-carte small') || {}).textContent || '');
+          await geste(page, 'sequence-lancer');
+          if (beta.sequence) beta.sequence.court = await page.evaluate(() => (document.querySelector('#runModal .dk-ligne') || {}).textContent || '');
         }
       }
     }
@@ -2073,9 +2066,9 @@ await browser.close();
 exiger('la bêta : la pochette ouverte dit sous chaque carte qui la porte chez toi, et rien n\'en dépasse', !!beta.pochette && beta.pochette.n >= 1 && beta.pochette.chez === beta.pochette.n && !beta.pochette.deborde.length,
   beta.pochette ? `${beta.pochette.chez} cartes sur ${beta.pochette.n} le disent${beta.pochette.deborde.length ? ` ; dépassent : ${beta.pochette.deborde.join(', ')}` : ''}` : 'la pochette bêta ne s\'est pas ouverte');
 exiger('la bêta : une séquence se choisit parmi trois et se lance, la place dit qui est en feu', !!beta.sequence && beta.sequence.cartes === 3 && !beta.sequence.coupe && /en feu/.test(beta.sequence.court), beta.sequence ? `${beta.sequence.cartes} cartes ; « ${beta.sequence.court} »` : 'la séquence ne s\'est pas ouverte');
-exiger('la bêta : au plus petit téléphone, le plan défile jusqu\'à sa dernière rangée', beta.bout === true, beta.bout ? 'à 360 × 640' : 'le bas du plan ne se rejoint pas');
-exiger('la bêta : le plan montre ses douze moments, et un moment touché ses cartes et leur porteur, sans rien couper', !!beta.plan && beta.plan.moments === 12 && beta.plan.cartes >= 1 && beta.plan.chez && !beta.plan.deborde.length,
-  beta.plan ? `${beta.plan.moments} moments, ${beta.plan.cartes} cartes au premier${beta.plan.deborde.length ? ` ; dépassent : ${beta.plan.deborde.join(', ')}` : ''}` : 'le plan ne s\'est pas ouvert');
+exiger('la bêta : au plus petit téléphone, le deck défile jusqu\'à sa dernière ligne', beta.bout === true, beta.bout ? 'à 360 × 640' : 'le bas du deck ne se rejoint pas');
+exiger('la bêta : le deck montre ses six cartes, et une place touchée ses cartes et leur porteur, sans rien couper', !!beta.plan && beta.plan.places === 6 && beta.plan.cartes >= 1 && beta.plan.chez && !beta.plan.deborde.length,
+  beta.plan ? `${beta.plan.places} places, ${beta.plan.cartes} cartes à la deuxième${beta.plan.deborde.length ? ` ; dépassent : ${beta.plan.deborde.join(', ')}` : ''}` : 'le deck ne s\'est pas ouvert');
 
 const VOULUES = ['le départ', ...Object.keys(SUITES).filter(k => !FACULTATIVES.includes(k)).flatMap(k => [NOMS[k], ...SUITES[k].map(x => x[0])]),
   'le départ, ses crans', 'le Club : la variété', 'ton club', 'ton club : les couleurs', 'l\'Album', 'l\'Album, la page suivante', 'l\'Album : les gravées', 'l\'Album : les entraîneurs', 'le palmarès', 'le solde', 'le départ, une run d\'avant arrêtée'];

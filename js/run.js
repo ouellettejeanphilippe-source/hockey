@@ -31,7 +31,7 @@ import {
   ceduleDe, noterDepart, suiteLibreDe, compterFeuilles, unitesIdeales, joueEnBas, penaliteAdaptee, lanceeDe, gardienPartant, photoAlignement,
   momentsDuSoir, poserLancees, surveilleDe, compterLaDette, compterLaDetteDuGardien, avanceDuGardien, rythmeVrai, DETTE, effetsActifs, MOMENTS_SI, BLESSURE_EREINTANT } from './sim.js';
 import { leurJeuDuDuel, appliquerChoix, deDuChoix, intentionDeLaPeriode, ditDeLIntention, INTENTIONS } from './greffes.js';
-import { creerMatch, jouerLeMatchACartes, momentsMaudits, nomCourt, REGLE, CARTES, ADJOINTS, porteursDe, tenantsDe, lettresDe, nomDuBadge } from './combat.js';
+import { creerMatch, jouerLeMatchACartes, nomCourt, REGLE, CARTES, ADJOINTS, porteursDe, tenantsDe, lettresDe, nomDuBadge } from './combat.js';
 import { badgesDe } from './sim.js';
 import { origineDe, europeen } from './origines.js';
 import { A_COLLECTIONNER, COLLECTION, collectionNeuve, tirerLesCartes, paquetDeDepart, resumeDuMatch, grandir } from './collection.js';
@@ -1482,8 +1482,8 @@ function ceSoirDuMatch({ c, toi, eux, habilles, ereintant, serie }) {
  * soir posé), puis les deux clubs en COPIES (le moteur à cartes use ses joueurs ; rien ne touche ton effectif avant le
  * sifflet) : leurs jambes, leur infirmerie, leur filet (`gardienPartant`, ton choix compris), ton banc et le leur en
  * séries (`_effetMatch`, comme `poserLeBanc` : ses pièces qui comptent, tout le match) ; aux gros matchs, leur intention
- * devient leur carte d'ouverture de chaque période (`intentionDeLaPeriode`). Son plan (`R.plan`) y est posé et se
- * lit déjà (`planDuSoir`) ; `matchACartes` le joue d'un trait.
+ * devient leur carte d'ouverture de chaque période (`intentionDeLaPeriode`). Son deck (`R.deck`) y est posé et se
+ * lit déjà ; `matchACartes` le joue d'un trait.
  */
 export function preparerAuxCartes(S) {
   const R = S.R, c = R.soir, cle = cleDuMatch(R), graine = `run:${R.graine}:${cle}:cartes`, h = c.visiteur ? 'B' : 'A';
@@ -1550,14 +1550,14 @@ export function preparerAuxCartes(S) {
   const clubs = { toi: { nom: toi.name, tag: SIGLE_DU_CLUB, saison: toi.season || null, chef: (R.coach && R.coach.saison) || null, ville: (R.coach && R.coach.tag) || null }, eux: { nom: eux.name, tag: eux.tag, saison: clubDe(S, c).s } };
   // Un soir ordinaire de dos-à-dos est éreintant, comme au moteur (`soirEreintant` : ton dos-à-dos, lu dans la cédule ; jamais un gros match).
   const ereintant = !duel && !!c.dos;
-  // Ce que tu sais de leur plan (`leurCarte`, js/combat.js) : plus d'un club déjà affronté cette saison ; tout de ton rival du quart après un premier match.
+  // Ce que tu sais de leur deck (`leursCartesVues`, js/combat.js) : plus d'un club déjà affronté cette saison ; tout de ton rival du quart après un premier match.
   // LE SOIR DE RIVALITÉ (V36, la carte Le rival) : contre ton rival du quart, hors des séries ; il allonge aussi la bagarre gagnée du policier (SOIRS.rivalite).
   const rivalite = !serie && R.quart && R.quart.rival === c.i ? 'rivalite' : null;
   const deja = R.matchs.filter(m => m.i === c.i).length, lecture = { connu: !deja ? 0 : R.quart && R.quart.rival === c.i ? 2 : 1, coach: (R.coach && R.coach.cle) || null };
   M = creerMatch({ clubA: c.visiteur ? clubs.eux : clubs.toi, clubB: c.visiteur ? clubs.toi : clubs.eux, graine, aMort: false, local: 'A', soir: rivalite, humain: h, mortSubite: serie, ereintant, lecture,
     equipes: { A: c.visiteur ? eux : toi, B: c.visiteur ? toi : eux }, intentions,
     // Tes cartes : celles de la run, puis celles de ton club (la mise en place, le temps d'arrêt, le réservoir, le vol).
-    paquets: { [h]: base => [...cartesDeLaRun(R), ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))] }, plans: { [h]: R.plan || {} }, maudites: { [h]: momentsMaudits(graine, mauditesDe(R)) },
+    paquets: { [h]: base => [...cartesDeLaRun(R), ...base.filter(x => !A_COLLECTIONNER.includes(x.cle))] }, decks: { [h]: R.deck || null }, maudites: { [h]: mauditesDe(R) },
     // La ceinture : les charges du club, chaque match, plus celles de la run (ses pochettes) ; le sifflet retire de la run ce qui a servi au-delà de celles du club (`nourrirLaRun`).
     ceintures: { [h]: chargesDuMatch(R.charges || {}) } });
   M.intentionsJouees = [];
@@ -1570,7 +1570,7 @@ export function preparerAuxCartes(S) {
   deshabiller(adv); leverLeSoir(S, adv);
   return M;
 }
-/* Le match à cartes de ce soir, joué jusqu'au sifflet : la même run et le même plan rendent le même match. */
+/* Le match à cartes de ce soir, joué jusqu'au sifflet : la même run et le même deck rendent le même match. */
 export const matchACartes = S => jouerLeMatchACartes(preparerAuxCartes(S));
 /*
  * AU SIFFLET (le match à cartes fini) : sa feuille dans les objets de la run (chaque copie rendue à son joueur), le banc noté
@@ -1975,7 +1975,7 @@ function chanceComptee(S) {
 /*
  * UN PAS DU SAUT (JP, 22 déc. 2026, sur carte : *comme « Simuler » chaque soir*) : ce que l'écran ferait si on touchait,
  * soir après soir, le bouton qui ne prend rien. La vue du quart, lue ; ta chance, comptée comme Ce soir la compte ; le
- * match simulé (« Simuler », « Au combat » ; un gros match de la bêta, aux cartes, avec ton plan) — l'histoire du matin tombe sans réponse, comme quand le match part sans qu'on l'ouvre ; un
+ * match simulé (« Simuler », « Au combat » ; un gros match de la bêta, aux cartes, avec ton deck) — l'histoire du matin tombe sans réponse, comme quand le match part sans qu'on l'ouvre ; un
  * trou, « Personne » au ballottage ; la pièce, « Passer » ; les portes, « Passer » (ses jetons), une pochette « Ne rien
  * garder » ; le bilan du proprio, tel quel (un cœur peut tomber, le congédiement finit la run) ; le marché, « Continuer ».
  * Les affiches posées d'avance se jouent, puisque le soir naît en affiche. Rend faux quand il n'y a plus rien à sauter.
@@ -2332,7 +2332,7 @@ export function acheterLaPochette(S, cle, joueurs, J = null) {
   if (!pochetteLibre(S, cle) || !joueurs.length) return false;
   if (M) joueurs = joueurs.slice(0, M.joueurs);
   // Les cartes : le dé vient de la graine et du rang de la pochette dans la run (deux pochettes le même soir ne sortent pas les mêmes).
-  const cartes = M ? tirerLesCartes(J || collectionNeuve(), generateur(`run:${R.graine}:cartes:${R.achats}`), { plancher: M.plancher, bonus: R.bonus, ...etageDeLaPochette(R, cle) }) : null;
+  const cartes = M ? tirerLesCartes(J || collectionNeuve(), generateur(`run:${R.graine}:cartes:${R.achats}`), { plancher: M.plancher, bonus: R.bonus, sauf: Object.keys(paquetDe(R)), ...etageDeLaPochette(R, cle) }) : null;
   // Une charge d'adjoint va au banc de la run (`R.charges`), jamais à la collection.
   for (const x of cartes || []) if (x.adjoint) { R.charges = { ...(R.charges || {}) }; R.charges[x.adjoint] = (R.charges[x.adjoint] || 0) + 1; x.n = R.charges[x.adjoint]; }
   R.jetons -= prix; R.quart.pochettes.push(cle); R.achats++; faireLaMission(R, 'pochette');
@@ -2360,8 +2360,8 @@ export function garderLaCarte(S, i) {
 /*
  * LES CARTES DE LA RUN (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre) : chaque run · bêta repart du lot de
  * départ (`paquetDeDepart`, le même pour toutes) et y ajoute ce qu'elle garde de ses pochettes ; à la fin, ces cartes restent à ta
- * collection, comme variété. `R.paquet` : { cle: exemplaires }, tout ce qu'elle a (JP, 28 déc. 2026 : le plan de match ; plus de
- * paquet de vingt à tenir) ; `R.achetees` : ce que la run a gardé ; `R.plan` : ce que tu as posé, { moment: { cle, qui } }.
+ * collection, comme variété. `R.paquet` : { cle: exemplaires }, tout ce qu'elle a (plus de
+ * paquet de vingt à tenir) ; `R.achetees` : ce que la run a gardé ; `R.deck` : une idée et six cartes, { idee, cartes: [{ cle, qui }] }.
  *
  * LA FORCE DE LA RUN (V36, tranche 2 ; JP, 18 déc. 2026, sur carte : *la force ne passe pas d'une run à l'autre : tout repart à
  * zéro*). Ce qui rend plus fort naît et meurt avec la run : `R.charges` (les charges d'adjoint de ses pochettes), `R.maudites`
@@ -2371,9 +2371,9 @@ export function garderLaCarte(S, i) {
 const forceVide = () => ({ charges: {}, maudites: {}, comptes: {}, bonus: { plus: 0, garantie: 0 } });
 const gagnerLeBonus = (R, k) => { R.bonus = { plus: 0, garantie: 0, ...(R.bonus || {}) }; R.bonus[k]++; };
 const paquetDe = R => R.paquet || paquetDeDepart();
-/* Les maudites de la run, une par une (js/combat.js `momentsMaudits`). */
+/* Les maudites de la run, une par une (js/combat.js `placesLibres`). */
 const mauditesDe = R => Object.entries(R.maudites || {}).flatMap(([cle, n]) => Array(n).fill(cle));
-/* Ce que la run peut garder d'une carte : le lot de départ plus ses achats, deux au plus. */
+/* Ce que la run peut garder d'une carte : le lot de départ plus ses achats, une seule de la même. */
 const disponibles = (R, cle) => Math.min(COLLECTION.PAR_CARTE, (paquetDeDepart()[cle] || 0) + ((R.achetees || {})[cle] || 0));
 function ajouterUneCarte(R, cle) {
   const p = paquetDe(R), k = p[cle] || 0;
@@ -2423,11 +2423,12 @@ export function nourrirLaRun(R, { r, ceinture }) {
  * Rend vrai si la run a changé.
  */
 export function heriterDeLaCollection(R, x) {
-  // LE PLAN DE MATCH (28 déc. 2026) : une run d'avant garde toutes ses cartes, celles de l'atelier comprises ; un match à cartes commencé
+  // UN DECK (28 et 30 déc. 2026) : une run d'avant garde toutes ses cartes, celles de l'atelier comprises ; un match à cartes commencé
   // se rejoue du début.
   if (!R || !R.cartes || R.phase === 'fin') return false;
-  const vieux = !R.plan;
-  if (vieux) { R.plan = {}; delete R.enCours; R.paquet = Object.fromEntries(Object.keys({ ...paquetDeDepart(), ...(R.achetees || {}) }).map(cle => [cle, disponibles(R, cle)])); }
+  // UN DECK DE SIX (30 déc. 2026) : le plan à douze moments d'une run commencée avant s'en va, son deck part d'office ; ses cartes restent.
+  const vieux = !('deck' in R);
+  if (vieux) { R.deck = null; delete R.plan; delete R.enCours; R.paquet = Object.fromEntries(Object.keys({ ...paquetDeDepart(), ...(R.achetees || {}) }).map(cle => [cle, disponibles(R, cle)])); }
   if ('charges' in R) return vieux;
   const J = x && typeof x === 'object' ? x : {}, F = forceVide(), siens = new Set(cartesAuPaquet(R));
   for (const [k, n] of Object.entries(J.adjoints || {})) if (ADJOINTS[k] && n > 0) F.charges[k] = Math.floor(n);
@@ -2472,7 +2473,7 @@ export function porteurChezToi(S, cle) {
  * LA CONVERSION (V36, l'épuration, docs/refonte-v36-banque-de-cartes.md § 3.8 ; JP, 18 déc. 2026 : *remplacées par celle qui
  * l'absorbe*). Une run · bêta entamée avant l'épuration peut nommer des cartes parties, à ses cartes, à ses achats
  * ou à la pochette ouverte. `table` : { clé partie: clé gardée } (data/cartes-absorbees.json). Chaque clé partie devient
- * sa carte gardée ; les exemplaires s'additionnent, deux au plus par carte ;
+ * sa carte gardée ; une seule de la même reste ;
  * une carte qu'aucune n'absorbe (les mortes par construction) quitte la run, sa place se libère. Pure ; rend ce qui a changé
  * ({ devenues: [clé gardée…], parties }), gardé dans `R.conversion` pour que Ce soir le dise une fois, ou null.
  */

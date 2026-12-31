@@ -15,7 +15,7 @@
 import { exiger, informer, verdict } from './verdict.mjs';
 import { soirsDuMalin, rouvrir } from './lib/run_robot.mjs';
 import { preparerAuxCartes } from '../js/run.js';
-import { CARTES, REGLE, apercuDeCarte, porteursAuPlan } from '../js/combat.js';
+import { CARTES, REGLE, apercuDeCarte, porteursDeLaCarte } from '../js/combat.js';
 import { PROFILS, badgesDe } from '../js/sim.js';
 
 /* ---------- le compte ---------- */
@@ -51,7 +51,7 @@ const ensembles = () => GROUPES.map(() => new Set()), remplies = ensembles(), ma
 for (const [q, R0] of gardes) {
   const M = preparerAuxCartes(rouvrir(R0)), S = M[M.humain];
   for (const cle of aMetier) {
-    const def = CARTES[cle], seule = apercuDeCarte(M, S, { id: 'essai', cle }), l = [...(seule ? [seule] : []), ...porteursAuPlan(M, M.humain, cle).map(x => x.op)];
+    const def = CARTES[cle], seule = apercuDeCarte(M, S, { id: 'essai', cle }), l = [...(seule ? [seule] : []), ...porteursDeLaCarte(M, M.humain, cle).map(x => x.op)];
     if (VARIEE.includes(cle)) {
       if (l.length) remplies[q].add(cle); if (!seule) manquees[q].add(cle);
       if (l.some(o => !o.condition || !o.condition.ok || /undefined|NaN/.test(`${o.texte}${JSON.stringify(o.lecture)}`))) bris.push(def.nom);

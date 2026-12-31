@@ -42,7 +42,7 @@ import { SLOTS, getPersonKey, getPlayerKey, getPositionPenalty, penaliteAdaptee,
 import { groupeDuJoueur as groupeDe } from '../js/niveaux.js';
 import { RUN, GALONS, MISSIONS, missionDuMoment, STATS, STATS_G, CLUB, LIGUEUR, statsDe, faitsDuSoir, caseApresSignature, remplacantsDuSoir, retoursDuJour, ceQuiCloche, coteDe, CLOCHE, derniersMatchsDe, echangerDeuxCases, refusDe, siTenu, accordsDe, effectifDe, masseDe, medaillesDe, classement, matchPasse, dernierMatch,
   rangerAuMieux, garderLaCarte, prixDeLaPochette, nombreDeCartes, cartesDeLaRun, preparerAuxCartes, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, encercler, soirsAPoser, affichesLibres, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
-import { CARTES, MOMENTS_DU_PLAN, poserAuPlan, vaAuMoment } from '../js/combat.js';
+import { CARTES } from '../js/combat.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
 import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
 import { creerLaRun } from '../js/run.js';
@@ -504,8 +504,8 @@ exiger('une sauvegarde d\'avant la V34 se relit : à la feuille avec son affiche
 exiger('une histoire sort à son moment : un gros match annoncé, le premier match d\'une ronde, sinon le lundi', ok('histoire'), dit('histoire') || Object.entries(A.vu.moments).map(([k, v]) => `${v} ${k}`).join(', ') || 'aucune histoire');
 exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonter ne fait jamais déborder le plafond', !!A.vu.ecole && A.vu.ecole[0], A.vu.ecole ? A.vu.ecole[1] : 'aucun match vu');
 // Le paquet de la run · bêta (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre), sur la copie d'un soir ordinaire
-// passée en bêta : il part du lot de départ, chaque carte gardée y entre (deux au plus de la même ; plus de place à tenir depuis le
-// plan de match, V43), se pose au plan, et le match les a toutes. Une charge d'adjoint va à la run, jamais à la collection (V36, tranche 2 : la force repart à zéro ; check_repart).
+// passée en bêta : il part du lot de départ, chaque carte gardée y entre (une seule de la même : un deck a
+// six cartes différentes), prend une place du deck, et le match les a toutes. Une charge d'adjoint va à la run, jamais à la collection (V36, tranche 2 : la force repart à zéro ; check_repart).
 {
   const G = A.vu.gardes;
   let ok = false, dit = 'aucun soir ordinaire gardé';
@@ -539,14 +539,15 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
       if (apresLesPortes(S) !== 'bureau') regle = false;
     }
     const n = nombreDeCartes(S.R), borne = Object.values(S.R.paquet).every(k => k <= COLLECTION.PAR_CARTE), entrees = Object.entries(S.R.achetees).every(([cle, k]) => S.R.paquet[cle] === Math.min(COLLECTION.PAR_CARTE, (paquetDeDepart()[cle] || 0) + k));
-    const M = preparerAuxCartes(S), miennes = M[M.humain].paquet.map(x => x.cle), k0 = Object.keys(MOMENTS_DU_PLAN).find(k => cartes.some(c => vaAuMoment(c.cle, k))), cle = cartes.find(c => vaAuMoment(c.cle, k0)).cle;
-    const posee = poserAuPlan(S, k0, cle) && preparerAuxCartes(S)[M.humain].plan[k0].cle === cle;
+    const M = preparerAuxCartes(S), miennes = M[M.humain].paquet.map(x => x.cle), cle = cartes[0].cle;
+    S.R.deck = { idee: 'feu', cartes: [{ cle }] };
+    const posee = preparerAuxCartes(S)[M.humain].deck.cartes[0].cle === cle;
     const match = cartesDeLaRun(S.R).every(x => miennes.includes(x.cle)) && cartes.every(c => miennes.includes(c.cle)), aLaRun = compteExact() && Object.keys(J).sort().join() === 'cartes,jetons';
     const monte = prix.length === 8 && prix.every((p, k) => p === Math.round(RUN.MIXTE['j:bronze'].base * (1 + RUN.MIXTE.PAS * k)));
     ok = regle && monte && joueurs <= RUN.MIXTE['j:bronze'].joueurs && n0 === depart && n > n0 && borne && entrees && posee && match && aLaRun;
-    dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${n} à la run ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; ${CARTES[cle].nom} posée à « ${MOMENTS_DU_PLAN[k0].nom} »${posee ? '' : ' : NON'} ; ${charges} charge(s) à la run${aLaRun ? '' : ', pas à la collection : NON'}${match ? '' : ' ; le match n\'a pas toutes ces cartes'}${regle ? '' : ' ; une pochette se règle mal'}`;
+    dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${n} à la run ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; ${CARTES[cle].nom} au deck${posee ? '' : ' : NON'} ; ${charges} charge(s) à la run${aLaRun ? '' : ', pas à la collection : NON'}${match ? '' : ' ; le match n\'a pas toutes ces cartes'}${regle ? '' : ' ; une pochette se règle mal'}`;
   }
-  exiger('la pochette mixte et les cartes de la run : le prix monte, deux joueurs au plus, chaque carte gardée est à la run (deux au plus de la même), se pose au plan et part au match, une charge va à la run', ok, dit);
+  exiger('la pochette mixte et les cartes de la run : le prix monte, deux joueurs au plus, chaque carte gardée est à la run (une seule de la même), prend une place du deck et part au match, une charge va à la run', ok, dit);
 }
 // Le pont des jetons vers le plafond (V35, mécanique 11 ; JP, 12 déc. : alléger un salaire, jamais le plafond), sur des
 // copies de portes ouvertes : le boni allège l'arrivant contre ses jetons, l'adoucissant ne laisse que le quart de celui qui sort,

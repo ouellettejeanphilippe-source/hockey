@@ -11,7 +11,7 @@
  *   node scripts/check_cible.mjs          # SOIRS=14, GRAINE=7
  */
 import { exiger, informer, verdict } from './verdict.mjs';
-import { soirsDuMalin, rouvrir, planAuHasard } from './lib/run_robot.mjs';
+import { soirsDuMalin, rouvrir, deckAuHasard } from './lib/run_robot.mjs';
 import { preparerAuxCartes } from '../js/run.js';
 import { CARTES, apercuDeCarte, jouerLeMatchACartes } from '../js/combat.js';
 
@@ -21,7 +21,7 @@ const vues = { joueur: 0, unite: 0, club: 0 }, muettes = [], comptes = [];
 let effets = 0, depenses = 0;
 gardes.forEach((R0, n) => {
   const S = rouvrir(R0);
-  planAuHasard(S, `cible:${GRAINE}:${n}`);
+  deckAuHasard(S, `cible:${GRAINE}:${n}`);
   const P = preparerAuxCartes(S);
   for (const cle of Object.keys(CARTES)) {
     const o = apercuDeCarte(P, P[P.humain], { id: 'essai', cle });

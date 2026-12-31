@@ -116,18 +116,21 @@ async function repris(ecran, { arret, essai = 0, avant, fin, ...plus }) {
     const { figer, degeler, avancer } = await import('/js/physique.js'), { decisionIA } = await import('/js/glace-ia.js');
     const g = JSON.parse(localStorage.getItem('cap82_glace_match')), e = degeler(g.etat, decisionIA), M = e.match, H = M.humain;
     M.humain = null;
-    let avant = null;
+    let avant = null, autre = null;   // `autre` : le dernier sifflet de n'importe quel arrêt ; un match sur six finit sans gel ni dégagement au bon moment (PR 886)
     for (let k = 0; k < 60 * 900 && !M.fini; k++) {
       avancer(e, {}, 1 / 60);
       const neuf = e.arret && !avant; avant = e.arret;
+      if (arret && neuf && M.reste >= 20 && /^(gel|degagement|horsjeu|vitre)$/.test(e.arret.genre || '')) { M.humain = H; autre = JSON.stringify(figer(e)); M.humain = null; }
       if (fin) { if (M.periode === 2 && M.reste < 0.8 && !e.arret && !e.mej) break; continue; }
       if (k < 60 * 45 || M.reste < 20) continue;
       if (arret ? neuf && /^(gel|degagement)$/.test(e.arret.genre || '') && M.tirs.A + M.tirs.B >= 4 : !e.arret && !e.mej && k > 60 * (50 + 7 * essai)) break;
     }
     if (!arret) for (const G of e.gardiens) { G.arrets = 10; G.contre = 0; }   // de quoi dire, à coup sûr : « 10 arrêts, aucun but »
-    M.humain = H; g.etat = figer(e);
+    if (arret && M.fini && !autre) return null;   // aucun sifflet du tout, deux matchs sur trente (PR 890) : un autre match
+    M.humain = H; g.etat = arret && M.fini && autre ? JSON.parse(autre) : figer(e);
     return JSON.stringify(g);
   }, { arret, essai, fin });
+  if (!garde) { await ctx.close(); return repris(ecran, { arret, essai, avant, fin, ...plus }); }
   await ctx.addInitScript(m => { if (!sessionStorage.getItem('__mis')) { localStorage.setItem('cap82_glace_match', m); sessionStorage.setItem('__mis', '1'); } }, garde);
   await ouvrir(p, R);
   await p.evaluate(() => document.querySelector('[data-sg="reprendre"]').click());

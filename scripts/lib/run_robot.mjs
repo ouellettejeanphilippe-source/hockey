@@ -33,7 +33,7 @@ import {
   prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre, ouvrirLeRenfort,
   allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, preparerAuxCartes, SEQUENCES, sequencesPour, sequenceEnCours, poserLaSequence, prixDeLaPochette, garderLaCarte, matchACartes, resDuMatchACartes,
 } from '../../js/run.js';
-import { MOMENTS_DU_PLAN, poserAuPlan, vaAuMoment } from '../../js/combat.js';
+import { IDEES, TAILLE_DU_DECK } from '../../js/combat.js';
 import { hache } from '../../js/util.js';
 import { COLLECTION } from '../../js/collection.js';
 import { SAISONS, shard } from './shards.mjs';
@@ -191,12 +191,13 @@ function poserDAvance(S, robot) {
   for (const m of choisis.slice(0, affichesLibres(R))) encercler(S, m.k, true);
 }
 /*
- * LE MATCH À CARTES D'UN ROBOT : le plan de la run, d'office (le même que l'écran propose), joué d'un trait. « premier » et le
- * chiffre posent une carte au hasard de la graine à chaque moment, avec le premier porteur venu : ce que vaut un plan mal bâti.
+ * LE MATCH À CARTES D'UN ROBOT : le deck d'office (le même que l'écran propose), joué d'un trait. « premier » et le chiffre prennent une idée et
+ * six cartes au hasard de la graine : ce que vaut un deck mal bâti.
  */
-export function planAuHasard(S, graine) {
+export function deckAuHasard(S, graine) {
   const M = preparerAuxCartes(S), miennes = M[M.humain].paquet.map(x => x.cle);
-  Object.keys(MOMENTS_DU_PLAN).forEach((k, i) => { const l = miennes.filter(cle => vaAuMoment(cle, k)); if (l.length) poserAuPlan(S, k, l[Math.floor(hache(graine, 'plan', i) * l.length)], null, 2); });
+  const idees = Object.keys(IDEES), rang = cle => hache(graine, 'deck', cle);
+  S.R.deck = { idee: idees[Math.floor(rang('idee') * idees.length)], cartes: miennes.sort((a, b) => rang(a) - rang(b)).slice(0, TAILLE_DU_DECK).map(cle => ({ cle })) };
 }
 /* La place de séquence libre, celle qui donne le plus de buts en tout (un départ de gardien vaut trois buts accordés). */
 function lancerUneSequence(S) {
@@ -215,7 +216,7 @@ function jouer(S, robot, espion, beta = false) {
   }
   if (robot === 'malin' || robot === 'temoin') choisirSonGardien(S);
   // Les habiles jouent le plan d'office ; « premier » et le chiffre, un plan au hasard de la graine.
-  if (beta && estUnDuel(c) && !habile(robot)) planAuHasard(S, `${S.R.graine}:${S.R.matchs.length}`);
+  if (beta && estUnDuel(c) && !habile(robot)) deckAuHasard(S, `${S.R.graine}:${S.R.matchs.length}`);
   if (beta && habile(robot) && !process.env.SANS_SEQUENCE) lancerUneSequence(S);
   const res = beta && estUnDuel(c) ? jouerAuxCartes(S) : jouerLeMatch(S);
   conclure(S, res);
