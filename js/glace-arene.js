@@ -28,9 +28,10 @@ export function viser(o, vise, k, w, h) {
   return { o, u, v: [u[1] * f[2] - u[2] * f[1], u[2] * f[0] - u[0] * f[2], u[0] * f[1] - u[1] * f[0]], f, k, w, h };
 }
 /* La caméra : { o : où elle est, u, v, f : la droite, le haut et l'avant de l'image, k : la focale en largeurs d'image }. `auSol(t, l)` : le
-   point de la glace à `t` m de travers et `l` m de long dans la vue du match, pour filmer du même bord ; `debout` : cette vue court d'un filet à l'autre. */
-export function plan(w, h, debout, auSol) {
-  const de = (t, l, z) => { const p = auSol(t, l); return [p.x, p.y, z]; }, o = debout ? de(0, -(L / 2 + 25), 25) : de(0, -(W / 2 + 27), 21), vise = debout ? de(0, -23, 0) : de(0, 1, 1);   // debout, la glace dans le haut : la stat prend le milieu
+   point de la glace à `t` m de travers et `l` m de long dans la vue du match, pour filmer du même bord ; `debout` : cette vue court d'un filet à l'autre ;
+   `enHaut` : dix degrés plus haut, pour voir les bannières. */
+export function plan(w, h, debout, auSol, enHaut = false) {
+  const de = (t, l, z) => { const p = auSol(t, l); return [p.x, p.y, z]; }, o = debout ? de(0, -(L / 2 + 25), 25) : de(0, -(W / 2 + 27), 21), vise = debout ? de(0, enHaut ? -12 : -23, 0) : enHaut ? de(0, 24, 0) : de(0, 1, 1);   // debout, la glace dans le haut : la stat prend le milieu
   return viser(o, vise, debout ? Math.min(1.75, 0.81 * h / w) : Math.min(0.78, 1.7 * h / w), w, h);
 }
 /* Un point de la glace dans l'image : { x, y, k : les pixels par mètre à cet endroit }. */

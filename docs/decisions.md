@@ -8,6 +8,10 @@ Douze cases indépendantes ne demandent aucun choix : on met la meilleure carte 
 
 Une seule de la même carte : à six places, un doublon ne sert à rien. Le lot de départ a donc quinze cartes différentes, et une pochette n'offre que du neuf.
 
+### Le « Coup d'œil » des Lignes à la tablette et à l'ordinateur (31 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Le grand écran n'avait que les rangées : deux trios et demi à la fois, et quatre onglets pour faire le tour du club. Les tuiles du téléphone y sont maintenant d'office, plus grosses, trios à gauche, paires et gardiens à droite, les 23 à l'écran. « Tous les chiffres » ramène les rangées et leurs onglets : rien n'est retiré. JP n'a pas retenu d'ouvrir sur les chiffres.
+
 ### Le détail des séries du 82-0 en rangées (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Les quinze séries étaient toutes dépliées sous l'arbre, plus de 6 000 pixels de haut au téléphone ; chacune tient maintenant sur une rangée, environ 1 500 en tout. La maquette dépliait la rangée sur place : c'était un accordéon, que JP a banni (28 oct. 2026). La rangée ouvre donc une fenêtre, comme le sommaire d'un match, et ta dernière série n'est plus ouverte d'avance. Rien n'est retiré : les noms complets et leur lien, le récit et les matchs sont dans la fenêtre.

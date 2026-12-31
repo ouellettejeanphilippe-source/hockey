@@ -114,6 +114,7 @@ js/glace-arene.js     Sur glace, l'aréna vue d'une caméra en perspective (25 d
 js/glace-bras.js      Sur glace, les bras de Nouveau pendant un geste du bâton : l'épaule, le coude, la manche rayée, le gant refermé, au grain de la planche
 js/glace-decor.js     Sur glace, l'aréna autour de la glace, pure : la bande et ses annonces, les baies, les marches, les bancs, au grain des joueurs
 js/glace-saison.js    Sur glace, la saison courte : la ligue, ses vingt soirs, le classement, les séries ; sans écran
+js/glace-coupe.js     Sur glace, la fête de la Coupe : le tour de glace, les porteurs, la photo ; les bannières gagnées ; sans écran
 js/glace-menus.js     Sur glace, le HTML des menus posés sur l'aréna : l'accueil, les clubs, le choix, la saison
 js/glace-lieux.js     Sur glace, où l'on joue : le vieux forum, l'aréna, l'aréna moderne, dehors ; ses tons, ses annonces, sa foule, sa neige
 js/glace-partisans.js Sur glace, le dessin d'un partisan, pur : de face, de profil ou de dos, assis, qui applaudit, debout, les bras en l'air

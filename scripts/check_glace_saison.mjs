@@ -4,10 +4,14 @@
  * de la ligue s'accordent), les séries (elles finissent, une seule Coupe, jamais plus de matchs que prévu), le même dé qui rend la même
  * saison, même gardée et relue à chaque soir, et le poids des cotes.
  *
- *   node scripts/check_glace_saison.mjs      (une seconde)
+ *   node scripts/check_glace_saison.mjs      (quelques secondes)
  */
 import { borne, exiger, informer, verdict } from './verdict.mjs';
 import { SAISON, SERIES, calendrier, classement, formatDesSeries, jouerLeSoir, matchsDe, nouvelleSaison, prochain, relireLaSaison, tirerUnMatch } from '../js/glace-saison.js';
+import { FETE, accrocher, bannieresDe, commencerLaFete, dureeDeLaFete } from '../js/glace-coupe.js';
+import { L as LONG, W, avancer, nouveauMatch } from '../js/physique.js';
+import { shard } from './lib/shards.mjs';
+import { clubDeGlace } from './lib/clubs_glace.mjs';
 import { generateur } from '../js/util.js';
 
 const ligue = n => Array.from({ length: n }, (_, i) => ({ code: `C${i}`, ov: 92 - i * 20 / (n - 1 || 1) }));
@@ -62,4 +66,25 @@ borne('un club de 90 contre un de 72 gagne', v / T, 0.68, 0.82);
 borne('buts par match', buts / T, 5.5, 7);
 informer('la Coupe, du meilleur club au pire', titres.join(' '));
 exiger('le tiers du haut gagne plus souvent que le tiers du bas', titres.slice(0, 8).reduce((a, b) => a + b) > 2 * titres.slice(16).reduce((a, b) => a + b));
+
+console.log('\nLa Coupe (js/glace-coupe.js)');
+{
+  const an = shard('1976-77'), c = t => clubDeGlace(t, an.byTeam[t], an.players), e = nouveauMatch({ graine: 'coupe', A: c('MTL'), B: c('BOS'), periode: 60, humain: 'A', ia: null });
+  e.match.periode = 3; e.match.reste = 0.1; e.match.pointage.A = 1; e.mej = null; e.arret = null; e.enJeu = true;
+  for (let t = 0; t < 60 && !e.match.fini; t++) avancer(e, {}, 1 / 60);
+  const F = commencerLaFete(e, 'A', { droite: { x: 0, y: 1 }, devant: { x: -1, y: 0 } }), miens = e.patineurs.filter(s => s.equipe === 'A'), portent = new Set();
+  let dehors = 0, casse = 0, vite = 0;
+  for (let t = 0; t < dureeDeLaFete(F); t += 1 / 60) {
+    avancer(e, {}, 1 / 60); portent.add(F.qui);
+    for (const s of F.gens) { if (Math.abs(s.x) > LONG / 2 || Math.abs(s.y) > W / 2) dehors++; if (![s.x, s.y, s.vx, s.vy].every(Number.isFinite)) casse++; vite = Math.max(vite, Math.hypot(s.vx, s.vy)); }
+  }
+  exiger('la fête : tout ton club sur la glace, l\'autre rentré', miens.every(s => s.surGlace) && !e.patineurs.some(s => s.equipe === 'B' && s.surGlace) && e.gardiens.find(g => g.equipe === 'B').retire);
+  exiger('… la Coupe passe de main en main, une quinzaine de secondes', portent.size === FETE.porteurs && dureeDeLaFete(F) > 13 && dureeDeLaFete(F) < 18, `${portent.size} porteurs, ${dureeDeLaFete(F).toFixed(1)} s`);
+  exiger('… personne ne sort de la patinoire', !dehors && !casse, `${dehors} fois dehors`);
+  borne('… la pointe du plus rapide, m/s', vite, 4, 10);
+  exiger('… et la photo se prend au centre, tous arrêtés', F.photo && F.gens.every(s => Math.hypot(s.x, s.y) < 9 && Math.hypot(s.vx, s.vy) < 1), `le plus loin à ${Math.max(...F.gens.map(s => Math.hypot(s.x, s.y))).toFixed(1)} m, ${Math.max(...F.gens.map(s => Math.hypot(s.vx, s.vy))).toFixed(1)} m/s`);
+  const S = { toi: 'MTL', annee: '1976-77', graine: 'g1', fin: { coupe: 'MTL' } }, une = accrocher([], S);
+  exiger('une bannière par saison gagnée, pas deux, aucune pour une saison perdue ou en cours', une.length === 1 && accrocher(une, S).length === 1 && !accrocher([], { ...S, fin: { coupe: 'BOS' } }).length && !accrocher([], { ...S, fin: null }).length);
+  exiger('… à son club, de la plus vieille à la plus récente', bannieresDe([...accrocher(une, { ...S, annee: '1970-71', graine: 'g2' }), { club: 'BOS', annee: '1971-72' }], 'MTL').map(b => b.annee).join() === '1970-71,1976-77');
+}
 verdict();

@@ -25,7 +25,7 @@
  * racine d'un domaine que dans le sous-dossier de GitHub Pages.
  */
 
-const VERSION = 'cap82-4.520.0';
+const VERSION = 'cap82-4.522.0';
 const COQUILLE = `${VERSION}-coquille`;
 const PORTRAITS = `${VERSION}-portraits`;
 const PORTRAITS_MAX = 600;   // à peu près deux ligues de visages
@@ -54,7 +54,7 @@ const FICHIERS = [
   'js/actions.js', 'js/cadre.js',
   // 1.0 (J3-6) : js/game.js découpé ; ces modules sont importés par lui (ou chargés à la demande).
   'js/run.js', 'js/run-jeu.js', 'js/deck.js', 'js/carte-jeu.js', 'js/run-scenes.js', 'js/partie.js', 'js/repechage.js', 'js/alignement.js', 'js/deposer.js', 'js/joueurs.js', 'js/fiche.js', 'js/banc.js', 'js/modes-table.js', 'js/charge-table.js',
-  'js/glace-illustree.js', 'js/glace-planches.js', 'js/glace-nouveau.js', 'js/glace-bras.js', 'js/glace-partisans.js', 'js/glace-decor.js', 'js/glace-lieux.js', 'js/glace-saison.js', 'js/glace-menus.js', 'data/glace-foulees.bin',
+  'js/glace-illustree.js', 'js/glace-planches.js', 'js/glace-nouveau.js', 'js/glace-bras.js', 'js/glace-partisans.js', 'js/glace-decor.js', 'js/glace-lieux.js', 'js/glace-saison.js', 'js/glace-coupe.js', 'js/glace-menus.js', 'data/glace-foulees.bin',
   'js/glace-chandails.js', 'js/glace-engagement.js', 'js/glace-poses.js', 'js/glace-actions.js', 'data/glace-poses.bin',
   'js/physique.js', 'js/glace-traits.js', 'js/sur-glace.js', 'js/glace-allures.js', 'js/arena-art.js', 'js/arena-props.js', 'js/glace-officiels.js', 'js/glace-scene.js', 'js/glace-camera.js', 'js/glace-foule.js', 'js/glace-pantin.js', 'js/glace-maniement.js', 'js/glace-gestes.js', 'js/glace-doigt.js', 'js/glace-manette.js', 'js/glace-lumiere.js', 'js/glace-tele.js', 'js/glace-arene.js', 'js/glace-angles.js', 'js/glace-arene-fil.js', 'js/glace-encadres.js',  'js/glace-analyse.js', 'js/glace-diffusion.js', 'js/glace-segments.js', 'js/glace-lisse.js', 'js/glace-rondelle.js', 'js/glace-ia.js', 'js/glace-lecons.js', 'js/glace-boutons.js', 'js/formation.js', 'js/cotes-sur-100.js',
   // Les sons de Sur glace (js/sons-banque.js) : de vrais enregistrements CC0, 1,1 Mo ; 1,2 Mo pour orgue.mp3 (scripts/sons_orgue.py).

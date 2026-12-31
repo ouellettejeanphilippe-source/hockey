@@ -1098,7 +1098,7 @@ function blockedBannerEl(st) {
 }
 
 // Au téléphone, debout ou couché, le vestiaire est une liste et les Lignes sont en tuiles : la même condition que dans style.css.
-export const EN_LISTE = '(max-width: 679.98px), (orientation: landscape) and (max-height: 500px)';
+const EN_LISTE = '(max-width: 679.98px), (orientation: landscape) and (max-height: 500px)';
 
 export function renderPool() {
   const host = $('pool');
