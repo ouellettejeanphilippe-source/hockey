@@ -1157,8 +1157,8 @@ function arbreHtml(n, champion) {
   const noeud = (s, pos) => {
     const rangee = (t, w, vain) => `<span class="bk-row ${vain ? 'win' : 'lose'}">${getTeamLogoHtml(t.tag, 16, t)}<span class="bk-nom">${esc(tagCourt(t))}</span><b>${w}</b></span>`;
     const gagne = s.winner === s.A;
-    return `<a class="bk-serie ${pos}${s.A.isPlayer || s.B.isPlayer ? ' you' : ''}" href="#serie-${s.i}" title="${esc(teamShort(s.A))} — ${esc(teamShort(s.B))} : le détail de la série">
-      ${rangee(s.A, s.wA, gagne)}${rangee(s.B, s.wB, !gagne)}</a>`;
+    return `<button type="button" class="bk-serie ${pos}${s.A.isPlayer || s.B.isPlayer ? ' you' : ''}" data-serie="${s.i}" aria-haspopup="dialog" title="${esc(teamShort(s.A))} — ${esc(teamShort(s.B))} : le détail de la série">
+      ${rangee(s.A, s.wA, gagne)}${rangee(s.B, s.wB, !gagne)}</button>`;
   };
   const colonne = (liste, pos, r) => `<div class="bk-col ${pos}" data-ronde="${r}"><div class="bk-ronde">${esc(RONDES[r] ? RONDES[r].replace('Finale de la Coupe Stanley', 'Finale') : `Ronde ${r + 1}`)}</div><div class="bk-noeuds">${liste.map(s => noeud(s, pos)).join('')}</div></div>`;
   const colsG = gauche.slice().reverse().map((l, k) => colonne(l, 'g', k)).join('');
@@ -1174,8 +1174,6 @@ function arbreHtml(n, champion) {
 
 function dessinerTableauDesSeries(host, n, champion) {
   let html = `<div class="result-section"><h3>${ico('i-cup')}Séries éliminatoires</h3>
-    <p class="series-legende"><span class="lg lg-or">or</span> le match qui a réglé la série ·
-      <span class="lg lg-ot">rose</span> réglé en prolongation</p>
     ${arbreHtml(n, champion)}
     <div class="champion">
       <h3>Champion de la Coupe Stanley</h3>
@@ -1211,8 +1209,9 @@ function dessinerTableauDesSeries(host, n, champion) {
     const a = balai.getBoundingClientRect(), b = tienne.getBoundingClientRect();
     balai.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2);
   });
-  host.querySelectorAll('.mcard').forEach(b => {
-    b.onclick = () => showGameModal(Number(b.dataset.serie), Number(b.dataset.match));
+  // L'arbre et les rangées ouvrent la même fenêtre.
+  host.querySelectorAll('.bk-serie, .series').forEach(b => {
+    b.onclick = () => montrerSerie(Number(b.dataset.serie));
   });
   brancherPalmares($('palm-series'), statsSeries, 'series');
   // Le volet des séries vient de se remplir, donc son onglet existe : la
@@ -1238,7 +1237,7 @@ function matchCardHtml(s, f, i) {
   const titre = f.ot ? `M${i + 1} · prolongation` : `Match ${i + 1}`;
   const ligne = (t, buts, gagne) => `<span class="mcard-row ${gagne ? 'win' : 'lose'}">
       <span class="mcard-eq">${esc(tagCourt(t))}</span><b>${buts}</b></span>`;
-  return `<button class="mcard ${ton}${f.ot ? ' ot' : ''}" data-serie="${s.i}" data-match="${i}"
+  return `<button class="mcard ${ton}${f.ot ? ' ot' : ''}" data-match="${i}"
     title="Sommaire du match ${i + 1}">
     <span class="mcard-top">${esc(titre)}</span>
     <span class="mcard-body">
@@ -1252,22 +1251,35 @@ function matchCardHtml(s, f, i) {
   </button>`;
 }
 
-/** Une série : les deux équipes, et chaque match cliquable vers son sommaire. */
+/** Une série, une rangée : les deux clubs et le compte. La toucher ouvre sa fenêtre (`montrerSerie`). */
 function serieHtml(s) {
-  const gagne = s.winner === s.A;
-  const nomV = teamShort(gagne ? s.A : s.B), nomP = teamShort(gagne ? s.B : s.A);
-  const rangee = (t, w, vain) => `<div class="series-row ${vain ? 'win' : 'lose'}">
-    ${teamCell(t, 15)}<span>${w}</span></div>`;
-  const matchs = s.feuilles.map((f, i) => matchCardHtml(s, f, i)).join('');
+  // Le nom peut passer à la ligne, jamais au milieu de l'année.
+  const club = t => `<span class="serie-club${t === s.winner ? '' : ' lose'}">${getTeamLogoHtml(t.tag, 22, t)}<span>${esc(teamShort(t)).replace(/\d{4}-\d{2}$/, '<span class="serie-an">$&</span>')}</span></span>`;
+  return `<button type="button" class="series${s.A.isPlayer || s.B.isPlayer ? ' you' : ''}" data-serie="${s.i}" aria-haspopup="dialog">${club(s.A)}<b>${s.wA}–${s.wB}</b>${club(s.B)}</button>`;
+}
+
+/** Une série dans la fenêtre : les noms complets, son récit, et chaque match cliquable vers son sommaire. */
+function montrerSerie(i) {
+  const s = G.series[i];
+  const gagne = s.winner === s.A, wM = Math.max(s.wA, s.wB), wR = Math.min(s.wA, s.wB);
+  const nomV = teamShort(s.winner), nomP = teamShort(gagne ? s.B : s.A);
   // Mené 3-1 puis gagnant : la feuille dit la série après chaque match, vue du club A.
   const mene31 = s.feuilles.some(f => f.serie === (gagne ? '1-3' : '3-1'));
-  const { bulletin } = panelDe({ serie: { meneur: nomV, retard: nomP, wM: Math.max(s.wA, s.wB), wR: Math.min(s.wA, s.wB), joues: s.feuilles.length, ot: !!s.feuilles[s.feuilles.length - 1].ot, fini: true, remonte31: mene31 } }, `${s.i}|${nomV}|${nomP}`);
-  return `<div class="series ${s.A.isPlayer || s.B.isPlayer ? 'you' : ''}" id="serie-${s.i}">
-    ${rangee(s.A, s.wA, gagne)}${rangee(s.B, s.wB, !gagne)}
-    <div class="serie-recit">${esc(recitDeSerie(Math.max(s.wA, s.wB), Math.min(s.wA, s.wB), nomV, nomP, s.feuilles))}</div>
+  const { bulletin } = panelDe({ serie: { meneur: nomV, retard: nomP, wM, wR, joues: s.feuilles.length, ot: !!s.feuilles.at(-1).ot, fini: true, remonte31: mene31 } }, `${s.i}|${nomV}|${nomP}`);
+  const corps = $('gameModalBody');
+  $('gameModalTitle').textContent = RONDES[s.ronde] || `Ronde ${s.ronde + 1}`;
+  const rangee = (t, w) => `<div class="series-row ${t === s.winner ? 'win' : 'lose'}">${teamCell(t, 22)}<b>${w}</b></div>`;
+  corps.innerHTML = `${rangee(s.A, s.wA)}${rangee(s.B, s.wB)}
+    <div class="serie-recit">${esc(recitDeSerie(wM, wR, nomV, nomP, s.feuilles))}</div>
     ${bulletin ? `<div class="serie-bulletin">${esc(bulletin)}</div>` : ''}
-    <div class="serie-games">${matchs}</div>
-  </div>`;
+    <p class="series-legende"><span class="lg lg-or">or</span> le match qui a réglé la série ·
+      <span class="lg lg-ot">rose</span> réglé en prolongation</p>
+    <div class="serie-games">${s.feuilles.map((f, k) => matchCardHtml(s, f, k)).join('')}</div>`;
+  corps.scrollTop = 0;
+  openModal('gameModal');
+  corps.querySelectorAll('.mcard').forEach(b => {
+    b.onclick = () => showGameModal(i, Number(b.dataset.match));
+  });
 }
 
 /** Le sommaire d'un match de séries : le compte d'avant vient des rondes d'avant et des matchs d'avant. */
@@ -1280,6 +1292,10 @@ function showGameModal(iSerie, iMatch) {
     f: s.feuilles[iMatch], A: s.A, B: s.B, mode: porteeRevele('series'), avant,
     titre: `Match ${iMatch + 1}`, pied: `après ${iMatch + 1} match${iMatch ? 's' : ''} : ${s.feuilles[iMatch].serie}`,
   });
+  const retour = document.createElement('button');
+  retour.type = 'button'; retour.className = 'btn serie-retour'; retour.textContent = '‹ Toute la série';
+  retour.onclick = () => montrerSerie(iSerie);
+  $('gameModalBody').prepend(retour);
 }
 
 /** Le sommaire d'un match de saison, depuis le calendrier : le compte d'avant, ce sont les journées d'avant. */

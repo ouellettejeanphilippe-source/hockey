@@ -1853,6 +1853,36 @@ if (enabled) {
     await page.waitForSelector('#playoffsSection .bk-serie', { timeout: 10000 });
     const series = await page.$$eval('#playoffsSection .bk-serie', l => l.length);
     /*
+     * LES SÉRIES EN RANGÉES (30 déc. 2026). Une rangée par série, aucun nom coupé du petit téléphone à l'ordinateur ; l'arbre et
+     * la rangée ouvrent la même fenêtre, un match y ouvre son sommaire, et on revient à la série.
+     */
+    {
+      const ecran = page.viewportSize();
+      for (const [width, height] of [[320, 640], [390, 844], [844, 390], [1366, 768]]) {
+        await page.setViewportSize({ width, height });
+        const x = await page.evaluate(() => {
+          const l = [...document.querySelectorAll('#playoffsSection .series')];
+          return { n: l.length, basses: l.filter(d => d.offsetHeight < 44).length, deborde: document.documentElement.scrollWidth - innerWidth,
+            coupes: [...document.querySelectorAll('#playoffsSection .serie-club')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) };
+        });
+        if (x.n !== series || x.coupes.length || x.basses || x.deborde > 0) errors.push(`séries en rangées à ${width} px : ${JSON.stringify(x)}`);
+      }
+      const fenetre = () => page.$eval('#gameModalBody', e => e.innerText);
+      await page.click('#playoffsSection .bk-serie[data-serie="1"]');
+      await page.waitForSelector('#gameModalBody .mcard', { timeout: 5000 });
+      const arbre = await fenetre(), matchs = await page.$$eval('#gameModalBody .mcard', l => l.length);
+      await page.click('#gameModalBody .mcard');
+      await page.waitForSelector('#gameModalBody .som-per', { timeout: 5000 });
+      await page.click('#gameModalBody .serie-retour');
+      if (await fenetre() !== arbre) errors.push('le retour du sommaire ne ramène pas à la série');
+      await page.click('#closeGameBtn');
+      await page.click('#playoffsSection .series[data-serie="1"]');
+      if (await fenetre() !== arbre) errors.push('la rangée et l\'arbre n\'ouvrent pas la même série');
+      await page.click('#closeGameBtn');
+      await page.setViewportSize(ecran);
+      console.log(`   ${series} séries en rangées ; une série de ${matchs} matchs s'ouvre par l'arbre et par sa rangée`);
+    }
+    /*
      * L'ÉCRAN DU CHAMPION (30 déc. 2026). Gagner la Coupe dépend du tirage : on rouvre les séries qu'on vient de jouer dans la peau
      * du club qui l'a gagnée, tout révélé. Seize victoires, une case par ronde, trois pointeurs et un gardien, rien de coupé,
      * et le bouton à l'écran du téléphone à l'ordinateur.
