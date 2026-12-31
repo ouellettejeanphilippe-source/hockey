@@ -419,7 +419,52 @@ function patronDe(f,vue,modele) {
     }
     carte[i]=rang;
   }
-  return {f,carte,gants,jambes:jambesDe(f,f.pixels),torse:{x:centreX,y:centreY,pente,demi:12+5*Math.abs(cos),evase:cos*cos}};
+  return {f,carte,gants,tete:teteDe(f,carte,vue),jambes:jambesDe(f,f.pixels),torse:{x:centreX,y:centreY,pente,demi:12+5*Math.abs(cos),evase:cos*cos}};
+}
+/*
+ * À CHACUN SA TÊTE (JP, 30 déc. 2026 : *que les joueurs soient plus facile à distinguer* ; « Qui est qui dans mon club »). Nouveau peignait
+ * le même visage à tous, quand Lisse avait celui de chacun. Où sont, dans une pose, la peau, la barbe, les cheveux courts et longs et le
+ * casque : lu une fois par patron, teint par joueur selon son `allure` (js/glace-allures.js). Une allure inconnue garde le visage de la planche.
+ */
+const PEAUX=['#f6cfae','#eab88f','#d39a6c','#b27a4d','#86552f','#5b3821'],CHEVEUX=['#2b2222','#5a3a24','#8a5c36','#d8ab5c','#b8541f'];
+const RELIEF_PEAU=[-.42,-.2,0,.22],RELIEF_POIL=[-.34,-.08,.1,.3];
+function teteDe(f,carte,vue) {
+  const {w,h}=f,haut=f.remonte||0,T={peau:[],barbe:[],courts:[],longs:[],casque:[]};
+  let g=w,d=-1;
+  for(let y=haut;y<haut+18;y++)for(let x=0;x<w;x++) {
+    const i=y*w+x,c=carte[i];
+    if(c<22 || c>25)continue;
+    T.casque.push(i);
+    if(y<haut+10){g=Math.min(g,x);d=Math.max(d,x);}
+  }
+  const dos=Math.min(vue,48-vue)<14,face=[];
+  let bas=0,front=h;
+  for(let y=haut+8;y<Math.min(h,haut+30);y++)for(let x=Math.max(0,g-2);x<=Math.min(w-1,d+2);x++) {
+    const i=y*w+x,c=carte[i];
+    if(c>=16 && c<=19 && Math.min(vue,48-vue)>7) {
+      face.push(i);bas=Math.max(bas,y);front=Math.min(front,y);
+    } else if(c && y>=haut+(dos ? 12 : 14)) {
+      const rentre=2+Math.max(0,y-haut-19);   // les cheveux longs s'amincissent vers la pointe
+      const cote=dos || x<g+6 || x>d-6,sombre=c>=2 && c<=4;
+      if(sombre && cote && y<haut+18)T.courts.push(i);
+      else if(cote && y<haut+(dos ? 24 : 25) && (sombre && y<haut+18 || y>haut+15 && x>g+rentre && x<d-rentre && (c<16 || c>25)))T.longs.push(i);
+    }
+  }
+  for(const i of face)(face.length>25 && Math.floor(i/w)>front+(bas-front)*.52 ? T.barbe : T.peau).push(i);
+  return {...T,w};
+}
+const numeroDeTete=a=>a && (a.peau!=null || a.casque===false) ? 1+(((a.peau ?? 1)*5+(a.cheveux ?? 1))*2+(a.longs ? 1 : 0))*6+(a.barbe || 0)*2+(a.casque===false ? 1 : 0) : 0;
+function coiffer(pixels,carte,T,a) {
+  const eclat=(hex,k)=>{const c=hex.slice(1).match(/../g).map(v=>parseInt(v,16)).map(v=>Math.round(k<0 ? v*(1+k) : v+(255-v)*k));return (255<<24|c[2]<<16|c[1]<<8|c[0])>>>0;};
+  const peau=RELIEF_PEAU.map(k=>eclat(PEAUX[a.peau ?? 1],k)),poil=RELIEF_POIL.map(k=>eclat(CHEVEUX[a.cheveux ?? 1],k));
+  const mi=(p,q)=>(255<<24|[16,8,0].reduce((n,b)=>n|Math.round((p>>>b&255)*.62+(q>>>b&255)*.38)<<b,0))>>>0;
+  const naissante=peau.map((p,k)=>mi(p,poil[k]));
+  if(a.peau!=null) {
+    for(const i of T.peau)pixels[i]=peau[carte[i]-16];
+    for(const i of T.barbe)pixels[i]=(a.barbe===2 ? poil : a.barbe ? naissante : peau)[carte[i]-16];
+    for(const i of a.longs ? [...T.courts,...T.longs] : T.courts)pixels[i]=poil[[2,1,1,0][i%T.w%4]];   // en mèches, de haut en bas
+  }
+  if(a.casque===false)for(const i of T.casque)pixels[i]=poil[carte[i]-22];
 }
 const enTon=hex=>{const [r,v,b]=hex.slice(1).match(/../g).map(c=>parseInt(c,16));return (255<<24|b<<16|v<<8|r)>>>0;};
 // L'écusson ou les lettres de la poitrine, relus une seule fois par club et par sens.
@@ -437,13 +482,14 @@ function blasonDe(tenue,club,miroir) {
   })();
 }
 // Les pixels d'un joueur : le patron, ses couleurs, son écusson et son numéro.
-function teindre({f,carte,gants,jambes,torse},tenue,numero,club,vue,miroir,arme) {
+function teindre({f,carte,gants,tete,jambes,torse},tenue,numero,club,vue,miroir,arme,allure) {
   const {tons,modele}=tenue,{w,h}=f,pixels=new Uint32Array(w*h);
   for(let i=0;i<pixels.length;i++)pixels[i]=tons[carte[i]];
   if(arme) {
     degagerLesBras(f,pixels,tons,modele,torse);
     jambes=jambesDe(f,pixels);
   }
+  if(numeroDeTete(allure))coiffer(pixels,carte,tete,allure);
   if (Math.abs(vue-24)<=3 && club.ecusson) {
     const d=blasonDe(tenue,club,miroir),x0=112-f.x+(24-vue)*3-BLASON.l/2,y0=36+(f.remonte||0)-BLASON.h/2;
     for(let j=0;j<BLASON.h;j++)for(let i=0;i<BLASON.l;i++) {
@@ -792,7 +838,8 @@ export async function ouvrirNouveau() {
   }
   function peindre(cx,index,p,club,numero,sx,sy,virage,r) {
     const tenue=habiller(club), {tons,modele,patrons,teintes}=tenue, f=cases[r.cle], sens=r.miroir ? -1 : 1;
-    const cle=(r.tir ? 1e8 : 0)+r.demi*5e7+((r.regard||0)+1)*1e7+(r.cle*101+(f.nx ? numero ?? 100 : 100))*4+(r.miroir ? 2 : 0)+(club.ecusson ? 1 : 0);
+    const allure=r.joueur?.allure;
+    const cle=((r.tir ? 6 : 0)+((r.regard||0)+1)*2+(r.demi ? 1 : 0))*2e8+((r.cle*361+numeroDeTete(allure))*101+(f.nx ? numero ?? 100 : 100))*4+(r.miroir ? 2 : 0)+(club.ecusson ? 1 : 0);
     const niveau=r.demi ? (f.sol+cases[r.cle+(r.vue===47 ? 1-VUES : 1)*APPUIS].sol)/2 : f.sol;
     let im=teintes.get(cle);
     if (im)teintes.delete(cle);
@@ -814,7 +861,7 @@ export async function ouvrirNouveau() {
       }
       patrons.set(clePatron,patron);   // la plus récente à la fin : la plus vieille part la première
       if(patrons.size>GARDES.patrons)patrons.delete(patrons.keys().next().value);
-      im=teindre(patron,tenue,numero,club,r.vue,r.miroir,r.tir);
+      im=teindre(patron,tenue,numero,club,r.vue,r.miroir,r.tir,allure);
     }
     teintes.set(cle,im);
     if(teintes.size>GARDES.teintes) {

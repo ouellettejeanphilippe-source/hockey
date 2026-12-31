@@ -211,6 +211,15 @@ async function mesurer(facteur, lisse) {
         typeof rendu.auSol==='function';
     });
     exiger('Nouveau : une série dans huit directions, 24 temps, quatre hauteurs et bâton au sol à la prise',ok);
+    // à chacun sa tête (JP, 30 déc. 2026) : deux allures ne donnent pas le même visage, et rien d'autre du corps ne bouge
+    const tetes=await p.evaluate(async()=>{
+      const {ouvrirNouveau}=await import('/js/glace-nouveau.js'),rendu=await ouvrirNouveau(),club={code:'MTL',saison:'2023-24',bg:'#af1e2d',ink:'#ffffff'};
+      const voir=(id,allure)=>{const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d',{willReadFrequently:true});rendu.peindre(g,96,{x:120,y:200},club,14,1,1,0,rendu.angle(96,2,-1,{id,allure}));return g.getImageData(0,0,240,240).data;};
+      const a=voir('a',{peau:0,cheveux:3,barbe:0}),b=voir('b',{peau:4,cheveux:0,barbe:2}),c=voir('c',{peau:0,cheveux:3,barbe:0});
+      let tete=0,corps=0,pareil=0;for(let i=0;i<a.length;i+=4){const d=a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2];if(d)(i/960<138 ? tete++ : corps++);if(a[i]!==c[i])pareil++;}
+      return {tete,corps,pareil};
+    });
+    exiger('Nouveau : deux allures, deux visages ; le corps pareil ; la même allure, le même dessin',tetes.tete>40 && !tetes.corps && !tetes.pareil,JSON.stringify(tetes));
   }
   await ctx.close();
   return { vues, armes, gardien, gab, cout: couts.sort((x, y) => x - y)[2] };

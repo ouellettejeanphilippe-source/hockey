@@ -1308,7 +1308,7 @@ async function lancer(e, repris = false) {
   etat = e; sifflet = null;
   officiels = e.match ? lesOfficiels(choix[locaux]?.saison || '') : null;
   officielsRevus = rondelleEnMain = bancsReprise = null; accessoires.clear();
-  suiviR = suiviDeRondelle(); usure = null; gestesDroits = 0; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
+  suiviR = suiviDeRondelle(); usure = null; gestesDroits = 0; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); equipiers.clear(); possession = { eq: null, t: 0 }; actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
   images = []; reprise = null; rideau = null; fete = null; motDuSoir = null; casquettes = null; antenne = null; file = nouvelleFile(); encadreIci = null; attendre = 0; gestes = []; tireur = null;
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
@@ -3337,9 +3337,9 @@ export function gabaritDessine(hgt, wgt) {
 const gabaritDe = s => {
   if (!s?.gabarit || s.gardien) return { sx: 1, sy: 1 };
   if (!nouveau) return s.gabarit;
-  // Nouveau : atténuer les écarts, y compris lors des gestes empruntés à Pixels.
-  const taille = clampN(1 + (s.gabarit.sy - 1) * .4, .95, 1.05);
-  return { sx: taille, sy: taille };
+  // Nouveau : les deux tiers de l'écart, en taille comme en carrure (30 déc. 2026 : à 40 %, et 5 % au plus, tout le monde avait la même taille).
+  const part = v => clampN(1 + (v - 1) * .66, .9, 1.12);
+  return { sx: part(s.gabarit.sx), sy: part(s.gabarit.sy) };
 };
 /* Sous les patineurs, sur la glace (en mètres) : l'anneau de celui que tu contrôles, l'arc de la charge. */
 /*
@@ -3352,6 +3352,35 @@ const gabaritDe = s => {
 const NOM = 1200;        // ms
 const BADGE_POLICE = '600 12px "Noto Emoji"';   // l'icône du badge devant le nom, en pictogramme monochrome
 const NOM_POLICE = '400 11px "Bungee", monospace';
+/*
+ * LE NOM DE TES COÉQUIPIERS, QUAND TON CLUB A LA RONDELLE (JP, 30 déc. 2026 : *que les joueurs soient plus facile à distinguer* ; sur
+ * carte : « Qui est qui dans mon club », puis « Nom, quand on a la rondelle ») : petit, sans boîte, sous les patins, pour savoir à qui
+ * on passe. Jamais en défense, à l'arrêt ni en reprise ; jamais sur ce qu'évitent les autres noms, ni à moins de `loin` px d'un autre
+ * joueur, qu'on croirait nommé : sans place, il s'efface. Il garde sa place d'une image à l'autre tant qu'elle est libre, et vient et part en fondu (`fondu` ms). Libre, la rondelle est
+ * encore à ton club `garde` ms : une passe n'éteint rien. Chaque mot se peint une fois (`etiquetteDe`), puis se copie.
+ */
+const EQUIPIER = { police: '400 9px "Bungee", monospace', haut: 13, loin: 6, fondu: 160, garde: 1500 };
+const etiquettes = new Map(), equipiers = new Map();   // mot → son canevas ; joueur → { place, alpha }
+let possession = { eq: null, t: 0 }, equipiersPoses = [], equipiersVus = 0;
+const largeurDe = mot => { const avant = cx.font; cx.font = EQUIPIER.police; const l = Math.ceil(cx.measureText(mot).width) + 6; cx.font = avant; return l; };
+function etiquetteDe(mot, large) {
+  const cle = mot + taille.dpr;
+  let im = etiquettes.get(cle);
+  if (!im) {
+    im = document.createElement('canvas'); const g = im.getContext('2d'), d = taille.dpr;
+    im.width = Math.ceil(large * d); im.height = Math.ceil(EQUIPIER.haut * d);
+    g.setTransform(d, 0, 0, d, 0, 0); g.font = EQUIPIER.police; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 3.5; g.strokeStyle = COULEURS.contour; g.strokeText(mot, 3, EQUIPIER.haut / 2); g.fillStyle = COULEURS.blanc; g.fillText(mot, 3, EQUIPIER.haut / 2);
+    if (document.fonts.check(EQUIPIER.police)) etiquettes.set(cle, im);   // la police pas encore là : on repeindra
+  }
+  return im;
+}
+/* Ton club a la rondelle : son porteur, ou elle est libre depuis peu et il l'avait. */
+function clubEnPossession(now) {
+  const q = etat.rondelle.porteur, eq = q && etat.patineurs.find(s => s.id === q)?.equipe;
+  if (eq) possession = { eq, t: now };
+  return now - possession.t < EQUIPIER.garde ? possession.eq : null;
+}
 /*
  * LE JOUEUR DESSINÉ, en mètres à l'échelle de la caméra, avant `GROSSEUR` (le sprite : 32 pixels au-dessus des patins, `ANCRE` de js/sprites.js ;
  * une constante, pas le sprite lui-même : un autre dessin des patineurs garde la même place) : le haut du casque, la
@@ -4666,7 +4695,10 @@ function boite(xs, ys, zs) {
  */
 function nomsSurLaGlace(now) {
   nomsPoses = []; nomsSansPlace = []; obstaclesDesNoms = null;
-  if (!nomsAMontrer.size || etat.arret || enReprise()) return;
+  const eqA = etat.match && !etat.arret && !etat.mej && !enReprise() && !cinema ? clubEnPossession(now) : null, avec = etat.humains.includes(eqA);
+  const dt = now - equipiersVus; equipiersVus = now; equipiersPoses = [];
+  if (!avec) equipiers.clear();
+  if (!nomsAMontrer.size && !avec || etat.arret || enReprise()) return;
   const { w, h, dpr } = taille, res = reserveDroite(), R = etat.rondelle, r = ecran(R.x, R.y, R.z || 0);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const curseurs = etat.humains.map(eq => etat.patineurs.find(q => q.id === etat.controles[eq])).filter(q => q && q.surGlace).map(q => {
@@ -4713,6 +4745,24 @@ function nomsSurLaGlace(now) {
     if (s.badge) { cx.font = BADGE_POLICE; cx.fillText(s.badge, b.x0 + 5, b.y0 + 9); cx.font = NOM_POLICE; }
     cx.fillText(mot, b.x0 + 5 + bw, b.y0 + 8);
     cx.globalAlpha = 1;
+  }
+  if (avec) nommerLesEquipiers(eqA, O, libre, dt, w - res, h);
+}
+function nommerLesEquipiers(eq, O, libre, dt, w, h) {
+  const radar = carreDuRadar()?.cadre;
+  for (const s of etat.patineurs) {
+    const lui = s.equipe === eq && O.joueurs.find(j => j.id === s.id);
+    if (!lui || Object.values(etat.controles).includes(s.id) || nomsPoses.some(n => n.id === s.id)) { equipiers.delete(s.id); continue; }
+    const mot = s.nom.toUpperCase(), lw = largeurDe(mot), lh = EQUIPIER.haut, m = (lui.x0 + lui.x1) / 2, E = equipiers.get(s.id) || { place: 0, alpha: 0 };
+    const places = [[m - lw / 2, lui.y1 + 1], [m - lw / 2, lui.y0 - 2 - lh], [lui.x1 + 2, lui.y1 - lh], [lui.x0 - 2 - lw, lui.y1 - lh]].map(([x, y]) => ({ x0: x, y0: y, x1: x + lw, y1: y + lh }));
+    const va = b => b.x0 >= 4 && b.y0 >= 4 && b.x1 <= w - 4 && b.y1 <= h - 4 && libre(b) && !(radar && seCroisent(b, radar)) && !equipiersPoses.some(o => seCroisent(b, o)) && !O.joueurs.some(j => (j.id === s.id ? seCroisent(b, j.tete) : seCroisent({ x0: b.x0 - EQUIPIER.loin, y0: b.y0 - EQUIPIER.loin, x1: b.x1 + EQUIPIER.loin, y1: b.y1 + EQUIPIER.loin }, j)));
+    const place = va(places[E.place]) ? E.place : places.findIndex(va);
+    if (place < 0) { equipiers.delete(s.id); continue; }
+    const alpha = place === E.place ? Math.min(1, E.alpha + dt / EQUIPIER.fondu) : 0, b = places[place];
+    equipiers.set(s.id, { place, alpha });
+    equipiersPoses.push({ ...b, id: s.id, mot });
+    const im = etiquetteDe(mot, lw);
+    cx.globalAlpha = alpha; cx.drawImage(im, Math.round(b.x0 * taille.dpr) / taille.dpr, Math.round(b.y0 * taille.dpr) / taille.dpr, im.width / taille.dpr, im.height / taille.dpr); cx.globalAlpha = 1;
   }
 }
 /* Le radar : toute la glace, en petit, dans le coin du bas à droite (du haut, au doigt) ; debout ou couchée, comme l'écran. */
@@ -4796,7 +4846,7 @@ function mesurerLEcran(entrees = null) {
     anneau: (pc => ({ x0: pc.x - 48, y0: h - pc.bas - 48, x1: pc.x + 48, y1: h - pc.bas + 48 }))(pouce()),
     cercleMej: cercleVu, mejFin: derniereMej,
     arret: !!etat.arret, seul: (p => !!p && enEchappee(etat, p))(etat.patineurs.find(p => p.id === R.porteur)), actif: etat.controles[etat.humains[0]] || null, porteurId: R.porteur || null, prises: prisesDeLImage,
-    noms: nomsPoses, sansPlace: nomsSansPlace, attendus: [...nomsAMontrer.keys()], obstacles: obstaclesDesNoms,
+    noms: nomsPoses, equipiers: equipiersPoses, enPossession: equipiersVus && possession.eq, sansPlace: nomsSansPlace, attendus: [...nomsAMontrer.keys()], obstacles: obstaclesDesNoms,
     pres: (() => { const q = nomsPoses.map(n => etat.patineurs.find(p => p.id === n.id)).filter(Boolean); return q.some(p => Math.abs(p.x) > LIGNE_BUT - 8 && Math.abs(p.y) < 8); })(),
     porteur: (etat.patineurs.find(p => p.id === R.porteur) || {}).nom || null, barre: (() => { const b = el.querySelector('.sg-porteur'); return b && b.textContent ? { mot: b.textContent, ...rect(b.firstElementChild || b) } : null; })() });
   if (m.length > 4000) m.splice(0, m.length - 4000);
