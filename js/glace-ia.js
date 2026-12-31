@@ -485,7 +485,7 @@ function decider(etat, s) {
     const Gd = etat.gardiens.find(g => g.sens === a && !g.retire);
     const masque = !!Gd && miens.some(m => m !== s && hyp(m.x - Gd.x, m.y - Gd.y) < 3.5 && hyp(m.x - Gd.x, m.y - Gd.y) > GARDIEN.ecranPres
       && Math.abs((Gd.x - s.x) * (m.y - s.y) - (Gd.y - s.y) * (m.x - s.x)) / (hyp(Gd.x - s.x, Gd.y - s.y) || 1) < 0.6);
-    const haut = Gd && (masque || Math.abs(Gd.vy) >= GARDIEN.trous.glisse) ? false : undefined;
+    const haut = !Gd || masque || Math.abs(Gd.vy) >= GARDIEN.trous.glisse ? false : undefined;   // le filet désert : au ras de la glace, de loin le haut passe par-dessus
     return { x: memo.dirX || 0, y: memo.dirY || 0, tir: false, haut };
   }
   memo.tir = null;
@@ -705,9 +705,9 @@ function faireLeTour(etat, s, memo, a, but, u, miens, adv, pression) {
  * plus, à `angle` rad au plus de l'axe du filet, le couloir ouvert (personne à `couloir` m de la ligne, sur ses `jusqua`
  * premiers). Il lance aussi à moins de `pres` m, ou pressé à `presse` m jusqu'à `presseLoin` m. Le coin : à `coinProf` m de
  * la ligne des buts, à plus de `coinLarge` m de l'axe. La charge du tir monte de `chargeMin` à `chargeMax` entre `chargeDe` et
- * `chargeDe` + `chargeSur` m. Aux tirs de barrage, il lance à `barrage` m, chargé de `barrageCharge`.
+ * `chargeDe` + `chargeSur` m. Aux tirs de barrage, il lance à `barrage` m, chargé de `barrageCharge`. Le filet désert, du centre, personne à `vide` m de la ligne.
  */
-const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, barrage: 7.5, barrageCharge: 0.35 };
+const LANCER_IA = { bon: 11, lateral: 8, angle: 0.9, couloir: 1.1, jusqua: 0.75, pres: 6, presse: 2.2, presseLoin: 17, coinProf: 6, coinLarge: 4.5, chargeDe: 4, chargeSur: 14, chargeMin: 0.05, chargeMax: 0.9, barrage: 7.5, barrageCharge: 0.35, vide: 1 };
 // Près du filet, elle ne monte pas à `POIGNET.a` (js/physique.js) : c'est le poignet, sans charge ; de loin, le frappé.
 const chargeDuTir = dBut => clamp((dBut - LANCER_IA.chargeDe) / LANCER_IA.chargeSur, LANCER_IA.chargeMin, LANCER_IA.chargeMax);
 /*
@@ -896,6 +896,9 @@ function avecLaRondelle(etat, s, memo, a, but, u, miens, adv, M) {
     memo.dirX = e.x; memo.dirY = e.y;
     return e;
   }
+  // LE FILET DÉSERT (JP, 30 déc. 2026) : passé le centre (avant, ce serait un dégagement refusé), la ligne libre jusqu'au filet, il
+  // tire. Avant, il entrait, cyclait et cherchait l'enclave comme si le gardien y était.
+  if (filetVide(etat, a) && u(R.x) > 0.5 && u(lame(s).x) < LIGNE_BUT - 0.05 && couloirOuvert(R.x, R.y, but.x, but.y, adv, LANCER_IA.vide)) return charger(memo, s, but, a, chargeDuTir(dBut), etat);
   // LE JEU DESSINÉ (`JEUX`), choisi en entrant ; la rondelle ressortie ou à l'autre club, il s'oublie.
   const E = etat.equipes[s.equipe]; etat.equipes[autre(s.equipe)].jeu = null;
   if (u(etat.rondelle.x) < BLEUE) E.jeu = null;
@@ -1224,7 +1227,7 @@ export function valeursDe(etat, s, but, a, u, miens, adv, voit = v => v) {
 }
 function juger(etat, s, memo, a, but, u, miens, adv, c) {
   const M = etat.match, V = VALEUR;
-  if (!c || c.feinte || (M && (M.ronde || M.reste < 3)) || u(etat.rondelle.x) < BLEUE + 0.3 || u(s.x) < BLEUE) return c;
+  if (!c || c.feinte || (c.tir && filetVide(etat, a)) || (M && (M.ronde || M.reste < 3)) || u(etat.rondelle.x) < BLEUE + 0.3 || u(s.x) < BLEUE) return c;
   // sa lecture tient `lit` s : il ne change pas d'idée à chaque pas
   if (!(memo.lu && memo.lu.fin > etat.t)) memo.lu = { fin: etat.t + V.lit, vu: {} };
   const oeil = (coteDe(s, 'jeu') * 2 + coteDe(s, 'tir')) / 3, flou = V.flou[0] + (V.flou[1] - V.flou[0]) * clamp((20 - oeil) / 16, 0, 1);
@@ -1244,6 +1247,7 @@ function juger(etat, s, memo, a, but, u, miens, adv, c) {
   return c;
 }
 
+const filetVide = (etat, a) => !!etat.match && etat.gardiens.some(g => g.sens === a && g.retire);
 /* Tenir le tir le temps de la charge, puis lâcher (la visée assistée fait le reste ; le bâton choisit le coin). */
 /*
  * LE COIN DE L'IA (la visée légèrement assistée, `VISEE`, js/physique.js ; 18 déc. 2026) : le même bâton que toi, penché de
@@ -1257,9 +1261,10 @@ function charger(memo, s, but, a, part, etat) {
   const coin = etat.de() < TIR_IA.ouvert ? ouvert : -ouvert;
   // Le bâton penché vers un coin, par rapport à la ligne du filet : la composante en travers choisit où.
   const dx = but.x - s.x, dy = but.y - s.y, d = hyp(dx, dy) || 1;
-  const k = etat.de() < TIR_IA.coin ? a * coin * TIR_IA.penche : 0;   // le bâton droit, le milieu du côté ouvert ; penché, le coin
+  const k = Gd && etat.de() < TIR_IA.coin ? a * coin * TIR_IA.penche : 0;   // le bâton droit, le milieu du côté ouvert ; penché, le coin ; le filet désert, le milieu
   const x = dx / d - dy / d * k, y = dy / d + dx / d * k, m = hyp(x, y) || 1;
   memo.tir = { reste: part * BATON.charge + 0.02, x: x / m, y: y / m };
+  if (!Gd) { memo.dirX = x / m; memo.dirY = y / m; }   // hors de leur zone, le tir part où pointe le bâton au lâcher : au filet désert, pas au coin
   return { x: x / m, y: y / m, tir: true };
 }
 

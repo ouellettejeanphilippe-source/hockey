@@ -507,8 +507,16 @@ const TAMPON_GESTE = 0.12;   // s : ta mise en échec ou ton harpon un peu trop 
  */
 export const PUNITION = { part: 0.2, majeure: 2.5 };   // `part` : JP, 19 déc. 2026, sur carte : « 24 s, 1/5 » (31 % des avantages convertis ; 1/10 en donnait 16 %)
 export const mineure = M => M.duree * PUNITION.part;
+/*
+ * LE FILET DÉSERT DE L'IA (JP, 30 déc. 2026 : *Trop tôt, le remet pas*). Il sortait à 90 s de jeu, sans suivre la période : à 15:00
+ * au cadran dans une période de 2 min, et ne revenait qu'à égalité. `depuis` : le temps du cadran, en part de la période, mené d'un
+ * but (2:30 sur 20:00) ou de deux (3:30), jamais moins de `plancher` s de jeu, le temps d'une attaque ; à trois, c'est perdu.
+ * `garde` : la mise en jeu chez lui, il reste au filet tant qu'il a cette part de sa fenêtre devant lui.
+ */
+export const DESERT = { depuis: [0, 0.125, 0.175], plancher: 12, garde: 1 / 3 };
+const fenetreDuDesert = (M, ecart) => (DESERT.depuis[ecart] ? Math.max(DESERT.plancher, DESERT.depuis[ecart] * M.duree) : 0);
 export const MATCH = {
-  periode: 120, prolongation: 120, surglace: 5, surglaceOT: 3, rondesFusillade: 3, retraitGardien: 90, tirDePunition: 12,
+  periode: 120, prolongation: 120, surglace: 5, surglaceOT: 3, rondesFusillade: 3, tirDePunition: 12,
   pauses: { but: 3.5, refuse: 2.5, gel: 1.2, horsjeu: 1.2, degagement: 1.2, punition: 1.5, bagarre: 1.5, periode: 3, fin: 0 },
 };
 
@@ -776,7 +784,7 @@ export function droitSurGlace(etat, eq) {
  * RETIRER LE GARDIEN (un sixième attaquant) : il va au banc tout de suite, le patineur le plus reposé du banc saute sur
  * la glace par la porte ; remis en plein jeu, il attend qu'un patineur sorte par la porte (le lot 3 : il revenait avec
  * les six sur la glace), et à l'arrêt de jeu, il revient tout de suite. L'IA le fait d'elle-même en fin de match quand
- * elle tire de l'arrière (`MATCH.retraitGardien` secondes), et le remet si elle revient à égalité.
+ * elle tire de l'arrière (`DESERT`), et le remet au sifflet (`rentreAuFilet`).
  */
 export function retirerGardien(etat, eq, oui) {
   const Gd = gardienDe(etat, eq);
@@ -791,6 +799,13 @@ export function retirerGardien(etat, eq, oui) {
   if (banc) { const porte = porteDuBanc(eq); banc.surGlace = true; banc.x = porte.x; banc.y = porte.y; banc.vx = 0; banc.vy = 0; banc.cap = -Math.PI / 2; }
 }
 
+/* Au sifflet, le gardien de l'IA rentre : à égalité, à trois buts, ou si la mise en jeu est chez lui et qu'il reste du temps (`DESERT`). */
+function rentreAuFilet(etat, Gd, point) {
+  const M = etat.match, eq = Gd.equipe;
+  if (!M || !Gd.retire || etat.humains.includes(eq)) return false;
+  const fenetre = fenetreDuDesert(M, M.pointage[autre(eq)] - M.pointage[eq]);
+  return !fenetre || point.x * etat.equipes[eq].attaque < -BLEUE && M.reste > fenetre * DESERT.garde;
+}
 /*
  * CHANGER DE GARDIEN : l'auxiliaire entre, le partant va au banc (son nom, son visage, ses paramètres, ses arrêts et
  * ses buts accordés s'échangent ; le gardien sur la glace reste le même objet, à la même place). Une fois par club et par
@@ -3003,7 +3018,7 @@ export function seReplacer(etat) {
   return rendus;
 }
 function placerMiseEnJeu(etat, point, arret = etat.mej) {
-  for (const Gd of etat.gardiens) if (Gd.retour) { Gd.retire = false; Gd.retour = false; }
+  for (const Gd of etat.gardiens) if (Gd.retour || rentreAuFilet(etat, Gd, point)) { Gd.retire = false; Gd.retour = false; }
   let fautif = arret?.fautif;
   if (etat.match && !etat.match.ronde) for (const eq of ['A', 'B']) {
     if (eq === fautif) {
@@ -3430,15 +3445,12 @@ function pas(etat, entrees, ev, aveugles) {
     const perduePres = !R.porteur && hyp(R.vx, R.vy) < 0.5 && hyp(R.x - tireur.x, R.y - tireur.y) > 3;
     if (recule || trop || passee || perduePres) { finDeRonde(etat, false, ev); return; }
   }
-  // L'IA retire son gardien en fin de match quand elle tire de l'arrière, et le remet si elle revient.
+  // L'IA retire son gardien en fin de match quand elle tire de l'arrière (`DESERT`), la rondelle chez l'autre et pas à lui.
   if (M && etat.enJeu && !M.ronde && (etat.tic & 63) === 0) {
     for (const eq of ['A', 'B']) {
       if (etat.humains.includes(eq)) continue;
-      const Gd = gardienDe(etat, eq), a = etat.equipes[eq].attaque;
-      const ecart = M.pointage[autre(eq)] - M.pointage[eq];
-      const veut = M.periode === 3 && !M.prolongation && M.reste < MATCH.retraitGardien && ecart >= 1 && ecart <= 2 && etat.rondelle.x * a > 0;
-      if (veut && !Gd.retire) retirerGardien(etat, eq, true);
-      else if (Gd.retire && ecart <= 0) retirerGardien(etat, eq, false);
+      const p = etat.rondelle.porteur && parId(etat, etat.rondelle.porteur);
+      if (M.periode === 3 && M.reste < fenetreDuDesert(M, M.pointage[autre(eq)] - M.pointage[eq]) && etat.rondelle.x * etat.equipes[eq].attaque > 0 && p?.equipe !== autre(eq)) retirerGardien(etat, eq, true);
     }
   }
   // Les entrées de chacun : l'humain, sinon l'IA.
@@ -3775,7 +3787,7 @@ export function reglesDeLaGlace(touches = TOUCHES_DE_LA_MANETTE) {
     `La rondelle a une hauteur : dans leur zone, le tir monte à ${dec(HAUTEUR.haut, 2)} m. Touché, sans charge, c'est le tir du poignet, à ${kmh(BATON.tirMax * POIGNET.vitesse)} km/h et le plus juste ; tenu plus de ${dec(POIGNET.a * BATON.charge, 2)} s, le frappé, jusqu'à ${kmh(BATON.tirMax)} km/h et plus large ; sur réception, le bouton tenu, en haut. Le gardien tombe en papillon devant un tir bas qu'il voit venir de moins de ${GARDIEN.papillon.pres} m : le bas est fermé, le haut à côté de sa tête passe ${Math.round(GARDIEN.papillon.trou * 100)} % des fois. Encore debout (masqué par un écran, ou les ${dec(GARDIEN.papillon.descente, 2)} s qu'il met à tomber), il ne couvre au ras de la glace que ${Math.round(GARDIEN.papillon.basDebout * 100)} % de sa largeur ; qui glisse de côté, le bas passe ${Math.round(GARDIEN.trous.basGlisse * 100)} % des fois. Ailleurs, le poignet monte à ${dec(BATON.hauteurMin)} m/s, le frappé chargé à ${dec(BATON.hauteurMax)} m/s (±${dec(BATON.ecartHauteur)}). La gravité la ramène, le sol lui rend ${Math.round(RONDELLE.rebondSol * 100)} % ; la barre est à ${dec(FILET.haut, 2)} m, la vitre à ${dec(RONDELLE.vitre)} m (par-dessus, hors jeu) ; une passe dont la ligne est barrée se soulève à ${dec(BATON.soulevee)} m/s ; au sol seulement, elle se prend. Le gardien laisse passer ${Math.round(GARDIEN.trous.haut * 100)} % des tirs dans le coin du haut, ${Math.round(GARDIEN.trous.bas * 100)} % au ras de la glace (${Math.round(GARDIEN.trous.cinq * 100)} % entre les jambières), ${Math.round(GARDIEN.trous.corps * 100)} % sur le corps.`,
     `Le bras levé (le hors-jeu différé), un attaquant dans la zone ne prend la rondelle que s'il la vise : le bâton poussé vers elle, à ${Math.round(VISE.appui * 100)} % au moins, à ${Math.round(VISE.cone * 57.3)}° près. La rondelle hors de la zone et un coéquipier dedans, ta lame ne la ramène pas dans la zone : elle la prend dehors. Hors de la zone d'attaque, le tir part où pointe le bâton : le lancer au fond, le dégagement le long de la bande.`,
     `Un patineur, de l'une ou l'autre équipe, sur la ligne de la rondelle au gardien (à ${dec(GARDIEN.ecranPres)} m de lui ou plus, la rondelle à ${GARDIEN.ecranLoin} m ou plus) fait l'écran : le gardien la voit ${Math.round(GARDIEN.ecran * 1000)} ms plus tard encore. Un tir qui frappe une lame à moins de ${BATON.devant} m du filet dévie (±${Math.round(BATON.devie * 57.3)}°, écart-type) et garde ${Math.round(BATON.garde * 100)} % de sa vitesse.`,
-    `À reculons, la pointe et la poussée valent ${Math.round(PATIN.recul * 100)} %. Le souffle, la jauge sous ton joueur, va de 0 à 100 : une charge en prend ${SOUFFLE.charge}, une feinte ${SOUFFLE.feinte} ; il remonte ${dec(SOUFFLE.delai)} s après, de zéro à cent en ${SOUFFLE.retour} s, jusqu'aux jambes de la présence (au moins ${SOUFFLE.plancher}) ; vidé, ni charge, ni feinte avant ${SOUFFLE.reprise} ; en tournant à vitesse moyenne, les croisés poussent ${Math.round((PATIN.croise - 1) * 100)} % plus fort ; couper sec coûte ${Math.round(PATIN.virage * 100)} % de vitesse par radian ; un patineur plus léger que ${PATIN.masse} kg tourne un peu plus court (${Math.round(PATIN.agilite * 100)} % au plus), un plus lourd frappe plus fort sans patiner moins vite. Un harpon raté par-derrière sur le porteur l'accroche une fois sur ${Math.round(1 / HARPON.trebuche)} : deux minutes, ou un tir de punition sur une échappée. Le gardien se retire pour un sixième attaquant (l'IA, sous ${MATCH.retraitGardien} s, à un ou deux buts) ; une charge contre la bande pèse ${dec(CHUTE.bande)} fois ; une punition ne tombe que sur une charge voulue, le bouton pressé.`,
+    `À reculons, la pointe et la poussée valent ${Math.round(PATIN.recul * 100)} %. Le souffle, la jauge sous ton joueur, va de 0 à 100 : une charge en prend ${SOUFFLE.charge}, une feinte ${SOUFFLE.feinte} ; il remonte ${dec(SOUFFLE.delai)} s après, de zéro à cent en ${SOUFFLE.retour} s, jusqu'aux jambes de la présence (au moins ${SOUFFLE.plancher}) ; vidé, ni charge, ni feinte avant ${SOUFFLE.reprise} ; en tournant à vitesse moyenne, les croisés poussent ${Math.round((PATIN.croise - 1) * 100)} % plus fort ; couper sec coûte ${Math.round(PATIN.virage * 100)} % de vitesse par radian ; un patineur plus léger que ${PATIN.masse} kg tourne un peu plus court (${Math.round(PATIN.agilite * 100)} % au plus), un plus lourd frappe plus fort sans patiner moins vite. Un harpon raté par-derrière sur le porteur l'accroche une fois sur ${Math.round(1 / HARPON.trebuche)} : deux minutes, ou un tir de punition sur une échappée. Le gardien se retire pour un sixième attaquant (l'IA, dans les ${dec(DESERT.depuis[1] * 20)} dernières minutes au cadran, menée d'un but, ${dec(DESERT.depuis[2] * 20)} menée de deux) ; une charge contre la bande pèse ${dec(CHUTE.bande)} fois ; une punition ne tombe que sur une charge voulue, le bouton pressé.`,
     `La lame tient la rondelle du côté de la main du joueur, à ${Math.round(BATON.cote * 100)} cm (un gaucher à gauche, comme la LNH le dit). Le revers — la rondelle de l'autre côté du corps, ou lancée à plus de ${Math.round(REVERS.angle * 57.3)}° du cap vers ce côté — part à ${Math.round(REVERS.tir * 100)} % de la vitesse et ${dec(REVERS.ecart)} fois plus écarté (la passe, ${Math.round(REVERS.passe * 100)} % et ${dec(REVERS.ecartPasse)} fois) ; le tir sur réception ne part que du coup droit. Plus lent que ${kmh(PROTEGE.vitesse)} km/h, un adversaire à ${dec(PROTEGE.pres)} m, le porteur protège : sa lame passe de l'autre côté du corps, et un harpon qui doit passer par son corps réussit ${Math.round(PROTEGE.harpon * 100)} % aussi souvent. Avec la rondelle, la lame part avant le corps : change de direction, elle va tout de suite de ce côté, jusqu'à ${dec(MANIEMENT.portee)} m, pendant que ton joueur tourne avec son erre ; un aller-retour vif de la direction feinte le gardien, qui pousse sur le premier mouvement de la rondelle et ne peut plus revenir (un grand gardien mord moins) ; tout droit, rien ne bouge ; la bouger sous un bâton collé peut la perdre, moins pour un manieur. La feinte déporte la lame de ${dec(FEINTE.ecart)} m pendant ${dec(FEINTE.duree, 2)} s (${dec(FEINTE.repos)} s avant la suivante), et ton joueur de ${dec(FEINTE.pas)} m du même côté. Ce que l'autre fait décide, sans dé : un harpon, un bâton soulevé ou une charge, en cours quand elle part ou lancés pendant elle, ratent, et celui qui s'est commis, à ${FEINTE.pres} m, reste planté ${dec(FEINTE.fige, 2)} s ; le défenseur qui attend n'est pas pris, et son harpon d'après se joue comme sans elle ; le gardien, qui suit la rondelle avec son retard, est emporté de ce côté : ramenée de l'autre, elle y trouve le filet ouvert. La passe laissée, le bâton tiré vers l'arrière : un coéquipier qui te suit, à ${LAISSEE.portee} m au plus et lancé à ${kmh(LAISSEE.suit)} km/h, la trouve à ${dec(LAISSEE.vitesse)} m/s.`,
     `Collé au porteur, de côté (ni devant lui ni dans son dos, à ${dec(LEVE.pres)} m au plus), ${T.harpon} lui soulève le bâton et lui prend la rondelle : sans contact ni punition, ${Math.round(LEVE.force * 100)} % de ce qu'un harpon ouvert réussirait, qu'il protège ou non (le harpon, lui, passe par son corps ${Math.round(PROTEGE.harpon * 100)} % aussi souvent). Un harpon raté a ses fautes, deux minutes : par-derrière sur un porteur lancé à plus de ${kmh(FAUTES.rapide)} km/h, l'accrochage (${Math.round(FAUTES.accroche * 100)} %) ; en fonçant sur lui à plus de ${kmh(FAUTES.fonce)} km/h, le cinglage (${dec(FAUTES.cinglage * 100)} %) ; à travers son corps, le bâton élevé (${Math.round(FAUTES.eleve * 100)} %).`,
     `Passe un défenseur de vitesse, la rondelle sur ta lame : il t'accroche ${Math.round(BATTU.chance * 100)} fois sur 100, plus souvent s'il défend mal. Deux minutes, et tu gardes la rondelle tant qu'ils n'y touchent pas.`,
