@@ -179,18 +179,18 @@ async function mesurer(page, nom, { garde = true } = {}) {
     // Ce qu'on touche tient dans l'écran ; ce qui est dans une boîte qui défile se juge par sa boîte.
     const bords = [...plan.querySelectorAll('[data-a]')].filter(el => !el.disabled && !el.closest('[data-defile]')).map(el => ({ el, b: boite(el) })).filter(({ b }) => b.width > 0 && (b.left < -0.5 || b.top < -0.5 || b.right > L + 0.5 || b.bottom > H + 0.5)).map(({ el }) => el.dataset.a);
     // Un panneau, une boîte ou une rangée de boutons ne passe jamais sous les boutons du bas ni sous les onglets : ce qui déborde se lit à moitié.
-    const dessous = [...plan.querySelectorAll('.rn-cellules, .rn-bas, .rn-onglets')].filter(el => !el.closest('[data-defile]')).map(boite);
+    const sol = plan.querySelector('.rn-pauseur') || plan, dessous = [...sol.querySelectorAll('.rn-bas, .rn-onglets')].filter(el => !el.closest('[data-defile]')).map(boite);
     const sous = p => p.height > 0 && dessous.some(d => d.top > p.top && p.bottom > d.top + 1 && p.left < d.right && p.right > d.left);
     // Ni une cible qu'on touche, où qu'elle soit (une réponse d'histoire dont le texte s'allonge poussait son « Prendre » sous « Plus tard »).
-    // (La pause est par-dessus la scène, pas dessous : ses boutons ne se jugent pas contre le bas qu'elle couvre.)
-    const cibles = [...plan.querySelectorAll('[data-a]')].filter(el => !el.disabled && !el.closest('[data-defile], .rn-bas, .rn-onglets, .rn-pauseur'));
+    // (La pause couvre toute la scène et porte son propre bas : elle se juge à elle seule, ses boutons compris.)
+    const cibles = [...sol.querySelectorAll('[data-a]')].filter(el => !el.disabled && !el.closest('[data-defile], .rn-bas, .rn-onglets'));
     // Ni un texte coupé par son bloc : ce qu'un étal dit sous chaque carte (la réponse d'une histoire, une pièce, une pochette), la réplique, le fait.
     const coupes = [...plan.querySelectorAll('.rn-etal p, .rn-bulle, .rn-fait .rn-t')].filter(p => p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1).length;
     // Les boîtes qui défilent : chacune dans l'écran, sous l'en-tête ; de côté, seulement celle d'un tableau de stats. Sur un écran
     // très court, ce qui coiffe un tableau défile avec lui : sa boîte se juge alors par le milieu qui la porte.
     const boites = [...plan.querySelectorAll('[data-defile]')], haut = el => el.scrollHeight > el.clientHeight + 1, cote = el => el.scrollWidth > el.clientWidth + 1;
     const portee = b => boites.some(a => a !== b && a.contains(b) && haut(a) && /auto|scroll/.test(getComputedStyle(a).overflowY));
-    const couverts = [...[...plan.querySelectorAll('.rn-panneau, .rn-bas')].filter(el => !el.closest('[data-defile]')), ...[...plan.querySelectorAll('.rn-boite')].filter(b => !portee(b)), ...cibles].map(boite).filter(sous).length + coupes;
+    const couverts = [...[...sol.querySelectorAll('.rn-panneau, .rn-bas')].filter(el => !el.closest('[data-defile]')), ...[...sol.querySelectorAll('.rn-boite')].filter(b => !portee(b)), ...cibles].map(boite).filter(sous).length + coupes;
     const horsPlace = boites.filter(b => { const x = boite(b); return x.height > 0 && ((!portee(b) && (x.top < 53 || x.bottom > H + 0.5 || x.left < -0.5 || x.right > L + 0.5)) || (cote(b) && !b.querySelector('.rn-large'))); }).map(b => b.dataset.defile);
     // Jamais une boîte qui défile de haut en bas dans une autre ; et un milieu qui ne défile pas ne coupe rien de ce qu'il porte.
     const defile = el => /auto|scroll/.test(getComputedStyle(el).overflowY);
@@ -205,7 +205,7 @@ async function mesurer(page, nom, { garde = true } = {}) {
     const tab = plan.querySelector('.rn-boite'), bc = tab && boite(tab), moi = tab && tab.querySelector('.rn-moi'), bm = moi && boite(moi);
     // Une scène neuve ne pose rien au pixel (la jauge du plafond exceptée : sa place vient des données), et son bouton qui avance est dans le bas, à l'écran.
     const coords = fluide ? [...plan.querySelectorAll('[style]')].filter(el => !el.closest('.rn-plaf') && /(^|;)\s*(left|right|top|bottom|inset)\s*:/.test(el.getAttribute('style'))).length : 0;
-    const avance = fluide ? [...plan.querySelectorAll('.rn-bt:is(.go, .rn-combat)')].filter(b => { const x = boite(b); return !b.closest('.rn-bas') || x.bottom > H + 0.5 || x.top < 0 || x.right > L + 0.5; }).length : 0;
+    const avance = fluide ? [...plan.querySelectorAll('.rn-bt.go')].filter(b => { const x = boite(b); return !b.closest('.rn-bas') || x.bottom > H + 0.5 || x.top < 0 || x.right > L + 0.5; }).length : 0;
     // L'en-tête dit où tu en es en entier : « Quart I », « Match 2 de 82 » (la revue du 21 déc. 2026 : « QUA… MATCH … » à 320 px).
     const acte = [...plan.querySelectorAll('.rn-hud .rn-acte, .rn-hud .rn-acte small')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim().slice(0, 30));
     // Un bouton se dit au lecteur d'écran en un mot au moins, ou un chiffre (26 déc. 2026 : les têtes à trier disaient « B », « A », « +/− »).

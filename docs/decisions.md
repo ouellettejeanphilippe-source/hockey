@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Le Rogue sur la base commune (31 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*, bouton « Au combat » abricot compris. La moitié des écrans du Rogue était déjà en ardoise ; Ce soir, le quart, le bilan, la pause, les pochettes et la fin restaient bruns, en boîtes et en capitales, avec trois couleurs de bouton. La cause : l'ardoise tenait à une liste d'écrans, et chacun redisait son bouton, son onglet et son panneau. La base est maintenant écrite une fois et ces copies sont parties. Le fond rouge d'un soir de duel est parti aussi : c'est la porte « Leur jeu ce soir » qui annonce le duel. La fiche d'un joueur, partagée avec le 82-0, n'a pas changé.
+
 ### Le « Coup d'œil » des Lignes à la tablette et à l'ordinateur (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Le grand écran n'avait que les rangées : deux trios et demi à la fois, et quatre onglets pour faire le tour du club. Les tuiles du téléphone y sont maintenant d'office, plus grosses, trios à gauche, paires et gardiens à droite, les 23 à l'écran. « Tous les chiffres » ramène les rangées et leurs onglets : rien n'est retiré. JP n'a pas retenu d'ouvrir sur les chiffres.
