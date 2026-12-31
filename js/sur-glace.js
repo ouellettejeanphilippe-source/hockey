@@ -245,6 +245,7 @@ async function chargerLeDessin() {
   if (demande !== demandeDessin) return false;
   if (voulu && !rendu) { lisseRate = true; return true; }
   nouveau = voulu === 2 ? rendu : null;
+  lisse?.fermer();   // celui du menu continuait de peindre ses images pendant le match (dix par image de jeu) si on partait vite
   lisse = voulu === 1 ? rendu : null;
   lisse?.habiller(couleurs);
   return true;
