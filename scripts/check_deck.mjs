@@ -210,24 +210,22 @@ exiger('un but pousse l\'élan vers le club qui marque', buts > 10 && !mal.but.l
     if (M[h].maudites.length === 2) for (const x of M[h].cartesDuSoir) if (assises.includes(x.cle)) fautes.push(`soir ${n} : ${x.cle} joue à une place prise`);
   });
   exiger('chaque maudite prend une place, montrée avant le match, et la carte de cette place ne joue pas', !fautes.length, dire(fautes, '12 soirs à deux maudites'));
-  const M = preparerAuxCartes(rouvrir(soirs[0])), S = M[M.humain], X = M[autre(M.humain)], ceinture = { ...S.ceinture }, mien = S.deck.cartes, ecarts = [];
-  // Leur deck, une carte par situation, pour lire chaque éclaireur.
+  const M = preparerAuxCartes(rouvrir(soirs[0])), S = M[M.humain], X = M[autre(M.humain)], mien = S.deck.cartes, ecarts = [];
+  // Leur deck, une carte par situation, pour lire ce que chacun voit.
   const SEULES = { mene: 'djarena', traine: 'riposte', egal: 'hymne', domine: 'presenceenergie', grostrio: 'hommeconfiance', avantage: 'deviation', desavantage: 'degagement', zone: 'miseenjeu', brasse: 'coudetete', coupdur: 'aumonier', fin: 'couvercle' };
-  const vus = (mot, attendus, { lecture = {}, aide = null, carte = false } = {}) => {
-    M.lecture = { connu: 0, coach: null, ...lecture }; S.ceinture = { ...ceinture, video: 0, eclaireur: 0, ...(aide ? { [aide]: 1 } : {}) }; S.deck.cartes = carte ? [{ id: 'x', cle: 'coachchiffres' }] : mien.filter(x => x.cle !== 'coachchiffres');
+  const vus = (mot, attendus, { lecture = {}, carte = false } = {}) => {
+    M.lecture = { connu: 0, coach: null, ...lecture }; S.deck.cartes = carte ? [{ id: 'x', cle: 'coachchiffres' }] : mien.filter(x => x.cle !== 'coachchiffres');
     const lus = Object.entries(SEULES).filter(([, cle]) => { X.deck.cartes = [{ id: 'y', cle }]; return leursCartesVues(M).length; }).map(([k]) => k);
     if (lus.join() !== Object.keys(SEULES).filter(k => attendus.includes(k)).join() || !deckHtml(M, () => '').includes(`Leur idée ce soir : <b>${IDEES[X.deck.idee].nom.replace('\'', '&#39;')}</b>`)) ecarts.push(`${mot} : ${lus.join(', ') || 'rien'}`);
   };
   vus('personne', []);
-  vus('Le vidéo', ['avantage', 'desavantage'], { aide: 'video' });
-  vus('L\'éclaireur', ['fin'], { aide: 'eclaireur' });
   vus('La Tortue', ['mene', 'traine'], { lecture: { coach: 'tortue' } });
   vus('L\'Aigle', ['zone', 'fin'], { lecture: { coach: 'rapaces' } });
   vus('Le Contremaître', ['brasse', 'zone'], { lecture: { coach: 'profondeur' } });
   vus('un club déjà affronté', ['mene', 'traine', 'egal'], { lecture: { connu: 1 } });
   vus('ton rival déjà affronté', MOMENTS, { lecture: { connu: 2 } });
   vus('Le coach des chiffres', MOMENTS, { carte: true });
-  exiger('leur idée se lit toujours ; leurs cartes, seulement si quelqu\'un les a vues', !ecarts.length, dire(ecarts, 'neuf façons de savoir'));
+  exiger('leur idée se lit toujours ; leurs cartes, seulement si quelqu\'un les a vues', !ecarts.length, dire(ecarts, 'sept façons de savoir'));
 }
 informer('la mesure', `${soirs.length} soirs, graines ${GRAINES.join(', ')}`);
 verdict('Six cartes, une idée');

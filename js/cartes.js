@@ -74,9 +74,8 @@ const icoDeJeu = c => (c.ico ? `<span class="tcj-ico" aria-hidden="true">${c.ico
 const VIGNETTES = {
   essaim: 0, rapaces: 1, tortue: 2, rhinos: 3, souffle: 4, choeur: 5, profondeur: 6, etoiles: 7, tireurs: 8,
   passeurs: 9, gros: 10, lignebleue: 11, manieurs: 12, deuxsens: 13, etouffoir: 14, colsbleus: 15,
-  muraille: 91, video: 16, physio: 17, gardiens: 18, avantage: 19, desavantage: 20, mises: 21, eclaireur: 22,
-  contesteur: 23, motivateur: 24, replacement: 25, defenseurs: 26, habiletes: 27, tableau: 28, medecin: 29,
-  avants: 30, tir: 32, passe: 33, coin: 34, ombre: 35, bloc: 36, mise: 37, ecran: 38, echappee: 39,
+  muraille: 91,
+  tir: 32, passe: 33, coin: 34, ombre: 35, bloc: 36, mise: 37, ecran: 38, echappee: 39,
   policier: 40, vol: 41, reservoir: 42, arret: 43, deuxun: 44, entree: 45, sortie: 46, pointe: 47,
   relais: 48, echecavant: 49, contre: 50, plombier: 51, quatretrios: 52, premiere: 53, chacunmetier: 54,
   coachchiffres: 55, hymne: 56, decalage: 57, bataille: 58, duelcapitaines: 59, gloria: 60, palette93: 61,
@@ -146,7 +145,7 @@ export function carteHtml(c) {
 export function dosDeJeu(c) {
   const k = niveauSur(c.niveau), r = NIVEAUX[k].cadre, genre = GENRES.includes(c.genreCarte) ? c.genreCarte : '';
   return `<div class="choix-option tc tc-${r}${genre ? ` tc-g-${genre}` : ''} lecture" aria-hidden="true"><span class="tc-face au-verso"><span class="carton cs-glace cs-jeu tc-${r}"></span>
-    <span class="carton cs-glace cs-jeu tc-${r} tc-verso">${brille(r) ? '<span class="carton-lueur"></span><span class="carton-cadre"></span>' : ''}<span class="tcv-corps">${vignette({ cle: c.adjoint ? 'banc' : 'mystere' })}<span class="tcv-pied"><b>Cap 82-0</b></span></span></span></span></div>`;
+    <span class="carton cs-glace cs-jeu tc-${r} tc-verso">${brille(r) ? '<span class="carton-lueur"></span><span class="carton-cadre"></span>' : ''}<span class="tcv-corps">${vignette({ cle: 'mystere' })}<span class="tcv-pied"><b>Cap 82-0</b></span></span></span></span></div>`;
 }
 
 /*

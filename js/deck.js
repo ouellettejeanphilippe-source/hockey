@@ -149,7 +149,12 @@ export function suivreLeDeck(M, X) {
     const dit = j.raison ? `Pas jouée : ${j.raison}` : v && v.texte ? v.texte : j.min ? tirsPendant(M, h, j.t, Math.min(t, j.t + j.min)) : j.option.texte;
     return `<div class="pm-grande fam-${CARTES[j.cle].famille}">${visage(j.qui, X.mug)}<div><small>${esc(SITUATIONS_DU_MATCH[j.moment] ? SITUATIONS_DU_MATCH[j.moment].nom : '')} · ta carte</small><b>${esc(CARTES[j.cle].nom)}</b><span>${esc(dit)}</span></div><em class="${v ? v.ton : ''}">${mot}</em></div>`;
   };
-  const deck = M[h].deck, I = IDEES[deck.idee];
+  const deck = M[h].deck, I = IDEES[deck.idee], passifs = M.lignes.filter(l => l.passif);
+  /* Le passif qui vient de partir, le tien ou le leur, deux minutes à la place de l'idée : le visage de celui qui l'a, son nom, ce qu'il fait. */
+  const passif = t => {
+    const l = passifs.filter(x => x.t <= t + 1e-9 && t - x.t < 2).pop();
+    return l ? `<p class="ps-direct${l.cote === h ? '' : ' eux'}">${visage(l.passif.p, X.mug)}<span><b>${esc(l.passif.nom)}</b> ${esc(l.texte.replace(`${l.passif.nom} : `, ''))}</span></p>` : '';
+  };
   const pastille = (x, t, ici) => {
     const L = soir.filter(j => j.cle === x.cle && j.t <= t + 1e-9), parties = L.filter(j => !j.raison && !(j.v && j.fin <= t + 1e-9 && j.v.mot === 'Pas partie')), but = L.some(j => j.v && j.v.mot === 'BUT' && j.fin <= t + 1e-9);
     const mot = but ? 'BUT' : parties.length > 1 ? `✓ ${parties.length}` : parties.length ? '✓' : L.length ? '–' : '·';
@@ -169,7 +174,7 @@ export function suivreLeDeck(M, X) {
     surTemps(t) {
       zone = zone && zone.isConnected ? zone : document.querySelector('#liveModal .live-etat');
       const ici = soir.filter(j => j.t <= t + 1e-9).pop() || null;
-      const html = `${grande(ici, t)}<p class="dk-jauge fam-${I.famille}"><b>${esc(I.nom)}</b> ${esc(ideeLue(M[h], t))}</p><ol class="pm-suite" aria-label="Tes cartes ce soir">${deck.cartes.slice(0, M[h].placesDuSoir).map(x => pastille(x, t, ici && ici.cle === x.cle)).join('')}</ol>${banc(t)}`;
+      const html = `${grande(ici, t)}${passif(t) || `<p class="dk-jauge fam-${I.famille}"><b>${esc(I.nom)}</b> ${esc(ideeLue(M[h], t))}</p>`}<ol class="pm-suite" aria-label="Tes cartes ce soir">${deck.cartes.slice(0, M[h].placesDuSoir).map(x => pastille(x, t, ici && ici.cle === x.cle)).join('')}</ol>${banc(t)}`;
       if (zone && html !== vu) { zone.innerHTML = html; vu = html; }
       return ici && !ici.raison && t < ici.t + ici.min ? h : null;
     },
@@ -177,6 +182,7 @@ export function suivreLeDeck(M, X) {
     lignes: () => M.lignes.flatMap((l, i) => {
       const e = { type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}` };
       if (l.sorte === 'paire') { const c = l.arret.cartes, dit = x => (x.sorte === 'carte' ? `<b>${esc(x.nom)}</b>` : 'sans carte'); return c[h].sorte === 'carte' || c[autre(h)].sorte === 'carte' ? [{ ...e, cote: null, pause: c[h].sorte === 'carte' ? 900 : 0, html: `<b class="live-jeu-mot">🃏 ${esc(l.texte)}</b> Toi : ${dit(c[h])} · eux : ${dit(c[autre(h)])}. ${esc(l.arret.texte || '')}` }] : []; }
+      if (l.passif) return [{ ...e, passif: true, pause: 700, fort: !!l.but, html: `${visage(l.passif.p, X.mug)}<span><b>${esc(l.passif.nom)}</b><span>${esc(l.texte.replace(`${l.passif.nom} : `, ''))}</span></span>` }];
       return l.carte ? [{ ...e, pause: verdictDe(l, h) ? 1100 : 350, fort: !!l.but, html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` }] : [];
     }),
   };
@@ -192,8 +198,10 @@ export function cartonDeFin(A, M, serie = null) {
   const h = M.humain, parCarte = new Map();
   for (const b of M.journal.buts) if (b.cote === h && b.carte && !b.fusillade) parCarte.set(b.carte, [...(parCarte.get(b.carte) || []), b.marqueur]);
   const cartes = [...parCarte].map(([cle, qui]) => `${(CARTES[cle] || {}).nom || cle} (${qui.map(p => (p ? nomCourt(p) : '?')).join(', ')})`);
+  const passifs = M[h].passifsDuSoir.filter(x => x.but).map(x => `${x.nom} (${nomCourt(x.p)})`);
   const j = (A.jetons || 0) + (A.prime || 0);
   const gain = serie ? `La série : ${serie.w}-${serie.l}` : [A.pts ? `+${pluriel(A.pts, 'point')}` : null, j ? `${j > 0 ? '+' : '−'}${Math.abs(j)} jetons` : null].filter(Boolean).join(' · ') || 'Rien au classement';
   return `<div class="live-carton ${A.gagne ? 'gagne' : 'perdu'}" role="status"><b>${A.gagne ? 'Victoire' : 'Défaite'} ${A.gf}-${A.ga}${A.ot ? ' en prolongation' : ''}</b><span>${esc(gain)}</span>`
+    + (passifs.length ? `<span>Tes passifs qui ont marqué : ${esc(passifs.join(' · '))}</span>` : '')
     + `<span>${cartes.length ? `Tes cartes qui ont marqué : ${esc(cartes.join(' · '))}` : 'Aucune de tes cartes n\'a marqué ce soir'}</span></div>`;
 }

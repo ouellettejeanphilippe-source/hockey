@@ -3,8 +3,8 @@
  * ne passe pas d'une run à l'autre : tout repart à zéro*). Sans navigateur : le robot bâtisseur joue deux runs · bêta de suite,
  * par les fonctions de l'écran (scripts/lib/run_robot.mjs), sa collection passée de l'une à l'autre comme le cartable la garde.
  *
- *   une run neuve part sans force à elle : ni charge d'adjoint, ni maudite, ni compte, ni bonus, et le lot de départ au paquet ;
- *   la première run en gagne (ses pochettes, ses gros matchs) et la garde à elle (`R.charges`, `R.maudites`, `R.comptes`,
+ *   une run neuve part sans force à elle : ni maudite, ni compte, ni bonus, et le lot de départ au paquet ;
+ *   la première run en gagne (ses pochettes, ses gros matchs) et la garde à elle (`R.maudites`, `R.comptes`,
  *   `R.bonus`) ; sa collection, gardée puis relue, n'est que l'album et les jetons ;
  *   la seconde run se joue coup pour coup pareil derrière la première et derrière une collection neuve : la même force, le
  *   même paquet, les mêmes résultats.
@@ -17,10 +17,10 @@ import { creerLaRun, figer } from '../js/run.js';
 import { collectionNeuve, relireLaCollection, paquetDeDepart } from '../js/collection.js';
 
 const SOIRS = Number(process.env.SOIRS || 21), GRAINE = Number(process.env.GRAINE || 7), ASSEZ = new Error('assez de soirs');
-const FORCE = ['charges', 'maudites', 'comptes', 'bonus'];
-const vide = R => Object.keys(R.charges || {}).length === 0 && Object.keys(R.maudites || {}).length === 0 && Object.keys(R.comptes || {}).length === 0 && !(R.bonus || {}).plus && !(R.bonus || {}).garantie;
+const FORCE = ['maudites', 'comptes', 'bonus'];
+const vide = R => Object.keys(R.maudites || {}).length === 0 && Object.keys(R.comptes || {}).length === 0 && !(R.bonus || {}).plus && !(R.bonus || {}).garantie;
 const forceDe = R => Object.fromEntries(FORCE.map(k => [k, R[k] || null]));
-const dit = R => `charges ${JSON.stringify(R.charges || {})} · maudites ${JSON.stringify(R.maudites || {})} · comptes ${JSON.stringify(R.comptes || {})} · bonus ${JSON.stringify(R.bonus || {})}`;
+const dit = R => `maudites ${JSON.stringify(R.maudites || {})} · comptes ${JSON.stringify(R.comptes || {})} · bonus ${JSON.stringify(R.bonus || {})}`;
 
 /* Le premier quart d'une run · bêta du bâtisseur, sa collection `J` passée à ses pochettes ; rend la séance au dernier soir. */
 async function premierQuart(graine, J) {
@@ -33,11 +33,11 @@ const parLeCartable = J => relireLaCollection(JSON.parse(JSON.stringify(J)));
 
 /* ---------- une run neuve ---------- */
 const neuve = creerLaRun(DONNEES, { graine: 'force:neuve', coach: { cle: 'tortue' }, cartes: true }).R;
-exiger('une run neuve part sans force : ni charge, ni maudite, ni compte, ni bonus, le lot de départ au paquet',
+exiger('une run neuve part sans force : ni maudite, ni compte, ni bonus, le lot de départ au paquet',
   FORCE.every(k => k in neuve) && vide(neuve) && JSON.stringify(neuve.paquet) === JSON.stringify(paquetDeDepart()), dit(neuve));
 
 /* ---------- deux runs de suite ---------- */
-// Un quart sans gros match gagné ni carte à charges ne donne pas de force (la graine 7, moteur S150) : trois graines au plus, la première qui en donne.
+// Un quart sans gros match gagné ni carte qui grandit ne donne pas de force (la graine 7, moteur S150) : trois graines au plus, la première qui en donne.
 const enCartes = J => Object.values(J.cartes).reduce((a, x) => a + x.n, 0);
 let J, S1, album0;
 for (let g = GRAINE; g < GRAINE + 3 && (!S1 || vide(S1.R)); g++) { J = collectionNeuve(); album0 = enCartes(J); S1 = await premierQuart(g, J); }

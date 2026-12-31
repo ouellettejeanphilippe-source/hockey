@@ -1,5 +1,17 @@
 # Décisions et règles fermes — l'historique complet
 
+### Un passif par joueur, à la place des adjoints (31 déc. 2026)
+
+JP : *Dans rogue, ajouter des passifs à chaque joueur*, *ça pourrait remplacer les adjoints genre*, *chaque catégorie de trait pourrait avoir une douzaine de passifs*, puis sur carte *Oui, choisis par sa vraie saison*, et *soit créatif avec les passifs, pis tu peux même chercher les joueurs par années, ce que les gens disaient ou ce qu'ils ont fait*.
+
+Les adjoints ne changeaient rien : 91 victoires sur 128 avec eux comme sans eux. Un passif est à quelqu'un : on voit son visage, son nom, ce qu'il fait.
+
+**Choisi par un rang, pas par un dé.** Parmi les siens (les snipers de sa saison), la stat où il est le plus haut : l'avantage comparatif de Ricardo. Le même joueur a toujours le même passif et la fiche dit la stat. Une règle de seuils (« plus de 40 buts ») a été écartée : elle donnait le même passif à la moitié d'une catégorie.
+
+**La force est la même pour tous les badges, la fréquence monte.** 97 % des plombiers sont Bronze : une force par palier aurait vidé la catégorie. Un moment rare part plus souvent quand il vient (amincissement de Poisson), pour qu'un passif de fin de match vaille autant qu'un passif d'avantage.
+
+**Les histoires.** 83 exploits d'un joueur et d'une saison, et 9 surnoms, chacun lu dans sa source le 31 déc. 2026, gardée à côté et liée sur la fiche. Une citation ou un exploit sans source n'entre pas.
+
 ### Sur table au téléphone couché, et l'accueil du tournoi (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Couché, la glace faisait 230 px sur 844, et le panneau à côté était surtout vide : une pièce choisie ne montrait que quatre colonnes de sa portée, et les tuiles perdaient les noms. La glace prend maintenant ce que le panneau n'utilise pas. À l'accueil du tournoi, le niveau de l'adversaire passait sous le pli et l'ordinateur laissait la moitié droite vide : les boutons vont à droite, le classement dessous dès 1200 px. La vedette et le gardien d'en face ont leur visage, par le même gabarit que les séries du 82-0 (`hommeEclaireur`, js/util.js).
