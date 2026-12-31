@@ -8,7 +8,7 @@
  */
 import { borne, exiger, informer, verdict } from './verdict.mjs';
 import { SAISON, SERIES, calendrier, classement, formatDesSeries, jouerLeSoir, matchsDe, nouvelleSaison, prochain, relireLaSaison, tirerUnMatch } from '../js/glace-saison.js';
-import { FETE, accrocher, bannieresDe, commencerLaFete, dureeDeLaFete } from '../js/glace-coupe.js';
+import { FETE, accrocher, bannieresDe, commencerLaFete, dureeDeLaFete, rassembler } from '../js/glace-coupe.js';
 import { L as LONG, W, avancer, nouveauMatch } from '../js/physique.js';
 import { shard } from './lib/shards.mjs';
 import { clubDeGlace } from './lib/clubs_glace.mjs';
@@ -86,5 +86,6 @@ console.log('\nLa Coupe (js/glace-coupe.js)');
   const S = { toi: 'MTL', annee: '1976-77', graine: 'g1', fin: { coupe: 'MTL' } }, une = accrocher([], S);
   exiger('une bannière par saison gagnée, pas deux, aucune pour une saison perdue ou en cours', une.length === 1 && accrocher(une, S).length === 1 && !accrocher([], { ...S, fin: { coupe: 'BOS' } }).length && !accrocher([], { ...S, fin: null }).length);
   exiger('… à son club, de la plus vieille à la plus récente', bannieresDe([...accrocher(une, { ...S, annee: '1970-71', graine: 'g2' }), { club: 'BOS', annee: '1971-72' }], 'MTL').map(b => b.annee).join() === '1970-71,1976-77');
+  exiger('… et celles venues d\'un autre appareil s\'ajoutent, chacune une fois', rassembler(une, [...une, { club: 'BOS', annee: '1971-72', graine: 'g3' }, null]).length === 2 && rassembler([], une).length === 1);
 }
 verdict();

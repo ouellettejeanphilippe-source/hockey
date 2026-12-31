@@ -10,6 +10,7 @@
  *   5. ce qu'on joue là-bas arrive ici à l'ouverture du jeu, sans rien toucher ;
  *   6. les deux ont avancé : le menu montre les deux et rien ne s'écrase avant qu'on choisisse ;
  *   7. quitter la page envoie ce qui a bougé ; débrancher oublie le jeton ;
+ *   9. la saison de Sur glace et ses bannières suivent, jamais en coupant un match, et un soir ne compte qu'une fois ;
  *   8. rien ne déborde ni au téléphone ni à l'ordinateur, chaque cible fait 44, aucune erreur de page.
  *
  * La règle elle-même (qui gagne, le réseau qui tombe, une version plus récente) a son juge sans navigateur : `check_synchro`.
@@ -184,6 +185,47 @@ exiger('… fermée, la fenêtre ne garde pas le code (il porte le jeton)', awai
   exiger('un troisième appareil ouvre le lien du code : branché sans rien coller, la sauvegarde reçue, le jeton effacé de l\'adresse', await runsIci(C) === 6 && !C.url().includes('brancher') && !C.url().includes(JETON) && await C.evaluate(() => (localStorage.getItem('cap82_synchro') || '').includes('ghp_')), `${await runsIci(C)} runs ; ${C.url()}`);
   await ctx.close();
 }
+/* ---------- 9 : la saison de Sur glace et ses bannières (JP, 31 déc. 2026, sur carte : « Ta saison sur tous tes appareils ») ---------- */
+{
+  const cl = (p, s) => p.evaluate(x => { const b = document.querySelector(x); if (!b || b.disabled) throw new Error(`pas de bouton ${x}`); b.click(); }, s);
+  const sur = (p, x) => p.waitForSelector(`.sg-accueil[data-pas="${x}"]`, { timeout: 30000 });
+  const glace = async p => { await p.goto(BASE); await p.waitForSelector('[data-menu="glace"]', { state: 'attached' }); await cl(p, '[data-menu="glace"]'); await sur(p, 'menu'); };
+  const tiens = p => p.evaluate(() => (JSON.parse(localStorage.getItem('cap82_glace_saison') || 'null') || { tiens: [] }).tiens.length);
+  const soirs = (p, n) => p.evaluate(async n => {
+    const { jouerLeSoir } = await import('./js/glace-saison.js'), T = JSON.parse(localStorage.getItem('cap82_glace_saison'));
+    for (let i = 0; i < n; i++) jouerLeSoir(T, { pour: 4, contre: 2 });
+    localStorage.setItem('cap82_glace_saison', JSON.stringify(T));
+  }, n);
+  const envoyer = async p => { await p.goto(BASE); await p.waitForSelector('#menuDepart .menu-synchro-corps'); await aJour(p); await geste(p, 'synchroniser').catch(() => {}); await aJour(p); };
+  const prete = { periode: 60, dejaJoue: true, vibration: false, A: { saison: '1976-77', club: 'MTL' }, B: { saison: '1976-77', club: 'BOS' } };
+  await A.evaluate(c => localStorage.setItem('cap82_glace', JSON.stringify(c)), { ...prete, bannieres: [{ club: 'MTL', annee: '1970-71', graine: 'vieille' }] });
+  await B.evaluate(c => localStorage.setItem('cap82_glace', JSON.stringify(c)), { ...prete, A: { saison: '1984-85', club: 'EDM' } });
+  await glace(A); await cl(A, '[data-sg="saison"]'); await sur(A, 'choix'); await cl(A, '[data-sg="commencer-saison"]'); await sur(A, 'saison');
+  await soirs(A, 3); await envoyer(A);
+  await B.goto(BASE); await B.waitForFunction(() => !!localStorage.getItem('cap82_glace_saison'), null, { timeout: 15000 }); await B.waitForLoadState('networkidle');
+  await glace(B); await cl(B, '[data-sg="saison"]'); await sur(B, 'saison');
+  const vu = await B.evaluate(() => ({ texte: document.querySelector('.sg-accueil').innerText, c: JSON.parse(localStorage.getItem('cap82_glace')) }));
+  exiger('la saison commencée au téléphone continue à l\'ordinateur, au même soir, avec ton club et ta vieille bannière', await tiens(B) === 3 && /Match 4/i.test(vu.texte) && vu.c.A.club === 'MTL' && vu.c.avantSaison.A.club === 'EDM' && vu.c.bannieres.length === 1, vu.texte.replace(/\s+/g, ' ').slice(0, 90));
+  await B.screenshot({ path: `${DOSSIER}/essai-synchro-saison.png` });
+  // l'ordinateur est en plein match du 4e soir ; le téléphone le joue et l'envoie
+  await cl(B, '[data-sg="match"]'); await B.waitForSelector('.sg-rideau:not([hidden]) [data-rideau]', { timeout: 30000 }); await cl(B, '[data-rideau]'); await B.waitForTimeout(400);
+  await soirs(A, 1); await envoyer(A);
+  await B.evaluate(() => { globalThis.pasRecharge = true; document.dispatchEvent(new Event('visibilitychange')); });
+  await B.waitForTimeout(1500);
+  exiger('… une saison reçue en plein match attend : la page ne se recharge pas', await B.evaluate(() => globalThis.pasRecharge === true && !!document.getElementById('glaceModal')) && await tiens(B) === 3);
+  await cl(B, '[data-sg="pause"]');
+  await B.evaluate(async () => {
+    const { figer, degeler } = await import('./js/physique.js'), g = JSON.parse(localStorage.getItem('cap82_glace_match')), e = degeler(g.etat, () => ({}));
+    Object.assign(e.match, { periode: 3, reste: 0.5, pointage: { A: 9, B: 1 } }); g.etat = figer(e);
+    globalThis.addEventListener('pagehide', () => localStorage.setItem('cap82_glace_match', JSON.stringify(g)));
+  });
+  await B.goto(BASE); await B.waitForFunction(() => JSON.parse(localStorage.getItem('cap82_glace_saison')).tiens.length === 4, null, { timeout: 15000 }); await B.waitForLoadState('networkidle');
+  await glace(B); await cl(B, '[data-sg="reprendre"]'); await B.waitForSelector('[data-pause="reprendre"]', { timeout: 30000 }); await cl(B, '[data-pause="reprendre"]');
+  await B.waitForSelector('[data-fin="saison"]', { timeout: 60000 });
+  exiger('… et ce soir-là, déjà joué au téléphone, ne compte pas deux fois', await tiens(B) === 4 && /Ta saison a avancé/.test(await B.textContent('[data-fin="saison"]')) && await B.evaluate(() => JSON.parse(localStorage.getItem('cap82_glace_saison')).tiens.every(x => x.bp !== 9)), `${await tiens(B)} soirs`);
+  await B.goto(BASE); await B.waitForSelector('#menuDepart .menu-synchro-corps'); await aJour(B);
+}
+
 await geste(A, 'debrancher');
 exiger('débrancher se confirme (un deuxième toucher)', /Débrancher \?/.test(await A.textContent('#menuDepart [data-synchro="debrancher"]')) && await A.evaluate(() => (localStorage.getItem('cap82_synchro') || '').includes('ghp_')));
 await geste(A, 'debrancher');

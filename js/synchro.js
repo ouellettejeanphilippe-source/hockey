@@ -9,9 +9,13 @@
  * moins. Un navigateur sans `CompressionStream` écrit `cles` tel quel, et ne lit pas `gz` : il le dit, et ne touche à rien.
  *
  * CE QUI SUIT : la run du Rogue, ses médailles et son Club (`cap82_rogue`), le cartable, les parties du 82-0 et de Sur
- * table avec leur index, le palmarès. CE QUI RESTE À L'APPAREIL : les options (le son, la palette), les caches, le jeton,
- * l'affiche de Sur glace et son match qui attend (`cap82_glace`, sa saison `cap82_glace_saison`, `cap82_glace_match` : récrit à chaque sifflet, il
- * mettrait les deux appareils en conflit pour un match qui ne compte pour aucune partie).
+ * table avec leur index, le palmarès, la saison de Sur glace et ses bannières (JP, 31 déc. 2026, sur carte : « Ta saison sur
+ * tous tes appareils » ; `cap82_glace_saison`, écrite une fois par soir joué). CE QUI RESTE À L'APPAREIL : les options (le son, la palette), les caches, le jeton,
+ * l'affiche de Sur glace et son match qui attend (`cap82_glace`, `cap82_glace_match` : récrit à chaque sifflet, il
+ * mettrait les deux appareils en conflit pour un match pas fini).
+ *
+ * LA SAISON DE SUR GLACE NE SE PERD PAS EN ARRIVANT : le jeu ne l'efface jamais, donc une sauvegarde qui ne l'a pas vient d'un
+ * appareil qui ne la connaissait pas encore. On garde celle d'ici, et elle part à la passe d'après.
  *
  * QUI GAGNE (`decider`). Chaque appareil retient l'empreinte de la dernière sauvegarde qu'il a vue pareille des deux côtés
  * (`base`).
@@ -36,7 +40,7 @@ import { plusRecente } from './mise-a-jour.js';
 
 const CLE = 'cap82_synchro', FORMAT = 'cap82-synchro', API = 'https://api.github.com';
 export const FICHIER = 'cap82-sauvegarde.json', ECARTEE = 'cap82-sauvegarde-ecartee.json';
-const SUIVIES = ['cap82_run', 'cap82_beta', 'cap82_rogue', 'cap82_cartable', 'cap82_parties', 'cap82_leaderboard'], PARTIE = 'cap82_partie_';
+const SUIVIES = ['cap82_run', 'cap82_beta', 'cap82_rogue', 'cap82_cartable', 'cap82_parties', 'cap82_leaderboard', 'cap82_glace_saison'], GLACE = 'cap82_glace_saison', PARTIE = 'cap82_partie_';
 const suivie = k => SUIVIES.includes(k) || k.startsWith(PARTIE);
 
 const lireReglage = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null') || {}; } catch { return {}; } };
@@ -78,11 +82,12 @@ function etatLocal() {
 }
 /* Ce qu'une sauvegarde contient, en une ligne : où en est la run, ce que le club a gagné, les parties. Vide : rien n'est joué. */
 export function resumeDe(cles) {
-  const R = json(cles.cap82_run), M = json(cles.cap82_rogue), ix = json(cles.cap82_parties), mots = [];
+  const R = json(cles.cap82_run), M = json(cles.cap82_rogue), ix = json(cles.cap82_parties), S = json(cles[GLACE]), mots = [];
   if (R && Array.isArray(R.matchs) && R.phase !== 'fin') mots.push(R.series ? 'Rogue, en séries' : R.quart ? `Rogue, ${R.matchs.length} match${R.matchs.length > 1 ? 's' : ''} joué${R.matchs.length > 1 ? 's' : ''}` : 'Rogue, au repêchage');
   if (M && (M.runs || M.ecussons)) mots.push(`${M.runs || 0} run${M.runs > 1 ? 's' : ''}, ${M.ecussons || 0} médailles`);
   const n = ix && Array.isArray(ix.parties) ? ix.parties.filter(p => p.resume && !p.resume.vierge).length : 0;
   if (n) mots.push(`${n} partie${n > 1 ? 's' : ''}`);
+  if (S && Array.isArray(S.tiens)) mots.push(S.fin ? `Sur glace, ${S.fin.coupe === S.toi ? 'la Coupe gagnée' : 'saison finie'}` : S.series ? 'Sur glace, en séries' : S.tiens.length ? `Sur glace, ${S.tiens.length} match${S.tiens.length > 1 ? 's' : ''} de saison` : 'Sur glace, saison commencée');
   if (!mots.length && Object.keys((json(cles.cap82_cartable) || {}).joueurs || {}).length) mots.push('un cartable');
   if (!mots.length && (json(cles.cap82_leaderboard) || []).length) mots.push('un palmarès');
   return mots.join(' · ');
@@ -163,12 +168,12 @@ async function ecrireEnLigne(e, id, local, enLigne, fichier = FICHIER) {
   return r.data ? { id: r.data.id } : { erreur: r };
 }
 /*
- * Poser ici la sauvegarde reçue : chaque clé suivie devient la sienne, celles qu'elle n'a pas s'effacent. Tout ou rien : si le
+ * Poser ici la sauvegarde reçue : chaque clé suivie devient la sienne, celles qu'elle n'a pas s'effacent (sauf la saison de Sur glace). Tout ou rien : si le
  * stockage refuse une clé (il est plein), celles d'avant reviennent, et on rend faux.
  */
 function poserIci(cles) {
   const avant = etatLocal().cles;
-  const poser = neuves => { for (const k of Object.keys(etatLocal().cles)) if (!(k in neuves)) localStorage.removeItem(k); for (const [k, v] of Object.entries(neuves)) localStorage.setItem(k, v); };
+  const poser = neuves => { for (const k of Object.keys(etatLocal().cles)) if (!(k in neuves) && k !== GLACE) localStorage.removeItem(k); for (const [k, v] of Object.entries(neuves)) localStorage.setItem(k, v); };
   try { poser(cles); return true; } catch { try { poser(avant); } catch { /* le stockage ne répond plus */ } return false; }
 }
 const MOTS_DU_REFUS = {
@@ -196,7 +201,7 @@ export function etatDeLaSynchro() {
 }
 /*
  * SYNCHRONISER : une passe. `garder` ('ici' ou 'la') tranche un conflit. Rend { etat, mot, conflit } : 'debranchee', 'egale',
- * 'envoyee', 'recue', 'conflit' ou 'erreur'. APRÈS 'recue', QUI APPELLE RECHARGE LA PAGE : la sauvegarde reçue est au
+ * 'envoyee', 'recue', 'conflit', 'attend' ou 'erreur'. `occupe` : un match se joue ici, ce qui arrive attend ('attend'). APRÈS 'recue', QUI APPELLE RECHARGE LA PAGE : la sauvegarde reçue est au
  * stockage, le jeu en mémoire est celui d'avant, et son prochain geste l'écraserait. Une seule passe à la fois : un deuxième
  * appel attend que la première ait fini.
  */
@@ -206,7 +211,7 @@ export function synchroniser(options = {}) {
   file = p.catch(() => {});
   return p;
 }
-async function passe({ garder = null }) {
+async function passe({ garder = null, occupe = () => false }) {
   const e = lireReglage();
   if (!e.jeton) return { etat: 'debranchee', mot: '', conflit: null };
   // Le réglage se relit au moment d'écrire : pendant l'appel à GitHub, le joueur a pu débrancher.
@@ -223,6 +228,11 @@ async function passe({ garder = null }) {
   // `base` ne vaut que pour le Gist où on l'a vue : un autre Gist (un autre compte, un Gist refait) repart de rien.
   const base = e.gist && e.gist === ligne.id ? e.base || null : null;
   let quoi = decider({ ici: local.empreinte, la: distant ? distant.empreinte : null, base, vierge: !resumeDe(local.cles) });
+  // Ici n'a de plus que la saison de Sur glace, que là-bas ne connaît pas : on reçoit le reste sans rien demander.
+  if (quoi === 'conflit' && local.cles[GLACE] && !distant.cles[GLACE]) {
+    const { [GLACE]: _, ...reste } = local.cles, nu = etatDe(reste);
+    if (decider({ ici: nu.empreinte, la: distant.empreinte, base, vierge: !resumeDe(nu.cles) }) === 'recevoir') quoi = 'recevoir';
+  }
   if (garder && quoi !== 'egale' && quoi !== 'creer') quoi = garder === 'ici' ? 'envoyer' : 'recevoir';
   if (quoi === 'egale') return finir('egale', { gist: ligne.id, base: local.empreinte, quand: Date.now() });
   if (quoi === 'creer' || quoi === 'envoyer') {
@@ -232,6 +242,7 @@ async function passe({ garder = null }) {
   const autre = { resume: S.resume || 'Rien de joué', quand: S.maj || 0, appareil: (S.appareil && S.appareil.nom) || 'un autre appareil' };
   if (quoi === 'conflit') return finir('conflit', { gist: ligne.id, conflit: { ici: { resume: resumeDe(local.cles) || 'Rien de joué' }, la: autre } });
   if (typeof S.version === 'string' && plusRecente(S.version, VERSION)) return finir('erreur', { gist: ligne.id, mot: `La sauvegarde en ligne vient de la version ${S.version} du jeu ; ici, c'est la ${VERSION}. Mets cet appareil à jour pour la recevoir.` });
+  if (!garder && occupe()) return { etat: 'attend', mot: '', conflit: null };
   // La sauvegarde d'ici qu'un choix écarte n'a jamais été envoyée : elle part d'abord au Gist, à part, pour qu'on la retrouve.
   if (local.empreinte !== base && resumeDe(local.cles)) { const w = await ecrireEnLigne(e, ligne.id, local, null, ECARTEE); if (w.erreur) return finir('erreur', { ...echec(w.erreur), conflit: e.conflit || null }); }
   if (!poserIci(distant.cles)) return finir('erreur', { gist: ligne.id, mot: 'Le stockage de cet appareil est plein : la sauvegarde en ligne n\'y entre pas.' });
@@ -291,12 +302,13 @@ export function debrancher() { ecrireReglage({ appareil: cetAppareil() }); }
  *     n'en fait pas un par geste.
  * Une passe lit le Gist (une requête), et n'écrit que si ici a bougé : au plus quelques centaines de requêtes à l'heure, loin
  * de ce que GitHub permet (5 000). `recharger` : la sauvegarde reçue est au stockage, le jeu en mémoire est celui d'avant.
+ * `occupe()` : un match de Sur glace se joue, recharger le couperait ; on reçoit une fois le match fini.
  * `dire(r)` : le résultat de chaque passe, pour le menu. Rend la première passe.
  */
 const PAUSE_MS = 10000, AU_PLUS_TARD_MS = 60000, REGARDER_MS = 60000;
-export function suivreLaSynchro({ recharger, dire = () => {} }) {
+export function suivreLaSynchro({ recharger, occupe, dire = () => {} }) {
   let derniere = 0;
-  const passer = async () => { derniere = Date.now(); const r = await synchroniser(); if (r.etat === 'recue') recharger(); else dire(r); return r; };
+  const passer = async () => { derniere = Date.now(); const r = await synchroniser({ occupe }); if (r.etat === 'recue') recharger(); else dire(r); return r; };
   // Un jeton que GitHub refuse ne se réessaie pas tout seul (GitHub bloque qui insiste), ni un conflit que le joueur n'a pas tranché.
   const pret = s => s.branchee && !s.arret && !s.conflit;
   document.addEventListener('visibilitychange', () => {
