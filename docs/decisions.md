@@ -8,6 +8,10 @@ Douze cases indépendantes ne demandent aucun choix : on met la meilleure carte 
 
 Une seule de la même carte : à six places, un doublon ne sert à rien. Le lot de départ a donc quinze cartes différentes, et une pochette n'offre que du neuf.
 
+### L'écran du champion du 82-0 (30 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Gagner la Coupe, le plus gros moment du mode, tenait en une ligne verte et sept pointages sur un écran noir. L'écran porte maintenant l'écusson dans l'or, la fiche des séries, le parcours, les meilleurs joueurs et la finale. Il ne vient que si tu gagnes ; JP n'a pas retenu l'écran de défaite proposé avec.
+
 ### Le bilan de saison du 82-0 sur deux colonnes, à l'ordinateur (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Le bilan faisait quatre écrans de haut en une colonne, avec des barres et des lignes étirées sur toute la largeur. Le rythme et les forces se lisent maintenant ensemble, les douze chiffres tiennent sur deux rangées. En bas de page, les derniers chapitres ne montent pas jusqu'à la barre : l'onglet touché s'allume quand même (« Ton impact » et « Vestiaire » allumaient « Forces »). Le téléphone et la tablette gardent une colonne.

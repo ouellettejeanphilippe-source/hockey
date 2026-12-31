@@ -78,6 +78,7 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Les Lignes et le Classement après la saison** (JP, 30 déc. 2026, *Oui, les deux*) : une tuile par joueur sur tous les écrans, la défense et les gardiens à droite des trios dès 1 300 px, l'écusson sur le coin du visage pour qu'aucun nom ne se coupe, les 23 sans défiler à 1366 × 768 ; le classement coule dans la page ; « Jouer les séries » à côté de la fiche — `smoke`.
 - **L'écran des séries du 82-0 à l'ordinateur** (JP, 30 déc. 2026, *Oui, comme sur l'image*) : le rapport d'éclaireur au complet, le visage de la vedette et du gardien d'en face, les autres séries de la ronde sous les boutons tant que la tienne se joue — `smoke`.
 - **Le bilan de saison du 82-0 à l'ordinateur** (JP, 30 déc. 2026, *Oui, comme sur l'image*) : deux colonnes dès 1 100 px, le rythme à côté des forces, l'année du vestiaire à côté de l'infirmerie ; l'onglet touché s'allume, même en bas de page — `smoke`.
+- **L'écran du champion du 82-0** (JP, 30 déc. 2026, *Oui, comme sur l'image*) : la Coupe gagnée, ton écusson dans l'or, ta fiche des séries, tes séries une à une, tes trois meilleurs pointeurs et ton gardien, la finale match par match ; le bouton à l'écran à toutes les tailles — `smoke`.
 
 ## Le vestiaire au téléphone (29 déc. 2026)
 

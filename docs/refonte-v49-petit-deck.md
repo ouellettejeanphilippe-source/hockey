@@ -57,9 +57,9 @@ Règles défaites, avec le choix de JP : le plan à douze moments (V43 et 30 dé
 
 - `MOMENTS_DU_PLAN`, `momentDuPlan`, `vaAuMoment`, `rangDuMoment` : remplacés par les situations du moteur et la couleur.
 - `CARTE_DU_MOMENT`, `BASES_CHOISIES` : une situation sans carte passe.
-- `planDOffice`, `poserAuPlan`, `completerLePlan` : `deckDOffice` bâtit six cartes ensemble.
+- `planDOffice`, `poserAuPlan`, `completerLePlan` : le deck d'office bâtit six cartes ensemble.
 - `momentsMaudits`, `porteursAuPlan`, `leurCarte`, `PLAN_PARTAGE` : le deck a ses places.
-- `planHtml`, `choixHtml`, `gestesDuPlan`, `suivreLePlan` : l'écran est neuf, `js/deck.js`.
+- `js/plan.js`, `planHtml`, `choixHtml`, `gestesDuPlan`, `suivreLePlan` : l'écran est neuf (le deck).
 - `pm-plan`, `pm-rang`, `pm-quand`, `pm-prise`, `pm-vide`, `pm-sequence` : ses classes.
 
 Ce qui reste, et pourquoi :
