@@ -2589,15 +2589,20 @@ const K_VOLUME_DEF = 0.012;
  *
  *   4. Les SOIRS ORDINAIRES, la robustesse pèse à ROB_ORDINAIRE de son poids
  *      d'un soir éreintant : un club à un écart-type au-dessus de l'autre y
- *      finit mieux de deux et demi pour cent, et laisse moins entrer d'autant.
+ *      finit un peu mieux, et laisse moins entrer d'autant.
  *      Un soir éreintant vaut toujours 1, les séries davantage à chaque ronde.
  *   5. LA DISSUASION : la robustesse d'alignement (celle des durs habillés,
  *      pondérée par la glace de leur trio) protège les coéquipiers — chaque
  *      écart-type réduit les blessures de l'équipe de 1 − e^(−DISSUASION),
  *      dix-huit pour cent. C'est ce qu'un bagarreur fait de plus visible :
  *      les vedettes jouent leurs 82 matchs.
+ *
+ * PROCHE DE LA VRAIE LNH (31 déc. 2026 ; JP, sur carte). `K_ROB` passe de 0,07 à 0,007 : sur 324 clubs simulés, la
+ * Robustesse faisait 43 % de l'effet des avants sur la différence de buts, contre 2 % chez les vrais ; elle en fait 12 %,
+ * et la différence de buts simulée suit mieux la vraie (corrélation 0,82, puis 0,87). Les points 1, 2 et 4 tiennent
+ * toujours, dix fois plus petits. Ce qui reste d'un bâti robuste : les coups (`COUP_JAMBES`) et la dissuasion.
  */
-export const K_ROB = 0.07;
+export const K_ROB = 0.007;
 const ROB_SERIES = 0.15;
 const ROB_BLESSURE = 0.35;
 export const ROB_ORDINAIRE = 0.35;

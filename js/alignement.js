@@ -9,7 +9,7 @@ import { MT } from './charge-table.js';
 import { esc, estD as isD, glyphe, money, nomCourt } from './util.js';
 import { badgesDe, SLOTS, CASES_DE_BASE, casesDuMode, fits, getUnitSynergy, identiteUnite, origineUnite, getPositionPenalty, ADAPT_MATCHS, partDesDeparts, lienDePaire, accordsDeLigne, PALIERS, AGRESSIVITES, agressiviteDeLigne } from './sim.js';
 import { alignementAuMieux, penaliteAffichee } from './impact.js';
-import { cote20 } from './niveaux.js';
+import { ovDe } from './niveaux.js';
 import { glisserDeposer } from './deposer.js';
 import { motDuBadge } from './gerant.js';
 import { couleurVive, fondEquipe, getTeamBand, getTeamLogoHtml } from './logos.js';
@@ -198,7 +198,7 @@ function celluleJoueur(p, s, { ecart, penTag }) {
   })() : '';
   const c = lesCotes(p);
   const cle = chiffreCle(p);
-  const cotes = c ? `<small class="cell-cote" title="${esc(c.map(x => `${x.mot} ${x.v}`).join(' · '))} (cotes sur 20, dans sa saison : un appui, le niveau et le rôle se lisent d'abord)">${c.filter(x => x.cle in COURT_DE_COTE).map(x => `${COURT_DE_COTE[x.cle]} ${x.v}`).join(' · ')}</small>` : '';
+  const cotes = c ? `<small class="cell-cote" title="${esc(c.map(x => `${x.mot} ${x.v}`).join(' · '))} (ses cotes, dans sa saison : un appui, le niveau et le rôle se lisent d'abord)">${c.filter(x => x.cle in COURT_DE_COTE).map(x => `${COURT_DE_COTE[x.cle]} ${x.v}`).join(' · ')}</small>` : '';
   const verdicts = `${marque}${zoneTag(p, true)}${penTag}${traits.length ? `<span class="cell-trait" title="${esc(traits.map(t => t.short || t.nom || '').join(' · '))}">${traits.map(t => t.icon).join('')}</span>` : ''}${departs}`;
   const sec = p.p !== 'G' && cle.u !== 'PTS' ? `<small class="cell-sec" title="Ses points dans sa vraie saison">${displayStats(p).pt} pts · ${displayStats(p).ppgStr.replace('.', ',')}/m</small>` : '';
   // Trois rangées : le rôle et son mot ; le niveau et la zone ; le chiffre clé.
@@ -723,19 +723,19 @@ function forcesDuClub() {
   }
   const parMot = new Map();
   for (const p of pat) for (const c of lesCotes(p) || []) parMot.set(c.mot, [...(parMot.get(c.mot) || []), c.v]);
-  return { sur: 20, lignes: [...[...parMot].map(([mot, l]) => [mot, moyenne(l)]), ['Gardiens', moyenne(gard.map(p => cote20(p, joueursDe(p))).filter(x => x != null))]] };
+  return { sur: 100, lignes: [...[...parMot].map(([mot, l]) => [mot, moyenne(l)]), ['Gardiens', moyenne(gard.map(p => ovDe(p, joueursDe(p))).filter(x => x != null))]] };
 }
-const vedettes = () => signes().map(p => [p, cote20(p, joueursDe(p)) ?? 0]).sort((a, b) => b[1] - a[1] || b[0].$ - a[0].$).slice(0, 3).map(([p]) => p);
+const vedettes = () => signes().map(p => [p, ovDe(p, joueursDe(p)) ?? 0]).sort((a, b) => b[1] - a[1] || b[0].$ - a[0].$).slice(0, 3).map(([p]) => p);
 export function avantSaisonHtml() {
   const unites = new Map();
   for (const s of casesDuMode(G.mode)) if (!G.roster[s.i]) unites.set(uniteNom(s), [...(unites.get(uniteNom(s)) || []), s]);
   const { sur, lignes } = forcesDuClub(), connues = lignes.filter(([, v]) => v != null), top = vedettes();
   const role = s => (s.group === 'G' ? s.role : s.role.replace(uniteNom(s), '').trim());
-  const ton = v => (v / sur >= 0.65 ? 'bon' : v / sur >= 0.45 ? 'moyen' : 'bas');
+  const part = v => (sur === 6 ? v / 6 : (v - 48) / 51), ton = v => (part(v) >= 0.65 ? 'bon' : part(v) >= 0.45 ? 'moyen' : 'bas');   // de 51 à 99 : la barre part du plus bas
   return (unites.size ? `<section class="avs-bloc"><h3>Il te manque</h3><div class="avs-cases">${[...unites].map(([u, l]) =>
       `<button type="button" data-avs-case="${l[0].i}" aria-label="Combler : ${esc(u)}, ${l[0].scratch ? l.length : l.map(role).join(', ')}">${esc(u)}<b>${l[0].scratch ? l.length : l.map(role).map(esc).join(' · ')}</b></button>`).join('')}</div></section>` : '')
     + (connues.length ? `<section class="avs-bloc"><h3>Tes forces<span>moyenne sur ${sur}</span></h3><ul>${connues.map(([mot, v]) =>
-      `<li class="${ton(v)}"><span>${esc(mot)}</span><i style="--part:${Math.round(100 * v / sur)}%"></i><b>${sur === 6 ? v.toFixed(1).replace('.', ',') : Math.round(v)}</b></li>`).join('')}</ul></section>` : '')
+      `<li class="${ton(v)}"><span>${esc(mot)}</span><i style="--part:${Math.round(100 * part(v))}%"></i><b>${sur === 6 ? v.toFixed(1).replace('.', ',') : Math.round(v)}</b></li>`).join('')}</ul></section>` : '')
     + (top.length ? `<section class="avs-bloc"><h3>Tes vedettes</h3><div class="avs-vedettes">${top.map((p, k) => `<button type="button" data-avs-vedette="${k}" aria-label="Sa carte : ${esc(p.n)}">${carteMiniHtml(p)}</button>`).join('')}</div></section>` : '');
 }
 export function brancherAvantSaison(host) {

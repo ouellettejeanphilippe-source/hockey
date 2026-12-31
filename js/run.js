@@ -42,7 +42,7 @@ import { JETONS, habillerLaLigue, editionDansLaLigue, chiffresDuSoirDe, ecussons
 import { REGLES_DU_COACH } from './coachs.js';
 import { MEDAILLES_ACTE, PRIX_PIECE, jeuDuRival, dominanteDe, recompenseDeLElite, perteDeLElite } from './actes.js';
 import { chanceDUnSoir } from './pronostic.js';
-import { groupeDuJoueur as groupeDe, niveauDe, cote20 } from './niveaux.js';
+import { groupeDuJoueur as groupeDe, niveauDe, ovDe } from './niveaux.js';
 import { EDITIONS, NOM_VARIANTE } from './rarete.js';
 import { hache, borne, generateur, matchsPleins } from './util.js';
 
@@ -2252,8 +2252,8 @@ export function retoursDuJour(S) {
  * passent plus : `malusZoneJoueur`) ; `jambes` : sous `CLOCHE.JAMBES` ; `panne` : le doute du moteur (`lanceeDe`), qui lui coûte de la finition ; `mieux` :
  * un réserviste en santé de son groupe, qui jouerait sa case sans y être hors position, le dépasse d'au moins `CLOCHE.MIEUX` à la cote sur 20 (`p`, ce réserviste).
  */
-export const CLOCHE = { JAMBES: 70, POSITION: 2.5, CRANS: 2, MIEUX: 2 }; // POSITION : en points de cote ; l'aile opposée (2) passe, un centre à l'aile (3) et un ailier au centre (5) se disent tant qu'ils ne s'y sont pas faits
-export const coteDe = (S, p) => cote20(p, S.donnees.shard(p.s).players) ?? 0;
+export const CLOCHE = { JAMBES: 70, POSITION: 2.5, CRANS: 2, MIEUX: 5 }; // POSITION : en points de cote ; l'aile opposée (2) passe, un centre à l'aile (3) et un ailier au centre (5) se disent tant qu'ils ne s'y sont pas faits
+export const coteDe = (S, p) => ovDe(p, S.donnees.shard(p.s).players) ?? 0;
 export function ceQuiCloche(S) {
   const T = S.toi, r = S.roster, out = new Map(), sain = p => p && !T.injured.has(p), vu = surveilleDe(activeLineup(T));
   for (const s of HABILLES) {
@@ -2459,7 +2459,7 @@ export function porteurChezToi(S, cle) {
   if (d.badges) { const p = porteursDe(J, cle)[0]; return p ? un(p, `${nomCourt(p)} · ${badgeDit(p, d.badges)}`) : personne; }
   if (QUI_BADGE[cle]) { const l = J.filter(p => badgesDe(p).some(b => QUI_BADGE[cle].includes(b.cle))); return l.length ? un(l[0], `${nomCourt(l[0])} · ${badgeDit(l[0], QUI_BADGE[cle])}${l.length > 1 ? ` (et ${l.length - 1} autre${l.length > 2 ? 's' : ''})` : ''}`) : personne; }
   if (['duelcapitaines', 'discours'].includes(cle)) { const [c] = lettresDe(J); return c ? un(c, `${nomCourt(c)}, ton capitaine`) : personne; }
-  if (d.gardien || /gardien/.test(d.qui || '')) { const g = J.filter(p => p.p === 'G').sort((a, b) => (cote20(b) || 0) - (cote20(a) || 0))[0]; return g ? un(g, `${nomCourt(g)}, ton gardien`) : personne; }
+  if (d.gardien || /gardien/.test(d.qui || '')) { const g = J.filter(p => p.p === 'G').sort((a, b) => (ovDe(b) || 0) - (ovDe(a) || 0))[0]; return g ? un(g, `${nomCourt(g)}, ton gardien`) : personne; }
   if (cle === 'europeens') return compte(J.filter(europeen), 'Européen', 'Européens') || personne;
   if (cle === 'vieuxrouteurs') return compte(J.filter(p => (origineDe(p) || {}).carriere >= 1000), 'vétéran', 'vétérans') || personne;
   if (cle === 'demonblond') return compte(J.filter(p => p.p !== 'G' && p.p !== 'D' && Math.floor((parseInt(p.s) || 0) / 10) * 10 === 1970), 'attaquant des années 1970', 'attaquants des années 1970') || personne;

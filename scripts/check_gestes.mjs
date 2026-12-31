@@ -12,7 +12,7 @@
  *   4b. les minutes de chacun : un club fait 300 minutes de patineurs moins celles où il tue une punition, toutes à des
  *      habillés ; chaque match sans tirs de barrage a un but gagnant, un seul ;
  *   4. un lancer bloqué blesse : au moins une blessure « au pied » dans la saison, et les matchs-hommes perdus par club
- *      restent ceux de la vraie LNH (180 à 220 ; de 120 à 280 ici) — le bloc choisit qui se blesse, pas combien ;
+ *      restent ceux de la vraie LNH (180 à 220 ; de 120 à 280 ici, en moyenne sur cinq saisons) — le bloc choisit qui se blesse, pas combien ;
  *   5. l'estimation d'un geste (`zGeste`) est finie pour tout patineur, mesuré ou pas.
  *
  *   node scripts/check_gestes.mjs
@@ -22,12 +22,14 @@ import { equipeReelle } from './lib/vestiaires.mjs';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 
 const CLUBS = [['1985-86', 'MTL'], ['1985-86', 'EDM'], ['1995-96', 'DET'], ['1995-96', 'COL'], ['2005-06', 'CAR'], ['2005-06', 'OTT'], ['2015-16', 'PIT'], ['2015-16', 'SJS']];
-const equipes = CLUBS.map(([s, tag]) => {
+const SAISONS = 5;
+const clubs = () => CLUBS.map(([s, tag]) => {
   const ps = equipeReelle(s, tag).flat().map(x => ({ ...x }));
   ps.forEach(registerHiddenRatings);
   return createTeam(`${tag} ${s}`, tag, autoRoster(ps), { season: s });
 });
 const estD = p => p.p === 'D' || p.p === 'LD' || p.p === 'RD';
+const equipes = clubs();
 const L = creerLigue(equipes, 82, { graine: 'gestes' });
 jouerJusqua(L, L.calendrier.length);
 
@@ -83,7 +85,12 @@ const blessures = L.teams.flatMap(t => t.injuriesLog || []);
 const pieds = blessures.filter(b => b.genre === 'pied').length;
 exiger(`un lancer bloqué blesse : au moins une blessure au pied dans la saison (${BLOCS_QUI_BLESSENT} blocs et plus le soir même)`, pieds >= 1, `${pieds} sur ${blessures.length} blessures`);
 // La LNH perd de 180 à 220 matchs-hommes par club et par saison (js/sim.js, BLESSURES_LNH) : la blessure du bloc n'en ajoute pas, elle choisit qui.
-borne('les matchs-hommes perdus par club restent ceux de la vraie LNH', blessures.reduce((a, b) => a + (b.games || 0), 0) / L.teams.length, 120, 280);
+// En moyenne sur `SAISONS` saisons (JP, 31 déc. 2026, sur carte : la même borne) : d'une saison à l'autre, le compte va de 111 à 159.
+const perdus = l => l.teams.flatMap(t => t.injuriesLog || []).reduce((a, b) => a + (b.games || 0), 0) / l.teams.length;
+const saisons = [perdus(L)];
+for (let k = 2; k <= SAISONS; k++) { const l = creerLigue(clubs(), 82, { graine: `gestes-${k}` }); jouerJusqua(l, l.calendrier.length); saisons.push(perdus(l)); }
+borne(`les matchs-hommes perdus par club restent ceux de la vraie LNH, sur ${SAISONS} saisons`, saisons.reduce((a, x) => a + x, 0) / SAISONS, 120, 280);
+informer('saison par saison', saisons.map(x => x.toFixed(0)).join(' · '));
 
 /* ---------- 4b. les minutes de chacun, le but gagnant ---------- */
 let ecartMax = 0, depasse = 0, pleins = 0, minutesHorsAlignes = 0, gagnants = 0, sansBarrage = 0;

@@ -5,7 +5,7 @@
  */
 
 import { loadSeason, state, prefetch } from './data.js';
-import { estD as isD, esc, money, auHasard as rnd, couperLeNom } from './util.js';
+import { estD as isD, esc, money, auHasard as rnd, couperLeNom, surCent } from './util.js';
 import { registerHiddenRatings, retenirMatchsDuShard, nouvelleGraine, getPlayerKey, MUTATIONS, mutationNuit, SITUATIONS, effetDeSituation, SLOTS, fits } from './sim.js';
 import { mesuresDeSaison, getEraSalary, ageAtSeason } from './ratings.js';
 import { motsDeMutationEnChiffres, flechesDe, penaliteAffichee } from './impact.js';
@@ -128,14 +128,13 @@ export const traitsAEdition = (p, rar) => (!rar || rar === rareteJoueur(p) ? tra
  * matchs) abaisse le seuil de « régulier ».
  */
 const niveauJoueur = p => { const e = p && p.s && G.shards.get(p.s); return e ? niveauDe(p, e.players) : -1; };
-/* Sa cote sur 20, dans sa saison (docs/cotes-sur-20.md) : un appui à côté du niveau, ou null (peu joué). */
 const MOT_DE_COTE = { tir: 'Tir', jeu: 'Passes', defense: 'Défense', robustesse: 'Robustesse', avantage: 'Avantage', desavantage: 'Désavantage', arrets: 'Arrêts', charge: 'Charge', presence: 'Présence' };
-/* Ses cotes sur 20, une par chose qu'il fait (`AXES`, js/niveaux.js) : six pour un patineur, trois pour un gardien (pas une cote générale). Null sans saison. */
+/* Ses cotes sur 100, une par chose qu'il fait (`AXES`, js/niveaux.js) : six pour un patineur, trois pour un gardien ; `part`, sa place sur l'échelle, de 0 à 1. Null sans saison. */
 export const lesCotes = p => {
   const e = p && p.s && G.shards.get(p.s);
   if (!e) return null;
   const a = axes20(p, e.players);
-  return a ? AXES[groupeDuJoueur(p)].filter(k => a[k] != null).map(k => ({ cle: k, mot: MOT_DE_COTE[k], v: a[k] })) : null;
+  return a ? AXES[groupeDuJoueur(p)].filter(k => a[k] != null).map(k => ({ cle: k, mot: MOT_DE_COTE[k], v: surCent(a[k]), part: a[k] / 20 })) : null;
 };
 /*
  * LA PASTILLE DE NIVEAU (1.0, les lignes) : ce qui se lit à la place d'une cote

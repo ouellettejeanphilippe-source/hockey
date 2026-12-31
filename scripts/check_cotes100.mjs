@@ -12,6 +12,7 @@
  *   les connus      le Canadien de 1976-77 est le premier de sa saison, les Oilers de 1984-85 dans les deux premiers (JP, 21 déc. 2026) ; le Canadien est
  *                   parmi les cinq premiers de sa décennie, les Oilers tiennent trois des cinq premières places des années
  *                   1980 ; le PP et le PK viennent des unités de ses joueurs (JP, 21 déc. 2026).
+ *   un seul OV      celui d'un joueur à Sur glace est `ovDe` (js/niveaux.js), que le Rogue et le 82-0 montrent (JP, 31 déc. 2026).
  *
  *   node scripts/check_cotes100.mjs      (trois secondes)
  */
@@ -19,8 +20,9 @@ import { exiger, borne, informer, verdict } from './verdict.mjs';
 import fs from 'node:fs';
 import { shard, SAISONS } from './lib/shards.mjs';
 import { copieDeJoueur } from '../js/sim.js';
-import { estD } from '../js/util.js';
-import { alignementDeGlace, lireLAlignement, brutesDuClub, ecartsDuClub, clubSur100, joueurSur100, surCent, CALIBRE, COTES_DU_CLUB, POIDS_OV } from '../js/cotes-sur-100.js';
+import { estD, surCent } from '../js/util.js';
+import { ovDe } from '../js/niveaux.js';
+import { alignementDeGlace, lireLAlignement, brutesDuClub, ecartsDuClub, clubSur100, joueurSur100, lireLeJoueur, CALIBRE, COTES_DU_CLUB, POIDS_OV } from '../js/cotes-sur-100.js';
 
 const jouable = pool => pool.filter(p => p.p === 'F').length >= 9 && pool.filter(estD).length >= 4 && pool.some(p => p.p === 'G');
 const clubs = [];
@@ -63,6 +65,12 @@ const ovJ = joueurs.map(j => j.ov), cotesJ = joueurs.flatMap(j => j.cotes.map(x 
 exiger('chaque cote d\'un joueur est entre 40 et 99', [...ovJ, ...cotesJ].every(x => x >= 40 && x <= 99), `${[...ovJ, ...cotesJ].reduce((a, x) => Math.min(a, x), 99)} à ${[...ovJ, ...cotesJ].reduce((a, x) => Math.max(a, x), 40)}`);   // reduce : un étalement de toutes les cotes dépasse la pile
 const ovJt = ovJ.slice().sort((a, b) => a - b);
 informer('l\'OV des joueurs alignés : 10 %, la médiane, 90 %, le meilleur', [ovJt[Math.floor(ovJt.length * 0.1)], ovJt[Math.floor(ovJt.length / 2)], ovJt[Math.floor(ovJt.length * 0.9)], ovJt[ovJt.length - 1]].join(' · '));
+
+// UN SEUL OV (JP, 31 déc. 2026) : celui de Sur glace est celui de la fiche du Rogue et du 82-0
+{
+  const { players } = shard('1992-93'), autres = players.filter(p => joueurSur100(lireLeJoueur(p, players), p.p === 'G' ? 'G' : estD(p) ? 'D' : 'F').ov !== ovDe(p, players));
+  exiger('l\'OV d\'un joueur est le même dans tous les modes (js/niveaux.js `ovDe`)', autres.length === 0, `${players.length} joueurs, ${autres.length} écarts`);
+}
 
 // MONOTONES : un cran de plus chez un joueur, jamais une cote de moins
 let fautes = 0, essais = 0;

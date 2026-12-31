@@ -335,3 +335,5 @@ export function surLaLigne(px, py, x0, y0, x1, y1, segment = false) {
   if (segment) t = borne(t, 0, 1);
   return { t, ecart: Math.hypot(px - (x0 + t * dx), py - (y0 + t * dy)) };
 }
+/* Une cote sur 20 telle que l'écran la dit : de 51 (un 1) à 99 (un 20). Le moteur, lui, la lit sur 20. */
+export const surCent = x => borne(Math.round(48 + 2.6 * x), 40, 99);

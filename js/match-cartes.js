@@ -135,7 +135,7 @@ const REGLES = () => [
   ...Object.values(RENCONTRES).map(r => `· ${r.texte}`),
   `L'ÉLAN : la barre sous la glace, de −100 à 100. Un but le pousse de ${ELAN.BUT} vers le club qui marque, une punition tuée de ${ELAN.TENU}, une bagarre gagnée de ${ELAN.BAGARRE}, une carte de foule ou de vestiaire de ${ELAN.CARTE}, un coup ou une rondelle gelée de ${ELAN.GEL} ; il perd la moitié de ce qu'il vaut à chaque ${ELAN.DEMI_VIE} minutes de jeu. Le club qui l'a lance jusqu'à ${Math.round(100 * ELAN.TIRS)} % de plus.`,
   `LES JAMBES : une seule barre par joueur, sur 100. Chaque minute de glace en coûte ${String(REGLE.COUT_F).replace('.', ',')} à un attaquant et ${String(REGLE.COUT_D).replace('.', ',')} à un défenseur (moins à un joueur endurant) ; une carte d'effort en coûte ${REGLE.JAMBES_CRAN} par cran. Une unité à bout joue moins bien, et ses joueurs peuvent se blesser.`,
-  'COTE : la valeur d\'un joueur sur 20. NIVEAU : ◆ à ◆◆◆◆◆, celui d\'une carte ; les plus hauts sortent moins souvent des pochettes.',
+  'OV : la valeur d\'un joueur, de 51 à 99. NIVEAU : ◆ à ◆◆◆◆◆, celui d\'une carte ; les plus hauts sortent moins souvent des pochettes.',
 ];
 function reglesHtml() {
   return `<div class="feuille" role="dialog" aria-label="Les règles"><div class="fh"><h3>Les règles</h3><button type="button" class="btn" data-a="fermer">Fermer</button></div><ol class="regles fc">${REGLES().map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>`;

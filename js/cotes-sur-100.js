@@ -7,10 +7,9 @@
  * UN JOUEUR — `lireLeJoueur` lit ce que le moteur de Sur glace reçoit (js/physique.js `parametresDuPatineur` et
  * `parametresDuGardien`) : sa cote générale (le patin : la pointe et le départ), Tir, Jeu, Défense, Robustesse, son poids,
  * les Arrêts d'un gardien ; sans lecture (un joueur qui a peu joué), ce que le moteur prend aussi (8 pour la cote, 10
- * ailleurs). Son OV sur 20 pèse ce que son poste fait, chaque cote à ce qu'elle rapporte dans un match (`POIDS_JOUEUR`, mesuré) ;
- * un gardien, ses Arrêts
- * puis `surCent` : 48 + 2,6 × la cote sur 20, de 51 (un 1) à 99 (un 20) — un régulier ordinaire (10) vers 74, comme une
- * carte de joueur d'EA, où un joueur de la LNH a rarement moins de 60. Ses cotes affichées passent par la même échelle.
+ * ailleurs). Son OV est celui de tous les modes (`ovDe`, js/niveaux.js). Ses
+ * cotes passent par `surCent` (js/util.js) : 48 + 2,6 × la cote sur 20, de 51 (un 1) à 99 (un 20) — un régulier ordinaire (10) vers 74, comme une
+ * carte de joueur d'EA, où un joueur de la LNH a rarement moins de 60.
  *
  * UN CLUB — l'alignement que Sur glace fait jouer (`alignementDeGlace` : trois trios, deux paires, le partant, comme la
  * ligue bâtit ses adversaires, `autoRoster`), chaque trio et chaque paire pesé selon son temps de glace (`POIDS_TRIOS`,
@@ -36,14 +35,14 @@
  * Pur : les joueurs d'une saison (le tableau du shard) et ses stats d'équipe entrent, des nombres sortent ; le même
  * module sert l'écran (js/sur-glace.js), le moteur de Sur glace (les paramètres de chaque joueur) et le juge.
  */
-import { axes20, cote20, niveauDe } from './niveaux.js';
+import { axes20, cote20, niveauDe, ovDe } from './niveaux.js';
 import { getTraits, TRAITS } from './traits.js';
 import { FORCES, traitDeGlace } from './glace-traits.js';
 import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN, badgesDe, profilsDe, PALIERS, copieDeJoueur } from './sim.js';
 import { auBonPoste } from './impact.js';
 import { passesRelatives } from './ratings.js';
 import { statsDeTable } from './table.js';
-import { borne, estD, matchsPleins } from './util.js';
+import { borne, estD, matchsPleins, surCent } from './util.js';
 
 /* ---------- un joueur ---------- */
 /*
@@ -63,11 +62,12 @@ export function traitsDeGlace(p) {
 }
 /** Ce que le moteur de Sur glace lit d'un vrai joueur (js/sur-glace.js le donne à `parametresDuPatineur`). */
 export function lireLeJoueur(p, tous) {
-  if (p.p === 'G') return { arrets: (axes20(p, tous) || {}).arrets || 10, traits: traitsDeGlace(p) };
+  if (p.p === 'G') return { arrets: (axes20(p, tous) || {}).arrets || 10, ov: ovDe(p, tous), traits: traitsDeGlace(p) };
   const ax = axes20(p, tous) || {};
   return {
     cote: (niveauDe(p, tous) >= 0 && cote20(p, tous)) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10,
     avantage: ax.avantage || 10, desavantage: ax.desavantage || 10, poidsLb: p.wgt || null,
+    ov: ovDe(p, tous),   // le chiffre que l'écran montre, le même dans tous les modes ; le moteur ne le lit pas
     traits: traitsDeGlace(p),
     // SA MAIN : la LNH la dit — un défenseur droitier est « RD », un avant lance de « R » ; sans donnée, gaucher.
     main: p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G',
@@ -115,8 +115,6 @@ export function rangDeSaison(p, tous, k) {
 }
 /** Un rapport à la ligue (1 = la moyenne) sur 20 : 10 à la moyenne, 5 points par doublement, de 1 à 20. */
 export const surVingt = r => (r > 0 ? Math.round(Math.max(1, Math.min(20, 10 + 5 * Math.log2(r))) * 10) / 10 : 10);
-/** Une cote sur 20 (1 à 20) sur l'échelle de 100. */
-export const surCent = x => borne(Math.round(48 + 2.6 * x), 40, 99);
 /*
  * CE QUE CHAQUE COTE RAPPORTE, PAR POSTE (JP, 23 déc. 2026 : *l'OV : tout ce qui se joue y pèse, par poste, avec des poids tirés
  * d'une mesure*). scripts/mesure_cotes_glace.mjs : deux clubs pareils, toutes les cotes à 10 sauf une, à un poste, 20 contre 4,
@@ -143,7 +141,6 @@ const OFFENSIVES = ['cote', 'tir', 'finition', 'creation', 'jeu'], DEFENSIVES = 
 const pese = (j, poste, cles) => { const w = POIDS_JOUEUR[poste === 'D' ? 'D' : 'F']; let t = 0, s = 0; for (const k of cles) { t += w[k] * (j[k] ?? 10); s += w[k]; } return t / s; };
 const attaqueDe = (j, poste = 'F') => pese(j, poste, OFFENSIVES);
 const defenseDuJoueur = (j, poste = 'F') => pese(j, poste, DEFENSIVES);
-const ov20 = (j, poste) => (poste === 'G' ? j.arrets : pese(j, poste, [...OFFENSIVES, ...DEFENSIVES]));
 /*
  * L'OV d'un joueur et les cotes qui comptent à son poste (`poste` : 'F', 'D' ou 'G') : { ov, cotes: [[mot, n]…] }. Un avant :
  * Tir, Jeu, Vitesse, Défense ; un défenseur : Défense, Robustesse, Jeu, Vitesse ; un gardien : ses Arrêts (sa fiche : `ficheDuJoueur`).
@@ -152,7 +149,7 @@ export function joueurSur100(j, poste) {
   const cotes = poste === 'G' ? [['ARR', surCent(j.arrets)]]
     : poste === 'D' ? [['DÉF', surCent(j.defense)], ['ROB', surCent(j.robustesse)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)]]
       : [['TIR', surCent(j.tir)], ['JEU', surCent(j.jeu)], ['VIT', surCent(j.cote)], ['DÉF', surCent(j.defense)]];
-  return { ov: surCent(ov20(j, poste)), cotes };
+  return { ov: j.ov ?? surCent(10), cotes };
 }
 /*
  * LA FICHE D'UN JOUEUR (20 déc. 2026 ; JP : *les stats des joueurs plus complètes que les trois côtés, faut passe, etc*,

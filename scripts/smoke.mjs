@@ -1264,7 +1264,7 @@ if (enabled) {
   // La fiche au téléphone (lot 50) : la carte petite, les cotes en barres et les chiffres sans défiler ; la carte touchée grandit, « Verso » montre son dos, « Réduire » la ramène.
   {
     await page.waitForTimeout(400);
-    const lire = () => page.evaluate(() => { const q = s => document.querySelector(`#hockeyCardModal ${s}`), b = s => q(s)?.getBoundingClientRect(); return { carte: Math.round(b('.fc-faces').width), stats: Math.round(b('.stat-grid').bottom), ecran: innerHeight, cotes: [...document.querySelectorAll('#hockeyCardModal .fc-cotes b')].filter(e => e.offsetParent && +e.textContent >= 1 && +e.textContent <= 20).length, dos: !q('.fc-verso').classList.contains('fc-cachee') }; });
+    const lire = () => page.evaluate(() => { const q = s => document.querySelector(`#hockeyCardModal ${s}`), b = s => q(s)?.getBoundingClientRect(); return { carte: Math.round(b('.fc-faces').width), stats: Math.round(b('.stat-grid').bottom), ecran: innerHeight, cotes: [...document.querySelectorAll('#hockeyCardModal .fc-cotes b')].filter(e => e.offsetParent && +e.textContent >= 51 && +e.textContent <= 99).length, dos: !q('.fc-verso').classList.contains('fc-cachee') }; });
     const petite = await lire();
     await cibles44('la fiche du joueur');
     await page.locator('#hockeyCardModal .fc-recto').click();
@@ -2209,7 +2209,7 @@ await page.screenshot({ path: 'scripts/smoke-loto.png', fullPage: false });
 {
   await aller('match');
   const b = await page.evaluate(() => ({ cases: document.querySelectorAll('.avs-cases button').length, forces: [...document.querySelectorAll('.avs-bloc li')].map(l => ({ v: parseFloat(l.querySelector('b').textContent), part: parseFloat(getComputedStyle(l.querySelector('i')).getPropertyValue('--part')) })), vedettes: document.querySelectorAll('.avs-vedettes .carton').length }));
-  if (b.cases || b.forces.length !== 7 || b.forces.some(f => !(f.v >= 1 && f.v <= 20) || Math.abs(f.part / 5 - f.v) > 0.6) || b.vedettes !== 3) errors.push(`le Bureau d'une formation complète : ${JSON.stringify(b)}`);
+  if (b.cases || b.forces.length !== 7 || b.forces.some(f => !(f.v >= 51 && f.v <= 99) || Math.abs(f.part * 0.52 + 48 - f.v) > 1.56) || b.vedettes !== 3) errors.push(`le Bureau d'une formation complète : ${JSON.stringify(b)}`);
   else console.log(`   le Bureau avant la saison : ${b.forces.map(f => f.v).join(' ')} sur 20, ${b.vedettes} vedettes`);
   await sansDebordement('le Bureau avant la saison');
 }
