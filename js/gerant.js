@@ -319,7 +319,7 @@ export function ouvrirChoix(spec) {
          * (`pucesDeFace`) et ce qu'elle fait.
          */
         return carteHtml({
-          cle: esc(o.cle), niveau: o.niveau, i, ico: o.ico, nomHtml: esc(o.nom), typeHtml: esc(typeAvecForme(o.type || '', formeDesMots(o, mots))),
+          cle: esc(o.cle), illustration: 'contrat', niveau: o.niveau, i, ico: o.ico, nomHtml: esc(o.nom), typeHtml: esc(typeAvecForme(o.type || '', formeDesMots(o, mots))),
           texteHtml: o.texte ? esc(o.texte) : '', pucesHtml: pucesDeFace(mots), lecture: !!spec.lecture,
         });
       }).join('')}</div>

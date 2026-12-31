@@ -41,7 +41,7 @@
  *   node scripts/check_physique.mjs
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
-import { BATTU, bleueFermee, cibleDuTir, nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
+import { BATTU, DESERT, bleueFermee, cibleDuTir, nouvelleGlace, nouveauMatch, avancer, remise, empreinte, reglesDeLaGlace, lame, bander, surGlace, droitSurGlace, retirerGardien, parametresDuPatineur, parametresDuGardien, chargeVise, SPECIALES, couvre, chanceDeCouper, POIGNET, chanceDeSautiller, SAUTILLE, porteDuBanc, leveraitLeBaton, DIFFICULTES, L, W, LIGNE_BUT, BLEUE, POINT, FILET, PATIN, FOULEE, BATON, RONDELLE, GARDIEN, CHUTE, MATCH, MEJ, REVERS, PROTEGE, FEINTE, LAISSEE, BANC, JAMBES, HARPON, FAUTES, BAGARRE, LEVE, CELEBRATION, OBSTRUCTION, CONTOUR, DOUBLE, RUDESSE, PLONGE, PLONGEON, PUNITION, PETIT_HARPON, mineure, VISEE_ECHEC, miroirDeBande, SNAP, BOTTE, dansLesPatins, VISEE, PASSE, ECHEC, premiersArrives, ARRIVEE } from '../js/physique.js';
 import { GESTES_GLACE } from '../js/gestes-glace.js';
 import { surLaLigne } from '../js/util.js';
 import { ecranDuJeu, INVITES, choixDeLAffiche } from '../js/sur-glace.js';
@@ -1113,6 +1113,33 @@ const duel = (graine, point, appui, baton, clubs) => {
   exiger('… remis en plein jeu, il attend qu\'un patineur sorte par la porte du banc : jamais six patineurs et lui', attend, `${surGlace(e, 'B').length} B, ${GdB.retire ? 'le filet désert' : 'au filet'}`);
   for (let t = 0; t < 40 && GdB.retire && !e.mej; t += DT) avancer(e, {}, DT);
   exiger('… à l\'arrêt de jeu, le gardien remis revient dans son filet', !GdB.retire && droitSurGlace(e, 'B') === 5 && surGlace(e, 'B').length <= 5, `${surGlace(e, 'B').length} B`);
+}
+{
+  // LE FILET DÉSERT DE L'IA (JP, 30 déc. 2026 : *Trop tôt, le remet pas*) : B mené, la rondelle libre chez A.
+  const mene = (ecart, periode, reste) => {
+    const e = nouveauMatch({ graine: 'desert-ia', A: club('AAA', 100), B: club('BBB', 200), periode, humain: 'A', ia: decisionIA });
+    jouer(e, {}, 0.6); e.mej = null; e.enJeu = true;
+    e.match.periode = 3; e.match.reste = reste; e.match.pointage.A = ecart;
+    const Gd = e.gardiens.find(g => g.equipe === 'B'), a = e.equipes.B.attaque;
+    Object.assign(e.rondelle, { x: a * 12, y: 0, vx: 0, vy: 0, porteur: null });
+    return { e, Gd, a };
+  };
+  const sort = (ecart, periode, min) => { const { e, Gd } = mene(ecart, periode, min * periode / 20 + 1.1); jouer(e, {}, 1); return Gd.retire; };
+  const tot = [120, 180, 300].map(p => [sort(1, p, 5), sort(2, p, 5), sort(3, p, 1), sort(0, p, 1)]), tard = [120, 180, 300].map(p => [sort(1, p, 1.5), sort(2, p, 2.5)]);
+  exiger('l\'IA ne sort pas son gardien à cinq minutes au cadran, ni menée de trois buts, ni à égalité, quelle que soit la durée des périodes', !tot.flat().some(Boolean), JSON.stringify(tot));
+  exiger('… elle le sort à la fin, menée d\'un but ou de deux', tard.flat().every(Boolean), JSON.stringify(tard));
+  const auSifflet = (ecart, ou, reste = 14) => { const { e, Gd, a } = mene(1, 120, reste); retirerGardien(e, 'B', true); e.match.pointage.A = ecart; e.enJeu = false; e.arret = { genre: 'gel', reste: 0.1, point: { x: a * ou * POINT.x, y: POINT.y } }; jouer(e, {}, 0.3); return !!e.mej && !Gd.retire && droitSurGlace(e, 'B') === 5 && surGlace(e, 'B').length === 5; };
+  exiger('au sifflet, l\'IA remet son gardien : menée de trois, à égalité, ou la mise en jeu chez elle avec du temps', auSifflet(3, 1) && auSifflet(0, 1) && auSifflet(1, -1));
+  exiger('… et le laisse au banc quand elle attaque encore, ou à la dernière seconde', !auSifflet(1, 1) && !auSifflet(1, -1, 3));
+  // Devant TON filet désert, l'IA tire du centre, la ligne libre ; avant, elle entrait et cyclait.
+  const { e, a } = mene(0, 120, 14), s = surGlace(e, 'B').find(p => p.poste === 'C');
+  retirerGardien(e, 'A', true);
+  for (const o of e.patineurs) if (o.surGlace && o !== s) Object.assign(o, { x: -a * 14, vx: 0, vy: 0 });
+  Object.assign(s, { x: a * 2, y: 3, cap: a > 0 ? 0 : Math.PI, vx: a * 5, vy: 0 });
+  const l = lame(s); Object.assign(e.rondelle, { x: l.x, y: l.y, vx: 0, vy: 0, porteur: s.id });
+  let ou = null, but = false;
+  for (let t = 0; t < 3 && !but; t += DT) for (const x of avancer(e, {}, DT)) { if (x.type === 'tir' && ou === null) ou = Math.abs(s.x); if (x.type === 'but' && x.equipe === 'B') but = true; }
+  exiger('devant ton filet désert, l\'IA tire de loin, et ça entre', ou !== null && ou < BLEUE && but, `tiré à ${ou === null ? '—' : dec1(ou)} m du centre`);
 }
 {
   // LE TIR DE PUNITION : un harpon raté par-derrière accroche le porteur en échappée. Le dé décide ; sur une série
@@ -3010,7 +3037,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
 {
   const r = reglesDeLaGlace();
   exiger('les règles de la glace se lisent du code', r.length >= 11 && r.every(l => /\d/.test(l)), `${r.length} lignes`);
-  exiger('… et disent les constantes', r.some(l => l.includes(`${Math.round(RONDELLE.masse * 1000)} g`)) && r.some(l => l.includes(`${Math.round(GARDIEN.reaction * 1000)} ms`)) && r.some(l => l.includes(`${PATIN.masse} kg`)) && r.some(l => l.includes('deux minutes')) && r.some(l => l.includes(`${Math.round(MATCH.periode * PUNITION.part)} s de jeu`)) && r.some(l => l.includes(`${Math.round(GARDIEN.trous.haut * 100)} %`)) && r.some(l => l.includes(`${MATCH.retraitGardien} s`)), 'la masse, la réaction, le poids, la punition, les trous, le retrait');
+  exiger('… et disent les constantes', r.some(l => l.includes(`${Math.round(RONDELLE.masse * 1000)} g`)) && r.some(l => l.includes(`${Math.round(GARDIEN.reaction * 1000)} ms`)) && r.some(l => l.includes(`${PATIN.masse} kg`)) && r.some(l => l.includes('deux minutes')) && r.some(l => l.includes(`${Math.round(MATCH.periode * PUNITION.part)} s de jeu`)) && r.some(l => l.includes(`${Math.round(GARDIEN.trous.haut * 100)} %`)) && r.some(l => l.includes(`${dec1(DESERT.depuis[1] * 20)} dernières minutes`)), 'la masse, la réaction, le poids, la punition, les trous, le retrait');
 }
 
 /* ---------- AN et DN en situation (JP, 21 déc. 2026, sur carte : « En situation ») ---------- */

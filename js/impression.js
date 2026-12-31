@@ -1,4 +1,4 @@
-/* Les rectos verticaux. Un fichier par période de deux saisons, puis les deux
+/* Les deux faces des cartes. Un fichier par période de deux saisons, puis les deux
  * PNG de la carte visible. La série habituelle reste en place en cas de panne. */
 import { couperLeNom, esc } from './util.js';
 
@@ -19,8 +19,8 @@ function retenir(cache, cle, charger, limite = Infinity) {
 
 export function impression(c, rang, graine) {
   const an = parseInt(c.saison, 10);
-  if (!(an >= 1970 && an <= 2029) || !c.joueur) return '';
-  const donnees = { an, rang, graine, nom: c.joueur, club: c.equipe, sigle: c.club, encres: c.encres, foyer: c.cadre };
+  if (!(an >= 1970 && an <= 2029) || (!c.joueur && !c.dos)) return '';
+  const donnees = { an, rang, graine, dos: !!c.dos, large: !!c.couchee, nom: c.joueur, club: c.equipe, sigle: c.club, encres: c.encres, foyer: c.couchee ? c.cadreCouche : c.cadre };
   return `<carte-imprimee aria-hidden="true" data-fiche="${esc(JSON.stringify(donnees))}"></carte-imprimee>`;
 }
 
@@ -58,7 +58,7 @@ function encadrement(fiche, couleurs) {
 
 async function peindre(element) {
   const parent = element.parentElement;
-  const { an, rang, graine, nom, club, sigle, encres, foyer } = JSON.parse(element.dataset.fiche);
+  const { an, rang, graine, dos, large, nom, club, sigle, encres, foyer } = JSON.parse(element.dataset.fiche);
   const annee = an - an % 2;
   const liste = await retenir(periodes, annee, async () => {
     const reponse = await fetch(dossier + annee + '.json');
@@ -67,31 +67,47 @@ async function peindre(element) {
   });
   if (!element.isConnected) return;
   const f = choisirDessin(liste, rang, graine, an);
+  const police = (f.labels.find(a => ['last', 'player'].includes(a.key)) || f.labels[0]).font;
+  const charger = a => retenir(polices, a.font, () => chargerPolice(a.font)).catch(() => null);
+  const surface = toile();
+  surface.width = large ? f.height : f.width;
+  surface.height = large ? f.width : f.height;
+  if (dos) {
+    const [cadre, sceau] = await Promise.all([
+      encadrement(f, encres),
+      parent.closest?.('.fc-verso') ? null : retenir(polices, 'sceau', () => chargerImage('img/illustrations/6.webp')).catch(() => null),
+      charger({ font: police }),
+    ]);
+    if (!element.isConnected || element.parentElement !== parent) return;
+    imprimerDos(surface, cadre, an, encres, police, f.name, liste.indexOf(f), parent, sceau);
+    element.imprimee = true;
+    element.replaceChildren(surface);
+    parent.dataset.verso = f.name;
+    return;
+  }
   const photoAction = parent.querySelector('.carton-action');
   const portrait = parent.querySelector('.carton-photo img:not(.carton-action)');
   const ecusson = parent.querySelector('.carton-club img');
-  if (!ecusson || !(photoAction || portrait)) return;
+
   const image = async img => { img.loading = 'eager'; await img.decode(); return img; };
   const [photo, logo, cadre] = await Promise.all([
-    photoAction ? image(photoAction).catch(() => image(portrait)) : image(portrait),
-    image(ecusson), encadrement(f, encres),
-    ...f.labels.map(a => retenir(polices, a.font, () => chargerPolice(a.font))),
+    (photoAction ? image(photoAction).catch(() => image(portrait)) : image(portrait)).catch(() => chargerImage('img/mugs/silhouette.webp').catch(() => null)),
+    image(ecusson).catch(() => null), encadrement(f, encres),
+    ...f.labels.map(charger),
   ]);
   if (!element.isConnected || element.parentElement !== parent) return;
   const [prenom, famille] = couperLeNom(nom);
-  const [equipe, ville] = (club || sigle).replace(/ \(\d{4}-\d+\)$/, '').split(/ de la | de l’| de l'| du | de | d'| d’/);
+  const [equipe, ville] = (club || sigle || '').replace(/ \(\d{4}-\d+\)$/, '').split(/ de la | de l’| de l'| du | de | d'| d’/);
   const tirage = parent.querySelector('.carton-tirage');
   const textes = {
     first: prenom.toUpperCase(), last: famille.toUpperCase(),
     player: f.labels.some(a => a.mixte) ? nom : nom.toUpperCase(),
-    sigle, brand: f.brand, club: club.toUpperCase(), city: (ville || equipe).toUpperCase(),
+    sigle, brand: f.brand, club: (club || sigle || '').toUpperCase(), city: (ville || equipe).toUpperCase(),
     team: equipe.toUpperCase(), pos: parent.querySelector('.carton-pos').textContent,
     edition: tirage?.textContent || parent.querySelector('.carton-imprime').textContent,
   };
-  const surface = toile();
-  surface.width = f.width;
-  surface.height = f.height;
-  composer(surface.getContext('2d'), f, { cadre, photo, logo, textes, couleurs: encres,
+  if (large) paysage(surface, cadre, photo, logo, nom, police, encres, foyer || [.5, .5]);
+  else composer(surface.getContext('2d'), f, { cadre, photo, logo, textes, couleurs: encres,
     foyer: photo === portrait ? [.5, 0] : foyer || f.foyer });
   element.imprimee = true;
   element.replaceChildren(surface);
@@ -103,13 +119,19 @@ if (globalThis.customElements && globalThis.IntersectionObserver) {
     for (const { target, isIntersecting } of entrees) {
       if (!isIntersecting || !target.isConnected) continue;
       proches.unobserve(target);
-      peindre(target).catch(() => { /* Le carton en HTML reste entièrement jouable hors ligne. */ });
+      peindre(target).catch(() => {
+        target.dataset.secours = 'oui';
+        if (target.isConnected) window.addEventListener('online', () => {
+          if (target.isConnected && !target.imprimee) proches.observe(target);
+        }, { once: true });
+      });
     }
   }, { rootMargin: '120px' });
   customElements.define('carte-imprimee', class extends HTMLElement {
     connectedCallback() {
       if (!this.imprimee && this.parentElement) {
         this.parentElement.removeAttribute('data-collection');
+        this.parentElement.removeAttribute('data-verso');
         proches.observe(this);
       }
     }
@@ -244,4 +266,126 @@ function composer(ctx, fiche, { cadre, photo, logo, textes, couleurs = fiche.col
     }
   }
   ctx.restore();
+}
+
+// Le cadre original tourne en paysage. La photo, le nom et le logo restent droits.
+function bord(surface, cadre, fond) {
+  const ctx = surface.getContext('2d');
+  ctx.fillStyle = fond;
+  ctx.fillRect(0, 0, surface.width, surface.height);
+  ctx.save();
+  if (surface.width > surface.height) {
+    ctx.translate(surface.width, 0);
+    ctx.rotate(Math.PI / 2);
+  }
+  ctx.drawImage(cadre, 0, 0);
+  ctx.restore();
+  return ctx;
+}
+
+function encre(fond) {
+  const [r, g, b] = fond.slice(1).match(/../g).map(x => parseInt(x, 16));
+  return r * 3 + g * 6 + b > 1450 ? '#111923' : '#ffffff';
+}
+
+function paysage(surface, cadre, photo, logo, nom, police, couleurs, foyer = [.5, .5]) {
+  const ctx = bord(surface, cadre, couleurs[0]);
+  ctx.fillStyle = couleurs[0];
+  ctx.fillRect(36, 26, 628, 448);
+  if (photo) {
+    const u = photo.naturalWidth || photo.width, v = photo.naturalHeight || photo.height;
+    const k = Math.max(620 / u, 358 / v);
+    const position = (dim, taille, centre) => Math.min(dim - taille, Math.max(0, dim * centre - taille / 2));
+    ctx.drawImage(photo, position(u, 620 / k, foyer[0]), position(v, 358 / k, foyer[1]), 620 / k, 358 / k, 40, 30, 620, 358);
+  }
+  ctx.fillStyle = couleurs[1];
+  ctx.fillRect(40, 388, 620, 6);
+  ctx.fillStyle = encre(couleurs[0]);
+  ctx.font = '49px "' + police + '", sans-serif';
+  ctx.fillText(nom.toUpperCase(), 54, 450, 488);
+  if (logo) {
+    const k = Math.min(88 / logo.width, 66 / logo.height);
+    ctx.drawImage(logo, 603 - logo.width * k / 2, 433 - logo.height * k / 2, logo.width * k, logo.height * k);
+  }
+}
+
+// La bande de collection et les filets entourent la fiche ou le sceau d'une pochette.
+function imprimerDos(surface, cadre, an, couleurs, police, nom, numero, parent, sceau) {
+  const { width: w, height: h } = surface;
+  const epoque = Math.floor((an - 1970) / 10);
+  const papier = ['#f7e8c2', '#fff3db', '#f3f6ff', '#e3eaf0', '#fffefa', '#141e2b'][epoque];
+  const ctx = bord(surface, cadre, papier);
+  const fiche = parent.closest?.('.fc-verso');
+  const bas = numero % 2 === 1, marge = 22 + numero % 4 * 3;
+  const y = bas ? h - 83 : 21;
+  const primaire = couleurs[0], texte = encre(primaire);
+  ctx.fillStyle = papier;
+  ctx.fillRect(marge, 21, w - marge * 2, h - 42);
+  ctx.strokeStyle = primaire;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(marge, 21, w - marge * 2, h - 42);
+  ctx.fillStyle = primaire;
+  ctx.fillRect(marge, y, w - marge * 2, 62);
+  ctx.fillStyle = texte;
+  ctx.font = '34px "' + police + '", sans-serif';
+  ctx.fillText(nom.toUpperCase(), marge + 12, y + 43, w - 2 * marge - 152);
+  ctx.textAlign = 'right';
+  ctx.font = 'bold 25px sans-serif';
+  ctx.fillText(an + '–' + String(an + 1).slice(-2), w - marge - 12, y + 40, 109);
+  ctx.fillStyle = couleurs[1];
+  ctx.fillRect(marge, bas ? y - 5 : y + 62, w - marge * 2, 5);
+  if (fiche) {
+    fiche.style.setProperty('--retrait', (marge + 3) * 100 / w + '%');
+    fiche.style.setProperty('--bande-haute', (bas ? 24 : 88) * 100 / h + '%');
+    fiche.style.setProperty('--bande-basse', (bas ? 88 : 24) * 100 / h + '%');
+    fiche.style.setProperty('--police-serie', '"' + police + '"');
+    fiche.dataset.dessin = numero;
+    fiche.dispatchEvent(new Event('dos-imprime', { bubbles: true }));
+    return;
+  }
+  ctx.translate(w / 2, h / 2 + (bas ? -32 : 32));
+  if (w > h) ctx.scale(.62, .62);
+  ctx.fillStyle = ctx.strokeStyle = encre(papier);
+  ctx.lineWidth = 3;
+  if (sceau && numero !== 0) {
+    // Une vignette neutre propre à la collection, sans dévoiler le joueur.
+    const caseDe = [15, 6, 9, 11, 12, 13, 14, 4, 5, 8][(numero + Math.floor(an / 2)) % 10];
+    ctx.save();
+    ctx.translate(0, -50);
+    ctx.beginPath();
+    if (epoque === 0) ctx.arc(0, 0, 177, 0, Math.PI * 2);
+    else if (epoque === 1) ctx.roundRect(-174, -174, 348, 348, [88, 8]);
+    else if (epoque === 2) {
+      ctx.moveTo(-180, -132); ctx.lineTo(180, -180); ctx.lineTo(180, 132); ctx.lineTo(-180, 180); ctx.closePath();
+    } else if (epoque === 3) {
+      ctx.moveTo(0, 182); ctx.quadraticCurveTo(-175, 105, -175, 0);
+      ctx.lineTo(-175, -161); ctx.lineTo(175, -161); ctx.lineTo(175, 0); ctx.quadraticCurveTo(175, 105, 0, 182);
+    } else ctx.roundRect(-180, -176, 360, 352, epoque === 4 ? 2 : 54);
+    ctx.stroke();
+    ctx.clip();
+    ctx.drawImage(sceau, caseDe % 4 * 256, Math.floor(caseDe / 4) * 256, 256, 256, -183, -183, 366, 366);
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.font = '68px "' + police + '", sans-serif';
+    ctx.fillText('CAP 82–0', 0, 225, 342);
+    ctx.fillRect(-166, 246, 332, 3);
+    return;
+  }
+  ctx.beginPath();
+  ctx.roundRect(-186, -250, 372, 500, epoque < 2 ? 80 : 24);
+  ctx.stroke();
+  for (const cote of [-1, 1]) {
+    ctx.fillRect(-185, cote * 96, 370, 5);
+    for (const x of [-94, 94]) {
+      ctx.beginPath();
+      ctx.arc(x, cote * 168, 47, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillRect(x - 6, cote * 168 - 6, 12, 12);
+    }
+  }
+  ctx.textAlign = 'center';
+  ctx.font = '78px "' + police + '", sans-serif';
+  ctx.fillText('82–0', 0, 52, 310);
+  ctx.font = 'bold 25px sans-serif';
+  ctx.fillText('C  A  P', 0, -39);
 }

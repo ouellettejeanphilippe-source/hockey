@@ -1749,7 +1749,16 @@ a.spin-club:hover { background: var(--fond-2); }
 .carton > * { position: absolute; }
 /* Le dessin imprimé prend la place du recto dès que la photo et les encres sont prêtes.
    Le haut reste réservé aux indications du jeu. */
-.carton > carte-imprimee { inset: 0; pointer-events: none; z-index: 4; }
+:is(.carton, .cc-carte) > carte-imprimee:empty:not([data-secours]) {
+  background: var(--team-band, var(--noir)); box-shadow: inset 0 0 0 1cqw var(--team-stripe, white); z-index: 9;
+}
+:is(.carton, .cc-carte)[data-verso] > carte-imprimee canvas,
+.cc-carte[data-collection] > carte-imprimee canvas { display: block; width: 100%; height: 100%; }
+.cc-carte[data-collection] > :is(.carton-orne, .carton-photo, .carton-nom, .carton-club, .carton-deco),
+[data-verso] > :is(.carton-orne, .carton-deco) { opacity: 0; }
+.cc-carte[data-collection] > :is(.carton-pos, .cj-gemme, .cj-ruban, .carton-tirage, .carton-imprime, .carton-lueur, .carton-cadre, .carton-fini),
+[data-verso] > :is(.carton-lueur, .carton-fini, .carton-cadre) { z-index: 5; --ep: 1cqw; }
+:is(.carton, .cc-carte) > carte-imprimee { inset: 0; pointer-events: none; z-index: 4; }
 .carton[data-collection] > carte-imprimee { background: var(--noir); }
 .carton[data-collection] > carte-imprimee canvas { position: absolute; inset: 6% 0 0; width: 100%; height: 94%; }
 .carton[data-collection] > :is(.carton-orne, .carton-photo, .carton-nom, .carton-club, .carton-deco) { opacity: 0; }
@@ -3386,6 +3395,13 @@ a.spin-club:hover { background: var(--fond-2); }
   padding: var(--esp-2); overflow-y: auto; overscroll-behavior: contain; border-radius: 2.5% / 1.8%; background: var(--v-fond);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--v-encre) 22%, transparent), 0 2px 6px rgba(0, 0, 0, 0.35);
 }
+.fc-verso[data-dessin] .cjv-panneau {
+  inset: var(--bande-haute) var(--retrait) var(--bande-basse); border-radius: 0; box-shadow: none;
+}
+.fc-verso[data-dessin] .cjv-nom { font-family: var(--police-serie), var(--display); font-weight: normal; }
+.fc-verso:is([data-dessin="2"], [data-dessin="5"]) .cjv-table-wrap { border-block: 3px double currentColor; }
+.fc-verso:is([data-dessin="3"], [data-dessin="6"]) .cjv-tete { border-left: 5px solid var(--team-stripe); padding-left: var(--esp-2); }
+.fc-verso:is([data-dessin="4"], [data-dessin="7"]) .cjv-table tbody tr:nth-child(odd) { background: color-mix(in srgb, currentColor 8%, transparent); }
 .cjv-panneau > * { flex-shrink: 0; }
 .fc-verso:is(.tc-rare, .tc-legendaire) { --v-marge: 6%; }
 .fc-verso:is(.tc-peu, .tc-hors) { --para: #b9c6d2; }
@@ -4160,7 +4176,7 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 
 
 /* ---- Une série, en tableau indicateur : deux rangées, les victoires en gros ---- */
-.hub-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--esp-2); }
+.hub-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: var(--esp-2); }
 .hub-serie { border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); overflow: hidden; }
 .hub-serie.toi { border-color: var(--club-vif); }
 .hub-sr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); }
@@ -4173,7 +4189,8 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .hub-sr.win .hub-sr-w { color: var(--or); }
 .hub-serie.grande .hub-sr { padding: var(--esp-3); }
 .hub-serie.grande .hub-sr-w { font-size: var(--t-6); }
-.hub-serie.grande .hub-sr-nom { font-size: var(--t-3); white-space: normal; text-wrap: balance; }
+.hub-serie .hub-sr-nom { white-space: normal; text-wrap: balance; }
+.hub-serie.grande .hub-sr-nom { font-size: var(--t-3); }
 .hub-serie-etat { padding: var(--esp-2) var(--esp-3); border-top: 1px solid var(--filet-2); font: 700 var(--t-2)/1.3 var(--display); color: var(--encre-2); }
 
 /* ---- Ta série en sept cases, puis le rapport d'éclaireur en tableau ---- */
@@ -4800,7 +4817,14 @@ table.tbl tbody tr:last-child td { border-bottom: 0; }
 }
 .cs-glace.cs-jeu::before { background: var(--tc-motif), linear-gradient(color-mix(in srgb, var(--band) 22%, transparent), color-mix(in srgb, var(--band) 6%, transparent)); }
 .cs-jeu .carton-photo::after { display: none; }
-.tcj-art { position: absolute; left: 0; right: 0; top: 15cqw; bottom: 0; display: grid; place-items: center; color: color-mix(in srgb, var(--band) 70%, black); }
+.tcj-dessin { display: block; background-size: 400% 400%; background-repeat: no-repeat; }
+.tcj-art .tcj-dessin { position: absolute; inset: 0; }
+.tcj-dessin > img {
+  width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit;
+  background: linear-gradient(white, color-mix(in srgb, var(--band) 22%, white));
+}
+.tc[data-carte="coach"] .tcj-art { border-radius: 9% 9% 0 0; overflow: hidden; }
+.tcj-art { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: grid; place-items: center; color: color-mix(in srgb, var(--band) 70%, black); }
 .cs-jeu .tcj-art .tc-art-ico { font-size: 30cqw; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
 /* Une carte de jeu garde sa fenêtre à toutes les éditions : son dessin n'est pas une photo qui sort du cadre. */
 .cs-glace.cs-jeu:is(.tc-rare, .tc-legendaire)::before { display: block; }
@@ -4814,6 +4838,13 @@ table.tbl tbody tr:last-child td { border-bottom: 0; }
  */
 .tc-face { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 4.5% / 3.2%; background: none; color: inherit; font: inherit; text-align: inherit; }
 button.tc-face { cursor: pointer; }
+.lecture-du-dos {
+  width: min(86vw, 56dvh, 340px); margin: auto; padding: 0; border: 0;
+  background: transparent; color: var(--blanc); text-align: center; overflow: visible;
+}
+.lecture-du-dos::backdrop { background: color-mix(in srgb, var(--noir-pur) 80%, transparent); }
+.lecture-du-dos > .btn { margin-top: var(--esp-2); min-width: 50%; }
+.lecture-du-dos .tc-texte { flex: none; font-size: var(--t-3); overflow-wrap: anywhere; }
 button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset: 2px; }
 .tc-face.tourne-1 { animation: cj-tourne-1 0.2s ease-in forwards; }
 .tc-face.tourne-2 { animation: cj-tourne-2 0.34s var(--e-ressort); }
@@ -4838,7 +4869,8 @@ button.tc-face:focus-visible { outline: 2px solid var(--choisi); outline-offset:
   background: var(--band); color: var(--ink); clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
   font: 800 6.4cqw/1.05 var(--display); letter-spacing: 0.04em; text-transform: uppercase;
 }
-.tcv-tete > .tcj-ico { flex: none; display: grid; place-items: center; width: 10cqw; height: 10cqw; border-radius: 50%; background: white; font-size: 6.4cqw; box-shadow: 0 0 0 0.8cqw var(--stripe); }
+.tcv-corps > .tcj-dessin { margin: auto 0 0; aspect-ratio: 1; border: 1cqw double var(--band); }
+.tcv-tete > .tcj-dessin { flex: none; width: 17cqw; height: 17cqw; border-radius: 50%; background-color: white; font-size: 6.4cqw; box-shadow: 0 0 0 0.8cqw var(--stripe); }
 .tcv-nom { min-width: 0; overflow-wrap: anywhere; }
 .tcv-pied {
   flex: none; display: flex; justify-content: space-between; gap: var(--esp-2); margin-top: auto; padding-top: 1.4cqw;
@@ -5187,6 +5219,13 @@ table.niv-table { width: 100%; min-width: 520px; border-collapse: collapse; font
 .cal-toi .L { border-color: var(--mauvais); }
 .cal-toi .L b { color: var(--mauvais); }
 .cal-toi .OTL { border-color: var(--encre-3); }
+/* À l'ordinateur, les 82 matchs prennent la page : sept rangées, l'écusson et le pointage deux fois plus gros. */
+@media (min-width: 1000px) and (min-height: 700px) {
+  .cal-toi { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--esp-1); }
+  .cal-toi button { grid-auto-flow: column; place-content: center; align-items: center; gap: var(--esp-3); min-height: clamp(48px, calc((100vh - 330px) / 7), 84px); }
+  .cal-toi button > :first-child { zoom: 1.7; }
+  .cal-toi b { font-size: var(--t-4); }
+}
 .cal-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--esp-2); }
 .cal-match { position: relative; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: var(--fond-2); transition: box-shadow var(--t-vite); }
 .cal-match.toi { box-shadow: inset 0 0 0 1px var(--or); }
@@ -5208,8 +5247,8 @@ table.niv-table { width: 100%; min-width: 520px; border-collapse: collapse; font
 .bk-noeuds { grid-row: 2; display: flex; flex-direction: column; justify-content: space-around; gap: var(--esp-2); min-width: 0; }
 .bk-col.finale .bk-noeuds { justify-content: center; gap: var(--esp-3); }
 .bk-ronde { padding-bottom: 2px; text-align: center; font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--encre-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bk-serie { display: flex; flex-direction: column; color: inherit; border-radius: var(--r-1); background: var(--fond-2); overflow: hidden; transition: box-shadow var(--t-vite); }
-a.bk-serie:hover, a.bk-serie:focus-visible { box-shadow: inset 0 0 0 1px var(--choisi); outline: none; }
+.bk-serie { display: flex; flex-direction: column; padding: 0; border: 0; color: inherit; text-align: left; border-radius: var(--r-1); background: var(--fond-2); overflow: hidden; transition: box-shadow var(--t-vite); }
+button.bk-serie:hover, button.bk-serie:focus-visible { box-shadow: inset 0 0 0 1px var(--choisi); outline: none; }
 .bk-serie.you { box-shadow: inset 0 0 0 1px var(--or); }
 .bk-serie.a-venir { background: transparent; outline: 1px dashed var(--filet); outline-offset: -1px; }
 .bk-row { display: flex; align-items: center; gap: var(--esp-1); min-width: 0; min-height: 28px; padding: var(--esp-1) var(--esp-2); font: 700 var(--t-2)/1 var(--display); }
@@ -5242,21 +5281,27 @@ a.bk-serie:hover, a.bk-serie:focus-visible { box-shadow: inset 0 0 0 1px var(--c
 .series-round h4 { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-2); font: 800 var(--t-3)/1 var(--display); letter-spacing: 0.1em; text-transform: uppercase; }
 .series-round h4::after { content: ""; flex: 1; height: 1px; background: var(--filet); }
 .series-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(296px, 1fr)); gap: var(--esp-2); }
-.series { border-radius: var(--r-2); background: var(--fond-2); overflow: hidden; font-size: var(--t-2); scroll-margin-top: calc(var(--topbar-h) + 52px); }
-.series.you { box-shadow: inset 0 0 0 1px var(--or); }
-.series-row { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); min-height: 40px; padding: var(--esp-1) var(--esp-3); font: 700 var(--t-2)/1.2 var(--display); }
+.series { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 8px; align-items: center; gap: var(--esp-2); min-height: 52px; padding: var(--esp-1) var(--esp-3); border: 0; border-radius: var(--r-1); background: var(--fond-2); color: var(--encre); text-align: left; cursor: pointer; }
+.series:hover { background: var(--fond-3); }
+.series.you { box-shadow: inset 3px 0 0 var(--or); }
+.series::after { content: ""; width: 7px; height: 7px; border: solid var(--encre-3); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.series > b, .series-row > b { font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; }
+.serie-club { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; font: 700 var(--t-2)/1.15 var(--display); }
+.serie-club.lose, .series-row.lose { color: var(--encre-3); }
+.series b + .serie-club { flex-direction: row-reverse; text-align: right; }
+.serie-an { white-space: nowrap; }
+.series-row { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); min-height: 44px; font: 700 var(--t-3)/1.2 var(--display); }
 .series-row + .series-row { border-top: 1px solid var(--filet-2); }
-.series-row.win { color: var(--encre); background: var(--fond-3); }
-.series-row.lose { color: var(--encre-3); }
-.series-row .team-cell { flex: 1; min-width: 0; }
-.series-row > span:last-child { min-width: 28px; text-align: right; font: 800 var(--t-5)/1 var(--display); font-variant-numeric: tabular-nums; }
-.series-row.win > span:last-child { color: var(--or); }
-.serie-recit { padding: var(--esp-2) var(--esp-3) 0; border-top: 1px solid var(--filet-2); font-size: var(--t-2); line-height: 1.45; color: var(--encre-2); }
-.serie-bulletin { margin: 0; padding: var(--esp-1) var(--esp-3) 0; font-size: var(--t-2); line-height: 1.4; font-style: italic; color: var(--encre-3); }
-.serie-games { display: flex; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3) var(--esp-3); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.series-row.win > b { color: var(--or); }
+.serie-recit { padding-top: var(--esp-2); font-size: var(--t-2); line-height: 1.45; color: var(--encre-2); }
+.serie-bulletin { padding-top: var(--esp-1); font-size: var(--t-2); line-height: 1.4; font-style: italic; color: var(--encre-3); }
+#gameModalBody .series-legende { margin: var(--esp-2) 0 0; }
+.serie-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: var(--esp-2); padding-top: var(--esp-3); }
+.serie-games .mcard { width: auto; }
+.serie-retour { margin-bottom: var(--esp-2); }
 
 /* ---- Une carte de match : le bandeau dit ce qu'on regarde (or : décisif, rose : prolongation) ---- */
-.mcard { flex: none; display: flex; flex-direction: column; width: 140px; padding: 0; border: 0; border-radius: var(--r-1); background: var(--fond-1); color: var(--encre); text-align: left; overflow: hidden; scroll-snap-align: start; transition: transform var(--t-vite), box-shadow var(--t-vite); }
+.mcard { flex: none; display: flex; flex-direction: column; width: 140px; padding: 0; border: 0; border-radius: var(--r-1); background: var(--fond-1); color: var(--encre); text-align: left; overflow: hidden; transition: transform var(--t-vite), box-shadow var(--t-vite); }
 .mcard:hover, .mcard:focus-visible { box-shadow: inset 0 0 0 1px var(--choisi); transform: translateY(-2px); outline: none; }
 .mcard-top { padding: var(--esp-1) var(--esp-2); background: var(--fond-3); color: var(--encre-2); text-align: center; font: 800 var(--t-1)/1.4 var(--display); letter-spacing: 0.08em; text-transform: uppercase; }
 .mcard.ot .mcard-top { background: var(--live); color: var(--encre); }
