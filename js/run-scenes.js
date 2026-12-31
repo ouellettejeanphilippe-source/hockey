@@ -545,8 +545,8 @@ const MARQUE = { rival: '<span class="rn-puce rn-r">Le rival</span>', elite: '<s
 /* Ce qu'on compare pour ranger ses lignes : ce qu'il fait chez toi, ce que sa carte dit, ses jambes. [le mot, la valeur, comment la dire] */
 function chiffresDuTenu(S, p) {
   const x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0;
-  if (p.p === 'G') return [['Cote sur 20', coteDe(S, p), v => v], ['Victoires chez toi', n(STATS_G.V), v => v], ['% arr. chez toi', n(STATS_G.TR) ? 1 - n(STATS_G.BC) / n(STATS_G.TR) : 0, v => (v ? pct3(v) : '—')], ['% arr., sa carte', p.sv || 0, pct3], ['Jambes', jambesDe(p), v => v]];
-  return [['Cote sur 20', coteDe(S, p), v => v], ['Points chez toi', n(STATS.B) + n(STATS.A), v => v], ['+/− chez toi', n(STATS.PM), signe], ['Glace par match', n(STATS.PJ) ? n(STATS.TG) / n(STATS.PJ) : 0, v => (v ? virgule(v) : '—')], ['Pts / m, sa carte', ...statsDuJoueur(p)[0].slice(1)], ['Jambes', jambesDe(p), v => v]];
+  if (p.p === 'G') return [['OV', coteDe(S, p), v => v], ['Victoires chez toi', n(STATS_G.V), v => v], ['% arr. chez toi', n(STATS_G.TR) ? 1 - n(STATS_G.BC) / n(STATS_G.TR) : 0, v => (v ? pct3(v) : '—')], ['% arr., sa carte', p.sv || 0, pct3], ['Jambes', jambesDe(p), v => v]];
+  return [['OV', coteDe(S, p), v => v], ['Points chez toi', n(STATS.B) + n(STATS.A), v => v], ['+/− chez toi', n(STATS.PM), signe], ['Glace par match', n(STATS.PJ) ? n(STATS.TG) / n(STATS.PJ) : 0, v => (v ? virgule(v) : '—')], ['Pts / m, sa carte', ...statsDuJoueur(p)[0].slice(1)], ['Jambes', jambesDe(p), v => v]];
 }
 /* Les quatre comptes viennent de la même permutation que la liste par trio. Un déplacement ne paie pas deux fois. */
 function apercuDesCases(S, V, p, si) {
@@ -681,7 +681,7 @@ function sousLeBanc(R) {
 const pointsChezToi = (S, p) => { const x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0; return p.p === 'G' ? `${n(STATS_G.V)} v` : n(STATS.B) + n(STATS.A); };
 /* Une sélection pour les deux vues. Les cases sont toujours celles de la glace, même après un tri. */
 function effectifTrie(S, V, cases, liens, etat, versSaFiche, alerte) {
-  const titres = ['Joueur', 'Pos', 'Cote', 'PJ', 'B', 'A', 'Pts', '+/−', 'T', 'Jambes', 'Salaire', 'Accords', 'MÉ', 'BL', 'TG'];
+  const titres = ['Joueur', 'Pos', 'OV', 'PJ', 'B', 'A', 'Pts', '+/−', 'T', 'Jambes', 'Salaire', 'Accords', 'MÉ', 'BL', 'TG'];
   const lignes = cases.map(s => {
     const p = S.roster[s.i], x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0;
     const stats = p.p === 'G' ? [n(STATS_G.D), n(STATS_G.V), n(STATS_G.P), n(STATS_G.DP), n(STATS_G.TR) ? pct3(1 - n(STATS_G.BC) / n(STATS_G.TR)) : '—', n(STATS_G.TR)]
@@ -784,7 +784,7 @@ function alignementDuSoir(S, V) {
     const p = S.roster[s.i];
     if (!p) return `<span class="al-case al-vide">${poste(s)} · case vide</span>`;
     const m = mot(s, p), n = coteDe(S, p), j = jambesDe(p);
-    return `<div class="al-case ${etat(s)}"><button type="button" class="al-joueur" ${enCase(s)}>${visage(p)}<span class="al-nom">${esc(court(p))}</span><span class="al-pts"><i class="al-place">${poste(s)} · </i>${pointsChezToi(S, p)}${p.p === 'G' ? '' : ' pts'}</span><b class="${n >= 14 ? 'rn-vert' : n >= 10 ? '' : 'rn-gris'}">${n || '—'}</b>${m ? `<span class="al-mot ${m[0]}">${m[1]}</span>` : `<span class="al-mot">${badgesHtml(p)}</span>`}<i class="al-jambes${j < 70 ? ' al-lourdes' : j < 85 ? ' al-usees' : ''}" style="width:${j}%" role="img" aria-label="jambes ${j}"></i></button>${versSaFiche(p)}</div>`;
+    return `<div class="al-case ${etat(s)}"><button type="button" class="al-joueur" ${enCase(s)}>${visage(p)}<span class="al-nom">${esc(court(p))}</span><span class="al-pts"><i class="al-place">${poste(s)} · </i>${pointsChezToi(S, p)}${p.p === 'G' ? '' : ' pts'}</span><b class="${n >= 84 ? 'rn-vert' : n >= 74 ? '' : 'rn-gris'}">${n || '—'}</b>${m ? `<span class="al-mot ${m[0]}">${m[1]}</span>` : `<span class="al-mot">${badgesHtml(p)}</span>`}<i class="al-jambes${j < 70 ? ' al-lourdes' : j < 85 ? ' al-usees' : ''}" style="width:${j}%" role="img" aria-label="jambes ${j}"></i></button>${versSaFiche(p)}</div>`;
   };
   const enTuiles = !V.chiffres;
   const unite = (nom, groupe, u) => {
@@ -1303,7 +1303,7 @@ function choixDuFilet(S) {
     const blesse = S.toi.injured.has(g), e = etatDuFilet(g), actif = g === choisi && !blesse;
     const etat = blesse ? 'Blessé' : `${e.depart > 1 ? `${ord(e.depart)} de suite · ` : ''}jambes ${e.jambes}`;
     return `<button type="button" data-a="filet" data-v="${i ? 'aux' : 'partant'}" aria-pressed="${actif}"${blesse ? ' disabled' : ''}>
-      ${visage(g)}<b>${esc(court(g))} · ${coteDe(S, g)}/20</b><em${blesse || e.jambes < 100 ? ' class="rn-rg"' : ''}>${etat}</em></button>`;
+      ${visage(g)}<b>${esc(court(g))} · ${coteDe(S, g) || '—'}</b><em${blesse || e.jambes < 100 ? ' class="rn-rg"' : ''}>${etat}</em></button>`;
   }).join('');
   return { nom: choisi && !S.toi.injured.has(choisi) ? esc(court(choisi)) : '',
     html: boutons ? `<section class="rn-filet"><div class="rn-k">Devant le filet</div>${boutons}</section>` : '' };
@@ -1783,7 +1783,7 @@ export function sceneBallottage(S, V) {
   const ou = cas.group === 'G' ? cas.role.toLowerCase() : `${cas.role}, ${ord(cas.unit + 1)} ${cas.group === 'F' ? 'trio' : 'paire'}`;
   return `${hud(S, { titre: 'Le ballottage', petit: '' })}${comptoir('ballottage',
     `<section class="rn-panneau"><div class="rn-t"><b>${blesse ? `${esc(court(blesse))} est à l'infirmerie` : 'Une case est vide'}</b> <span class="rn-gris">· ${esc(ou)}</span><br><span class="rn-gris">Personne chez toi ne peut tenir sa case. Réclame un joueur ${blesse && S.toi.injured.get(blesse) ? `pour ${pluriel(S.toi.injured.get(blesse), 'match')}` : 'le temps de la blessure'} : il ne compte ni à ton plafond ni à ton banc.</span></div></section>
-      <div class="rn-etal">${offres.map(p => `<button type="button" class="${p === choisi ? 'rn-on' : ''}" aria-pressed="${p === choisi}" data-a="voir-joueur" data-v="${getPlayerKey(p)}">${carteJ(p)}<p>${esc(court(p))} · ${coteDe(S, p) ? `<b>${coteDe(S, p)}</b> sur 20` : '<span title="Trop peu de matchs pour un rang">sans cote</span>'}<br>${badgeMot(p)}</p></button>`).join('')}</div>`,
+      <div class="rn-etal">${offres.map(p => `<button type="button" class="${p === choisi ? 'rn-on' : ''}" aria-pressed="${p === choisi}" data-a="voir-joueur" data-v="${getPlayerKey(p)}">${carteJ(p)}<p>${esc(court(p))} · ${coteDe(S, p) ? `OV <b>${coteDe(S, p)}</b>` : '<span title="Trop peu de matchs pour un rang">sans cote</span>'}<br>${badgeMot(p)}</p></button>`).join('')}</div>`,
     choisi ? `<section class="rn-panneau"><b class="rn-h">${esc(choisi.n)}</b><div class="rn-t rn-gris rn-pied">Cette année-là : ${vraie(choisi)}.</div></section>` : '')}
   ${bas(bt('Personne', 'reclamer', { petit: 'Un remplaçant de la ligue' }), bt(choisi ? `Réclamer ${esc(court(choisi))}` : 'Réclamer', 'reclamer', { cls: 'go', v: choisi ? getPlayerKey(choisi) : '', off: !choisi }))}`;
 }

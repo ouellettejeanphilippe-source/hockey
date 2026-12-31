@@ -362,6 +362,11 @@ de robustesse entre les deux clubs (`K_ROB`, js/sim.js) et l'intensité monte de
 `ROB_SERIES` par ronde. Un bâti robuste fait une saison moyenne et soulève la
 Coupe aussi souvent que l'empilement de valeur (`check_builds.mjs`).
 
+**Changé, 31 déc. 2026 :** `K_ROB` passe de 0,07 à 0,007 (JP, sur carte : *proche de la vraie LNH*). La Robustesse
+faisait 43 % de l'effet des avants sur la différence de buts de 324 clubs simulés, contre 2 % chez les vrais ; elle en
+fait 12 %. Un écart-type vaut 0,2 % de finition un soir ordinaire, 0,7 % un soir éreintant. Les chiffres des deux
+paragraphes voisins sont ceux d'avant.
+
 **Fait, 1.0 (le dur de quatrième trio) :** JP : *on ne distingue pas bien les
 joueurs selon position ; un excellent bagarreur de quatrième trio devrait être
 impactant*. Mesuré : trois soirs sur quatre, la robustesse ne pesait rien

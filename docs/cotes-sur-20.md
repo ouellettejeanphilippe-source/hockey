@@ -1,5 +1,7 @@
 # Les cotes sur 20
 
+> Depuis le 31 déc. 2026, l'écran les montre de 51 à 99 dans tous les modes (`surCent`), avec un seul OV (`ovDe`) : `docs/decisions.md`. Le calcul sur 20 décrit ici reste celui du moteur.
+
 27 octobre 2026. JP : *enlever la règle « aucune cote à l'écran »* ; *on pourrait faire des cotes comme le jeu de table, mais sur 20, ce qui brise pas le jeu de table si on met un dé de vingt au lieu de six, et ferait des cotes plus fines pour le roguelike* ; *on veut éviter quelque chose de trop basé sur les cotes quand même, mais on a plusieurs fois vu que cette règle nous a empêchés de faire quelque chose de mieux* ; *rendre clair la performance attendue du joueur, de façon visible et simple, comme l'écran de lineup* (GM Connected).
 
 ## Ce qui change dans les règles

@@ -131,6 +131,17 @@ function valeursDesAxes(p) {
   return { ...b, avantage: c.an, desavantage: c.dn };
 }
 
+/*
+ * L'OV, LA MÊME DANS TOUS LES MODES (JP, 31 déc. 2026 : *Utiliser mêmes stats partout* ; docs/decisions.md). Les poids, en %, ne sont
+ * pas choisis : ils viennent d'une régression sur les vraies différences de buts de 1384 clubs-saisons. L'OV se lit donc sur la
+ * fiche : les cotes affichées, pesées selon ce qu'elles rapportent en vrai à ce poste.
+ */
+const POIDS_DU_JOUEUR = {
+  F: { tir: 27, jeu: 26, avantage: 17, desavantage: 13, defense: 10, robustesse: 7 },
+  D: { desavantage: 33, tir: 31, defense: 28, jeu: 8 },
+  G: { arrets: 93, presence: 7 },
+};
+
 const SAISONS = new WeakMap();
 function saisonDe(joueurs) {
   let s = SAISONS.get(joueurs);
@@ -211,7 +222,23 @@ function saisonDe(joueurs) {
     }
     return Object.keys(out).length ? out : null;
   };
-  s = { niveau, parDefense, seuils, parNiveau, horsNiveau, cote, axes };
+  // L'OV (`POIDS_DU_JOUEUR`) : la moyenne pesée de ses cotes, puis son rang parmi les réguliers de son poste, en cloche lui aussi.
+  const brutes = {}, brute = p => {
+    const w = POIDS_DU_JOUEUR[groupeDuJoueur(p)], a = axes(p);
+    if (!a) return null;
+    let t = 0, n = 0;
+    for (const k in w) if (a[k] != null) { t += w[k] * a[k]; n += w[k]; }
+    return n ? t / n : null;
+  };
+  const ov = p => {
+    const g = groupeDuJoueur(p), m = brute(p);
+    if (m == null) return null;
+    const L = brutes[g] ||= uniques.filter(x => groupeDuJoueur(x) === g && regulier(x)).map(brute).filter(x => x != null).sort((a, b) => a - b);
+    let n = 0; while (n < L.length && L[n] < m) n++;
+    const u = Math.min(1, 2 * (n / Math.max(1, L.length - 1) - 0.5));
+    return Math.round(51 + 48 * (0.5 + 0.5 * Math.sign(u) * u * u));
+  };
+  s = { niveau, parDefense, seuils, parNiveau, horsNiveau, cote, axes, ov };
   SAISONS.set(joueurs, s);
   return s;
 }
@@ -227,3 +254,5 @@ export const joueursHorsNiveau = joueurs => saisonDe(joueurs).horsNiveau;
 export const axes20 = (p, joueurs = joueursDeLaSaison(p && p.s)) => (p && joueurs ? saisonDe(joueurs).axes(p) : null);
 /* La cote sur 20 d'un joueur dans SA saison (1 à 20) ; sous le seuil d'un régulier, à son rythme (son niveau, lui, reste à −1). Un appui à lire après le niveau, jamais un tri. */
 export const cote20 = (p, joueurs = joueursDeLaSaison(p && p.s), auxPointsSeulement = false) => (p && joueurs ? saisonDe(joueurs).cote(p, auxPointsSeulement) : null);
+/* Son OV, de 51 à 99, dans SA saison, ou null : le chiffre qui le résume à l'écran, dans tous les modes. */
+export const ovDe = (p, joueurs = joueursDeLaSaison(p && p.s)) => (p && joueurs ? saisonDe(joueurs).ov(p) : null);

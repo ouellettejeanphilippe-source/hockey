@@ -7129,6 +7129,10 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 @media (min-width: 700px) and (max-width: 999.98px) {
   .rn-c-soir .rn-col:has(> .rn-invite) :is(.rn-mesure,.rn-fl,.rn-lignes > div) { min-height: 22px; }
   .rn-c-soir .rn-col:has(> .rn-invite) .rn-lignes { gap: 0; }
+  .rn-c-soir .rn-col:has(> .rn-invite) > .rn-panneau { padding-block: 7px; }
+  .rn-c-soir .rn-col:has(> .rn-invite) .rn-cles { gap: 5px; }
+  .rn-c-soir .rn-col:has(> .rn-invite) .rn-cles .rn-t { line-height: 1.3; }
+  .rn-c-soir .rn-col > .rn-invite { padding-block: 4px; }
 }
 .rn-racine .rn-vise { display: grid; grid-template-columns: 54px minmax(0,1fr); width: 100%; align-items: center; gap: 5px 12px; text-align: left; margin-top: 10px; padding: 10px 0 0; border-top: 1px solid var(--filet); font: 500 var(--t-2)/1.5 var(--corps); }
 .rn-vise .rn-vis { width: 54px; height: 54px; }

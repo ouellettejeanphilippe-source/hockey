@@ -6,6 +6,7 @@
 import { TRAITS } from './traits.js';
 import { MT } from './charge-table.js';
 import { esc, estD, glyphe, money, pct3, ord, pmMatch, virgule, points as pts, matchsPleins } from './util.js';
+import { ovDe } from './niveaux.js';
 import { seasonLancers, passesRelatives, ageAtSeason } from './ratings.js';
 import { compterFeuilles, getPlayerKey, getPositionPenalty, SLOTS, badgesDe, EFFET_ROLE, COUP_JAMBES, coutDuCoup, maitrise, fragiliteDe, FRAGILE_DES, matchsDeSaSaison, netBadgeGardien, suiteLibreDe, plafondGardien, GAIN_GARDIEN_MAX, blessureDuPhysique, paliersGagnes, EFFET_PALIER, CANAL_DU_BADGE, PALIERS, AFFINITES, PROFILS } from './sim.js';
 import { teamLabel, cleDeSommaire, ficheReelleDe } from './bilan.js';
@@ -25,10 +26,10 @@ import { $, G, capLeft, chiffreCle, closeModal, displayStats, formatName, ico, i
    ===================================================================== */
 
 /*
- * L'HEXAGONE (30 oct. 2026 ; JP : *un genre de chart à la FIFA, comme leurs hexagones, pour les patineurs*) : ses cotes sur 20
+ * L'HEXAGONE (30 oct. 2026 ; JP : *un genre de chart à la FIFA, comme leurs hexagones, pour les patineurs*) : ses cotes
  * en polygone — six pointes pour un patineur, trois pour un gardien (`AXES`, js/niveaux.js), chacune une chose que le moteur
  * joue de lui. L'attaque à droite (les passes, l'avantage), la défense à gauche (le désavantage, la défense), le tir en haut,
- * la robustesse en bas ; un anneau par cran de 5, celui du milieu (10, le régulier typique) en pointillé. Le mot et le
+ * la robustesse en bas ; quatre anneaux, celui du milieu (74, le régulier typique) en pointillé. Le mot et le
  * chiffre à chaque pointe ; la forme, aux couleurs de son club.
  */
 const ORDRE_RADAR = ['tir', 'jeu', 'avantage', 'robustesse', 'desavantage', 'defense', 'arrets', 'charge', 'presence'];
@@ -41,7 +42,7 @@ function radarHtml(cotes) {
   const poly = r => C.map((_, i) => pt(i, r).join(',')).join(' ');
   const anneaux = [5, 10, 15, 20].map(v => `<polygon class="radar-anneau${v === 10 ? ' milieu' : ''}" points="${poly(R * v / 20)}"/>`).join('');
   const rayons = C.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`; }).join('');
-  const forme = C.map((c, i) => pt(i, R * c.v / 20).join(',')).join(' ');
+  const forme = C.map((c, i) => pt(i, R * c.part).join(',')).join(' ');
   const mots = C.map((c, i) => {
     const [x, y] = pt(i, R + 12), cos = Math.cos(angle(i)), sin = Math.sin(angle(i));
     const ancre = Math.abs(cos) < 0.1 ? 'middle' : cos > 0 ? 'start' : 'end', dy = sin > 0.1 ? '0.9em' : sin < -0.1 ? '0' : '0.35em';
@@ -50,9 +51,9 @@ function radarHtml(cotes) {
   return `<svg class="radar" viewBox="0 0 300 200" role="img" aria-label="${esc(C.map(c => `${c.mot} ${c.v}`).join(', '))}">${anneaux}${rayons}<polygon class="radar-forme" points="${forme}"/>${mots}</svg>`;
 }
 
-/* Les mêmes cotes en barres, à côté de la carte au téléphone (l'hexagone reste sur les écrans plus larges) ; le trait du milieu est le régulier typique, 10. */
+/* Les mêmes cotes en barres, à côté de la carte au téléphone (l'hexagone reste sur les écrans plus larges) ; le trait du milieu est le régulier typique, 74. */
 const barresCotes = cotes => `<div class="fc-cotes">${ORDRE_RADAR.map(k => cotes.find(c => c.cle === k)).filter(Boolean)
-  .map(c => `<span>${esc(c.mot)}<i style="--v:${c.v * 5}%"></i><b>${c.v}</b></span>`).join('')}</div>`;
+  .map(c => `<span>${esc(c.mot)}<i style="--v:${Math.round(100 * c.part)}%"></i><b>${c.v}</b></span>`).join('')}</div>`;
 
 /**
  * Le profil mesuré : les mêmes axes que ceux qui décident de l'archétype et
@@ -453,7 +454,7 @@ export function showPlayerModal(p, opts = {}) {
     ...(p.bl != null ? [['BL/M', virgule(p.bl)]] : []), ...(p.tk != null ? [['VOL/M', virgule(p.tk)]] : []), ...(p.gv != null ? [['REV/M', virgule(p.gv)]] : []), ...(p.pd != null ? [['PT/M', virgule(Number(p.pd).toFixed(2))]] : [])];
   // 1.0 (J2-5) : au bureau, la colonne de droite était vide sous deux lignes ; le détail s'y ouvre de lui-même.
   const cotes = lesCotes(p);
-  const coteHtml = cotes ? `<div class="fiche-hexagone"><div class="section-label">Ses cotes sur 20, dans sa saison</div><div class="radar-boite">${radarHtml(cotes)}</div></div>` : '';
+  const coteHtml = cotes ? `<div class="fiche-hexagone"><div class="section-label">Ses cotes, dans sa saison${ovDe(p) ? ` · OV ${ovDe(p)}` : ''}</div><div class="radar-boite">${radarHtml(cotes)}</div></div>` : '';
   const plusDeDetails = `${coteHtml}<div class="section-label">Profil mesuré, en écart au régulier moyen de sa saison</div>
        ${ratings}`;
 
