@@ -33,6 +33,7 @@ import { ATTRAPE_DE_LA_DROITE } from '../data/mitaines.js';
 import { bleueFermee, seReplacer, cibleDuTir, batonPorterait, nouvelleGlace, nouveauMatch, avancer, remise, figer, degeler, reglesDeLaGlace, partDuBonus, TOUCHES_DU_DOIGT, POIGNET, lame, dansLesPatins, parametresDuPatineur, parametresDuGardien, receveurDePasse, recoitUnePasse, premiersArrives, SOUFFLE, PASSE, plier, retirerGardien, changerDeGardien, porteDuBanc, leveraitLeBaton, DIFFICULTES, MATCH, FORME, mineure, MEJ, L, W, COIN, LIGNE_BUT, BLEUE, POINT, FILET, BATON, BANC, GARDIEN, CELEBRATION, ECHEC, enEchappee, trioALaRemise, PAS as PAS_MOTEUR } from './physique.js';
 import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
+import { COUPE, accrocher, bannieresDe, commencerLaFete, dureeDeLaFete } from './glace-coupe.js';
 import { SERIES, jouerLeSoir, nouvelleSaison, prochain, relireLaSaison } from './glace-saison.js';
 import { C, ecranDeLaSaison, ecranDesClubs, ecranDuChoix, ecranDuMenu, motDeLaSaison, poserLesSaisons } from './glace-menus.js';
 import { LIEUX, flocons, lieuDuMatch } from './glace-lieux.js';
@@ -53,7 +54,7 @@ import { PARTISAN } from './glace-partisans.js';
 import { PANNEAU, peindreLeDecor } from './glace-decor.js';
 import { DUREE_CARTE, planSerre, bandeSortie, serrerSur, RALENTI, gesteARevoir, gesteDeLArret, totalDuMarqueur, bandeDuBut, bandeDesPasses, CASQUETTE, tourDuChapeau, lancerLesCasquettes, casquetteA, BALAI, balai, approche, bandeDeReprise, PRESENTATION, presentation } from './glace-tele.js';
 import { pointage, poserLePointage, motDePeriode, haut, onglets, comparer, parPeriode, etoiles, titreDeFin } from './pointage.js';
-import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, vedetteDe, enFiche, enSaison, DUREE_PLATEAU } from './glace-encadres.js';
+import { nouvelleFile, choisir, montrer, placeDe, poserLaLigne, seTouchent, compterLaZone, plateauDeLArret, premierArret, plateau, vedetteDe, enFiche, enSaison, DUREE_PLATEAU, bande, parNom } from './glace-encadres.js';
 import { ouvrirLaScene, sceneOfferte } from './glace-scene.js';
 import { plan, surLePlan, peindreLePlan, visages } from './glace-arene.js';
 import { anglesDuBut, anglesDeLArret, angleDEnBas, dessinerLeFilet } from './glace-angles.js';
@@ -269,6 +270,7 @@ let officiels = null, officielsRevus = null, rondelleEnMain = null, bancsReprise
 let anims = [];          // les animations en cours : { type, t0, dur, … }
 let noms = { A: 'Toi', B: 'Eux' };
 let enfin = false, centresVus = [];
+let fete = null, motDuSoir = null;   // LA FÊTE DE LA COUPE (js/glace-coupe.js) ; ce que le match a changé dans la saison, pour le sommaire
 let pause = false, gel = 0, secousse = null, tremble = { x: 0, y: 0 };
 let manettes = {};       // la manette de chaque humain, ce tour-ci : { A: Gamepad, B: Gamepad }
 let pads = {};           // le bâton droit de chaque humain : { A: `droitNeuf()` et `elan`, son frappé lâché trop tôt ; `geste`, ce qui part au prochain pas du moteur }
@@ -362,6 +364,7 @@ export function choixDeLAffiche(memo, saisons, matchGarde = false) {
     vite: !!m.vite,   // 120 images par seconde, si l'écran les donne
     encadres: m.encadres !== false, rythme: RYTHMES[m.rythme] ? m.rythme : 'pose',
     soir: null, longueur: SERIES[m.longueur] ? m.longueur : 'vraies', avantSaison: m.avantSaison || null,   // LA SAISON (js/glace-saison.js) : le soir que ce match joue, et l'affiche mise de côté
+    bannieres: Array.isArray(m.bannieres) ? m.bannieres.filter(b => b?.club && b.annee) : [],   // une par saison gagnée : elles restent quand la saison s'efface
     domicile: m.domicile === 'eux' ? 'eux' : 'toi', lieu: m.lieu === 'dehors' ? 'dehors' : 'arena',
     // LES BOUTONS OÙ TU LES VEUX (JP, 22 déc. 2026 ; js/glace-boutons.js) : debout et couché ; abîmée, la disposition d'origine
     boutons: { debout: lireDisposition(m.boutons && m.boutons.debout), couche: lireDisposition(m.boutons && m.boutons.couche) },
@@ -676,7 +679,8 @@ async function peindreLeFond() {
   if (!bon()) return;
   taille = { ...taille, w: r.width, h: r.height, dpr: Math.min(2, window.devicePixelRatio || 1), large: r.width > r.height };
   G = geometrie(r.width > r.height ? 'couchee' : 'debout', 1); relief = null;
-  const e = nouveauMatch({ graine: 'menu', A, B, periode: 60, humains: ['A'], ia: null }), C = plan(Math.round(r.width), Math.round(r.height), G.axe === 'debout', (a, l) => auSol(G, a, l)), gens = lesOfficiels(choix[locaux].saison);
+  const e = nouveauMatch({ graine: 'menu', A, B, periode: 60, humains: ['A'], ia: null }), C = plan(Math.round(r.width), Math.round(r.height), G.axe === 'debout', (a, l) => auSol(G, a, l), mesBannieres().length > 0), gens = lesOfficiels(choix[locaux].saison);
+  C.libre = taille.large ? 0.23 : 0.5;   // couché, le panneau couvre la droite : les bannières pendent au milieu de ce qui reste
   peindreUnPlan(C, im => {
     if (!bon()) return;
     const [glace, monde] = F.n.children;
@@ -737,6 +741,7 @@ function poserLeSoir() {
   choix.A = { saison: saison.annee, club: saison.toi };
   if (change) choix.strategie = saison.strategie || null;
   if (p) { choix.B = { saison: saison.annee, club: p.contre }; choix.domicile = p.chez ? 'toi' : 'eux'; choix.lieu = p.lieu; choix.series = !!p.ronde; choix.soir = cleDuSoir(saison); }
+  else choix.domicile = 'toi';   // la saison finie, derrière le menu : ton aréna et ses bannières
   choix.lignes = al ? { A: al } : {}; choix.strategieB = null;
 }
 async function commencerLaSaison() {
@@ -751,7 +756,7 @@ const pasDeLaSaison = () => ecranDeLaSaison(saison, surnom, entier);
 function compterLeSoir(M) {
   if (!choix.soir || !saison || choix.soir !== cleDuSoir(saison)) return null;
   const { avant, apres } = jouerLeSoir(saison, { pour: M.pointage.A, contre: M.pointage.B, dp: !!(M.prolongation || M.fusillade) });
-  garderLaSaison(); choix.soir = null; ecrire(choix);
+  garderLaSaison(); choix.soir = null; choix.bannieres = accrocher(choix.bannieres, saison); ecrire(choix);
   if (saison.fin) return saison.fin.coupe === saison.toi ? 'La Coupe est à toi' : 'Ta saison est finie';
   if (saison.series) return saison.series.passes.length || saison.tiens.at(-1).ronde ? 'Les séries continuent' : `${ord(apres)} : tu vas en séries`;
   return apres === avant ? `Toujours ${ord(apres)}` : apres < avant ? `Tu montes au ${ord(apres).replace('1er', 'premier')} rang` : `Tu descends au ${ord(apres)} rang`;
@@ -1080,7 +1085,7 @@ function gesteDeManette(k, v, dt) {
   if (k === 'debranchee') { if (etat && !pause && !(reprise && reprise.attente <= 0)) basculerPause(); return; }   // la pile est morte en plein jeu : le match t'attend
   if (!etat) geste(k);
   else if (pause || enfin) { if (k === 'start') { if (pause) basculerPause(); } else menuPause(k); }
-  else if (k === 'start') { if (rideau || (reprise && reprise.attente <= 0)) clique = true; else basculerPause(); }
+  else if (k === 'start') { if (rideau || fete || (reprise && reprise.attente <= 0)) clique = true; else basculerPause(); }
 }
 function geste(k) {
   if (!el || etat) return;
@@ -1301,7 +1306,7 @@ async function lancer(e, repris = false) {
   officiels = e.match ? lesOfficiels(choix[locaux]?.saison || '') : null;
   officielsRevus = rondelleEnMain = bancsReprise = null; accessoires.clear();
   suiviR = suiviDeRondelle(); usure = null; gestesDroits = 0; flash = { mot: '', reste: 0 }; debutDuJeu = null; porteurVu = null; nomsAMontrer.clear(); actifsVus = {}; nomsPoses = []; obstaclesDesNoms = null; vueEntiere = false; enfin = false; anims = []; pause = false; gel = 0; secousse = null; relachement = null; fonce = null;
-  images = []; reprise = null; rideau = null; casquettes = null; antenne = null; file = nouvelleFile(); encadreIci = null; attendre = 0; gestes = []; tireur = null;
+  images = []; reprise = null; rideau = null; fete = null; motDuSoir = null; casquettes = null; antenne = null; file = nouvelleFile(); encadreIci = null; attendre = 0; gestes = []; tireur = null;
   // les pictogrammes des badges : le canevas ne dessine qu'une police déjà chargée (Noto Emoji vient par tranches)
   const icones = [...new Set(e.patineurs.map(q => q.badge).filter(Boolean))].join('');
   if (icones && document.fonts) document.fonts.load(BADGE_POLICE, icones).catch(() => {});
@@ -1355,7 +1360,7 @@ async function lancer(e, repris = false) {
   el.querySelector('.sg-pause').addEventListener('click', surLaPause);
   brancherDoigt();
   // LA REPRISE SE PASSE PAR SON BOUTON (JP, 24 déc. 2026 : *bouton skip sur reprise au lieu de skip sur touché accidentel*) : les pouces jouaient encore au moment du but
-  el.querySelector('.sg-passer').addEventListener('click', () => { if (cinema) cinema.reste = 0; else if (reprise && reprise.attente <= 0) clique = true; });
+  el.querySelector('.sg-passer').addEventListener('click', () => { if (cinema) cinema.reste = 0; else if (fete || (reprise && reprise.attente <= 0)) clique = true; });
   // un doigt resté sur la glace pendant la carte ne clique pas, en se levant, le bouton revenu dessous (॥, la vue)
   canvas.addEventListener('touchend', ev => { if (ev.cancelable) ev.preventDefault(); }, { passive: false });
   // AU RIDEAU, un toucher passe au plan suivant ; le bouton passe tout
@@ -2192,7 +2197,7 @@ function boucle(now) {
       raf = requestAnimationFrame(boucle);
       return;
     }
-  } else passer();
+  } else if (fete) menerLaFete(); else passer();
   if (pause && now - peinte < CADENCE.pause) { raf = requestAnimationFrame(boucle); return; }
   peinte = now;
   // L'ARRÊT SUR IMAGE d'une mise en échec qui renverse (le hit stop) : quelques images où rien ne bouge.
@@ -2206,7 +2211,7 @@ function boucle(now) {
   const ev = pause || gel > 0 ? [] : avancerPasAPas(e, dt * RYTHMES[choix?.rythme || 'pose'].vitesse);
   if (lecon && lecon.L && !pause) suivreLaLeconDuJeu(ev, now);
   if (pause || etat.t !== tAvant) { relachement = null; appuis = {}; for (const d of Object.values(pads)) d.geste = null; }
-  if (!pause && etat.match) {
+  if (!pause && etat.match && !fete) {
     rondelleEnMain = menerLesOfficiels(officiels, etat, corpsDeGlace(etat), dt);
   }
   if (reprise && reprise.attente > 0 && !pause) {
@@ -2650,6 +2655,8 @@ function patinoireEnRelief() {
   cx.setTransform(1, 0, 0, 1, 0, 0);
   cx.imageSmoothingEnabled = true;
   cx.drawImage(scene.cv, Math.round(tremble.x * taille.dpr), Math.round(tremble.y * taille.dpr), canvas.width, canvas.height);
+  cx.setTransform(taille.dpr, 0, 0, taille.dpr, 0, 0);
+  accrocherLesBannieres(cx, relief, enProfondeur, BANNIERE.relief);
   ecussonDuCentre();
 }
 function repereGlace() {
@@ -4101,6 +4108,7 @@ function peupler(C, cv, now, vif) {
     const e = 1.6 * Math.min(...[[0, POINT.r], [POINT.r, 0]].map(([x, y]) => Math.hypot(lieu(x, y).x - m.x, lieu(x, y).y - m.y))) / im.naturalHeight, lw = im.naturalWidth * e, lh = im.naturalHeight * e;
     g.globalAlpha = 0.5; g.drawImage(im, m.x - lw / 2, m.y - lh / 2, lw, lh); g.globalAlpha = 1;
   }
+  if (!vif) accrocherLesBannieres(g, C, lieu);
   if (!lisse && !nouveau) return;
   const dedans = q => q.p.k > 0 && q.p.k < PRES * C.w && q.p.x > -C.w && q.p.x < 2 * C.w;   // derrière la caméra, ou le nez dessus : rien
   const buts = [1, -1].map(but => ({ but, p: lieu(but * LIGNE_BUT, 0) })), rondelle = { rond: true, p: bas };
@@ -4114,6 +4122,38 @@ function peupler(C, cv, now, vif) {
     if (q.sens != null && !q.id) lisse.officiel(g, vif ? vif['G' + q.equipe] ||= {} : {}, 'g' + q.equipe, vif && q.lisse || lisse.gardien(q, 'garde', now, 0), { ...o, p, miroir: attrapeADroite(q), angle: Math.atan2(R.y - p.y, R.x - p.x) });
     else { const m = gabaritDe(q); lisse.dessiner(g, q, vif ? 'garde' : poseDe(q, now), now, { ...o, reflet: false, sx: m.sx, sy: m.sy, ecran: lieu, lame: lameVue(q, now), lat: vif ? q.lat : latVu(q, now), porte: false }); }
   }
+}
+/*
+ * LES BANNIÈRES DE TES COUPES (js/glace-coupe.js), au plafond de l'aréna, du côté que la caméra regarde : chez toi seulement, jamais dehors ;
+ * les plus récentes, `BANNIERE.max` au plus. On les voit derrière le menu et des caméras en relief ; celles d'en haut ne voient pas le plafond.
+ */
+const BANNIERE = { max: 5, large: 4.6, haute: 6.4, bas: 8.5, relief: 10.5, loin: 5, ecart: 1.1 };
+const mesBannieres = () => (locaux !== 'A' || lieuDIci().neige ? [] : bannieresDe(choix.bannieres, choix.A.club).slice(-BANNIERE.max));
+function accrocherLesBannieres(g, C, lieu, bas = BANNIERE.bas) {
+  const l = mesBannieres(), B = BANNIERE, long = Math.abs(C.f[0]) > Math.abs(C.f[1]), fx = long ? Math.sign(C.f[0]) : 0, fy = long ? 0 : Math.sign(C.f[1]), d = (long ? L : W) / 2 + B.loin, milieu = C.libre ? (C.libre - 0.5) * C.w / lieu(fx * d, fy * d, bas).k : 0;
+  const dx = fy * Math.sign(C.u[0] * fy - C.u[1] * fx), dy = -fx * Math.sign(C.u[0] * fy - C.u[1] * fx);   // la droite de l'image, que la vue soit retournée ou non
+  l.forEach(({ annee: an }, i) => {
+    const t = milieu + (i - (l.length - 1) / 2) * (B.large + B.ecart), coin = (a, z) => lieu(fx * d + dx * (t + a), fy * d + dy * (t + a), z);
+    const o = coin(-B.large / 2, bas + B.haute), x = coin(B.large / 2, bas + B.haute), y = coin(-B.large / 2, bas), im = tissu(an);
+    g.save(); g.transform((x.x - o.x) / im.width, (x.y - o.y) / im.width, (y.x - o.x) / im.height, (y.y - o.y) / im.height, o.x, o.y);
+    g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0); g.restore();
+  });
+}
+/* La bannière d'une année, peinte une fois par match : le club, son écusson, la Coupe. */
+function tissu(an) {
+  const pret = ecusson?.im.complete && ecusson.im.naturalWidth ? ecusson.im : null, cle = `banniere/${an}/${!!pret}`;
+  if (accessoires.has(cle)) return accessoires.get(cle);
+  const c = document.createElement('canvas'), q = c.getContext('2d'), { bg, ink, stripe } = bandeDe('A');
+  c.width = 230; c.height = 320;
+  q.beginPath(); q.moveTo(0, 0); q.lineTo(230, 0); q.lineTo(230, 280); q.lineTo(115, 320); q.lineTo(0, 280); q.closePath(); q.clip();
+  q.fillStyle = stripe || ink; q.fillRect(0, 0, 230, 320);
+  q.fillStyle = bg; q.beginPath(); q.moveTo(12, 0); q.lineTo(218, 0); q.lineTo(218, 271); q.lineTo(115, 307); q.lineTo(12, 271); q.closePath(); q.fill();
+  if (pret) { const e = Math.min(140 / pret.naturalWidth, 110 / pret.naturalHeight), l = pret.naturalWidth * e, h = pret.naturalHeight * e; q.drawImage(pret, 115 - l / 2, 74 - h / 2, l, h); }
+  q.fillStyle = ink; q.textAlign = 'center'; q.textBaseline = 'middle';
+  q.font = '700 50px "Barlow Condensed", sans-serif'; q.fillText('LA COUPE', 115, 164);
+  q.font = '700 72px "Barlow Condensed", sans-serif'; q.fillText(an, 115, 226, 200);
+  accessoires.set(cle, c);
+  return c;
 }
 /* Un corps du plan large au dessin « Nouveau », le même que dans le match. */
 function peuplerEnNouveau(g, q, p, angle, now) {
@@ -4433,10 +4473,10 @@ function dessiner(now) {
   cx.globalAlpha = 1;
   dessinerLesCasquettes(false);
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  for (const s of etat.patineurs) if (s.surGlace) marques(s);
+  if (!fete) for (const s of etat.patineurs) if (s.surGlace) marques(s);
   const enMain = rondelleEnMain && etat.arret && !reprise?.images;   // le juge de lignes la porte au point
   const dehors=etat.arret && (etat.arret.genre==='vitre' || sortieR?.arret===etat.arret) && !reprise?.images;
-  if (!enMain && !dehors) surPlace(R.x, R.y, () => {
+  if (!enMain && !dehors && !fete) surPlace(R.x, R.y, () => {
   // LE HALO DE LA RONDELLE (JP, 16 déc. 2026 : *visibilité… rondelles*) : un rond jaune au sol sous elle, plein quand elle n'est à personne.
   const halo=MARQUE.halo*tailleRondelle;
   rondAuSol(R.x, R.y, halo, COULEURS.passe, { alpha: R.porteur ? 0.4 : 0.75 });
@@ -4475,9 +4515,10 @@ function dessiner(now) {
     else surPlace(q.x, q.y, () => { if (c.g) gardien(q, now); else if (c.officiel) dessinerOfficiel(q, c.i, now); else patineur(q, now); });
   }
   if (dehors) volDansLesGradins(now);
+  dessinerLaCoupe();
   dessinerLaVisee(now);
   // LA FLÈCHE AU-DESSUS DE TON JOUEUR, par-dessus les corps : dans une mêlée, c'est elle qu'on retrouve.
-  for (const eq of etat.humains) {
+  if (!fete) for (const eq of etat.humains) {
     const toi = etat.patineurs.find(q => q.id === etat.controles[eq]);
     if (!toi || !toi.surGlace) continue;
     const p = ecran(toi.x, toi.y), f = MARQUE.fleche, y = Math.round(surPlace(toi.x, toi.y, () => auDessus(toi, p)) ?? -99), x = Math.round(p.x);   // au-dessus du sprite, et de son nom quand il s'affiche
@@ -4506,6 +4547,7 @@ function dessiner(now) {
   cx.globalAlpha = 1;
   dessinerLesCasquettes(true);
   cercleDeMej(now);
+  dessinerLesConfettis(now);
   nomsSurLaGlace(now);
   // LA LUEUR DU BUT : la lampe rougit la glace autour du filet ; avant, un flash blanc sur tout l'écran cachait la rondelle qui entre
   const lueur = !calme && anims.find(a => a.type === 'lueur' && now - a.t0 < a.dur);
@@ -4518,16 +4560,16 @@ function dessiner(now) {
   // LA COLONNE DES BOUTONS, À LA TÉLÉ AU DOIGT : la glace s'arrête avant elle (`reserveDroite`), comme les gradins de La 94 couchée.
   const res = reserveDroite();
   if (res) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.fillStyle = COULEURS.colonne; cx.fillRect(w - res, 0, res, h); }
-  const carre = vueEntiere || cinema ? null : radar(now);
+  const carre = vueEntiere || cinema || fete ? null : radar(now);
   if (globalThis.__sgMesure) aMesurer = { carre, res };
   // ton joueur qui change (à la main, tout seul, au début d'une présence) : son nom ; à la même image que sa prise, une seule étiquette
   if (etat.arret) nomsAMontrer.clear();
   // (à l'arrêt, le changement attend : le nom du nouveau se montre quand le jeu reprend, au début de sa présence)
   if (!etat.arret && !enReprise()) for (const eq of etat.humains) { const c = etat.controles[eq]; if (c !== actifsVus[eq]) { actifsVus[eq] = c; if (c) montrerLeNom(c, now); } }   // mesuré au bout de l'image, après `hud` : ce que le navigateur peindra
   // LE BÂTON AU REPOS (JP, 16 déc. 2026 : *les boutons… pas utilisables efficacement*) : au doigt, un anneau pâle dit où poser le pouce gauche.
-  if (!doigt && auDoigtSeul() && !rideau && !enReprise()) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); const pc = pouce(); anneauDuPouce(pc.x, h - pc.bas, 0, 0, null, false); }
+  if (!doigt && auDoigtSeul() && !rideau && !fete && !enReprise()) { cx.setTransform(dpr, 0, 0, dpr, 0, 0); const pc = pouce(); anneauDuPouce(pc.x, h - pc.bas, 0, 0, null, false); }
   // À DEUX DOIGTS, l'anneau du pouce droit : pâle au repos ; posé, il prend la couleur du geste, et se remplit avec le frappé
-  if (deuxDoigts() && auDoigtSeul() && !rideau && !enReprise()) dessinerLeDroit(dpr);
+  if (deuxDoigts() && auDoigtSeul() && !rideau && !fete && !enReprise()) dessinerLeDroit(dpr);
   if (doigt) {
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = el.getBoundingClientRect();
@@ -4922,18 +4964,69 @@ const quandLeBut = j => { const M = etat.match, prol = j.periode > 3, ecoule = (
 const ONGLETS_FIN = [['etoiles', 'Étoiles'], ['buts', 'Buts'], ['chiffres', 'Chiffres'], ['joueurs', 'Joueurs']];
 /* La fin : l'après-match à la télé, puis le sommaire ; le réglage « Encadrés » fermé, le sommaire tout de suite. */
 function finDuMatch() {
-  if (enfin || rideau || !etat.match) return;
+  if (enfin || rideau || fete || !etat.match) return;
   effacerLeMatch();
   const M = etat.match, D = choix.diffusion, g = M.vainqueur, p = g === 'A' ? 'B' : 'A';
-  if (choix.encadres) ouvrirRideau('apres'); else leSommaire();
+  // la saison le compte tout de suite : fermer pendant la fête ou l'après-match ne perd pas le match
+  const duSoir = !!choix.soir; motDuSoir = compterLeSoir(M);
+  if (duSoir && motDuSoir && saison.fin?.coupe === saison.toi) feterLaCoupe(); else apresLeMatch();
   Object.assign(D, { n: D.n + 1, dernier: { clubs: [clubDe('A'), clubDe('B')], pointage: `${M.pointage[g]} à ${M.pointage[p]}`, vainqueur: clubDe(g) } });
   ecrire(choix);
+}
+const apresLeMatch = () => { if (choix.encadres) ouvrirRideau('apres'); else leSommaire(); };
+/*
+ * LA FÊTE DE LA COUPE (JP, 30 déc. 2026, sur carte : « Oui, la fête et une bannière ») : sur la glace du match, avant l'après-match ; le bouton
+ * « Passer », A ou X la finit. Les pas des joueurs sont à js/glace-coupe.js ; ici, la Coupe, les confettis et le nom de qui la porte.
+ */
+function feterLaCoupe() {
+  const o = auSol(G, 0, 0), v = (a, l) => { const p = auSol(G, a, l); return { x: p.x - o.x, y: p.y - o.y }; };
+  fete = commencerLaFete(etat, 'A', { droite: v(1, 0), devant: v(0, -1) });
+  fete.nomme = -1; fete.t0 = performance.now(); officiels = null; tenuPasser = true;
+  coupDeGlace('clameur', 0.1); coupDeGlace('orgue', 1.2, { moment: 'victoire' }); coupDeGlace('ovation', 3, { fort: true });
+}
+function menerLaFete() {
+  const F = fete;
+  if (!F.photo && F.nomme !== F.i) {
+    F.nomme = F.i; for (const eq of etat.humains) etat.controles[eq] = F.qui;   // la caméra derrière un joueur suit le porteur
+    habiller(bande({ ...bandeDe(F.eq), visage: laFace(F.qui), ...parNom(leNom(F.qui)), dit: esc(F.i ? 'À son tour de la soulever' : `La Coupe de ${choix[F.eq].saison} est à toi`) }));
+    if (F.i) coupDeGlace('bravo', 0);
+  }
+  if (F.photo && F.nomme !== 'photo') {
+    F.nomme = 'photo';
+    habiller(bande({ ...bandeDe(F.eq), visage: `<img src="${ecussonDe(F.eq)}" alt="">`, petit: 'Champions', gros: noms[F.eq], dit: esc(choix[F.eq].saison) }));
+    coupDeGlace('ovation', 0, { fort: true });
+  }
+  if (!passer() && F.t < dureeDeLaFete(F)) return;
+  fete = null; habiller(''); etat.arret.fete = null;
+  apresLeMatch();
+}
+/* La Coupe, à bout de bras, ou sur la glace devant la photo. */
+function dessinerLaCoupe() {
+  if (!fete) return;
+  const s = etat.patineurs.find(p => p.id === fete.qui), v = fete.vers.devant, ou = fete.photo ? { x: s.x + v.x * 1.1, y: s.y + v.y * 1.1, z: 0 } : { x: s.x, y: s.y, z: TENUE.haut };
+  const im = imageAccessoire('coupe', COUPE, { n: '#2b313d', a: '#c4ccd8', b: '#ffffff', o: '#8791a3' });
+  cx.setTransform(taille.dpr, 0, 0, taille.dpr, 0, 0); cx.imageSmoothingEnabled = false;
+  surPlace(s.x, s.y, () => { const p = ecran(ou.x, ou.y, ou.z), h = TENUE.taille * GROSSEUR.joueur * cam.k, l = h * im.width / im.height; cx.drawImage(im, auPixel(p.x - l / 2), auPixel(p.y - h), l, h); });
+}
+const TENUE = { haut: 2.3, taille: 1.15 };   // m : où il la tient au-dessus de la glace, et sa grandeur
+/* Les confettis aux couleurs du club : ils tombent dans l'écran, à la même place pour la même fête ; aucun en mouvement réduit. */
+const CONFETTIS = { nombre: 70, chute: 5.5, cote: 5 };
+function dessinerLesConfettis(now) {
+  if (!fete || calme) return;
+  const { bg, stripe } = bandeDe(fete.eq), tons = [bg, stripe || COULEURS.blanc, COULEURS.blanc], { w, h, dpr } = taille;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (let i = 0; i < CONFETTIS.nombre; i++) {
+    const de = hache(i, 1), t = (now - fete.t0) / 1000 - de * CONFETTIS.chute, u = t / (CONFETTIS.chute * (0.8 + 0.5 * hache(i, 2)));
+    if (t < 0) continue;
+    const y = (u % 1) * (h + 20) - 10, x = hache(i, 3 + Math.floor(u)) * w + 14 * Math.sin(t * 2 + i), l = CONFETTIS.cote * Math.abs(Math.cos(t * 3 + i));
+    cx.fillStyle = tons[i % 3]; cx.fillRect(x - l / 2, y, Math.max(1, l), CONFETTIS.cote);
+  }
 }
 function leSommaire() {
   enfin = true;
   const M = etat.match, F = el.querySelector('.sg-fin');
   onglet = 'etoiles';
-  const soir = compterLeSoir(M);
+  const soir = motDuSoir;
   const anButs = new Set((suivi && suivi.anButs) || []);
   const buts = M.journal.map((j, i) => `<li>${pastille(j.equipe)}<b>${esc(j.qui ? nomDe(j.qui) : 'But')}</b>${anButs.has(i) ? ' <span class="sg-an">AN</span>' : ''}${j.aides && j.aides.length ? ` <small>${esc(j.aides.map(nomDe).join(', '))}</small>` : ''}<span class="sg-quand">${esc(quandLeBut(j))}</span></li>`).join('');
   const statsDe = e => (e.gardien ? `${e.stats.arrets} arrêt${e.stats.arrets > 1 ? 's' : ''}` : [e.stats.buts ? `${e.stats.buts} B` : '', e.stats.aides ? `${e.stats.aides} A` : '', `${e.stats.tirs} tir${e.stats.tirs > 1 ? 's' : ''}`].filter(Boolean).join(' · '));
