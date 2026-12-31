@@ -5973,6 +5973,7 @@ body.sur-glace { overflow: hidden; }
 .sg-prochain { display: grid; gap: var(--esp-1); }
 .sg-prochain small { font: 500 var(--t-3)/1.3 var(--corps); color: var(--encre-2); }
 .sg-prochain h2 { margin: 0; font: 800 var(--t-7)/0.98 var(--display); text-wrap: balance; }
+.sg-compte { justify-self: start; padding: 0 var(--esp-2); background: var(--eq-bg); color: var(--eq-ink); font: 700 var(--t-3)/1.6 var(--corps); }
 .sg-prochain p { margin: var(--esp-1) 0 0; font: 500 var(--t-3)/1.4 var(--corps); }
 .sg-saison { display: grid; gap: var(--esp-3); padding: var(--esp-4); }
 .sg-soirs { display: flex; align-items: flex-end; gap: 4px; height: 44px; }

@@ -5,6 +5,7 @@
  * (`jouerLeSoir`) — check_glace_saison.
  */
 import { generateur, entierDeGraine } from './util.js';
+import { ramenerLeRival } from './glace-rivaux.js';
 
 /* `ecart` : ce que vaut un point de cote sur 100 dans les buts attendus ; `barrage` : le même, dans une prolongation à pile ou face. */
 export const SAISON = { matchs: 20, dehors: 10, buts: 3, ecart: 0.0286, barrage: 0.005 };
@@ -142,10 +143,11 @@ function avancerLesSeries(S) {
     X.ronde++; X.duels = duelsDe(restent);
   }
 }
-/* Ton match est joué : ton pointage, puis les autres du soir et les soirs où tu te reposes. `dp` : fini après la troisième. Rend ton rang, { avant, apres }. */
-export function jouerLeSoir(S, { pour, contre, dp = false }) {
+/* Ton match est joué : ton pointage, puis les autres du soir et les soirs où tu te reposes. `dp` : fini après la troisième ; `coups` : leurs mises en échec ;
+   `gants` : une bagarre (js/glace-rivaux.js). Rend ton rang, { avant, apres }. */
+export function jouerLeSoir(S, { pour, contre, dp = false, coups = null, gants = false }) {
   const p = prochain(S), rang = () => classement(S).find(l => l.code === S.toi).rang, avant = rang();
-  S.tiens.push({ contre: p.contre, chez: p.chez, lieu: p.lieu, bp: pour, bc: contre, dp, ...(p.ronde ? { ronde: p.ronde } : {}) });
+  S.tiens.push({ contre: p.contre, chez: p.chez, lieu: p.lieu, bp: pour, bc: contre, dp, ...(coups == null ? {} : { coups }), ...(gants ? { gants } : {}), ...(p.ronde ? { ronde: p.ronde } : {}) });
   if (p.ronde) {
     if ((pour > contre) === (p.duel.haut === S.toi)) p.duel.vh++; else p.duel.vb++;
     avancerLesSeries(S);
@@ -154,6 +156,7 @@ export function jouerLeSoir(S, { pour, contre, dp = false }) {
   noter(S, S.toi, pour, contre, dp); noter(S, p.contre, contre, pour, dp);
   tirerLeSoir(S);
   passerLesRepos(S);
+  ramenerLeRival(S);
   return { avant, apres: rang() };
 }
 /* Une saison gardée d'une autre forme, ou abîmée, ne se relit pas. */

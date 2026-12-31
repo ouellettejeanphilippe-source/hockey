@@ -411,6 +411,8 @@ export const RUDESSE = { portee: 1.5, recul: 0.4, ia: 0.02 };
  * relève, comme après une chute : le prix du geste.
  */
 export const PLONGE = { duree: 1.1, long: 1.7, epais: 0.2, haut: 0.35 };
+/* UN COMPTE À RÉGLER (js/glace-rivaux.js) : `match.chaleur`, de 0 à 1, brasse le match des deux côtés pareil : l'IA frappe plus souvent, les gants tombent plus facilement. */
+export const CHALEUR = { frappe: 1.8, gants: 2 };
 export const BAGARRE = { gros: 3, chance: 0.75, robuste: 11, pim: 1.0, pimMin: 0.3, pimMax: 3, duree: 3.5, cadence: 5, minutes: 5 };
 /*
  * LA VISÉE DE LA MISE EN ÉCHEC (JP, 19 déc. 2026, au téléphone : au doigt, l'élan part souvent à côté). Comme la visée des
@@ -3201,7 +3203,7 @@ function gants(etat, a, b, ev) {
   const M = etat.match;
   if (!M || M.fini || M.ronde || M.fusillade || M.prolongation || M.bagarre || M.tirDePunition || !a || !b || a.equipe === b.equipe) return;
   if (M.bagarres.some(x => [x.A, x.B].includes(a.id) || [x.A, x.B].includes(b.id))) return;   // une par joueur par match
-  const chance = BAGARRE.chance * rudesse(a) * rudesse(b);
+  const chance = BAGARRE.chance * rudesse(a) * rudesse(b) * (1 + CHALEUR.gants * (M.chaleur || 0));
   if (!(chance > 0) || etat.de() >= chance) return;
   const ids = { [a.equipe]: a.id, [b.equipe]: b.id };
   // Le jeu s'arrête : les deux face à face, en travers de la glace, là où ils sont ; la mise en jeu suivra au point le plus près.

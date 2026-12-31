@@ -50,7 +50,7 @@
  * Pur : les mêmes entrées sur la même graine rendent les mêmes décisions (le hasard vient de `etat.de`). Le moteur
  * la rappelle quelques fois par seconde ; ce qu'elle doit se rappeler vit sur le patineur (`s.memo`).
  */
-import { aideA, coteDePasse, SNIPER, LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, porteeDuHarpon, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins, rencontre } from './physique.js';
+import { CHALEUR, aideA, coteDePasse, SNIPER, LIGNE_BUT, FILET, BLEUE, BATON, GARDIEN, porteeDuHarpon, PATIN, ECHEC, distanceDArret, coteOuvert, corpsEntre, W, JAMBES, FEINTE, PASSE, surGlace, lame, plier, porteDuBanc, penalisesDe, leveraitLeBaton, auRevers, rudesse, RUDESSE, DOUBLE, miroirDeBande, dansLesPatins, rencontre } from './physique.js';
 import { borne as clamp, adverse as autre, surLaLigne, gauss } from './util.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, proprietaire, ROLES } from './formation.js';
 
@@ -1761,7 +1761,7 @@ function mettreEnEchec(etat, s, memo, adv, porteur, e) {
   const frappe = 1 + STYLE.charge * styleDe(etat, s.equipe).frappe;
   // LE DERNIER HOMME (JP, 29 déc. 2026 : *décision logique selon la situation*) : raté, l'élan laisse le porteur seul devant le gardien. Le bon défenseur (sa Défense) ne le tente pas, le faible, si
   const chez = -etat.equipes[s.equipe].attaque, dernier = !surGlace(etat, s.equipe).some(m => m !== s && m.auSol <= 0 && m.x * chez > s.x * chez + 0.5);
-  memo.frappe ??= etat.de() < ECHEC_IA.part * (dernier ? clamp(ECHEC_IA.dernier - defenseDe(s), 0, 1) : 1) * frappe * (s.p.echec ?? 1) * (1 + STYLE_IA.frappe * Math.max(trait(s, 'checker'), trait(s, 'bagarreur'), trait(s, 'physique')));
+  memo.frappe ??= etat.de() < ECHEC_IA.part * (1 + CHALEUR.frappe * (etat.match?.chaleur || 0)) * (dernier ? clamp(ECHEC_IA.dernier - defenseDe(s), 0, 1) : 1) * frappe * (s.p.echec ?? 1) * (1 + STYLE_IA.frappe * Math.max(trait(s, 'checker'), trait(s, 'bagarreur'), trait(s, 'physique')));
   if (memo.frappe && memo.chasseT === etat.t) {   // les autres gardent leur place : ils ne frappent que celui qui passe à portée
     const tf = Math.min(0.6, d / Math.max(3, vs)), fx = dx + porteur.vx * tf, fy = dy + porteur.vy * tf, fd = hyp(fx, fy) || 1;
     Object.assign(e, { x: fx / fd, y: fy / fd, recul: false });
