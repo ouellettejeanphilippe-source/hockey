@@ -80,9 +80,9 @@ async function aller(cle, clic = s => page.click(s)) {
   await clic(`#navbar .navtab[data-section="${SECTION_DE[cle]}"]`);
   if (await page.$(`#sousNav:not([hidden]) .soustab[data-page="${cle}"]`)) await clic(`#sousNav .soustab[data-page="${cle}"]`);
 }
-/* Au téléphone, les Lignes s'ouvrent en tuiles (lot 39) : ce qui se lit ou se touche dans les rangées est à « Tous les chiffres ». */
+/* Les Lignes s'ouvrent en tuiles (lots 39 et 58) : ce qui se lit ou se touche dans les rangées est à « Tous les chiffres ». */
 async function tousLesChiffres() {
-  const b = await page.$('#lignesTete:not([hidden]) .lt-geste[aria-pressed="false"]:has-text("Tous les chiffres")');
+  const b = await page.$('#lignesTete .lt-geste[aria-pressed="false"]:has-text("Tous les chiffres")');
   if (b && await b.isVisible()) { await b.click(); await page.waitForTimeout(200); }
 }
 /* Le 82-0, c'est juste les joueurs (oct.) : « Commencer » mène droit à la roulette, sans carte d'identité (elle reste à Sur table). */
@@ -867,6 +867,22 @@ await page.screenshot({ path: 'scripts/smoke-roster.png', fullPage: false });
     const apresT = await noms();
     if (gestes !== 'Sa carte · Retirer · Lâcher' || apresT[0] !== avantT[3] || apresT[3] !== avantT[0]) errors.push(`les tuiles : « ${gestes} », ${avantT[0]} et ${avantT[3]} ne s'échangent pas`);
     await toucher(0); await toucher(3);
+    // À la tablette et à l'ordinateur aussi (31 déc. 2026) : les 23 à l'écran, rien de coupé.
+    const ecran = page.viewportSize();
+    for (const [width, height] of [[768, 1024], [1024, 768], [1366, 768]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(250);
+      // Le nom le plus long d'un trio, d'office : le tirage ne le sort pas à chaque fois.
+      const g = await page.evaluate(() => { document.querySelector('.lt-nom .lname').textContent = 'Langenbrunner'; const bas = document.querySelector('#actionbar').getBoundingClientRect().top || innerHeight; return { vus: [...document.querySelectorAll('.lt-case')].filter(e => e.getBoundingClientRect().bottom <= bas + 1).length, coupes: [...document.querySelectorAll('.lt-nom, .lt-qui small, .lt-bas .niv, .lt-bas, .lt-titre')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.trim()) }; });
+      if (g.vus !== 23 || g.coupes.length) errors.push(`les Lignes en tuiles à ${width} px : ${JSON.stringify(g)}`);
+    }
+    // Couché, elles restent serrées : deux rangées au complet et le début de la troisième.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(250);
+    const couche = await page.evaluate(() => Math.round(document.querySelectorAll('.lt-unite')[1].offsetTop - document.querySelector('.lt-unite').offsetTop));
+    if (couche > 80) errors.push(`les Lignes couché : ${couche} px par rangée`);
+    await page.setViewportSize(ecran);
+    await page.waitForTimeout(250);
     console.log(`   les Lignes en tuiles : ${vus} joueurs à l'écran ; ${gestes} ; deux touchers échangent`);
     await tousLesChiffres();
   }

@@ -3866,7 +3866,6 @@ i.badge, b.badge, .puce.badge { font-variant-emoji: text; }
 .ln-aff .puce small { margin-left: var(--esp-1); font-weight: 600; }
 .ln-aff-rien { font: 600 var(--t-1)/1.3 var(--display); color: var(--encre-3); }
 /* Aligner au mieux (oct.) : un bouton au-dessus des trios, pleine largeur sur mobile. */
-.ln-auto { width: 100%; min-height: 44px; margin: 0 0 var(--esp-2); }
 
 /* ---- Derrière le banc : le panneau de la journée au-dessus de l'alignement ---- */
 
@@ -3887,8 +3886,6 @@ i.badge, b.badge, .puce.badge { font-variant-emoji: text; }
    Les rangées suivent leur contenu, sinon la rangée « Système » d'un trio s'imprime sur l'en-tête du suivant. */
 @media (min-width: 700px) {
   body[data-page="alignement"] .roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; gap: var(--esp-3); align-items: start; }
-  /* « Aligner au mieux » sur toute la largeur (JP : *le bouton ne devrait pas casser l'interface en tablette*) : il prenait la place d'une unité. */
-  body[data-page="alignement"] .roster > .ln-auto { grid-column: 1 / -1; }
 }
 /* Le volet de l'alignement à côté du vestiaire est étroit : le chiffre du résumé reprend sa taille de téléphone. */
 @media (min-width: 1400px) { body[data-page="repechage"] .sum-item .v { font-size: var(--t-4); } }
@@ -3934,14 +3931,13 @@ body[data-effectif="E"] .team-summary { display: grid; grid-template-columns: re
 /* Le résumé de l'onglet Équipe sur une ligne dès qu'il y a la place. */
 @container roster (min-width: 600px) { body[data-effectif="E"] .team-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 
-/* ---- Les Lignes d'un coup d'œil (lot 39) : au téléphone, une tuile par joueur, tout le club à l'écran ; « Tous les chiffres »
+/* ---- Les Lignes d'un coup d'œil (lot 39) : une tuile par joueur, tout le club à l'écran ; « Tous les chiffres »
         garde les rangées et leurs quatre onglets. ---- */
 #lignesTete { flex: 1; display: flex; align-items: stretch; gap: var(--esp-3); min-width: 0; }
-#lignesTete[hidden] { display: none; }
 .lt-geste { min-width: 44px; min-height: 44px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--encre-2); font: 700 var(--t-3)/1 var(--display); white-space: nowrap; }
 .lt-geste.on { color: var(--encre); border-color: var(--club-vif); }
 .lt-geste.danger { color: color-mix(in srgb, var(--mauvais) 75%, var(--encre)); }
-.lt-geste.ln-auto { width: auto; margin: 0 0 0 auto; color: var(--or); }
+.ln-auto { margin: 0 0 0 auto; color: var(--or); }
 .lt-tenu { flex: 1; min-width: 0; align-self: center; font: 800 var(--t-3)/1.2 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lt-unite { min-width: 0; }
 .lt-titre { display: flex; justify-content: space-between; gap: var(--esp-2); margin-bottom: 2px; font: 700 var(--t-1)/1.25 var(--display); letter-spacing: 0.04em; color: var(--encre-2); white-space: nowrap; }
@@ -3956,7 +3952,7 @@ body[data-effectif="E"] .team-summary { display: grid; grid-template-columns: re
 .lt-nom { font: 800 var(--t-2)/1.15 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lt-nom .fname { display: none; }
 .lt-qui small { font: 700 var(--t-1)/1.2 var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; }
-.lt-qui small i { font-style: normal; font-weight: 600; color: var(--encre-2); }
+.lt-qui small i { display: inline-block; font-style: normal; font-weight: 600; color: var(--encre-2); }
 .lt-bas { grid-column: 1 / -1; display: flex; align-items: center; gap: 2px; min-width: 0; height: 17px; overflow: hidden; }
 .lt-table .lt-bas { flex-wrap: wrap; height: auto; min-height: 17px; }
 .lt-bas > :is(.niv, .lt-zone) { margin-left: auto; }
@@ -3979,6 +3975,26 @@ body[data-lignes="tuiles"] .sum-item .v { margin: 0; font-size: var(--t-2); }
 @container roster (min-width: 560px) {
   body[data-page="alignement"][data-lignes="tuiles"] .roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, max-content); grid-auto-flow: column; gap: 5px var(--esp-3); }
   .lt-unite:last-child { grid-column: 1; grid-row: 5; }
+}
+/* À la tablette et à l'ordinateur, les mêmes tuiles en plus gros : les 23 à l'écran (31 déc. 2026). */
+@media (min-height: 500.02px) {
+  @container roster (min-width: 660px) {
+    body[data-page="alignement"][data-lignes="tuiles"] .roster { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--esp-3); }
+    .lt-titre { font-size: var(--t-2); margin-bottom: var(--esp-1); }
+    .slot.lt-case:not(.empty) { grid-template-columns: 34px minmax(0, 1fr); gap: 6px; min-height: clamp(60px, calc((100vh - 440px) / 5), 96px); padding: 4px 6px; }
+    .lt-case .slot-mug { width: 34px; height: 34px; }
+    .lt-qui small { white-space: normal; }
+  }
+  @container roster (min-width: 1000px) {
+    body[data-page="alignement"][data-lignes="tuiles"] .roster { gap: var(--esp-2) var(--esp-4); }
+    .slot.lt-case:not(.empty) { grid-template-columns: 44px minmax(0, 1fr); gap: 2px 8px; min-height: 0; padding: 4px 8px; }
+    .lt-case .slot-mug { width: 44px; height: 44px; }
+    .lt-titre { margin-bottom: 2px; }
+    .lt-nom { font-size: var(--t-4); }
+    .lt-qui small { font-size: var(--t-3); }
+    .lt-zone, .lt-zone .tag, .lt-bas .niv { font-size: var(--t-2); }
+    .lt-bas { height: 20px; }
+  }
 }
 
 /* == 6a. LE CLUB — l'écran des séries et du tournoi : l'affiche, les actions, le volet, les tableaux == */
