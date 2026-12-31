@@ -7277,6 +7277,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
   .rn-accueil:has(> .rn-avant):has(> .rn-invite) .rn-filet > .rn-k { display: none; }
   .rn-accueil > .rn-avant ~ .rn-invite { padding-block: 6px; }
   .rn-accueil > .rn-avant ~ .rn-invite p { line-height: 1.3; }
+  .rn-accueil:has(.rn-nouv):has(.rn-porte) > .rn-avant ~ .rn-invite { margin-top: 3px; padding-block: 3px; }
   .rn-accueil:has(> .rn-invite) .rn-comparer > em { display: none; }
 }
 /* Un duel avec des nouvelles : garder le coût du duel et le choix du gardien en entier. */
