@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Le Rogue sur la base commune (31 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*, bouton « Au combat » abricot compris. La moitié des écrans du Rogue était déjà en ardoise ; Ce soir, le quart, le bilan, la pause, les pochettes et la fin restaient bruns, en boîtes et en capitales, avec trois couleurs de bouton. La cause : l'ardoise tenait à une liste d'écrans, et chacun redisait son bouton, son onglet et son panneau. La base est maintenant écrite une fois et ces copies sont parties. Le fond rouge d'un soir de duel est parti aussi : c'est la porte « Leur jeu ce soir » qui annonce le duel. La fiche d'un joueur, partagée avec le 82-0, n'a pas changé.
+
 ### Le détail des séries du 82-0 en rangées (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Les quinze séries étaient toutes dépliées sous l'arbre, plus de 6 000 pixels de haut au téléphone ; chacune tient maintenant sur une rangée, environ 1 500 en tout. La maquette dépliait la rangée sur place : c'était un accordéon, que JP a banni (28 oct. 2026). La rangée ouvre donc une fenêtre, comme le sommaire d'un match, et ta dernière série n'est plus ouverte d'avance. Rien n'est retiré : les noms complets et leur lien, le récit et les matchs sont dans la fenêtre.
