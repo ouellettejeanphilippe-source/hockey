@@ -1543,6 +1543,18 @@ a.spin-club:hover { background: var(--fond-2); }
   .dash-card, #draft:has(.spin-loto) .dash-card:first-child { flex: none; display: flex; align-items: baseline; gap: var(--esp-2); padding: 0; border-left: 0; }
   .dash-big, .dash-big.sm { font-size: var(--t-3); }
 }
+/* Tout le 82-0 couché (lot 59) : les onglets de la Ligue montent à côté du club, le bouton du bas et les marges maigrissent. */
+@media (orientation: landscape) and (min-width: 680px) and (max-height: 500px) {
+  :root { --actionbar-h: 52px; }
+  .actionbar { padding-block: var(--esp-1); }
+  .actionbar .btn.go { min-height: 44px; }
+  body[data-zone="jeu"]:not([data-page="repechage"]) .game { padding-top: var(--esp-2); }
+  #game.bilan .result { padding: var(--esp-2) var(--esp-3) var(--esp-4); }
+  .topbar:has(.sousnav:not([hidden])) { padding-block: var(--esp-1); }
+  .topbar:has(.sousnav:not([hidden])) .tete-club { max-width: 168px; }
+  .sousnav:not([hidden]) { position: absolute; left: 204px; right: 68px; bottom: 0; margin: 0; }
+  .sousnav .soustab { flex: 0 1 auto; padding-inline: clamp(4px, calc((100vw - 660px) / 12), 12px); letter-spacing: 0; }
+}
 
 /* ---- La bande de secours (#poolNotice) : hors du bassin, un filet rouge, le bouton qui libère ---- */
 #poolNotice:not(:empty) { margin-bottom: var(--esp-2); }

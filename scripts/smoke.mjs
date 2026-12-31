@@ -1391,6 +1391,18 @@ if (enabled) {
       await page.setViewportSize({ width: 1366, height: 768 });
       const g = await page.$$eval('#resultHost .cal-toi button', l => ({ bas: l.at(-1).getBoundingClientRect().bottom, large: l[0].offsetWidth, coupes: l.filter(b => b.scrollWidth > b.clientWidth + 1).length }));
       if (g.bas > 768 || g.large < 80 || g.coupes) errors.push(`les 82 matchs à l'ordinateur : ${JSON.stringify(g)}`);
+      // Couché (lot 59) : les cinq onglets entre le nom du club, même long, et la pause, sur une seule bande.
+      for (const width of [680, 844, 932]) {
+        await page.setViewportSize({ width, height: 390 });
+        const h = await page.evaluate(() => {
+          const b = s => document.querySelector(s).getBoundingClientRect(), nom = document.querySelector('.tete-nom'), avant = nom.textContent, t = [...document.querySelectorAll('#sousNav .soustab')].map(e => e.getBoundingClientRect());
+          nom.textContent = 'Les Remparts de Québec';
+          const lu = { bande: Math.round(b('#topbar').height), libre: t[0].left >= b('.tete-nom').right && t.at(-1).right <= b('#menuBtn').left, cibles: t.every(r => r.height >= 44), rangees: [...document.querySelectorAll('#resultHost .cal-toi button')].filter(e => e.getBoundingClientRect().bottom <= innerHeight).length };
+          nom.textContent = avant;
+          return lu;
+        });
+        if (h.bande > 56 || !h.libre || !h.cibles || h.rangees < 30) errors.push(`la Ligue couché à ${width} px : ${JSON.stringify(h)}`);
+      }
       await page.setViewportSize(ecran);
     }
     await page.locator('#resultHost .cal-toi button').nth(3).click();
