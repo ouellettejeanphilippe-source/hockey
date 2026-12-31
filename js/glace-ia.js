@@ -144,7 +144,7 @@ function couloirOuvert(x0, y0, x1, y1, adv, marge = 1.2, jusqua = 1, depuis = 0.
     const { t, ecart } = surLaLigne(o.x, o.y, x0, y0, x1, y1);
     if (t >= depuis && t <= jusqua && ecart < marge) return false;
     // le bâton en garde (`GARDE`, js/physique.js) ferme la ligne lui aussi : il la voit
-    if (o.garde) { const b = lame(o), q = surLaLigne(b.x, b.y, x0, y0, x1, y1); if (q.t >= depuis && q.t <= jusqua && q.ecart < BATON.coupe) return false; }
+    if (o.garde) for (const p of [0.6, 1]) { const b = lame(o), q = surLaLigne(o.x + (b.x - o.x) * p, o.y + (b.y - o.y) * p, x0, y0, x1, y1); if (q.t >= depuis && q.t <= jusqua && q.ecart < BATON.coupe) return false; }
   }
   return true;
 }
@@ -253,7 +253,13 @@ const RECULONS = 0.4 * PATIN.vMax;   // 0,4 depuis le 21 déc. 2026 (0,5 à la t
 // donner un vrai rôle ») : l'écart se ferme en approchant de notre filet, `serre` fois ce qu'il reste au porteur au-delà de
 // `ferme` m ; loin, il recule encore selon sa vitesse. Avant, il gardait jusqu'à 8 m, et le tir de 5 à 9 m partait à 5 m du défenseur le plus proche.
 // `elan` : la part de `perteDElan` qu'il ajoute ; `travers` : ce qu'il suit de sa vitesse de côté (JP, 27 déc. 2026 : *trop facile de déjouer en gauche-droite de loin* ; 1 avant : chaque zigzag l'emportait).
-const CONTENIR = { base: 1.4, parVitesse: 0.35, elan: 0.8, travers: 0.3, max: 10, ferme: 9, serre: 0.8 };
+/*
+ * LE DÉFENSEUR MONTE SUR LE PORTEUR (JP, 30 déc. 2026 : *plus d'espace pour aider visibilité, mais plus use gap close*). Sur la glace plus large, le
+ * porteur entrait chez nous à son aise. Dès qu'il passe `des` m (de notre côté de la rouge si négatif) et jusqu'à `jusque` m dans notre zone, le
+ * défenseur devant lui, à `pres` m au plus, referme l'écart (`CONTENIR`), le bâton sorti ; jamais sans un coéquipier derrière lui.
+ */
+const MONTE = { des: 8, jusque: 6, pres: 14, couvre: 0.5 };
+const CONTENIR = { amorti: 0.7, doux: 1, pivote: 7, base: 1.4, parVitesse: 0.12, elan: 0, travers: 0.3, max: 10, ferme: 9, serre: 0.8 };
 // … et devant notre filet, c'est lui qui prend le porteur : à moins de `pres` m du filet, `avance` s d'avance sur un avant qui arriverait en même temps.
 const DEVANT_FILET = { pres: 14, avance: 0.35 };
 /*
@@ -1501,10 +1507,10 @@ function attribuer(etat, eq, miens, pris, adv, porteur, tous, monBut) {
  * du cycle, et ceux de l'ordinateur ni la montée de front ni l'homme devant le filet. Un
  * défenseur reste toujours derrière ; `tient` : ce que vaut le point qu'on visait déjà, pour ne pas courir partout.
  */
-const APPUI = { rayons: [5, 7, 9], avance: 0.5, angle: 1.2, ligne: 2, libre: 3.5, devant: 0.8, chemin: 0.16, tient: 0.5, couloir: 1 };   // `couloir` : en zone neutre, venir en appui en quittant son couloir coûte
+const APPUI = { rayons: [5, 7, 9], avance: 0.5, angle: 1.2, ligne: 2, libre: 3.5, devant: 0.8, chemin: 0.16, tient: 0.5, couloir: 2.5 };   // `couloir` : en zone neutre, venir en appui en quittant son couloir coûte
 const couloirDe = y => (y < -W / 6 ? -1 : y > W / 6 ? 1 : 0);
 const DEVANT = { loin: [3, 5, 7, 9], larges: [-5, -2.5, 0, 2.5, 5], ecart: 3.5, ligne: 2, libre: 2, axe: 0.3, chemin: 0.1, tient: 0.4 };
-const MONTEE = { des: -7.5, vite: 2.5, couloir: 0.27, devant: 8, apres: 0.25 };
+const MONTEE = { des: -7.5, vite: 2.5, couloir: 0.32, devant: 8, apres: 0.25 };
 /* Il atteindra la bleue au moins `apres` s après le porteur : il ne freine pas, il entre lancé, sans hors-jeu. */
 function entreAvec(s, porteur, a) {
   const tp = (BLEUE - lame(porteur).x * a) / Math.max(1, porteur.vx * a), d = BLEUE - s.x * a;
@@ -1820,7 +1826,13 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
   const receveur = porteur ? null : adv.find(o => o.id === R.passeVers) || null;
   const fige = etat.aide && etat.retour && etat.retour.equipe === s.equipe && !etat.humains.includes(s.equipe) && etat.t - etat.retour.t < etat.aide.retour;
   const recupere = !porteur && !desavantage && !fige && vaRecuperer(etat, s, miens, u(R.x) > BLEUE);
-  const chasse = recupere ? true : fige && !porteur ? false : desavantage ? (rang === 0 && (dansLeCarre || !porteur))
+  // LE DÉFENSEUR MONTE SUR LUI (`MONTE`) : devant le porteur qui s'en vient, le plus près des siens, un autre derrière en couverture
+  const ecartDe = m => hyp(m.x - porteur.x, m.y - porteur.y), devantLuiD = m => m.auSol <= 0 && u(m.x) < u(porteur.x) - 0.5;
+  const face = leurs && !trappe && u(porteur.x) < MONTE.des && u(porteur.x) > -(BLEUE + MONTE.jusque) ? miens.filter(devantLuiD) : [];
+  // jamais en laissant un attaquant seul devant le filet : un des siens est plus bas que leur plus avancé
+  const bas = Math.min(...adv.map(o => u(o.x)));
+  const monteur = face.length > 1 ? face.filter(m => m.poste === 'D' && ecartDe(m) < MONTE.pres && face.some(x => x !== m && u(x.x) < bas + MONTE.couvre)).sort((p, q) => ecartDe(p) - ecartDe(q))[0] : null;
+  const chasse = recupere || s === monteur ? true : (fige && !porteur) || (monteur && s.poste === 'D') ? false : desavantage ? (rang === 0 && (dansLeCarre || !porteur))
     : recul ? rang === 0 && !porteur && tempsVers(s) < AVANTAGE.libre
       : trappe ? s === ralentit
         : !prudent && (retour || rang === 0 || (!porteur && rang === 1 && !versLeFilet && !versLeHaut && !receveur) || s === deuxieme);
@@ -1863,9 +1875,13 @@ function defendre(etat, s, memo, a, but, monBut, u, miens, adv, porteur) {
         const ecart = clamp(Math.min(CONTENIR.base + CONTENIR.parVitesse * fonce + CONTENIR.elan * perteDElan(fonce, s, a), CONTENIR.serre * (dl - CONTENIR.ferme)), CONTENIR.base, CONTENIR.max);
         cible = { x: porteur.x + ligne.x / dl * ecart, y: porteur.y + ligne.y / dl * ecart };
       }
-      e = vers(s, cible.x, cible.y, contient ? 1 : CHASSE_IA.arrivee, contient ? { vx: porteur.vx, vy: porteur.vy * CONTENIR.travers } : porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
+      // il contient au ressort amorti (sa place, et la vitesse du porteur) : il ne freine plus en arrivant, il l'accompagne
+      if (contient) {
+        const k = CONTENIR.amorti / defenseDe(s), ax = cible.x - s.x + k * (porteur.vx - s.vx), ay = cible.y - s.y + k * (porteur.vy * CONTENIR.travers - s.vy), m = Math.max(CONTENIR.doux, hyp(ax, ay));
+        e = { x: ax / m, y: ay / m };
+      } else e = vers(s, cible.x, cible.y, CHASSE_IA.arrivee, porteur);   // on arrive en freinant (à sa vitesse à lui) : la charge, c'est le bouton
       const dx = porteur.x - s.x, dy = porteur.y - s.y, d = hyp(dx, dy);
-      if (contient && d < CHASSE_IA.reculPres && e.x * -a > CHASSE_IA.reculCap) e.recul = true;
+      if (contient && d < CHASSE_IA.reculPres && e.x * -a > CHASSE_IA.reculCap && -(porteur.vx * a) < CONTENIR.pivote) e.recul = true;
       if (d < CHASSE_IA.garde && contient) e.garde = { x: 0, y: 0 };   // il contient, le bâton sorti
       const devant = Math.abs(plier(Math.atan2(dy, dx) - s.cap)) < CHASSE_IA.devant;
       // Dans son dos et près de lui : on ne fonce pas (la charge par-derrière, c'est deux minutes), on se colle et on harponne.
