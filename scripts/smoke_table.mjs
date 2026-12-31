@@ -894,6 +894,16 @@ await page.waitForSelector('#hubModal', { state: 'visible', timeout: 20000 });
     if (c.deborde > 1) errors.push(`l'écran du choix déborde de ${c.deborde} px à 390 px`);
     if (!/a pris|rien pris/.test(c.eux)) errors.push('l\'écran du choix ne dit pas ce que l\'adversaire a pris');
     if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/choix-390x844.png` });
+    // Couché, les trois choix et le bouton tiennent sans défiler, chacun avec son visage (31 déc. 2026).
+    await page.setViewportSize({ width: 844, height: 390 });
+    const couche = await page.evaluate(() => {
+      const r = e => e.getBoundingClientRect(), cs = [...document.querySelectorAll('#trChoix .tr-carte')], b = r(document.querySelector('#trChoix .tr-choix-prendre'));
+      return { hors: cs.filter(x => r(x).bottom > b.top || r(x).right > innerWidth).length, rangee: new Set(cs.map(x => Math.round(r(x).top))).size, bas: Math.round(b.bottom), haut: innerHeight,
+        sansVisage: cs.filter(x => !x.disabled && !x.querySelector('.tr-visage img')).length };
+    });
+    if (couche.hors || couche.rangee !== 1 || couche.bas > couche.haut) errors.push(`couché, l'écran du choix ne tient pas : ${JSON.stringify(couche)}`);
+    if (couche.sansVisage) errors.push(`${couche.sansVisage} choix sans le visage du joueur`);
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.click('#trChoix .tr-choix-plustard');
     await page.waitForTimeout(250);
     const plusTard = await page.evaluate(() => ({ ouvert: !!document.getElementById('trChoix'), choisir: !!document.querySelector('#hubModal .hub-choisir'), jouer: !!document.querySelector('#hubModal .hub-jouer') }));
@@ -1044,6 +1054,13 @@ const verdict = (await page.textContent('#gameModal .tr-verdict')).trim();
 const rangees = await page.$$eval('#gameModal .tbl tbody tr', l => l.length);
 console.log(`5. bilan : « ${verdict} » · ${rangees} rangées de tableau`);
 if (!verdict) errors.push('le bilan du tournoi ne nomme pas de champion');
+const tuiles = await page.$$eval('#gameModal .tr-tuiles > div', l => l.map(e => e.textContent.trim()));
+if (tuiles.length !== 4 || !/^\d(?:er|e)ton rang$/.test(tuiles[0]) || !/^(?:Hors des séries|Champion|Demi-finale|Finale)/.test(tuiles[3])) errors.push(`les tuiles du bilan ne disent pas ton rang et ton parcours : ${tuiles.join(' | ')}`);
+for (const [width, height] of [[844, 390], [390, 844]]) {
+  await page.setViewportSize({ width, height });
+  const b = await page.$eval('#tournoiNouveau', e => { const r = e.getBoundingClientRect(); return { vu: e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)), bas: r.bottom, h: r.height }; });
+  if (!b.vu || b.bas > height || b.h < 44) errors.push(`« Nouvelle partie » n'est pas à l'écran du bilan à ${width} × ${height}`);
+}
 await page.screenshot({ path: 'scripts/smoke-table-bilan.png' });
 
 console.log(errors.length ? `\n6. ÉCHEC — ${errors.length} erreur(s) :\n  ${errors.join('\n  ')}` : '\n6. zéro erreur console ✓');
