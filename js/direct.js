@@ -65,7 +65,7 @@ const emporte = club => cap(phraseDeClubs("{le V} l'{V:emporte|emportent}", { V:
  * LES ONGLETS DU MATCH. Au match à cartes, ils sont là tout le match : Glace (la patinoire et les joueurs dessous), Sommaire (le fil),
  * Stats (JP, 16 déc. 2026 : *faudrait onglets genre glace, sommaire, stats*). Ailleurs, le direct n'a que son fil. La pause, l'entracte et
  * la fin posent les leurs (js/pointage.js), les mêmes dans tous les modes. `rendre` : { clé : ce qu'elle montre } ; « glace », « fil » et
- * « plan » (tes cartes, js/plan.js) sont déjà à l'écran.
+ * « plan » (tes cartes, js/deck.js) sont déjà à l'écran.
  */
 function ongletsDuMatch(modal, rendre) {
   const [barre, stats, feed, etat, glace] = ['.live-onglets', '.live-stats', '.live-feed', '.live-etat', '.live-glace'].map(s => modal.querySelector(s));
@@ -407,7 +407,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   };
 
   const appliquer = e => {
-    // Au match à cartes, une entrée de carte (deux cartes jouées, une tentative) entre dans le même fil ; ta carte se lit sous la glace (js/plan.js).
+    // Au match à cartes, une entrée de carte (deux cartes jouées, une tentative) entre dans le même fil ; ta carte se lit sous la glace (js/deck.js).
     if (e.type === 'carte') {
       ligne(`jeu-carte ${e.cote === 'A' ? 'a' : e.cote === 'B' ? 'b' : 'deux'}${e.fort ? ' fort' : ''}`, `<span class="live-tps">${tempsDeJeu(Math.min(e.instant, 64.999))}</span>${e.cote ? ctx.logo(equipe(e.cote).tag, 13, equipe(e.cote)) : ''}<span>${e.html}</span>`, e.cote ? couleurs(e.cote) : '');
       return muet ? 0 : e.pause || 0;
