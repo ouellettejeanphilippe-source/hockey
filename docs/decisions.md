@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Sur table au téléphone couché, et l'accueil du tournoi (31 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Couché, la glace faisait 230 px sur 844, et le panneau à côté était surtout vide : une pièce choisie ne montrait que quatre colonnes de sa portée, et les tuiles perdaient les noms. La glace prend maintenant ce que le panneau n'utilise pas. À l'accueil du tournoi, le niveau de l'adversaire passait sous le pli et l'ordinateur laissait la moitié droite vide : les boutons vont à droite, le classement dessous dès 1200 px. La vedette et le gardien d'en face ont leur visage, par le même gabarit que les séries du 82-0 (`hommeEclaireur`, js/util.js).
+
 ### Le 82-0 au téléphone couché (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Couché, la tête de la page prenait plus de la moitié de l'écran au classement : quatre clubs à lire. Les onglets de la Ligue montent à côté du club, les marges et le bouton du bas maigrissent : six clubs, quatre rangées de matchs au lieu de deux. Rien n'est retiré, et debout rien ne change.

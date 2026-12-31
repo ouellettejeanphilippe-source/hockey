@@ -183,6 +183,26 @@ exiger('le dé se décompose des deux côtés : le dé, le nombre de la fiche, l
   !!st && deux.length === 2 && DECOMPOSE.test(deux[0]) && DECOMPOSE.test(deux[1]),
   st ? `« ${lt.join(' / ')} »` : 'la scène ne s\'est pas posée');
 
+/* ---------- 6 bis. Couché (31 déc. 2026) : la glace élargie, les cinq noms, rien sous le pli, le tableau sans chevauchement ---------- */
+{
+  const lus = [];
+  for (const [width, height] of [[667, 375], [844, 390], [932, 430]]) {
+    await page.setViewportSize({ width, height });
+    await ouvrir('tir');
+    const s = await page.evaluate(() => window.__scene);
+    await page.click(`#tableModal .t-tuile[data-tuile="${s.piece}"]`);
+    await page.waitForTimeout(400);
+    lus.push(await page.evaluate(() => {
+      const b = q => document.querySelector(`#tableModal ${q}`).getBoundingClientRect(), noms = [...document.querySelectorAll('#tableModal .t-tuile b')];
+      return { glace: b('.t-plateau').width / innerWidth, noms: noms.filter(n => n.offsetWidth).length, bas: b('.t-finir').bottom <= innerHeight, haut: b('.t-ligne').top >= b('.t-sous').bottom - 1,
+        score: [...document.querySelectorAll('#tableModal .pt > *')].every(c => c.scrollWidth <= c.clientWidth + 1) };
+    }));
+  }
+  await capture('revue-4b-couche');
+  exiger('couché, la glace prend au moins 44 % de la largeur, les cinq noms se lisent et le panneau tient à l\'écran', lus.every(l => l.glace >= 0.44 && l.noms === 5 && l.bas && l.haut && l.score), JSON.stringify(lus));
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+
 /* ---------- 7. Le tour adverse parle : qui fait quoi, et son dé ---------- */
 await ouvrir('adverse');
 await page.click('#tableModal .t-finir');
@@ -210,6 +230,34 @@ exiger('les camps proches : les pièces du visiteur portent un contour en tirets
   lc.sienne === 'dashed' && lc.mienne !== 'dashed', `visiteur : ${lc.sienne || '?'} · toi : ${lc.mienne || '?'}`);
 exiger('la rondelle se voit en vue entière : 11 px au moins', lc.rondelle >= 11, `${lc.rondelle} px`);
 
+/* ---------- 8 bis. L'accueil du tournoi, ancré comme dans le jeu (31 déc. 2026) : les visages, les boutons à l'écran couché, le classement à l'ordinateur ---------- */
+{
+  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.evaluate(async () => {
+    const [sim, { G }, { lancerTournoi }] = await Promise.all(['sim', 'game', 'modes-table'].map(m => import(`/js/${m}.js`)));
+    const pool = (await (await fetch('/data/seasons/1976-77.json')).json()).players.filter(p => p.t === 'MTL').map(p => ({ ...p, season: '1976-77' }));
+    pool.forEach(sim.registerHiddenRatings);
+    Object.assign(G, { roster: sim.autoRoster(pool), bonus: 'TABLE' });
+    document.getElementById('menuDepart').style.display = 'none';
+    await lancerTournoi();
+  });
+  await page.waitForSelector('#hubModal .hub-jouer');
+  const lus = [];
+  for (const [width, height] of [[320, 640], [390, 844], [667, 375], [844, 390], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    lus.push(await page.evaluate(() => {
+      const barre = document.querySelector('#navbar').getBoundingClientRect(), bas = barre.width > barre.height ? barre.top : innerHeight, vu = q => { const e = document.querySelector(`#hubModal ${q}`), r = e && e.getBoundingClientRect(); return !!r && r.width > 0 && r.bottom <= bas; };
+      return { w: innerWidth, boutons: ['.hub-jouer', '.hub-sauter', '.hub-niveau'].every(vu), cibles: [...document.querySelectorAll('#hubModal .hub-niveau button')].every(b => b.offsetHeight >= 44),
+        visages: document.querySelectorAll('#hubModal .eclaireur-visage img').length, classement: vu('.tr-cote'), journee: document.querySelectorAll('#hubModal .hub-volet .tr-match').length };
+    }));
+    if (width === 844) await capture('revue-7a-tournoi-couche');
+  }
+  exiger('l\'accueil du tournoi : jouer, passer et le niveau à l\'écran, deux visages, la journée gardée, le classement à côté à l\'ordinateur seulement',
+    lus.every(l => l.boutons && l.cibles && l.visages === 2 && l.journee === 3 && l.classement === (l.w === 1366)), JSON.stringify(lus));
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+
 /* ---------- 9. Le hub du tournoi : l'enjeu, l'éclaireur ; le bilan : ton parcours en une phrase ---------- */
 await page.goto(BASE + '/', { waitUntil: 'networkidle' });
 const lh = await page.evaluate(async () => {
@@ -221,7 +269,7 @@ const lh = await page.evaluate(async () => {
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const T = tournoi.nouveauTournoi(['MTL', 'BOS', 'PHI', 'NYI', 'BUF', 'TOR'].map(club), 'revue-hub');
   let fini = null;
-  tournoi.ouvrirTournoi({ T, ctx: { esc, logo: logos.getTeamLogoHtml, niveau: () => 'PRO' }, onTermine: t => { fini = t; } });
+  tournoi.ouvrirTournoi({ T, ctx: { esc, mug: () => '', logo: logos.getTeamLogoHtml, niveau: () => 'PRO' }, onTermine: t => { fini = t; } });
   const lire = () => ({ enjeu: (document.querySelector('#hubModal .hub-enjeu') || {}).innerText || '', eclaireur: (document.querySelector('#hubModal .hub-eclaireur') || {}).innerText || '' });
   window.__T = T;
   return { avant: lire() };

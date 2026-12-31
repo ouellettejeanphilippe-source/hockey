@@ -337,3 +337,6 @@ export function surLaLigne(px, py, x0, y0, x1, y1, segment = false) {
 }
 /* Une cote sur 20 telle que l'écran la dit : de 51 (un 1) à 99 (un 20). Le moteur, lui, la lit sur 20. */
 export const surCent = x => borne(Math.round(48 + 2.6 * x), 40, 99);
+
+/** Un joueur du rapport d'éclaireur : son visage, son rôle, son nom, son chiffre (les séries du 82-0 et le tournoi Sur table). */
+export const hommeEclaireur = (mug, titre, p, note) => (p ? `<div><i class="eclaireur-visage">${mug(p)}</i><small>${titre}</small><b>${esc(p.n)}</b><span>${note}</span></div>` : '');
