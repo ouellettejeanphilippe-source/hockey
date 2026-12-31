@@ -6855,3 +6855,17 @@ Avec les seuils laissés en matchs réels : 780 fiches, 30 % de fragiles et 29 c
 ### « Installer le jeu » dans les Options, pas d'APK (30 déc. 2026)
 
 JP : *Ajouter option de télécharger en apk à partir du site pour meilleure performance?* **Le constat.** Un APK (une WebView, ou Chrome sans sa barre) dessine avec le même moteur que Chrome (developer.chrome.com/docs/webview) : pas de gain de fluidité attendu, pas mesuré sur un vrai appareil ; et Chrome fabrique déjà un APK quand on installe le site (web.dev/webapks). **Le choix de JP**, sur carte : un bouton « Installer » permanent, plutôt qu'un compteur d'images ou un vrai APK. La ligne du titre ne se montre qu'avec une partie à perdre, et son ✕ la ferme pour de bon ; la rangée des Options (`rangeeInstaller`, js/garde.js) reste. **Au passage.** Une page mise en plein écran répond à `display-mode: fullscreen` comme le jeu installé : le réglage « Plein écran » se cachait dès qu'on l'avait allumé. `installeEnPleinEcran` demande maintenant qu'il n'y ait pas de `fullscreenElement`.
+
+## Sur glace : les cinq façons de jouer se valent (31 déc. 2026)
+
+JP : *Faire que tous les modes de contrôles se valent*. **La mesure** (`mesure_controles`, scripts/lib/mains_glace.mjs) : le même joueur simulé, les mêmes matchs contre l'ordinateur, cinq mains qui passent par le vrai code de l'écran (des doigts posés, des bâtons, des touches). Pas une vraie main : elle classe les modes.
+
+| Écart de buts par match (± 0,3) | Avant, 48 matchs | Après, les mêmes | Avant, 48 autres | Après, 47 autres |
+|---|---|---|---|---|
+| Deux doigts | 2,7 | 2,7 | | |
+| Une main | 2,6 | 2,8 | | |
+| Boutons | 2,6 | 2,6 | | |
+| Manette | 2,1 | 3,3 | 2,1 | 2,7 |
+| Clavier | 1,7 | 2,6 | 1,7 | 2,6 |
+
+Mesuré sur la glace plus large de la PR 886. **La cause** : la relance était « au doigt seulement » parce que, donnée à tous, l'ordinateur en profitait. Donnée à tous les humains, il n'en profite pas. Elle suit donc `e.dose`, le signe d'une main ; `e.doigt` est parti. **Le prix** : à la manette, le patin n'a plus tout à fait l'erre de NHL 94. **Essayés, retirés, sans effet mesuré** : le poke check tenu qui repart tout seul aux boutons, à la manette et au clavier ; la mise en échec du bouton pointée droit sur le porteur.

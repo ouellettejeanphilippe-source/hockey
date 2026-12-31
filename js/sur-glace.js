@@ -2030,7 +2030,7 @@ function entrees() {
   const out = {};
   for (const eq of etat.humains) {
     const p = manettes[eq];
-    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null, pouce = false, coup = false, vise = null, mains = null, harpon = false;
+    let sx = 0, sy = 0, passe = false, tir = false, echec = false, changer = false, recul = false, vif = null, coup = false, vise = null, mains = null, harpon = false;
     if (p) {
       const g0 = course(p.axes[0] || 0, p.axes[1] || 0), M = muets[eq];
       for (const i of M || []) if (!on(p, i)) M.delete(i);
@@ -2053,7 +2053,7 @@ function entrees() {
       if (!sx && !sy && doigt) {
         const dx = (doigt.x - doigt.x0) / DOIGT.rayon, dy = (doigt.y - doigt.y0) / DOIGT.rayon;
         const m = Math.hypot(dx, dy);
-        if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); pouce = true; }   // `pouce` : la relance au doigt (`RELANCE`)
+        if (m > 0.1) { sx = dx / Math.max(1, m); sy = dy / Math.max(1, m); }
       }
       if (!sx && !sy) { sx = (touche.droite ? 1 : 0) - (touche.gauche ? 1 : 0); sy = (touche.bas ? 1 : 0) - (touche.haut ? 1 : 0); }
       const poke = coup = droit ? tenirLeHarpon(droit) : second && uneMain() && tenirLeHarpon(second);
@@ -2097,7 +2097,7 @@ function entrees() {
     // rondelle, la feinte ; à l'arrêt de jeu, le trio suivant.
     const arret = !!(etat.match && (etat.arret || etat.mej));
     const sC = etat.patineurs.find(p => p.id === ctl), pied = !!(changer && !porte && !arret && sC && dansLesPatins(etat, sC));
-    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, harpon: harpon || (eq === etat.humains[0] && !!coup), garde: eq === etat.humains[0] && coup ? gardeAuDoigt(droit || second) : vise, vif: !!vif, force: vif ? vif.force : 0, doigt: pouce, dose: true };
+    out[ctl] = { x: g.x, y: g.y, passe, tir, echec: echec && !porte, changer: changer && !porte && !arret && !pied, feinte: changer && porte, ligne: changer && arret, recul, pied, harpon: harpon || (eq === etat.humains[0] && !!coup), garde: eq === etat.humains[0] && coup ? gardeAuDoigt(droit || second) : vise, vif: !!vif, force: vif ? vif.force : 0, dose: true };
     if (porte && mains) out[ctl].mains = versGlace(mains.x, mains.y);
     if (eq === etat.humains[0] && porte && droit && droit.baton && !droit.tenu && !droit.fait) { const m2 = mainsDuBaton(droit.baton); out[ctl].mains = versGlace(m2.x, m2.y); }
   }
