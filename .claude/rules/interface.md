@@ -84,6 +84,10 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 
 - Le détail des séries : une rangée par série, les deux clubs et le compte ; la toucher, ou toucher la série dans l'arbre, ouvre sa fenêtre (noms complets, récit, matchs), et un match y revient par « Toute la série » — `smoke`.
 
+## Le Calendrier et les autres séries du 82-0 (31 déc. 2026)
+
+- À l'ordinateur, tes 82 matchs prennent la page sans défiler, douze par rangée ; éliminé, le nom des autres clubs se lit en entier à toutes les tailles — `smoke`.
+
 ## Le vestiaire au téléphone (29 déc. 2026)
 
 - **Les joueurs d'abord** (lot 38, sur maquettes ; JP, 28 déc. : *trop d'information différentes en même temps* ; *coup d'oeil plus facile, pas perte d'info*) : debout comme couché, le vestiaire est une liste. Le plafond est à côté du menu, « À combler » et « Ce choix » tiennent sur une ligne, le salaire est dans le bouton « Signer », la recherche et le tri attendent derrière la loupe (à moins de 386 px de large, la rangée de recherche reste : huit cibles de 44 px n'y entrent pas) — smoke.
