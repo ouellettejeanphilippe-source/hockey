@@ -80,6 +80,10 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 - **Le bilan de saison du 82-0 à l'ordinateur** (JP, 30 déc. 2026, *Oui, comme sur l'image*) : deux colonnes dès 1 100 px, le rythme à côté des forces, l'année du vestiaire à côté de l'infirmerie ; l'onglet touché s'allume, même en bas de page — `smoke`.
 - **L'écran du champion du 82-0** (JP, 30 déc. 2026, *Oui, comme sur l'image*) : la Coupe gagnée, ton écusson dans l'or, ta fiche des séries, tes séries une à une, tes trois meilleurs pointeurs et ton gardien, la finale match par match ; le bouton à l'écran à toutes les tailles — `smoke`.
 
+## Le tableau des séries du 82-0 (30 déc. 2026)
+
+- Le détail des séries : une rangée par série, les deux clubs et le compte ; la toucher, ou toucher la série dans l'arbre, ouvre sa fenêtre (noms complets, récit, matchs), et un match y revient par « Toute la série » — `smoke`.
+
 ## Le vestiaire au téléphone (29 déc. 2026)
 
 - **Les joueurs d'abord** (lot 38, sur maquettes ; JP, 28 déc. : *trop d'information différentes en même temps* ; *coup d'oeil plus facile, pas perte d'info*) : debout comme couché, le vestiaire est une liste. Le plafond est à côté du menu, « À combler » et « Ce choix » tiennent sur une ligne, le salaire est dans le bouton « Signer », la recherche et le tri attendent derrière la loupe (à moins de 386 px de large, la rangée de recherche reste : huit cibles de 44 px n'y entrent pas) — smoke.
