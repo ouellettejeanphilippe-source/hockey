@@ -6644,6 +6644,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 .ps-direct { display: flex; align-items: center; gap: var(--esp-2); min-height: 40px; margin: 4px 0 0; padding: 3px var(--esp-2); border-radius: var(--r-1); font: 600 var(--t-2)/1.2 var(--display); color: var(--carte-encre); background: linear-gradient(var(--carte-dos), var(--carte-dos-2)); box-shadow: inset 4px 0 0 var(--or); }
 .ps-direct.eux { box-shadow: inset 4px 0 0 var(--encre-3); }
 .ps-direct .pm-vis { width: 32px; height: 32px; }
+.ps-direct > span:last-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ps-direct b { display: block; font: 800 var(--t-3)/1.1 var(--display); }
 #runModal .rn-regles { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--encre-2); }
 /* L'infirmerie d'un match. */
@@ -6655,7 +6656,7 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .inf .fini :is(b, span) { color: var(--mauvais); }
 .live-ligne.jeu-carte { box-shadow: inset 3px 0 0 var(--or); background: color-mix(in srgb, var(--blanc) 5%, transparent); }
 /* Un passif qui part (js/passifs.js) : la carte beige, le visage de celui qui l'a, son nom et ce qu'il fait. */
-.live-ligne.jeu-passif { align-items: center; margin: 3px 0; color: var(--carte-encre); background: linear-gradient(var(--carte-dos), var(--carte-dos-2)); box-shadow: inset 4px 0 0 var(--or); }
+.live-ligne.jeu-passif { margin: 3px 0; color: var(--carte-encre); background: linear-gradient(var(--carte-dos), var(--carte-dos-2)); box-shadow: inset 4px 0 0 var(--or); }
 .live-ligne.jeu-passif > span:last-child { display: flex; align-items: center; gap: var(--esp-2); }
 .live-ligne.jeu-passif .live-tps { color: inherit; }
 .live-ligne.jeu-passif b { display: block; font: 800 var(--t-4)/1.1 var(--display); }
