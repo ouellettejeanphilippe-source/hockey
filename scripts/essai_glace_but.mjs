@@ -90,7 +90,7 @@ async function auBut({ ecran = DEBOUT, eq = 'B', deja = 0, qui = '', inconnu = f
   await p.evaluate(() => {
     // chaque image : la phase (la carte, la reprise, le jeu), l'heure, les casquettes
     const P = globalThis.__phases = [], T = globalThis.__sgMesure = [];
-    T.push = m => { P.push({ z: +(/scale\(([\d.]+)/.exec(document.querySelector('.sg-canvas').style.transform) || [0, 1])[1], balai: !document.querySelector('.sg-balai').hidden, angle: !document.querySelector('.sg-angle').hidden && document.querySelector('.sg-angle canvas').width > 1 ? document.querySelector('.sg-angle canvas').getContext('2d').getImageData(20, Math.round(innerHeight * 0.6), 1, 1).data.join() : '', bandes: /Reprise/.test(document.querySelector('.sg-tele').textContent), t: performance.now(), phase: m.carte != null ? 'carte' : m.reprise ? 'reprise' : /mise en jeu/.test(m.horloge) ? 'mej' : /arrêt but/.test(m.horloge) ? 'fete' : 'autre', casquettes: m.casquettes, gestes: m.gestes, pause: /, pause/.test(m.horloge) }); T.dernier = m; return 1; };
+    T.push = m => { P.push({ z: +(/scale\(([\d.]+)/.exec(document.querySelector('.sg-canvas').style.transform) || [0, 1])[1], balai: !document.querySelector('.sg-balai').hidden, angle: !document.querySelector('.sg-angle').hidden && document.querySelector('.sg-angle canvas').width > 1 ? document.querySelector('.sg-angle canvas').getContext('2d').getImageData(0, Math.round(innerHeight * 0.6), document.querySelector('.sg-angle canvas').width, 1).data.reduce((h, v) => (h * 31 + v) | 0, 7).toString(36) : '', bandes: /Reprise/.test(document.querySelector('.sg-tele').textContent), t: performance.now(), phase: m.carte != null ? 'carte' : m.reprise ? 'reprise' : /mise en jeu/.test(m.horloge) ? 'mej' : /arrêt but/.test(m.horloge) ? 'fete' : 'autre', casquettes: m.casquettes, gestes: m.gestes, pause: /, pause/.test(m.horloge) }); T.dernier = m; return 1; };
     document.querySelector('[data-pause="reprendre"]').click();
   });
   return { ctx, p, ...marqueur };
@@ -150,6 +150,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['couché', COUCHE]]) {
   exiger(`${ou} : la bande dure 3,3 s, elle et la reprise 11,5 s au plus`, Math.abs(duree('carte') - 3.3) < 0.4 && duree('carte') + duree('reprise') < 12, `${duree('carte').toFixed(1)} s, puis ${duree('reprise').toFixed(1)} s`);
   const Q = F.filter(q => q.phase === 'reprise'), apres = F.filter(q => q.phase === 'mej');
   exiger(`${ou} : la reprise a sa bande, part de près et se rapproche encore`, Q.slice(1).every(q => q.bandes && q.z >= 1.5) && Math.max(...Q.map(q => q.z)) > 2, `${Math.max(...Q.map(q => q.z)).toFixed(2)}`);
+  // chaque angle se reconnaît à toute une rangée de son décor : un seul pixel tombait sur la même glace blanche dans les deux (PR 886)
   // JP, 25 déc. 2026 : *plusieurs angles de caméra replay* : la même action, de derrière le filet puis du plafond ; un angle parti ne revient pas
   const vues = Q.map(q => q.angle).filter((v, i, t) => v !== t[i - 1]);
   exiger(`${ou} : le but revient sous deux autres angles, coupés net, avant la bande`, vues.length === 3 && !vues[0] && vues[1] && vues[2] && F.filter(q => q.phase !== 'reprise').every(q => !q.angle), vues.map(v => v || 'le jeu').join(' → '));
