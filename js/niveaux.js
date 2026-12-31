@@ -132,14 +132,35 @@ function valeursDesAxes(p) {
 }
 
 /*
- * L'OV, LA MÊME DANS TOUS LES MODES (JP, 31 déc. 2026 : *Utiliser mêmes stats partout* ; docs/decisions.md). Les poids, en %, ne sont
- * pas choisis : ils viennent d'une régression sur les vraies différences de buts de 1384 clubs-saisons. L'OV se lit donc sur la
- * fiche : les cotes affichées, pesées selon ce qu'elles rapportent en vrai à ce poste.
+ * L'OV, LA MÊME DANS TOUS LES MODES (JP, 31 déc. 2026 : *Utiliser mêmes stats partout* ; docs/decisions.md), SUR TOUTES SES STATS (JP,
+ * le même jour : *les ov des joueurs devraient être sur toutes leurs Stats*) : ses cotes (`AXES`), puis ce qu'elles ne lisent pas
+ * (`STATS_DE_PLUS`), chacune son rang sur 20 à son poste. Les poids, en %, viennent d'une régression sur les vraies différences de buts
+ * de 1384 clubs-saisons, sous trois bornes : chaque stat pèse au moins 3 % ; le +/-, 15 % au plus (il se répète peu d'une saison à
+ * l'autre, et il dit surtout le club) ; ce qu'un gardien doit à son club (victoires, moyenne, blanchissages), 15 % aussi ; les minutes, 3 %
+ * (à 12 %, un club qui roule ses quatre trios y perdait, sans rien prédire de mieux).
+ * Une stat que la ligue ne tenait pas (les mises en échec avant 2005-06…) ne pèse pas : les autres prennent sa part.
  */
 const POIDS_DU_JOUEUR = {
-  F: { tir: 27, jeu: 26, avantage: 17, desavantage: 13, defense: 10, robustesse: 7 },
-  D: { desavantage: 33, tir: 31, defense: 28, jeu: 8 },
-  G: { arrets: 93, presence: 7 },
+  F: { avantage: 19, jeu: 18, tir: 17, plusMoins: 15, desavantage: 4, defense: 3, robustesse: 3, minutes: 3, echecs: 3, blocs: 3, vols: 3, revirements: 3, provoquees: 3, misesAuJeu: 3 },
+  D: { defense: 20, jeu: 15, plusMoins: 15, desavantage: 12, tir: 11, robustesse: 3, avantage: 3, minutes: 3, echecs: 3, blocs: 3, vols: 3, revirements: 3, provoquees: 3 },
+  G: { arrets: 75, moyenne: 9, presence: 7, charge: 3, victoires: 3, blanchissages: 3 },
+};
+/* Les stats que les cotes ne lisent pas, le plus haut le mieux. Le +/- et les victoires d'une courte saison se retiennent vers zéro. */
+const parMatch = (x, p, de = 0) => (x != null ? x / Math.max(1, (p.gp || 0) + de) : null);
+const moins = x => (x != null ? -x : null);
+const STATS_PATINEUR = {
+  plusMoins: p => parMatch(p.pm, p, 15), minutes: p => p.toi, echecs: p => p.ht, blocs: p => p.bl, vols: p => p.tk,
+  revirements: p => moins(p.gv), provoquees: p => p.pd, misesAuJeu: p => p.fo,
+};
+const STATS_DE_PLUS = {
+  F: STATS_PATINEUR, D: STATS_PATINEUR,
+  G: { victoires: p => parMatch(p.w, p, 5), moyenne: p => moins(p.ga), blanchissages: p => parMatch(p.so, p) },
+};
+/* Le rang d'une valeur dans une liste montante, sur 20, en cloche. */
+const rangSurVingt = (L, v) => {
+  let n = 0; while (n < L.length && L[n] < v) n++;
+  const u = 2 * (n / L.length - 0.5);
+  return Math.max(1, Math.min(20, 1 + Math.round(19 * (0.5 + 0.5 * Math.sign(u) * u * u))));
 };
 
 const SAISONS = new WeakMap();
@@ -215,19 +236,22 @@ function saisonDe(joueurs) {
     for (const k of AXES[g]) {
       const L = duPoste[k];
       if (v[k] == null || !L.length) continue;
-      let n = 0; while (n < L.length && L[n] < v[k]) n++;
-      const u = 2 * (n / L.length - 0.5);
-      const q = 0.5 + 0.5 * Math.sign(u) * Math.pow(Math.abs(u), 2);
-      out[k] = Math.max(1, Math.min(20, 1 + Math.round(19 * q)));
+      out[k] = rangSurVingt(L, v[k]);
     }
     return Object.keys(out).length ? out : null;
   };
-  // L'OV (`POIDS_DU_JOUEUR`) : la moyenne pesée de ses cotes, puis son rang parmi les réguliers de son poste, en cloche lui aussi.
+  // L'OV (`POIDS_DU_JOUEUR`) : la moyenne pesée de ses cotes et de ses autres stats, puis son rang parmi les réguliers de son poste, en
+  // cloche lui aussi. Une stat que moins de dix réguliers ont ne se range pas.
+  const deplus = {}, listeDePlus = (g, k) => (deplus[g + k] ||= uniques.filter(x => groupeDuJoueur(x) === g && regulier(x)).map(STATS_DE_PLUS[g][k]).filter(x => x != null).sort((a, b) => a - b));
   const brutes = {}, brute = p => {
-    const w = POIDS_DU_JOUEUR[groupeDuJoueur(p)], a = axes(p);
+    const g = groupeDuJoueur(p), w = POIDS_DU_JOUEUR[g], a = axes(p);
     if (!a) return null;
     let t = 0, n = 0;
-    for (const k in w) if (a[k] != null) { t += w[k] * a[k]; n += w[k]; }
+    for (const k in w) {
+      let c = a[k];
+      if (STATS_DE_PLUS[g][k]) { const v = STATS_DE_PLUS[g][k](p), L = v != null ? listeDePlus(g, k) : []; c = L.length >= 10 ? rangSurVingt(L, v) : null; }
+      if (c != null) { t += w[k] * c; n += w[k]; }
+    }
     return n ? t / n : null;
   };
   const ov = p => {
