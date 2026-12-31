@@ -84,6 +84,10 @@ JP, 17 déc. 2026 : *un seul jeu à plusieurs modes* ; *menu digne de jeu AAA* ;
 
 - Le détail des séries : une rangée par série, les deux clubs et le compte ; la toucher, ou toucher la série dans l'arbre, ouvre sa fenêtre (noms complets, récit, matchs), et un match y revient par « Toute la série » — `smoke`.
 
+## Le 82-0 au téléphone couché (31 déc. 2026)
+
+- La hauteur est rare : dès 680 px de large, les onglets de la Ligue sont dans la bande du club, le bouton du bas fait 44 px (JP, *Oui, comme sur l'image*) — `smoke`.
+
 ## Le Calendrier et les autres séries du 82-0 (31 déc. 2026)
 
 - À l'ordinateur, tes 82 matchs prennent la page sans défiler, douze par rangée ; éliminé, le nom des autres clubs se lit en entier à toutes les tailles — `smoke`.

@@ -68,11 +68,7 @@ Points ouverts de la 4.353.0 : la réception d'un 15 sort sous celle d'un 10 ; u
 
 ## Les PR ouvertes
 
-- **#719**, brouillon : l'OV (voir plus haut).
-- **#686**, brouillon : les vrais chandails en Lisse. JP choisit : les garder (recommandé) ou les retoucher.
-- **#670**, `attends-moi` : le chapeau à quatre buts, le jeu blanc à trente arrêts. Attend la bascule de la bêta (V40).
-- **#700**, `attends-moi` : le bâton qui va chercher la rondelle. **Arrêté** : il faut de nouvelles images du bras tendu.
-- **#589** et **#577**, brouillons : à fermer après comparaison (la V41 pour l'une, #655 pour l'autre).
+Ménage du 31 déc. 2026, demandé par JP. Fermées, leurs branches gardées : **#719** (l'OV, à remesurer sur le jeu d'aujourd'hui), **#686** (les chandails par saison sont en ligne depuis #797), **#700** (le bâton, arrêté), **#589** et **#577** (en ligne : les menus, et le fil du tournoi par #701), **#670** (le jeu blanc à 30 arrêts est en ligne ; le chapeau à quatre buts, choisi par JP le 22 déc., reste à faire avec la bêta). **#871** et **#876** (les cadres de cartes par décennie) : fermées par JP, sur carte.
 
 ## Les branches sans PR
 
@@ -89,7 +85,7 @@ Points ouverts de la 4.353.0 : la réception d'un 15 sort sous celle d'un 10 ; u
 2. **Le patin** : trop glissant, correct ou trop sec ? Des saccades, en Pixels ou en Lisse ?
 3. **Les tirs** : quelle façon de marquer marche encore trop ?
 4. **L'OV** : celui des joueurs qu'il connaît lui semble-t-il sensé (Savard, Hathaway) ?
-5. **Les chandails en Lisse** : les vrais, ou retouchés (#686) ?
+5. Les chandails en Lisse : réglé, en ligne depuis #797.
 6. **Les menus V41** : ça convient, ou c'est trop changé ?
 7. **Le petit harpon** : dans les deux façons de jouer (fait), ou à une main seulement ?
 8. **Les passes ratées en zone** : hors-jeu, coupées ou manquées ?

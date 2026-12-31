@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Le 82-0 au téléphone couché (31 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur l'image*. Couché, la tête de la page prenait plus de la moitié de l'écran au classement : quatre clubs à lire. Les onglets de la Ligue montent à côté du club, les marges et le bouton du bas maigrissent : six clubs, quatre rangées de matchs au lieu de deux. Rien n'est retiré, et debout rien ne change.
+
 ### Six cartes, une idée (30 déc. 2026)
 
 JP, devant le plan à douze situations : *c'est trop d'options et de choix là, simplifier le système, vois le comme comment le petit deck de Marvel Snap force à avoir une stratégie pour vrai*. Sur trois maquettes : *Six cartes, une idée*.
