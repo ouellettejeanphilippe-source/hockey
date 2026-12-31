@@ -57,11 +57,14 @@ export function deckHtml(M, mug, ici = null) {
     const o = option(M, x.cle, x.qui);
     return `<button type="button" class="dk-carte fam-${CARTES[x.cle].famille}" ${attr} aria-label="${esc(`${CARTES[x.cle].nom}, ${quandPart(x.cle)}. Changer`)}">${visage(o?.porteur, mug) || `<span class="pm-vis dk-ico">${CARTES[x.cle].ico}</span>`}<b>${esc(CARTES[x.cle].nom)}</b><small>${quandPart(x.cle)}</small><em>${enBref(o, x.cle).fx}</em></button>`;
   };
+  // Le même tireur sur plusieurs cartes : leur défense le surveille (`REGLE.DEJA_SERVI`), l'écran le dit avant le match.
+  const tireurs = actives.map(x => option(M, x.cle, x.qui)?.tireur).filter(Boolean), servi = tireurs.find((p, i) => tireurs.indexOf(p) !== i);
+  const garde = servi ? `<b>${esc(nomCourt(servi))}</b> tire sur ${tireurs.filter(p => p === servi).length} cartes : surveillé, chaque chance de plus baisse de ${Math.round(100 * (1 - REGLE.DEJA_SERVI))} %. ` : '';
   const laisse = laisseAller(actives.map(x => x.cle)).map(k => SITUATIONS_DU_MATCH[k].reste);
   return `<div class="dk"><div class="dk-idees" role="group" aria-label="Ton idée ce soir">${Object.entries(IDEES).map(([k, x]) => `<button type="button" class="fam-${x.famille}" data-a="deck-idee" data-v="${k}" aria-pressed="${k === D.idee}">${esc(x.nom)}</button>`).join('')}</div>
     <div class="dk-idee fam-${I.famille}" aria-live="polite"><b>${esc(I.nom)}</b><p>${esc(I.dit)}</p><small>${n ? (n > 1 ? `${n} cartes ${I.couleur}s` : `1 carte ${I.couleur}`) : `Aucune carte ${I.couleur}`} sur ${libres}</small></div>
     <div class="dk-grille">${Array.from({ length: TAILLE_DU_DECK }, place).join('')}</div>
-    <p class="dk-reste">${laisse.length ? `<b>Tu laisses aller :</b> ${esc(liste(laisse))}. ` : ''}${leurSoir(M)}</p></div>`;
+    <p class="dk-reste">${garde}${laisse.length ? `<b>Tu laisses aller :</b> ${esc(liste(laisse))}. ` : ''}${leurSoir(M)}</p></div>`;
 }
 /* Ce qui peut prendre cette place : la carte qui y est, puis les tiennes, la couleur de ton idée d'abord, la plus forte en premier. Le joueur nommé change son chiffre, jamais sa place. */
 export function placeHtml(M, i, mug, pc = false) {

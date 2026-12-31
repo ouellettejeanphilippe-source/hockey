@@ -18,7 +18,7 @@ export const GROUPES = {
     check_pantin check_orgue check_doigt check_glace_lumiere check_tele check_officiels check_naturel check_lecons check_arena_props check_cotes100 check_fiche
     check_glace_des check_glace_appuis mesure_maniement` },
   moteur: { quand: [], juges: `check_graine check_parts LIGUES=1:check_feuilles check_ballottage check_commentaire check_ratings check_traits check_fiches` },
-  rogue: { quand: ['rogue'], juges: `GRAINES=2:check_finir check_jambes check_repechage_choix check_dette LIGUES=4:check_gros
+  rogue: { quand: ['rogue'], juges: `GRAINES=2:check_finir BETA=0:check_run check_jambes check_repechage_choix check_dette LIGUES=4:check_gros
     check_chiffres check_lancee check_surveillance
     check_retours check_moments_si MESURE=0:N=20:check_pouvoirs check_suivis check_duel` },
   // Les buts du Rogue joués par la physique de Sur glace : l'un ou l'autre change, il tourne.
@@ -33,7 +33,7 @@ export const GROUPES = {
     `essai_glace_doigt essai_glace_cameras essai_glace_fluide essai_glace_travail essai_glace_feuille essai_vibration essai_glace_manette`] },
   'table-ecran': { quand: ['table', 'ecran'], page: true, parts: [
     'smoke_table essai_redimension essai_tour essai_revue_table essai_eclair', 'LENT=4:smoke_table'] },
-  'rogue-ecran': { quand: ['rogue', 'ecran'], page: true, parts: ['check_scene', 'essai_run essai_finir'] },
+  'rogue-ecran': { quand: ['rogue', 'ecran'], page: true, parts: ['check_scene', 'essai_run essai_finir essai_un_rogue'] },
   // Seule sur son exécuteur : elle ouvre elle-même ses quatre fils.
   'rogue-mesure': { quand: ['rogue'], seul: true, juges: 'GRAINES=64:FILS=4:mesure_run' },
 };

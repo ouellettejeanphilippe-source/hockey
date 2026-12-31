@@ -51,8 +51,8 @@ import { controleDuMeta } from '../js/rogue.js';
 import { collectionNeuve, paquetDeDepart, COLLECTION } from '../js/collection.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 
-// BETA=1 (V35) : la même run en bêta, ses gros matchs joués au match à cartes (au hasard de la graine) et comptés au sifflet.
-const GRAINE = Number(process.env.GRAINE ?? 7), ROBOT = process.env.ROBOT || 'malin', BETA = process.env.BETA === '1';
+// La run à cartes (le seul Rogue depuis le 31 déc. 2026) ; BETA=0 : une run d'avant, sans cartes, qui se finit encore avec ses règles. Ses gros matchs sont joués au match à cartes (au hasard de la graine) et comptés au sifflet.
+const GRAINE = Number(process.env.GRAINE ?? 7), ROBOT = process.env.ROBOT || 'malin', BETA = process.env.BETA !== '0';
 // POSEE=navette|deuxvolets|directeur (V35) : la même run, la carte de run posée au départ ; le plafond tient pareil.
 const POSEE = process.env.POSEE || null;
 const fautes = {};

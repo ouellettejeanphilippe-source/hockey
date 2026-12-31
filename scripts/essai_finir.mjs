@@ -51,7 +51,7 @@ page.on('pageerror', e => erreurs.push(e.message));
 const capture = async nom => { if (DOSSIER) await page.screenshot({ path: `${DOSSIER}/${nom}.png` }); };
 
 for (const beta of [false, true]) {
-  const mode = beta ? 'la bêta' : 'La saison', CLE = beta ? 'cap82_beta' : 'cap82_run', MENU = beta ? 'beta' : 'rogue', suffixe = beta ? '-beta' : '';
+  const mode = beta ? 'La saison' : 'une run d\'avant', CLE = beta ? 'cap82_beta' : 'cap82_run', MENU = beta ? 'rogue' : 'ancienne', suffixe = beta ? '-beta' : '';
   // Une run qui passe le match 66 : dans la bêta, le robot est souvent congédié avant (la graine 7102, au lot 5). Comme
   // scripts/check_finir.mjs : la graine prévue, puis les suivantes, une à la fois, jusqu'à la première qui y arrive (au plus PLUS).
   const PLUS = 12;

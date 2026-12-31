@@ -48,6 +48,9 @@ export const REGLE = {
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // K_REPONSE : ce que leur banc laisse d'une chance de carte, en moyenne (mesuré ; le chiffre dit au deck en tient compte, `butDeLaChance`).
   Q_JEU: 1, VOL_P: 0.5, K_REPONSE: 0.5, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2,
+  // DÉJÀ SERVI (31 déc. 2026) : chaque chance de carte qu'un joueur a prise ce soir rend la prochaine moins dangereuse, leur défense le
+  // surveille. Sans ça, six chances sur sept allaient au même et un gros match sur quatre donnait quatre buts à un seul joueur.
+  DEJA_SERVI: 0.6,
   // Passe 8, LA FATIGUE DANS LA PRÉSENCE : la cote (pour / contre) des lancers d'un trio selon le temps qu'il a passé sur la
   // glace, par tranche de 15 s (0–15, 16–30, 31–45, 46–60, plus d'une minute). Repères publics de part de tirs : ≈ 52 % à
   // 16–30 s, 46 % à 46–60 s, 40 % au-delà ; cote = part / (1 − part). 0–15 s et 31–45 s : posés par moi (50 % et 49 %).
@@ -466,7 +469,7 @@ function preparer(club, c, de, graine, frais = false, pret = null) {
   const S = { c, T, L, U, G, nom: club.nom, tag: club.tag, saison: club.saison, chef: club.chef || null, ville: club.ville || club.tag, collection: { entrees: [], sorties: [], brisees: [] }, deSuite: 0, epuisees: [], etoiles,
     pression: 0,
     deck: null, maudites: [], cartesDuSoir: [], elanIdee: 0, ideeAu: [], braises: 0, etau: 1, placesDuSoir: TAILLE_DU_DECK, ceinture: { ...REGLE.CEINTURE }, arret: 1, mur: 0, bloc: 0, bloqueur: null, reservoir: null, mineureDue: false,
-    blesses: [], finis: [], physio: [], tete: null, annonce: null, volJoue: false, cq: { n: 0, tirees: 0, buts: 0 }, jouePer: [0, 0, 0], cartesJouees: 0, jouees: {}, donne: {},
+    blesses: [], finis: [], physio: [], tete: null, annonce: null, volJoue: false, cq: { n: 0, tirees: 0, buts: 0 }, servis: new Map(), jouePer: [0, 0, 0], cartesJouees: 0, jouees: {}, donne: {},
     poses: [], ordres: [], suivante: null, glace: null, coach: 'apparie', apparie: 0, credit: { F: [0.3, 0.2, 0.1, 0], D: [0.2, 0.1, 0] }, court: null, six: false, vol: null, rendues: 0, nouvelles: [], memoire: { tetes: [], porteurs: new Map() }, remplacement: null, robot: 'lecture', derniere: null };
   S.identite = identiteDe(club.saison, club.tag);
   S.habilles = new Set([...U.F.flat(), ...U.D.flat()]);
@@ -589,7 +592,7 @@ export function porteursDeLaCarte(M, c, cle) {
 export function deckDOffice(M, c, cles, idee = null, deja = []) {
   const S = M[c], cartes = [...new Set(cles)].filter(cle => !deja.some(x => x.cle === cle) && CARTES[cle].sorte !== 'maudite' && cle !== 'pacte').map(cle => {   // le prix du pacte dure toute la run : il se pose à la main
     const L = porteursDeLaCarte(M, c, cle), op = L.length ? null : CARTES[cle].badges ? null : apercuDeCarte(M, S, { id: 'apercu', cle });
-    return L.length || op ? { cle, v: L.length ? L[0].v : valeurDe(op), qui: L.length ? getPlayerKey(L[0].p) : null } : null;
+    return L.length || op ? { cle, L, v: L.length ? L[0].v : valeurDe(op), qui: L.length ? getPlayerKey(L[0].p) : null } : null;
   }).filter(Boolean);
   const fixes = deja.map(x => { const L = porteursDeLaCarte(M, c, x.cle), y = L.find(z => getPlayerKey(z.p) === x.qui) || L[0], op = y ? null : apercuDeCarte(M, S, { id: 'apercu', cle: x.cle }); return { cle: x.cle, v: y ? y.v : op ? valeurDe(op) : 0, qui: y ? getPlayerKey(y.p) : null }; });
   const somme = (deck, i) => {
@@ -606,7 +609,14 @@ export function deckDOffice(M, c, cles, idee = null, deja = []) {
       if (!mieux) break;
       deck.push(mieux.x);
     }
-    return { idee: i, cartes: deck.map(({ cle, qui }) => ({ cle, ...(qui ? { qui } : {}) })), v: somme(deck, i) };
+    // Chaque chance à son tireur : leur défense surveille celui qui en a déjà une (`DEJA_SERVI`). Ce que tu as nommé reste.
+    const servis = new Map(), reste = z => z.v - (z.op.tireur ? (z.op.but ?? 0.15) * (1 - REGLE.DEJA_SERVI ** (servis.get(z.op.tireur) || 0)) : 0);
+    const places = deck.map(({ cle, qui, L }) => {
+      const z = L && L.length ? L.reduce((a, y) => (reste(y) > reste(a) ? y : a)) : null;
+      if (z && z.op.tireur) servis.set(z.op.tireur, (servis.get(z.op.tireur) || 0) + 1);
+      return { cle, ...(z || qui ? { qui: z ? getPlayerKey(z.p) : qui } : {}) };
+    });
+    return { idee: i, cartes: places, v: somme(deck, i) };
   };
   const { v, ...deck } = (idee ? [batir(idee)] : Object.keys(IDEES).map(batir)).sort((a, b) => b.v - a.v)[0];
   return deck;
@@ -1347,10 +1357,12 @@ function jouerLaPose(M, it, t, P, U) {
     if (bq && !it.blocFort) { perdreJambes(bq, REGLE.JAMBES_BLOC); if (deDeBlessure(M, O, bq, { bloc: true }, t, Math.max(REGLE.P_BLOC, chanceDeBlessure(jambes(bq))))) return 'blessure'; }
     return null;
   }
-  const q = x.q * (M.soir === 'glace' ? REGLE.Q_GLACE : 1);
+  // Le plafond de la chance baisse avec elle : sinon la plus dangereuse, déjà au plafond, ne perdait rien.
+  const garde = it.origine === 'carte' ? surveille(S, x.tireur) : 1, q = x.q * garde * (M.soir === 'glace' ? REGLE.Q_GLACE : 1);
+  if (it.origine === 'carte') S.servis.set(x.tireur, (S.servis.get(x.tireur) || 0) + 1);
   const glace = x.seul ? [x.tireur] : [x.tireur, ...surGlace.filter(p => p !== x.tireur)];
   const nb = J.buts.length, nl = J.lancers.length;
-  const r = MOTEUR.chance(C.profil[c], C.profil[o], O.G, M.chance[c], J, c, { tireur: x.tireur, glace, passeur: x.passeur || null, qualite: q, pMax: x.pMax, instant: t, unitesOff: U[c], unitesDef: U[o], heavy: M.ereintant });
+  const r = MOTEUR.chance(C.profil[c], C.profil[o], O.G, M.chance[c], J, c, { tireur: x.tireur, glace, passeur: x.passeur || null, qualite: q, pMax: x.pMax && x.pMax * garde, instant: t, unitesOff: U[c], unitesDef: U[o], heavy: M.ereintant });
   for (const l of J.lancers.slice(nl)) { l.presence = P.n; l.pose = it.origine; }
   S.cq.tirees++;
   if (it.origine === 'carte') C.donner(S, x.cle, 'chances');
@@ -1515,7 +1527,7 @@ function optionDeCarte(M, S, carte, genres, x) {
   }
   const part = ['tir', 'passe', 'ecran', 'mise'].includes(carte.cle) ? REGLE.P_DEPART : carte.cle === 'echappee' ? REGLE.P_DEPART_ECHAPPEE : siffle;
   const but = lu && part && lu.tireur && c === M.humain ? butDeLaChance(M, c, lu, glaceDe(), part) : null;
-  return { cle: `carte:${carte.id}`, sorte: 'carte', carte, forte, nom: def.nom + (forte ? ' ★' : ''), ico: def.ico, texte, porteur: por, cible, risque, lecture, aBout, unite: { g, u }, part, vise, but, ...dit,
+  return { cle: `carte:${carte.id}`, sorte: 'carte', carte, forte, nom: def.nom + (forte ? ' ★' : ''), ico: def.ico, texte, porteur: por, cible, risque, lecture, aBout, unite: { g, u }, part, vise, tireur: (lu && lu.tireur) || null, but, ...dit,
     cout: def.cout ? `−${def.cout * REGLE.JAMBES_CRAN} de jambes ${g === 'F' ? 'au' : 'à la'} ${unite}${aBout ? ' · à bout' : ''}` : 'sans coût',
     fx: () => { if (habile) S.habiletes = false; if (def.cout) payer(M, S, g, u, -def.cout, def.nom); if (aBout) { for (const p of S.U[g][u]) perdreJambes(p, REGLE.JAMBES_CARTE_A_BOUT); if (por && carte.cle !== 'bloc') deDeBlessure(M, S, por, { jambes: true }, t); } if (!por || !S.blesses.some(b => b.joueur === por)) fx(); } };
 }
@@ -1741,7 +1753,7 @@ function optionsDeJeu(M, S, carte, genres) {
     const leur = surUnite && y.suit ? trioVise(O, y.suit) : null;
     const vise = leur ? leur.vise : y.go.tirs ? (surUnite ? { sorte: 'unite', nom: `ton ${nomUnite('F', cu)}` } : { sorte: 'club', nom: 'tout ton club' }) : y.go.joueur ? { sorte: 'joueur', nom: nomCourt(y.go.joueur) } : { sorte: 'club', nom: 'tout ton club' };
     return { cle: `carte:${carte.id}:${k}`, sorte: 'carte', carte, nom, ico: def.ico, texte: y.texte, bref: y.bref || null, forte: !!tenant, metier: tenant ? { joueur: tenant, badge: def.metier.find(b => badgesDe(tenant).some(x => x.cle === b)) } : null, porteur: y.porteur || null, cible: y.cible || null, risque: null, lecture: y.lecture, aBout, unite: { g: 'F', u: cu }, part: y.part || null, vise, classe: y.classe, condition: y.condition || null, niveau: def.niveau, mesure: y.go.mesure ?? null, vuDit: y.vuDit || null, sanction: y.go.mesure ? (y.prix || y.go.prix) : null,
-      danger: y.go.q ?? null, but: c === M.humain && y.go.lancer && y.part ? butDeLaChance(M, c, y.go.lancer, F, y.part) : null, effets: y.go.effets || [], bulle: y.go.bulle ?? null, mineure: !!y.go.mineure,
+      danger: y.go.q ?? null, tireur: (y.go.lancer && y.go.lancer.tireur) || null, but: c === M.humain && y.go.lancer && y.part ? butDeLaChance(M, c, y.go.lancer, F, y.part) : null, effets: y.go.effets || [], bulle: y.go.bulle ?? null, mineure: !!y.go.mineure,
       cout: cout ? `${cout > 0 ? '−' : '+'}${Math.abs(cout) * REGLE.JAMBES_CRAN} de jambes au ${nomUnite('F', cu)}${aBout ? ' · à bout' : ''}` : 'sans coût',
       // Ce que la carte a payé suit la pose qui la porte : si le jeu n'a pas lieu, `rembourser` rend les jambes (ou les reprend, d'une carte qui en donnait).
       fx: () => { if (cout) payer(M, S, 'F', cu, -cout, nom); if (aBout) for (const p of S.U.F[cu]) perdreJambes(p, REGLE.JAMBES_CARTE_A_BOUT); if ((y.classe === 'att' || surUnite) && !y.unite && !m) envoi(S, [{ trio: u, paire: pd, nom }]); X.vers = leur ? leur.unite : surUnite ? { cote: c, g: 'F', u: cu } : null;
@@ -1758,11 +1770,14 @@ function optionsDeJeu(M, S, carte, genres) {
  * (V43), leur banc répond presque à chaque fois : une présence qui n'arrive pas à temps, un tir bloqué, une chance surveillée, un adjoint.
  * `REGLE.K_REPONSE` est ce qu'il en laisse en moyenne, mesuré ; scripts/check_chance_dite.mjs juge que le chiffre dit reste vrai.
  */
+/* Ce que leur défense laisse encore à ce tireur : une part de moins par chance de carte qu'il a déjà prise ce soir. */
+const surveille = (S, p) => REGLE.DEJA_SERVI ** (S.servis.get(p) || 0);
 function butDeLaChance(M, c, x, F, part) {
   const o = autre(c), C = M.cours, O = M[o];
   if (!C || !C.profil || !MOTEUR.lireChance || !x.tireur || !O.G) return null;
   const glace = x.seul ? [x.tireur] : [x.tireur, ...F.filter(p => p !== x.tireur)];
-  const p = MOTEUR.lireChance(C.profil[c], C.profil[o], O.G, M.chance[c], c, { tireur: x.tireur, glace, passeur: x.passeur, qualite: x.q * (M.soir === 'glace' ? REGLE.Q_GLACE : 1), pMax: x.pMax, instant: M.horloge, heavy: M.ereintant });
+  const garde = surveille(M[c], x.tireur);
+  const p = MOTEUR.lireChance(C.profil[c], C.profil[o], O.G, M.chance[c], c, { tireur: x.tireur, glace, passeur: x.passeur, qualite: x.q * garde * (M.soir === 'glace' ? REGLE.Q_GLACE : 1), pMax: x.pMax && x.pMax * garde, instant: M.horloge, heavy: M.ereintant });
   return p == null ? null : Math.min(0.95, part) * p * REGLE.K_REPONSE;
 }
 /* L'ARRÊT VU D'UN CLUB, construit à l'horloge arrêtée : { genre, nom, t, situation, etat, options (ses cartes : 2 de base, puis celles de la main qui conviennent ; 4 au plus), main (les autres, avec la raison), eux (ce qu'on sait de lui) }. */

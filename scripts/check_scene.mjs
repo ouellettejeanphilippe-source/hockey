@@ -109,14 +109,23 @@ const saves = {}, soirs = {}, copie = x => JSON.parse(JSON.stringify(x));
 const garde = (nom, S) => { if (nom in SUITES && !saves[nom]) saves[nom] = copie(figer(S)); };
 // Une équipe éliminée en première ronde suffit pour les scènes, mais ne fournit ni ronde gagnée ni renfort.
 const SOIRS_TEMOINS = ['ronde', 'finale', 'gagne', 'perdu', 'bilan'];
-const aTrouver = () => Object.keys(SUITES).some(k => k !== 'pieces' && !saves[k]) || SOIRS_TEMOINS.some(k => !soirs[k]);
+const aTrouver = () => Object.keys(SUITES).some(k => k !== 'pieces' && !saves[k]) || SOIRS_TEMOINS.some(k => !soirs[k]) || !pretCible;
 // Le résultat d'un soir ordinaire attend le lendemain matin : il se garde si ce matin-là n'a aucune nouvelle (Ce soir se mesure d'abord sans elles).
-let candidat = null, duelCible = null;
+let candidat = null, duelCible = null, pretCible = null;
+// Du ballottage, le premier des joueurs offerts qui s'accorde avec quelqu'un.
+function pretAccorde(source) {
+  for (let k = 0; ; k++) {
+    const S = rouvrir(source), o = offresVues(S)[k]; if (!o) return null;
+    reclamer(S, o);
+    const pret = SLOTS.find(s => s.extra && S.roster[s.i]), joueur = pret && S.roster[pret.i], accord = accordsDe(S).flat().find(x => x.a === joueur || x.b === joueur);
+    if (accord) return { S, accord, joueur, pret };
+  }
+}
 // Les graines 1 et 2 donnent les scènes du bureau ; la 5 va jusqu'à la Coupe. Garder 3 et 4 en réserve.
 for (const g of [1, 2, 5, 3, 4]) {
   if (!aTrouver()) break;
   candidat = null;
-  await jouerLaRun('malin', g, { espion: (m, S) => {
+  await jouerLaRun('malin', g, { beta: true, espion: (m, S) => {
     const R = S.R;
     if (m === 'repeche' && R.rep && R.rep.tour === 6) garde('repechage', S);
     else if (m === 'quart' && R.quart.n === 1) garde('quart', S);
@@ -128,10 +137,11 @@ for (const g of [1, 2, 5, 3, 4]) {
       }
       if (candidat) { if (!saves.resultat && !histoireDuJour(S) && !retoursDuJour(S).length && !trouDuSoir(S)) saves.resultat = candidat; candidat = null; }
       // Le soir est né : un trou (sa ligne rouge), l'élite, une histoire au fil des nouvelles.
-      if (trouDuSoir(S)) garde('trou', S);
+      // Le trou, passé les invites des premiers matchs.
+      if (trouDuSoir(S)) { if (R.matchs.length > 8) garde('trou', S); }
       else if (R.matchs.length > 30) { if (R.soir.sorte === 'elite') garde('elite', S); if (histoireDuJour(S)) garde('histoire', S); }
     }
-    else if (m === 'ballottage') garde('ballottage', S);
+    else if (m === 'ballottage') { garde('ballottage', S); const R1 = pretCible ? null : copie(figer(S)); if (R1 && pretAccorde(R1)) pretCible = R1; }
     else if (m === 'portes' && !R.portes.pochette) garde('portes', S);
     else if (m === 'bilan' && R.coeurs > 0 && R.quart.n < 3) garde('bilan', S);
     else if (m === 'match' && R.phase === 'resultat') {
@@ -147,7 +157,7 @@ for (const g of [1, 2, 5, 3, 4]) {
   } });
 }
 // Un club imposé : le cartable est l'effectif d'une saison jouée ; dix-sept en sortent, il reste six tours.
-if (saves.portes) saves.pieces = copie(figer(creerLaRun(DONNEES, { graine: 'scene', coach: { cle: 'essaim' }, cartable: saves.portes.joueurs.map(j => j.k) })));
+if (saves.portes) saves.pieces = copie(figer(creerLaRun(DONNEES, { graine: 'scene', cartes: true, coach: { cle: 'essaim' }, cartable: saves.portes.joueurs.map(j => j.k) })));
 const manquent = Object.keys(SUITES).filter(k => !saves[k] && !FACULTATIVES.includes(k));
 exiger('une sauvegarde par sorte de scène, tirée de vraies saisons', !manquent.length, manquent.join(', ') || `${Object.keys(saves).length} sauvegardes`);
 informer('les scènes facultatives', FACULTATIVES.map(k => `${k} : ${saves[k] ? 'gardée' : 'absente de ces saisons'}`).join(' · '));
@@ -164,7 +174,7 @@ if (DOSSIER) fs.mkdirSync(DOSSIER, { recursive: true });
 async function mesurer(page, nom, { garde = true } = {}) {
   // Ta chance se compte par tranches, puis s'écrit dans la run gardée et redessine la scène (« Au match » s'allume) : toute
   // scène du bureau se juge une fois ce soir-là prêt — la vue du quart et les onglets aussi, qui n'ont pas de « Au match ».
-  await page.waitForFunction(() => { const R = JSON.parse(localStorage.getItem('cap82_run') || 'null'); return !R || !R.soir || !!R.soir.chance || (R.phase !== 'bureau' && R.phase !== 'feuille'); }, null, { timeout: 30000 })
+  await page.waitForFunction(() => { const R = JSON.parse(localStorage.getItem('cap82_beta') || 'null'); return !R || !R.soir || !!R.soir.chance || (R.phase !== 'bureau' && R.phase !== 'feuille'); }, null, { timeout: 30000 })
     .catch(() => fautes.neuf.push(`${nom} à ${page.viewportSize().width} × ${page.viewportSize().height} : ta chance pas encore écrite après trente secondes`));
   await page.waitForTimeout(350);
   const { width: L, height: H } = page.viewportSize();
@@ -245,11 +255,13 @@ async function mesurer(page, nom, { garde = true } = {}) {
   if (DOSSIER) await page.screenshot({ path: garde ? `${DOSSIER}/scene-${String(vues.length).padStart(2, '0')}-${nom.replace(/[^a-zà-ü]+/gi, '-')}.png` : `${DOSSIER}/ecran-${L}x${H}-${nom.replace(/[^a-zà-ü]+/gi, '-')}.png` });
   return m;
 }
-async function ouvrir(R, meta = null, cartable = null, [largeur, hauteur] = [LARGEUR, HAUTEUR], menu = 'rogue', attente = null) {
+async function ouvrir(R, meta = null, cartable = null, [largeur, hauteur] = [LARGEUR, HAUTEUR], attente = null) {
+  // Une run sans cartes est d'avant : elle se finit par son bouton à elle, sous sa clé.
+  const [cle, menu] = R && !R.cartes ? ['cap82_run', 'ancienne'] : ['cap82_beta', 'rogue'];
   const page = await browser.newPage({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: Number(process.env.NETTETE) || 1, hasTouch: largeur < 1000, reducedMotion: 'reduce' });
   page.on('pageerror', e => erreurs.push(e.message));
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.evaluate(([r, m, c, jeu]) => { localStorage.clear(); if (r) localStorage.setItem(jeu === 'beta' ? 'cap82_beta' : 'cap82_run', JSON.stringify(r)); if (m) localStorage.setItem('cap82_rogue', JSON.stringify(m)); if (c) localStorage.setItem('cap82_cartable', JSON.stringify(c)); }, [R, meta, cartable, menu]);
+  await page.evaluate(([r, m, c, jeu]) => { localStorage.clear(); if (r) localStorage.setItem(jeu, JSON.stringify(r)); if (m) localStorage.setItem('cap82_rogue', JSON.stringify(m)); if (c) localStorage.setItem('cap82_cartable', JSON.stringify(c)); }, [R, meta, cartable, cle]);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
   if (attente) await page.route('**/data/seasons/*.json', async route => { await attente; await route.continue(); }, { times: 1 });
@@ -258,6 +270,15 @@ async function ouvrir(R, meta = null, cartable = null, [largeur, hauteur] = [LAR
   return page;
 }
 const geste = async (page, a, v = null) => {
+  // Un gros match se joue aux cartes : le deck, « Jouer le match », puis le direct passé à la fin.
+  if (a === 'jouer' && !await page.locator('#runModal [data-a="jouer"]').count()) {
+    if (!await geste(page, 'jouer-cartes') || !await geste(page, 'jouer-plan')) return false;
+    await page.waitForSelector('#liveModal', { state: 'visible', timeout: 20000 });
+    const direct = page.locator('#liveModal .live-fin, #liveModal .live-suite');
+    for (let i = 0; i < 30 && await page.locator('#liveModal').isVisible(); i++) { if (await direct.count()) await direct.first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(300); }
+    await page.waitForTimeout(450);
+    return true;
+  }
   const cible = page.locator(v == null ? `#runModal [data-a="${a}"]:not([disabled])` : `#runModal [data-a="${a}"][data-v="${v}"]:not([disabled])`).first();
   if (!await cible.count()) return false;
   // Une cible couverte (sous le bas, sous un voisin) ne se touche pas : c'est une faute nommée, pas un juge qui plante. La
@@ -271,7 +292,7 @@ const geste = async (page, a, v = null) => {
 /* Le comparatif du Club : mêmes médailles tant qu'on regarde, une seule décision au double toucher. */
 async function verifierControle(riche) {
   const club = { ...riche, ecussons: 147, runs: 5, actives: ['budget', 'relances', 'affiche', 'coach'],
-    ameliorations: { budget: 4, relances: 2, affiche: 1, offert: 1, coach: 1 }, tirageDuDepart: { cap82_run: 'controle-pc' } };
+    ameliorations: { budget: 4, relances: 2, affiche: 1, offert: 1, coach: 1 }, tirageDuDepart: { cap82_beta: 'controle-pc' } };
   const p = await ouvrir(null, club, null, [1440, 900]), bouton = (a, v) => p.locator(`#runModal [data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`);
   const lire = () => p.evaluate(() => localStorage.getItem('cap82_rogue')), depart = await lire();
   await bouton('club').click();
@@ -317,7 +338,7 @@ async function verifierControle(riche) {
   await bouton('prendre-atout').focus(); await p.keyboard.press('Enter');
   await p.keyboard.press('Escape');
   const retour = await texte(p.locator('.rn-depart')), paye = JSON.parse(await lire());
-  exiger('la cinquième marche se voit dès le retour au départ', paye.ecussons === 37 && paye.tirageDuDepart.cap82_run === 'controle-pc' && retour.includes('Budget 91,5 M$') && retour.includes('Cœurs au départ 2') && retour.includes('Objectifs à tenir 2 sur 3'), retour);
+  exiger('la cinquième marche se voit dès le retour au départ', paye.ecussons === 37 && paye.tirageDuDepart.cap82_beta === 'controle-pc' && retour.includes('Budget 91,5 M$') && retour.includes('Cœurs au départ 2') && retour.includes('Objectifs à tenir 2 sur 3'), retour);
   await bouton('club').click();
   await bouton('voir-atout', 'piece').click();
   exiger('un achat trop cher dit le manque et reste bloqué', await bouton('prendre-atout').isDisabled() && (await texte(bouton('prendre-atout'))).includes('13'));
@@ -327,7 +348,7 @@ async function verifierControle(riche) {
   const repos = JSON.parse(await lire());
   exiger('cases pleines : achat annoncé au repos, proposé en remplacement', annonce.includes('restera au repos') && repos.ecussons === 7 && repos.ameliorations.verrou === 1 && !repos.actives.includes('verrou') && await bouton('choisir-sortie').isVisible());
   await p.close();
-  const q = await ouvrir(null, { ...riche, tirageDuDepart: { cap82_beta: 'controle-1' } }, null, [1440, 900], 'beta');
+  const q = await ouvrir(null, { ...riche, tirageDuDepart: { cap82_beta: 'controle-1' } }, null, [1440, 900]);
   const choix = a => q.locator(`#runModal [data-a="${a}"]`), prendre = async k => {
     await geste(q, 'voir-atout', k); await geste(q, 'prendre-atout', k);
   };
@@ -382,7 +403,7 @@ async function verifierVariete(riche) {
   const club = { ...riche, ecussons: 147, actives: ['coach'], ameliorations: { coach: 1 }, tirageDuDepart: { cap82_run: 'controle-pc', cap82_beta: 'controle-pc' } };
   const cartable = { migre: true, joueurs: {}, coachs: { '1976-77_MTL': { r: 1 }, '2015-16_ANA': { r: 2 } } };
   for (const n of [2, 1, 3]) {
-    const p = await ouvrir(null, { ...club, ameliorations: { coach: n - 1 }, actives: n === 1 ? [] : ['coach'] }, n === 3 ? cartable : null, [1440, 900], n === 3 ? 'beta' : 'rogue');
+    const p = await ouvrir(null, { ...club, ameliorations: { coach: n - 1 }, actives: n === 1 ? [] : ['coach'] }, n === 3 ? cartable : null, [1440, 900]);
     const offres = () => cartes(p, n === 1 ? '.rn-vignette[data-coach]' : '[data-a=choisir-coach]');
     const depart = await offres(), avant = await lire(p);
     await vue(p);
@@ -466,7 +487,7 @@ async function verifierVariete(riche) {
 /* Ton club : l'écusson et les couleurs se portent ensemble ou séparément. */
 async function verifierTenue(riche) {
   const ouvrirClub = async (ecussons, taille) => {
-    const p = await ouvrir(null, { ...riche, ecussons, tirageDuDepart: { cap82_run: 'controle-pc' } }, null, taille);
+    const p = await ouvrir(null, { ...riche, ecussons, tirageDuDepart: { cap82_beta: 'controle-pc' } }, null, taille);
     const b = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`);
     const lire = () => p.evaluate(() => localStorage.cap82_rogue);
     const avant = await lire();
@@ -537,7 +558,7 @@ async function verifierTenue(riche) {
 /* Le Palmarès se consulte : rien n'y dépense de médailles ni ne modifie le cran du départ. */
 async function verifierPalmares(riche) {
   const club = { ...riche, ecussons: 122, ecussonsAVie: 1127, jalons: { series: true, ronde: true, finale: true },
-    meilleur: { pts: 106, ronde: 4, coupe: true }, tirageDuDepart: { cap82_run: 'controle-pc' } };
+    meilleur: { pts: 106, ronde: 4, coupe: true }, tirageDuDepart: { cap82_beta: 'controle-pc' } };
   const ouvrirPage = async m => {
     const p = await ouvrir(null, m, null, [1440, 900]);
     const b = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`);
@@ -597,7 +618,7 @@ async function verifierDepart(riche) {
   const attente = new Promise(r => { liberer = r; });
   const ameliorations = { budget: 4, relances: 2, coach: 2, piece: 1, retirage: 1 };
   const club = { ...riche, ameliorations, actives: Object.keys(ameliorations), tirageDuDepart: { cap82_beta: 'controle-1', cap82_run: 'autre' } };
-  const p = await ouvrir(null, club, null, [390, 844], 'beta', attente);
+  const p = await ouvrir(null, club, null, [390, 844], attente);
   const bouton = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`);
   const lu = () => p.evaluate(() => JSON.parse(localStorage.getItem('cap82_beta')));
   const choisi = a => p.locator(`.rn-depart [data-a="${a}"][aria-pressed=true]`);
@@ -646,7 +667,7 @@ async function verifierDepart(riche) {
   await bouton('retirer').click();
   const retire = await lu();
   exiger('refaire le tirage conserve le banc et compte l’avance une seule fois', conforme(retire) && retire.regles.controle.retire && !await bouton('retirer').count());
-  await p.reload(); await p.locator('[data-menu=beta]').click(); await bouton('repecher').waitFor({ timeout: 90000 });
+  await p.reload(); await p.locator('[data-menu=rogue]').click(); await bouton('repecher').waitFor({ timeout: 90000 });
   exiger('reprendre la bêta garde les mêmes choix et le deuxième tirage', conforme(await lu()) && !await bouton('retirer').count() &&
     (await lu()).imposes.join() === retire.imposes.join());
   await p.close();
@@ -655,8 +676,8 @@ async function verifierDepart(riche) {
 {
   const page = await ouvrir(null);
   await mesurer(page, 'le départ');
-  exiger('première run du Rogue : les joueurs fournis, une carte d’entraîneur, aucun choix de la bêta ni cran', await page.locator('.rn-depart [data-coach]').count() === 1 &&
-    !await page.locator('.rn-depart :is([data-a=posee],[data-a=saison],[data-a=cran])').count() && (await page.locator('.rn-depart').innerText()).includes('au plus bas salaire'));
+  exiger('première run du Rogue : les joueurs fournis, une carte d’entraîneur, la règle de la saison et la carte de run au choix, aucun cran', await page.locator('.rn-depart [data-coach]').count() === 1 &&
+    await page.locator('.rn-depart [data-a=saison]').count() > 1 && await page.locator('.rn-depart [data-a=posee]').count() > 1 && !await page.locator('.rn-depart [data-a=cran]').count() && (await page.locator('.rn-depart').innerText()).includes('au plus bas salaire'));
   await page.close();
 }
 /*
@@ -978,10 +999,7 @@ async function verifierLignes(source) {
   await q.close();
 }
 async function verifierPret(source) {
-  const S = rouvrir(source);
-  reclamer(S, offresVues(S)[0]);
-  const pret = SLOTS.find(s => s.extra && S.roster[s.i]), joueur = pret && S.roster[pret.i];
-  const accord = accordsDe(S).flat().find(x => x.a === joueur || x.b === joueur);
+  const { S, accord, joueur, pret } = source ? pretAccorde(source) || {} : {};
   if (!accord) return exiger('Un prêt qui joue avec un partenaire', false);
   const i = SLOTS.find(s => S.roster[s.i] === (accord.a === joueur ? accord.b : accord.a)).i;
   const page = await ouvrir(S.R, null, null, [390, 844]);
@@ -1000,7 +1018,7 @@ async function verifierPret(source) {
 /* Le pointage est celui de la glace ; les patineurs du gérant passent devant sur la feuille seulement. */
 async function verifierResultat(source) {
   const S = rouvrir(source), R = S.R, M = dernierMatch(S), p = await ouvrir(source);
-  const lire = () => p.evaluate(() => localStorage.cap82_run), avant = await lire();
+  const lire = () => p.evaluate(() => localStorage.cap82_beta), avant = await lire();
   const toucher = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`).first().tap({ timeout: 5000 });
   const boite = nom => p.locator(`.rn-boite[data-defile="${nom}"]`);
   const place = b => b.evaluate(x => [x.scrollTop, x.scrollLeft]);
@@ -1137,11 +1155,11 @@ async function verifierSoirs() {
         await verifierRondePassee(page, R);
         await geste(page, 'onglet', 'ligue');
         await geste(page, 'seg-l', 'cedule');
-        const index = R.matchs.length - 1, avant = await page.evaluate(() => localStorage.cap82_run);
+        const index = R.matchs.length - 1, avant = await page.evaluate(() => localStorage.cap82_beta);
         const fin = await geste(page, 'match-vu', index) && (await page.locator('.rn-enjeu').textContent()).includes(`${mot} 4-${x.l}`);
         await geste(page, 'fermer-match-vu');
         const debut = await geste(page, 'match-vu', index - x.w - x.l + 1) && (await page.locator('.rn-enjeu').textContent()).includes('1-0');
-        exiger('Cédule : le dernier et le premier match gardent chacun le compte de leur série', fin && debut && avant === await page.evaluate(() => localStorage.cap82_run));
+        exiger('Cédule : le dernier et le premier match gardent chacun le compte de leur série', fin && debut && avant === await page.evaluate(() => localStorage.cap82_beta));
       }
     } else if (nom !== 'bilan') {
       const verdict = await page.locator('.rn-issue').innerText();
@@ -1170,7 +1188,7 @@ if (saves.resultat) {
   await verifierComparaisons(saves.resultat);
   await verifierLignes(saves.resultat);
 }
-if (saves.ballottage) await verifierPret(saves.ballottage);
+await verifierPret(pretCible);
 async function verifierMarche(source) {
   const total = PRIX_PIECE + RUN.MONTER;
   const ouvrirMarche = (jetons, plein = false) => {
@@ -1182,7 +1200,7 @@ async function verifierMarche(source) {
     return S;
   };
   const S = ouvrirMarche(total + 12), [piece, autre] = S.R.marche.pieces;
-  const p = await ouvrir(S.R), lire = () => p.evaluate(() => localStorage.cap82_run), avant = await lire();
+  const p = await ouvrir(S.R), lire = () => p.evaluate(() => localStorage.cap82_beta), avant = await lire();
   const cible = (a, v) => p.locator(`#runModal [data-a="${a}"]${v == null ? '' : `[data-v="${v}"]`}`);
   const toucher = (a, v) => cible(a, v).first().tap({ timeout: 5000 });
   const taille = async (width, height) => {
@@ -1273,14 +1291,14 @@ async function verifierMarche(source) {
   await geste(q, 'voir-piece', piece);
   await geste(q, 'choix-montee', joueur);
   await geste(q, 'acheter-piece');
-  const paye = await q.evaluate(() => JSON.parse(localStorage.cap82_run));
+  const paye = await q.evaluate(() => JSON.parse(localStorage.cap82_beta));
   const garde = await q.locator('[data-a=monter-au-marche]').getAttribute('data-v');
   await q.close();
   const reprise = await ouvrir(paye);
   const repriseIntacte = await reprise.locator('[data-a=acheter-piece]').isDisabled() && await reprise.locator('[data-a=monter-au-marche]').isEnabled();
   await geste(reprise, 'choix-montee', joueur);
   await geste(reprise, 'monter-au-marche', joueur);
-  const bis = await reprise.evaluate(() => JSON.parse(localStorage.cap82_run));
+  const bis = await reprise.evaluate(() => JSON.parse(localStorage.cap82_beta));
   exiger('Pièce en premier : la montée choisie reste, la reprise conserve le débit et les deux ordres donnent le même club',
     repriseIntacte && garde === joueur && paye.jetons === S.R.jetons - PRIX_PIECE && !paye.marche.montee && bis.jetons === fin.jetons
     && bis.banc.join() === fin.banc.join() && JSON.stringify(bis.joueurs) === JSON.stringify(fin.joueurs));
@@ -1299,7 +1317,7 @@ async function verifierMarche(source) {
   for (const j of plein.joueurs) j.ed = EDITIONS.at(-2);
   plein.joueurs[0].ed = EDITIONS.at(-1);
   const club = rouvrir(plein);
-  const r = await ouvrir(plein, null, null, [320, 568]), lireR = () => r.evaluate(() => localStorage.cap82_run), initial = await lireR();
+  const r = await ouvrir(plein, null, null, [320, 568]), lireR = () => r.evaluate(() => localStorage.cap82_beta), initial = await lireR();
   await geste(r, 'voir-piece', a);
   const attend = await r.locator('[data-a=acheter-piece]').isDisabled() && await r.locator('[data-a=choix-montee]').count() === plein.joueurs.length - 1;
   await geste(r, 'banc-marche');
@@ -1332,7 +1350,7 @@ async function verifierMarche(source) {
     await mesurer(v, 'le renfort', { garde: false });
     const renfort = (await v.locator('.rn-acte').innerText()).toLowerCase().includes('renfort') && await v.locator('[data-a=choix-montee]').count() === aMonter(serie).length;
     await geste(v, 'quitter-marche');
-    const suite = await v.evaluate(() => JSON.parse(localStorage.cap82_run));
+    const suite = await v.evaluate(() => JSON.parse(localStorage.cap82_beta));
     exiger('Le renfort des séries : même liste, puis retour au match sans frais', renfort && suite.phase === 'feuille' && !renfortDu(rouvrir(suite))
       && suite.series.renfort === serie.R.series.ronde && suite.jetons === serie.R.jetons);
     await v.close();
@@ -1348,7 +1366,7 @@ async function verifierSignatures(source, portes) {
     await page.waitForTimeout(450);
   };
   const touche = (page, a, v) => page.locator(`[data-a="${a}"]${v ? `[data-v="${v}"]` : ''}`).first().tap({ timeout: 5000 });
-  const lu = page => page.evaluate(() => JSON.parse(localStorage.cap82_run || localStorage.cap82_beta));
+  const lu = page => page.evaluate(() => JSON.parse(localStorage.cap82_beta));
   const selection = page => page.locator('[data-a=sortant][aria-pressed=true]').getAttribute('data-v');
   const verifier = async (page, S, p, geste = false) => {
     const lignes = await page.locator('[data-a=sortant]').evaluateAll(l => l.map(b => [b.dataset.v, b.lastElementChild.textContent]));
@@ -1363,7 +1381,10 @@ async function verifierSignatures(source, portes) {
   const p = avants.find(x => prixDe(S, x) > 3e6), cher = avants.at(-1), def = libres.find(x => x.p === 'D');
   const sortie = sortantsPour(S, p).sort((a, b) => prixDe(S, b) - prixDe(S, a))[0];
   const cle = getPlayerKey(p), k = getPlayerKey(sortie), kd = getPlayerKey(def);
+  // Trois joueurs à l'étal, un de plus que la pochette d'aujourd'hui : il faut deux groupes pour changer de groupe.
+  const B0 = RUN.MIXTE['j:bronze'], n0 = B0.joueurs; B0.joueurs = 3;
   acheterLaPochette(S, 'j:bronze', [cher, p, def]);
+  B0.joueurs = n0;
   R.plafond = masseApres(S, p, sortie);
   const page = await ouvrir(R), avant = await lu(page);
   await touche(page, 'voir-joueur', cle);
@@ -1402,7 +1423,7 @@ async function verifierSignatures(source, portes) {
   }
   exiger('Retour, Échap et rotation gardent la pochette et le duo sans rien écrire', retour === 1 && await selection(page) === k && JSON.stringify(avant) === JSON.stringify(await lu(page)));
   await geste(page, 'vers-echange');
-  await geste(page, 'signer');
+  await geste(page, 'signer'); await geste(page, 'rien-signer');   // signé, la pochette reste ouverte pour ses cartes : on la ferme
   const apres = await lu(page);
   exiger('Signature au plafond : même case, retenue exacte et retour au bureau', apres.phase === 'bureau' && apres.joueurs.find(x => x.k === cle)?.i === R.joueurs.find(x => x.k === k).i
     && apres.mort === R.mort + resteDe(S, sortie) && masseDe(rouvrir(apres)) === R.plafond);
@@ -1487,7 +1508,7 @@ async function verifierSignatures(source, portes) {
   // Reprendre le tirage à quatre avec la carte de run et assez d'espace pour signer les quatre ensemble.
   const quatre = copie(neuf);
   quatre.cartes = true; quatre.regles.posee = 'siecle'; quatre.plafond += 40e6;
-  const echange = await ouvrir(quatre, { carnet: ['portes'] }, null, [320, 568], 'beta');
+  const echange = await ouvrir(quatre, { carnet: ['portes'] }, null, [320, 568]);
   await mesurer(echange, 'Les quatre en bêta', { garde: false });
   const bouton = echange.locator('[data-a=siecle]');
   const annonce = await bouton.count() === 1 && (await bouton.innerText()).toLowerCase().includes('quatre');
@@ -1511,7 +1532,7 @@ async function verifierSignatures(source, portes) {
   const B = rouvrir(source);
   Object.assign(B.R, { cartes: true, jetons: 200, plafond: R.plafond }); B.R.quart.pochettes = [];
   acheterLaPochette(B, 'j:bronze', [p, cher]);
-  const mixte = await ouvrir(B.R, null, null, [390, 844], 'beta');
+  const mixte = await ouvrir(B.R, null, null, [390, 844]);
   const cartes = mixte.locator('[data-a=garder-carte]'), i = await cartes.first().getAttribute('data-v');
   await cartes.first().tap();
   await geste(mixte, 'voir-joueur', cle); await geste(mixte, 'sortant', k);
@@ -1522,7 +1543,7 @@ async function verifierSignatures(source, portes) {
   await cartes.last().tap();
   const garde = await lu(mixte);
   await mixte.close();
-  const reprise = await ouvrir(garde, null, null, [820, 1180], 'beta');
+  const reprise = await ouvrir(garde, null, null, [820, 1180]);
   const intact = await reprise.locator('[data-a=garder-carte][aria-pressed=true]').count() === 1 && !await reprise.locator('[data-a=vers-echange]').count();
   await geste(reprise, 'rien-signer');
   exiger('Mixte : une signature, cartes gardées ou laissées avant et après, reprise puis retour au bureau', une && deux === 2 && intact
@@ -1534,7 +1555,7 @@ if (saves.quart && saves.portes) await verifierSignatures(saves.quart, saves.por
 async function verifierRondePassee(page, R) {
   const r = R.series.ronde - 1, ronde = R.series.rondes[r], moi = ronde.findIndex(x => !x.a || !x.b), autre = moi === 0 ? 1 : 0;
   const suite = () => page.locator('[data-a=match-de-serie]').innerText(), avant = await suite();
-  const lireRun = () => page.evaluate(() => localStorage.cap82_run), original = await lireRun();
+  const lireRun = () => page.evaluate(() => localStorage.cap82_beta), original = await lireRun();
   const duel = `${r}:${autre}`;
   await geste(page, 'duel-serie', duel);
   await geste(page, 'detail-bureau');
@@ -1721,8 +1742,8 @@ const lire = page => page.evaluate(() => {
 });
 if (duelCible) {
   const page = await ouvrir(duelCible.run, null, null, [1440, 900]);
-  const lire = () => page.evaluate(() => localStorage.getItem('cap82_run'));
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('cap82_run')).soir.chance);
+  const lire = () => page.evaluate(() => localStorage.getItem('cap82_beta'));
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('cap82_beta')).soir.chance);
   const avant = await lire(), cible = page.locator('.rn-vise');
   const vu = await cible.count() === 1 && (await cible.innerText()).includes(duelCible.nom);
   const ouvert = await geste(page, 'viser-lignes', String(duelCible.i));
@@ -1751,7 +1772,7 @@ async function jugerLEcran(ecran) {
     if (nom === 'le classement') {
       const choix = () => page.locator('[data-defile="adversaire"] [data-a="club-vu"]').getAttribute('data-v');
       const points = await page.locator('[data-a=tri-clubs][data-v=pts]').evaluate(x => x.closest('.rn-boite').getBoundingClientRect().right - x.getBoundingClientRect().right);
-      const soir = await page.evaluate(() => String(JSON.parse(localStorage.cap82_run).soir.i));
+      const soir = await page.evaluate(() => String(JSON.parse(localStorage.cap82_beta).soir.i));
       const depart = await page.locator('[data-a=comparer-club][aria-pressed=true]').getAttribute('data-v');
       await geste(page, 'comparer-club', '3');
       await geste(page, 'tri-clubs', 'bc');
@@ -1813,7 +1834,7 @@ async function jugerLEcran(ecran) {
     // Une pochette payée, ouverte : Échap ouvre la pause, il n'y renonce pas ; Échap encore, et la pochette est toujours là.
     if (nom === 'la pochette ouverte') {
       {
-        const lire = () => page.evaluate(() => localStorage.cap82_run), avant = await lire();
+        const lire = () => page.evaluate(() => localStorage.cap82_beta), avant = await lire();
         const joueurs = page.locator('.pt-portes .rn-grille [data-a="voir-joueur"]');
         const cles = await joueurs.evaluateAll(l => l.map(b => b.dataset.v));
         let ok = cles.length > 0;
@@ -1885,7 +1906,7 @@ async function jugerLEcran(ecran) {
           && Number(numero) === saves.serie.matchs.length - 1 && !await p2.locator('[data-a=poser-soir]').count() && await geste(p2, 'match-vu', numero) && await geste(p2, 'fermer-match-vu'));
       }
       if (nom === 'les trois portes') {
-        const sauvegarde = () => p2.evaluate(() => localStorage.cap82_run);
+        const sauvegarde = () => p2.evaluate(() => localStorage.cap82_beta);
         const avant = await sauvegarde(), offres = p2.locator('.pt-portes [data-a="voir-joueur"]');
         const offre = await offres.last().getAttribute('data-v');
         await geste(p2, 'voir-joueur', offre);
@@ -1902,7 +1923,7 @@ async function jugerLEcran(ecran) {
         exiger(`portes à ${cle} : le duo et les effets restent au retour, sans signature`, confirme && retenu === depart && retrouve && await sauvegarde() === avant);
       }
       if (nom === 'le marché') {
-        const lireRun = () => p2.evaluate(() => JSON.parse(localStorage.getItem('cap82_run')));
+        const lireRun = () => p2.evaluate(() => JSON.parse(localStorage.getItem('cap82_beta')));
         const avant = await lireRun(), piece = avant.marche.pieces[0];
         await geste(p2, 'voir-piece', piece);
         const liste = p2.locator('[data-a="choix-montee"]'), joueur = await liste.nth(1).getAttribute('data-v');
@@ -2029,7 +2050,7 @@ const beta = { pochette: null, plan: null, sequence: null };
     await page.evaluate(r => { localStorage.clear(); localStorage.setItem('cap82_beta', JSON.stringify(r)); }, R0);
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('#menuDepart', { state: 'visible', timeout: 30000 });
-    await page.click('#menuDepart [data-menu="beta"]');
+    await page.click('#menuDepart [data-menu="rogue"]');
     await page.waitForSelector('#runModal .rn-plan [data-a]', { timeout: 90000 });
     await verifierPlanDuSoir(page);
     if (await geste(page, 'etal') && await geste(page, 'pochette')) {
@@ -2112,7 +2133,7 @@ exiger('l\'en-tête est toujours au même endroit : son écusson et ses cœurs a
   const ailleurs = [...chances].filter(n => !/^(Ce soir|la pause$)/.test(n));
   exiger('ta chance ne se montre qu\'à l\'accueil : dans aucune autre scène', chances.has('Ce soir') && !ailleurs.length, ailleurs.join(' · ') || `${chances.size} scènes la portent, toutes Ce soir`);
   const PO = soir.pochettes || [], portes = soir.portes || [];
-  exiger('la ligne des pochettes est à la Masse tant qu\'il en reste une ce quart, chacune à son prix, jamais à Ce soir, et l\'étal s\'ouvre de là et de tes jetons', PO.length === 3 && PO.every(([reste, vues, accueil]) => vues === reste && accueil === 0) && portes.length === 2 && portes.every(x => x[1]),
+  exiger('la ligne des pochettes est à la Masse, sans limite par quart, chacune à son prix, jamais à Ce soir, et l\'étal s\'ouvre de là et de tes jetons', PO.length === 3 && PO.every(([, vues, accueil]) => vues === Object.keys(RUN.MIXTE).filter(k => k !== 'PAS').length && accueil === 0) && portes.length === 2 && portes.every(x => x[1]),
     `${PO.map(([reste, vues]) => `${reste} à l'étal : ${vues == null ? 'pas mesuré' : vues ? `la ligne, ${vues} prix` : 'pas de ligne'}`).join(' · ')} ; ${portes.map(([mot, ok]) => `${mot} : ${ok ? 'ouvre' : 'n\'ouvre pas'}`).join(' · ') || 'aucune porte essayée'}`);
   // Aucune liste coupée en silence.
   const L = soir.leurs || [], trios = L.filter(x => /^\d/.test(x.rang)), paires = L.filter(x => /^D\d$/.test(x.rang)), gardiens = L.filter(x => x.rang === 'G');

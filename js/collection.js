@@ -54,7 +54,7 @@ export const BONUS = {
 // Un deck de six cartes différentes (30 déc. 2026) : six dorées, et trois de chaque autre couleur, pour que les quatre idées se jouent dès le premier soir.
 const LOT_DE_DEPART = ['deuxun', 'entree', 'sortie', 'pointe', 'deviation', 'riposte', 'relais', 'premiere', 'miseenjeu', 'couvrir', 'degagement', 'decalage', 'echecavant', 'plombier', 'bousculer'];
 
-/* Le paquet de départ d'une run · bêta (JP, 12 déc. 2026) : le lot de départ, le même pour toutes les runs. */
+/* Le paquet de départ d'une run (JP, 12 déc. 2026) : le lot de départ, le même pour toutes les runs. */
 export const paquetDeDepart = () => LOT_DE_DEPART.reduce((p, cle) => ({ ...p, [cle]: Math.min(COLLECTION.PAR_CARTE, (p[cle] || 0) + 1) }), {});
 
 const nivDe = cle => CARTES[cle].niveau || 1;

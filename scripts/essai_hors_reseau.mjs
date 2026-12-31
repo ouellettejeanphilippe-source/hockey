@@ -194,7 +194,6 @@ const A_LA_DEMANDE = [
   { nom: 'Simulé', facon: 'exhibition', module: 'exhibition.js', la: '#exhibitionModal' },
   { nom: 'À cartes', facon: 'cartes', module: 'match-cartes.js', la: '#cartesModal' },
   { nom: 'le Rogue', bouton: '#menuDepart [data-menu="rogue"]', module: 'run-jeu.js', la: '#runModal' },
-  { nom: 'le Rogue bêta', bouton: '#menuDepart [data-menu="beta"]', module: 'run-jeu.js', la: '#runModal' },
   // Sur table : l'écran « Nouvelle partie » d'abord, le réseau là ; c'est ensuite que ses modules se demandent
   { nom: 'Sur table, le match rapide', facon: 'table', module: 'table.js', la: '#tableModal .t-finir',
     dabord: async p => { await p.click('#menuDepart .placard[data-affiche="match"] [data-menu="nouvelle"]'); await p.waitForSelector('#partieModal', { state: 'visible', timeout: 60000 }); }, bouton: RAPIDE },

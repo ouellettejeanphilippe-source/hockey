@@ -1,5 +1,7 @@
 # V40 · La bêta devient La saison (le devis)
 
+> **Livré en tranche 2 le 31 déc. 2026** (JP : *garder juste le beta, mais assurer que les cartes brisent pas le jeu*). Une chose faite autrement : la run à cartes garde sa clé, `cap82_beta`, et c'est l'ancienne, `cap82_run`, qui n'est plus lue que pour se finir. Une bêta en cours continue donc sans conversion, et la synchro d'un appareil resté à l'ancienne version ne mêle pas les deux. `check_bascule` s'appelle `essai_un_rogue`. La tranche 3 attend la date de JP.
+
 ## 1. Ce que JP a dit
 
 JP, 19 déc. 2026 (docs/decisions.md, « La bêta remplace ») : la bêta à cartes est le Rogue de demain. JP, 21 déc. 2026, sur carte : « la bêta devient La saison ». JP, 22 déc. 2026, sur carte, pour une run de l'ancienne Saison en cours : *Elle se finit avec ses règles*. Elle va au bout comme elle a commencé, et les nouvelles runs sont à cartes. Les tranches 2 à 4 attendent ses réponses sur les juges rouges de la bêta (les Coupes, les galons ; « ça explose » est vert à 256 graines, 15,6 %).

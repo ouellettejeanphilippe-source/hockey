@@ -80,7 +80,7 @@ export const RUN = {
   // LA BÊTA À CARTES a les siennes (JP, 25 déc. 2026, sur carte ; robot malin, 256 saisons : les runs qui explosent, 13 → 21 %, la Coupe
   // 11 → 7 sur 64) : 11 au dernier quart, puis en séries 10, et 11 dès la troisième ronde (`rangDuCran`).
   ETAPES_CARTES: [1, 3, 6, 11, 10, 11],
-  RONDE_QUI_MONTE: 2,             // la ronde des séries (0 : la première) où l'adversaire de la bêta prend la dernière étape
+  RONDE_QUI_MONTE: 2,             // la ronde des séries (0 : la première) où l'adversaire prend la dernière étape
   PORTES_AUTOUR: [-0.3, 0.1],     // les vestiaires des portes : autour de la hauteur du club battu, en rang centile (JP, 17 nov.)
   PORTES_PLANCHER: 0.1,
   PORTES_HAUTES: [0.8, 1],        // après un rival battu
@@ -97,7 +97,7 @@ export const RUN = {
   JETONS_DU_RIVAL: 24,
   PRIME_DU_QUART: 13,             // la règle du coach, au plus par quart
   POCHETTES: { 'j:bronze': 14, 'j:epoque': 26 },   // au bureau, une de chaque par quart
-  // La pochette mixte de la bêta (docs/refonte-v35-paquet.md ; JP, 12 déc. 2026) : des joueurs et des cartes ; sans limite, son
+  // La pochette mixte (docs/refonte-v35-paquet.md ; JP, 12 déc. 2026) : des joueurs et des cartes ; sans limite, son
   // prix monte de `PAS` à chaque pochette de la même sorte ouverte dans le quart. `plancher` : le niveau le plus bas de ses cartes.
   MIXTE: { 'j:bronze': { base: 25, joueurs: 2, plancher: 1 }, 'j:epoque': { base: 40, joueurs: 1, plancher: 2 }, PAS: 0.5 },
   MONTER: 20,                     // une carte montée au marché du quart (JP, 14 nov.)
@@ -253,7 +253,7 @@ export const REGLES_DE_SAISON = {
   sansPointDefaite: { nom: 'Pas de point de défaite', court: 'Défaite sans point', ico: '🚫', texte: 'Une défaite en prolongation ne vaut rien, comme avant 1999-2000.', points: [2, 2, 0], facteur: 0.98 },
   pourcentage: { nom: 'Le classement au pourcentage', court: 'Au pourcentage de points', ico: '📊', texte: 'Le classement se lit au pourcentage de points, pas au total, comme la saison interrompue de 2019-20.', points: [2, 2, 1], facteur: 1, tri: 'pourcentage' },
 };
-/* Les trois règles offertes au départ de la bêta, tirées de la graine ; « aucune » reste toujours offerte à côté. */
+/* Les trois règles offertes au départ, tirées de la graine ; « aucune » reste toujours offerte à côté. */
 export const reglesDuDepart = graine => Object.keys(REGLES_DE_SAISON).filter(k => k !== 'aucune').map(k => [k, hache(String(graine), 'saison', k)]).sort((a, b) => a[1] - b[1]).slice(0, 3).map(x => x[0]);
 export const regleDeSaison = R => REGLES_DE_SAISON[(R && R.regles && R.regles.saison) || 'aucune'] || REGLES_DE_SAISON.aucune;
 /*
@@ -1265,7 +1265,7 @@ export const etatDuFilet = g => ({ depart: (g._suite || 0) + 1, use: suiteLibreD
 export const estUnDuel = c => c.sorte === 'rival' || c.sorte === 'affiche' || c.sorte === 'serie' || (c.sorte === 'elite' && !!c.enjeu);
 /*
  * LE CRAN DE LA LIGUE (la revue jouée, 21 déc. 2026 : la ligue montait sans que rien ne le dise). L'étape d'édition des
- * adversaires d'un quart (`n` : 0 à 3, 4 pour les séries, 5 pour leurs dernières rondes à la bêta ; RUN.ETAPES, plus l'exigence), dite en éditions du haut de
+ * adversaires d'un quart (`n` : 0 à 3, 4 pour les séries, 5 pour leurs dernières rondes ; RUN.ETAPES, plus l'exigence), dite en éditions du haut de
  * chaque club à son bas (js/rogue.js `editionDansLaLigue`, celle que `habillerLaLigue` leur met). `court` tient sous Ce soir.
  */
 const rangDuCran = R => (R.series ? Math.min(RUN.QUARTS.length + (R.series.ronde >= RUN.RONDE_QUI_MONTE ? 1 : 0), reglesDe(R).etapes.length - 1) : R.quart.n);
@@ -1274,7 +1274,7 @@ export function cranDeLaLigue(R, n = rangDuCran(R)) {
   const court = h === b ? `tous en ${h}` : h === m ? `deux tiers en ${h}, le reste en ${b}` : m === b ? `leur tiers du haut en ${h}, le reste en ${m}` : `en ${h}, ${m} et ${b}, du haut au bas`;
   return { e, n, court, dit: h === b ? `tous leurs joueurs en ${h}` : `dans chaque club, ${court}` };
 }
-/* Ta fiche aux cartes (la bêta) : les matchs de la run joués au match à cartes, gagnés et perdus. */
+/* Ta fiche aux cartes : les matchs de la run joués au match à cartes, gagnés et perdus. */
 export const ficheAuxCartes = R => { const l = (R.matchs || []).filter(m => m.cartes); return { v: l.filter(m => m.gagne).length, d: l.filter(m => !m.gagne).length, n: l.length }; };
 /* Les étapes d'édition de l'adversaire de ce soir : celles du quart, ou des séries. */
 const etapeDe = R => reglesDe(R).etapes[rangDuCran(R)];
@@ -1677,13 +1677,13 @@ export function statsDe(S, part) {
  * cartable. Le cœur les lit dans la feuille du soir et dans ses stats de la saison ; la coquille les écrit
  * (js/cartable.js `graverAuCartable`). Aucun effet au moteur.
  * QUAND ÇA COMPTE (JP, 17 nov. 2026). Sur 82 matchs, un tour du chapeau se gravait dans 99 % des runs, un jeu blanc dans
- * 96 % : un galon que chaque run grave ne dit plus rien. L'exploit d'un match garde son sens de hockey (trois buts font un
- * chapeau), mais ne se grave que dans un GROS MATCH — le rival, une affiche, une élite avec son enjeu, les séries ; ceux de
+ * 96 % : un galon que chaque run grave ne dit plus rien. L'exploit d'un match ne se grave que dans un GROS MATCH — le rival, une affiche, une élite avec son enjeu, les séries ; ceux de
  * la saison sont les deux repères du hockey, cinquante buts et cent points. Mesuré sur 128 saisons du bâtisseur : 7,9
  * gravures par run, chaque sorte dans 39 à 73 % des runs (la borne : 4 à 14, et 5 à 85 %).
+ * Le chapeau demande QUATRE buts (JP, 22 déc. 2026, sur carte) : aux cartes, à trois, il se gravait dans presque toutes les runs.
  * Le jeu blanc demande TRENTE arrêts (JP, 22 et 29 déc. 2026, sur cartes) : il se gravait dans 85 % des runs du malin. Ce qui s'est gravé avant reste.
  */
-export const GALONS = { CHAPEAU: 3, JEU_BLANC: 30, GRAND_SOIR: 5, MUR: 40, BUTS: 50, POINTS: 100 };
+export const GALONS = { CHAPEAU: 4, JEU_BLANC: 30, GRAND_SOIR: 5, MUR: 40, BUTS: 50, POINTS: 100 };
 function galonsDuSoir(S, res, avant) {
   const R = S.R, f = res.feuille, cote = res.cote, miens = new Set(effectifDe(S)), gros = estUnDuel(R.soir);
   const pour = (f.buts || []).filter(x => !x.fusillade && x.cote === cote), contre = butsDe(f, cote === 'A' ? 'B' : 'A');
@@ -1975,7 +1975,7 @@ function chanceComptee(S) {
 /*
  * UN PAS DU SAUT (JP, 22 déc. 2026, sur carte : *comme « Simuler » chaque soir*) : ce que l'écran ferait si on touchait,
  * soir après soir, le bouton qui ne prend rien. La vue du quart, lue ; ta chance, comptée comme Ce soir la compte ; le
- * match simulé (« Simuler », « Au combat » ; un gros match de la bêta, aux cartes, avec ton deck) — l'histoire du matin tombe sans réponse, comme quand le match part sans qu'on l'ouvre ; un
+ * match simulé (« Simuler », « Au combat » ; un gros match, aux cartes, avec ton deck) — l'histoire du matin tombe sans réponse, comme quand le match part sans qu'on l'ouvre ; un
  * trou, « Personne » au ballottage ; la pièce, « Passer » ; les portes, « Passer » (ses jetons), une pochette « Ne rien
  * garder » ; le bilan du proprio, tel quel (un cœur peut tomber, le congédiement finit la run) ; le marché, « Continuer ».
  * Les affiches posées d'avance se jouent, puisque le soir naît en affiche. Rend faux quand il n'y a plus rien à sauter.
@@ -2318,7 +2318,7 @@ export function etageDeLaPochette(R, cle) {
   const q = R.series || !R.quart ? 3 : R.quart.n;
   return { etage: Math.min(3, q + (cle === 'j:epoque' ? 1 : 0)), barbe: q >= 3, familles: controleDe(R).familles || null };
 }
-/* Le prix d'une pochette à la première du quart, celui de la run (la bêta : `MIXTE`). */
+/* Le prix d'une pochette à la première du quart, celui de la run (`MIXTE`). */
 export const prixDeBase = (R, cle) => (R && R.cartes && RUN.MIXTE[cle] ? RUN.MIXTE[cle].base : RUN.POCHETTES[cle]);
 /* Combien de cartes la prochaine pochette tire : `PAR_POCHETTE`, une de plus tant qu'un bonus de duel gagné attend (`tirerLesCartes`). */
 export const cartesDUnePochette = R => COLLECTION.PAR_POCHETTE + ((R && R.bonus && R.bonus.plus) > 0 ? 1 : 0);
@@ -2358,7 +2358,7 @@ export function garderLaCarte(S, i) {
   return true;
 }
 /*
- * LES CARTES DE LA RUN (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre) : chaque run · bêta repart du lot de
+ * LES CARTES DE LA RUN (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre) : chaque run repart du lot de
  * départ (`paquetDeDepart`, le même pour toutes) et y ajoute ce qu'elle garde de ses pochettes ; à la fin, ces cartes restent à ta
  * collection, comme variété. `R.paquet` : { cle: exemplaires }, tout ce qu'elle a (plus de
  * paquet de vingt à tenir) ; `R.achetees` : ce que la run a gardé ; `R.deck` : une idée et six cartes, { idee, cartes: [{ cle, qui }] }.
@@ -2416,7 +2416,7 @@ export function nourrirLaRun(R, { r, ceinture }) {
   R.comptes = comptes;
 }
 /*
- * LA MIGRATION (V36, tranche 2) : une run · bêta entamée avant le 18 déc. 2026 n'a pas de force à elle (ses charges, ses
+ * LA MIGRATION (V36, tranche 2) : une run entamée avant le 18 déc. 2026 n'a pas de force à elle (ses charges, ses
  * maudites, ses comptes et ses bonus vivaient à la collection, `x` telle que le cartable la garde). Elle les reçoit une fois,
  * à sa réouverture, et finit avec ce qu'elle avait ; la collection les oublie (`relireLaCollection`), et la run suivante part
  * de zéro. Les bonus gagnés juste avant (`R.apres.bonusCarte`, `R.bonusBilan`) et pas encore versés la suivent aussi.
@@ -2471,7 +2471,7 @@ export function porteurChezToi(S, cle) {
 
 /*
  * LA CONVERSION (V36, l'épuration, docs/refonte-v36-banque-de-cartes.md § 3.8 ; JP, 18 déc. 2026 : *remplacées par celle qui
- * l'absorbe*). Une run · bêta entamée avant l'épuration peut nommer des cartes parties, à ses cartes, à ses achats
+ * l'absorbe*). Une run entamée avant l'épuration peut nommer des cartes parties, à ses cartes, à ses achats
  * ou à la pochette ouverte. `table` : { clé partie: clé gardée } (data/cartes-absorbees.json). Chaque clé partie devient
  * sa carte gardée ; une seule de la même reste ;
  * une carte qu'aucune n'absorbe (les mortes par construction) quitte la run, sa place se libère. Pure ; rend ce qui a changé

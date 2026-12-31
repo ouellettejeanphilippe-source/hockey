@@ -40,7 +40,8 @@ for (const g of GRAINES) soirs.push(...await soirsDuMalin(g, SOIRS), ...await so
 }
 
 /* ---------- les soirs joués ---------- */
-const mal = { vide: [], place: [], fois: [], muette: [], pareil: [], lire: [], run: [], maudites: [], ecran: [], soir: [], dos: [], elan: [], but: [], situation: [], cotes: [], idee: [], tour: [] };
+const mal = { vide: [], place: [], fois: [], muette: [], pareil: [], lire: [], run: [], maudites: [], ecran: [], soir: [], dos: [], elan: [], but: [], situation: [], cotes: [], idee: [], tour: [], servi: [] };
+let surveilles = 0; const etales = [0, 0];
 const SITUATIONS = ['mene', 'traine', 'egal', 'coupdur', 'domine', 'sanstir', 'grostrio'], situations = {}, heures = [];
 const departs = Object.fromEntries(MOMENTS.map(k => [k, 0])), suivis = { bon: 0, mal: [] }, SUIVEURS = ['ombre', 'couvrir', 'hommeconfiance'].map(k => CARTES[k].nom);
 const nourries = Object.fromEntries(Object.keys(IDEES).map(i => [i, 0])); let laissees = 0, forces = 0;
@@ -97,6 +98,11 @@ soirs.forEach((R0, n) => {
     if (!vraie || deja.has(k) || A.t % 20 < 0.5 || A.t >= 55) mal.situation.push(`soir ${n} : ${g} à ${A.t.toFixed(1)}`);
     deja.add(k); situations[g] = (situations[g] || 0) + 1; if (g === 'egal') heures.push(A.t % 20);
   }
+  // Déjà servi : la même carte sur le même tireur vaut moins, et le deck d'office étale ses chances.
+  { P[h].servis.clear();   // P a déjà joué : on relit comme avant le match
+    const o = P[h].deck.cartes.map(x => porteursDeLaCarte(P, h, x.cle).find(y => getPlayerKey(y.p) === x.qui)?.op).filter(y => y && y.tireur && y.but);
+    if (o.length > 1) { etales[1]++; if (new Set(o.map(y => y.tireur)).size > 1) etales[0]++; }
+    for (const y of o) { P[h].servis.set(y.tireur, 1); const z = porteursDeLaCarte(P, h, y.carte.cle).find(w => w.op.tireur === y.tireur && w.p === y.porteur); P[h].servis.clear(); if (z) { surveilles++; if (!(Math.abs(z.op.but / y.but - REGLE.DEJA_SERVI) < 0.02)) mal.servi.push(`soir ${n} : ${y.carte.cle}`); } } }
   // L'effet selon les cotes : du même deck, celui qui défend le mieux pèse au moins autant avec L'ombre.
   { const L = porteursDeLaCarte(P, h, 'ombre').map(x => [x.op.lecture[0][1], x.op.effets[0].k]).sort((a, b) => a[0] - b[0]); L.forEach((x, i) => { if (i && x[1] > L[i - 1][1]) mal.cotes.push(`soir ${n}`); if (i && x[0] > L[i - 1][0] && x[1] < L[i - 1][1]) forces++; }); }
   // Celui qu'on suit : ces cartes pèsent sur le trio de leur vedette, pas sur le tien.
@@ -109,6 +115,8 @@ soirs.forEach((R0, n) => {
   const c = R0.soir, duel = estUnDuel(c); if (duel) duels++; else if (c.dos) dos++;
   if (!!M.ereintant !== (!duel && !!c.dos) || (M.ereintant && !M.ceSoir.some(x => x.mot === 'Dos-à-dos'))) mal.dos.push(`soir ${n}`);
 });
+exiger('un joueur déjà servi est surveillé : sa prochaine chance de carte vaut 40 % de moins, comme les règles le disent', surveilles >= 10 && !mal.servi.length, dire(mal.servi, `${surveilles} chances relues`));
+exiger('le deck d\'office étale ses chances sur plus d\'un tireur, la moitié des soirs au moins', etales[1] > 0 && 2 * etales[0] >= etales[1], `${etales[0]} soirs sur ${etales[1]}`);
 exiger('avant chaque match, les deux clubs ont une idée et six cartes différentes, et en laissent toujours aller', !mal.vide.length, dire(mal.vide, `${soirs.length} soirs, ${(laissees / soirs.length / 2).toFixed(1)} situations laissées sur ${MOMENTS.length}`));
 exiger('chaque carte qui part est du deck et sert à sa situation', !mal.place.length && parties > 0, dire(mal.place, `${parties} cartes parties, ${(parties / soirs.length / 2).toFixed(1)} par club et par match`));
 exiger('de deux cartes qui servent, la moins jouée part', !mal.tour.length, dire(mal.tour));

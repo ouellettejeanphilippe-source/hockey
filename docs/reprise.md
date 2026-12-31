@@ -68,7 +68,7 @@ Points ouverts de la 4.353.0 : la réception d'un 15 sort sous celle d'un 10 ; u
 
 ## Les PR ouvertes
 
-Ménage du 31 déc. 2026, demandé par JP. Fermées, leurs branches gardées : **#719** (l'OV, à remesurer sur le jeu d'aujourd'hui), **#686** (les chandails par saison sont en ligne depuis #797), **#700** (le bâton, arrêté), **#589** et **#577** (en ligne : les menus, et le fil du tournoi par #701), **#670** (le jeu blanc à 30 arrêts est en ligne ; le chapeau à quatre buts, choisi par JP le 22 déc., reste à faire avec la bêta). **#871** et **#876** (les cadres de cartes par décennie) : fermées par JP, sur carte.
+Ménage du 31 déc. 2026, demandé par JP. Fermées, leurs branches gardées : **#719** (l'OV, à remesurer sur le jeu d'aujourd'hui), **#686** (les chandails par saison sont en ligne depuis #797), **#700** (le bâton, arrêté), **#589** et **#577** (en ligne : les menus, et le fil du tournoi par #701), **#670** (le jeu blanc à 30 arrêts est en ligne ; le chapeau à quatre buts, choisi par JP le 22 déc., est fait avec un seul Rogue, le 31 déc.). **#871** et **#876** (les cadres de cartes par décennie) : fermées par JP, sur carte.
 
 ## Les branches sans PR
 
@@ -112,7 +112,7 @@ JP : « Pour cette fois, choisis à ma place ». La liste entière est dans `doc
 - **Une cote se mesure sur des graines neuves** : à 40 à 64 matchs, la même cote varie de plus d'un but d'un jeu de graines à l'autre.
 - **`check_formation`** se juge sur 96 matchs (environ 6 minutes), borne 0,51 inchangée : choix de JP. Les couloirs y passent de justesse (0,517).
 - **`essai_glace_travail`** n'est pas dans `tout.mjs` : le jouer avant chaque PR de Sur glace.
-- **La bêta du Rogue** : « ça explose » à 8,2 % (15 à 35 % voulus), accepté pour débloquer la main, à remonter. La référence des Coupes est à refaire à 256 graines.
+- **Le Rogue à cartes, le seul depuis le 31 déc. 2026** : la référence des Coupes et de « ça explose » est à refaire à 256 graines (`GRAINES=256 GRAINE0=4000 mesure_run`) ; l'ancien Rogue part du code à la date que JP fixe (docs/refonte-v40-bascule.md, tranche 3).
 - **Peuvent rougir sans cause connue** : `essai_vibration` (la mise en échec), `essai_glace_nom` (un nom manqué), `essai_glace_encadres` (une fois).
 - **Jamais essayés au complet** : une run du Rogue, un tournoi Sur table, le clavier et la manette avec le choix de trio.
 

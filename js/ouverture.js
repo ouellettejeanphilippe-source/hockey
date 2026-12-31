@@ -6,7 +6,7 @@
  * « Tout retourner » va vite. Sous `prefers-reduced-motion`, rien ne bouge : les cartes sont là, face visible.
  *
  * UN SEUL COMPOSANT pour toutes les ouvertures : les pochettes de joueurs et les récompenses du Rogue (js/run-scenes.js
- * `sceneOuverture`), les pochettes de cartes de la bêta. Le glisser qui déchire vit chez l'hôte (js/run-jeu.js). Il ne sait rien
+ * `sceneOuverture`), les pochettes de cartes. Le glisser qui déchire vit chez l'hôte (js/run-jeu.js). Il ne sait rien
  * de ce qui sort : l'hôte lui tend ses cartes, chacune { face (la vraie carte du jeu, telle quelle), dos, palier (0 à 4), mot }.
  * L'état vit dans la vue de l'hôte, jamais dans la sauvegarde : { dechiree, vues (les cartes retournées), anime (ce que le
  * dernier geste fait bouger) }. L'ouverture n'écrit rien : fermer en plein rituel et rouvrir montre ce qui est sorti.
