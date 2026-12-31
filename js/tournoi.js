@@ -321,22 +321,25 @@ function meneursDuTournoi(T) {
   };
 }
 
+/** Où ton tournoi s'arrête, et comment : la tuile du bilan, et la phrase du parcours. `mot` est vide hors des séries. */
+export function sortieDuTournoi(T) {
+  const fin = T.series && T.series.rondes.flat().filter(mt => mt.r && (mt.a === 0 || mt.b === 0)).pop();
+  if (!fin) return { ou: 'Hors des séries', mot: '' };
+  const score = fin.a === 0 ? `${fin.r.gfA}-${fin.r.gfB}` : `${fin.r.gfB}-${fin.r.gfA}`, adv = T.clubs[fin.a === 0 ? fin.b : fin.a].nom;
+  return T.champion === 0 ? { ou: 'Champion', mot: `${score} en finale contre ${adv}` }
+    : { ou: T.series.rondes[0].includes(fin) ? 'Demi-finale' : 'Finale', mot: `battu ${score} par ${adv}` };
+}
+
 /*
  * TON PARCOURS EN UNE PHRASE (la revue du 21 déc. 2026) : le bilan donnait le
  * champion et deux tableaux, et le joueur devait y chercher sa propre
- * histoire. Une phrase la dit — ta place et ta fiche, où les séries t'ont
+ * histoire. Une phrase la dit au lecteur d'écran (à l'œil, les tuiles du bilan) — ta place et ta fiche, où les séries t'ont
  * arrêté et par qui, ton meilleur pointeur. Ta formation est l'indice 0.
  * Rend du texte brut : l'écran l'échappe.
  */
 export function parcoursDuTournoi(T) {
-  const rang = classement(T).findIndex(x => x.i === 0) + 1, f = T.fiches[0];
-  const score = mt => (mt.a === 0 ? `${mt.r.gfA}-${mt.r.gfB}` : `${mt.r.gfB}-${mt.r.gfA}`);
-  const adv = mt => T.clubs[mt.a === 0 ? mt.b : mt.a].nom;
-  const tes = T.series ? T.series.rondes.flat().filter(mt => mt.r && (mt.a === 0 || mt.b === 0)) : [];
-  const fin = tes[tes.length - 1];
-  const sortie = !tes.length ? 'hors des séries'
-    : T.champion === 0 ? `champion, ${score(fin)} en finale contre ${adv(fin)}`
-    : `battu ${score(fin)} en ${tes.length === 1 ? 'demi-finale' : 'finale'} par ${adv(fin)}`;
+  const rang = classement(T).findIndex(x => x.i === 0) + 1, f = T.fiches[0], { ou, mot } = sortieDuTournoi(T);
+  const sortie = !mot ? 'hors des séries' : ou === 'Champion' ? `champion, ${mot}` : mot.replace(' par ', ` en ${ou.toLowerCase()} par `);
   const par = new Map();
   for (const mt of tousLesMatchs(T)) {
     if (!mt.r || (mt.a !== 0 && mt.b !== 0)) continue;
@@ -616,7 +619,6 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
 
   /* ---------- le choix entre deux matchs (V38 ; JP, 21 déc. 2026 : *Une récompense parmi trois*) ---------- */
   let choisie = null;   // la carte touchée, avant « Prendre »
-  const initiales = p => esc(String((p && p.n) || '?').split(/\s+/).map(x => x[0] || '').join('').slice(0, 2).toUpperCase());
   const habTxt = h => (h && HABILETES[h] ? `${HABILETES[h].icon} ${esc(HABILETES[h].nom)}` : '');
   const ligneDuMatch = (r, cote, p) => {
     const m = (r[cote].marqueurs || []).find(x => x.p === p), ph = (r[cote].physique || []).find(x => x.p === p);
@@ -651,7 +653,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const carte = (q, ico, quoi, qui, dit, raison, p) => {
       const off = !o[q];
       return `<button type="button" class="tr-carte" data-choix="${q}" aria-pressed="${choisie === q}" ${off ? 'disabled' : ''}>
-        <span class="tr-visage" aria-hidden="true">${off ? '' : initiales(p)}<i>${ico}</i></span>
+        <span class="tr-visage" aria-hidden="true">${off ? '' : `<span class="rond-visage">${ctx.mug(p)}</span>`}<i>${ico}</i></span>
         <span class="tr-quoi">${quoi}</span>
         <span class="tr-qui">${off ? '—' : esc(qui)}</span>
         <span class="tr-dit">${off ? esc(raison) : dit}</span>
@@ -855,7 +857,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
         <div class="tbl-wrap"><table class="tbl">
           <thead><tr><th>#</th><th>Joueur</th><th>Club</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
           <tbody>${liste.map((x, n) => `<tr class="${x.club === MOI ? 'mien' : ''}">
-            <td>${n + 1}</td><td>${esc(x.nom)}</td><td>${logo(T.clubs[x.club].tag, 16, T.clubs[x.club])} ${esc(T.clubs[x.club].tag)}</td>
+            <td>${n + 1}</td><td>${esc(x.nom)}</td><td>${logo(T.clubs[x.club].tag, 16, T.clubs[x.club])} ${x.club === MOI ? 'Toi' : esc(T.clubs[x.club].tag)}</td>
             ${vals(x).map(v => `<td>${v}</td>`).join('')}
           </tr>`).join('')}</tbody></table></div>` : '');
       volet.innerHTML = M.matchs
