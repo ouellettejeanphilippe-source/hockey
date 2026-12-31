@@ -26,7 +26,6 @@ import { hubActif } from './coquille.js';
 import { sensRarete } from './cartes.js';
 import { cleDEquipe, premiereSaison, estRejouee, entreeDeLaSaison } from './palmares.js';
 import { animerComptes } from './mouvement.js';
-import { jouerSon } from './sons.js';
 // La fiche RECONSTITUÉE d'un club : la même méthode que l'écran des équipes
 // et que `check_ratings.mjs`. Une seule définition, un seul propriétaire.
 import { ficheDeClub, tauxDeClub } from './equipes.js';
@@ -1050,7 +1049,7 @@ export function runPlayoffs(top16, opts = {}) {
    * reprise après sa dernière journée va droit au bilan.
    */
   if (vus && S.fini && S.toutes.every(x => (vus[x.i] || 0) >= x.feuilles.length)) {
-    finDesSeries(S, host, false);
+    finDesSeries(S, host);
     return;
   }
   ouvrirEcranSeries(opts.depuis || null);
@@ -1059,9 +1058,9 @@ export function runPlayoffs(top16, opts = {}) {
 /*
  * LA FIN DES SÉRIES : le champion connu, la Coupe entre dans l'historique, le
  * tableau se dessine. Appelée quand le dernier match est joué ET montré — jamais
- * avant. `fanfare` : la Coupe sonne la première fois, pas à une reprise qui a tout vu.
+ * avant. La Coupe a déjà sonné, à l'écran du champion (js/saison.js).
  */
-function finDesSeries(S, host, fanfare = true) {
+function finDesSeries(S, host) {
   while (!S.fini) jouerMatchSeries(S);
   const champion = S.champion;
   const n = S.nRondes;
@@ -1098,7 +1097,6 @@ function finDesSeries(S, host, fanfare = true) {
       band.classList.toggle('or', coupe);
       band.classList.toggle('out', !coupe);
     }
-    if (coupe && fanfare) jouerSon('coupe');
   }
 }
 

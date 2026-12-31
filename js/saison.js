@@ -19,6 +19,7 @@ import { choixOuvert, motChimie } from './gerant.js';
 import { diffuserMatch, pastilles } from './direct.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 import { animerComptes } from './mouvement.js';
+import { jouerSon } from './sons.js';
 import { brancherEntractes } from './entracte.js';
 import { cap, nom, pct3, varsEquipe, pageDuClub, phraseDeClubs } from './util.js';
 
@@ -751,6 +752,7 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
   tabs.hub.fermerPage = (silencieux = false) => ui.fermerPage(silencieux);
   /* ---------- l'en-tête, la carte, les actions ---------- */
 
+  let coupeSonnee = false;
   function dessiner() {
     noter();
     cacherBoutonFlottant();   // idem aux séries : le champion couronné n'a plus de « Match suivant »
@@ -768,6 +770,8 @@ export function ouvrirSeries({ series, moteur = null, nRondes: nR = null, rondes
     // finie, le champion quand tout l'est.
     if (toutFini) {
       const champ = finale.winner;
+      // La Coupe sonne quand elle paraît, une seule fois.
+      if (champ === you && !coupeSonnee) { coupeSonnee = true; jouerSon('coupe'); }
       carte.innerHTML = champ === you ? coupeHtml(finale) : `<div class="live-bilan perdu">
         <div class="live-bilan-titre">${ctx.esc(ctx.teamLabel(champ))} soulève la Coupe</div>
         ${s ? lesSept(s) : ''}<div class="hub-carte-note">${ctx.esc(cap(etatDeSerie(ctx, finale, finale.wA, finale.wB)))}.</div></div>`;
