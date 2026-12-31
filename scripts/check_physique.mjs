@@ -727,6 +727,14 @@ const duel = (graine, point, appui, baton, clubs) => {
   exiger('un match nul va en prolongation, puis aux tirs de barrage, et finit avec un vainqueur', !!e && M.prolongation && !!M.fusillade && M.fini && !!M.vainqueur, `${M.pointage.A}–${M.pointage.B}, ronde ${M.fusillade ? M.fusillade.ronde : '-'}, ${M.fusillade ? `${M.fusillade.essais.A}+${M.fusillade.essais.B} essais` : ''}`);
   // JP, 24 déc. 2026, un sommaire à 3–1 pour un match nul 1–1 : chaque but de barrage comptait au pointage, plus celui du vainqueur.
   exiger('… et les tirs de barrage donnent un seul but au pointage, au vainqueur', !!e && ['A', 'B'].every(eq => M.pointage[eq] === M.journal.filter(b => b.equipe === eq && !b.fusillade).length + (M.vainqueur === eq ? 1 : 0)), `${M.pointage.A}–${M.pointage.B}`);
+  // L'ORDI AUX TIRS DE BARRAGE (31 déc. 2026) : il tirait toujours droit, 3 % de buts, et une séance a pris 149 tireurs ; il feinte.
+  let rondes = 0, bons = 0;
+  for (let k = 0; rondes < 200 && k < 200; k++) {
+    const m = nouveauMatch({ graine: `barrage-${k}`, A: club('AAA', 100), B: club('BBB', 200), periode: 8, humain: null, ia: decisionIA });
+    m.match.periode = 3; m.match.reste = 0.1; m.match.prolongation = true;
+    for (let t = 0; !m.match.fini && t < 60 * 600; t++) for (const v of avancer(m, {}, 1 / 60)) if (v.type === 'ronde' && v.genre === 'fusillade') { rondes++; if (v.but) bons++; }
+  }
+  borne('l\'ordinateur marque aux tirs de barrage (LNH : environ 32 %)', bons / Math.max(1, rondes), 0.15, 0.45);
 }
 {
   // LES RÈGLES, UNE À UNE, sur une glace de match mise en scène.

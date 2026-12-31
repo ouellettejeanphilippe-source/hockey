@@ -3296,6 +3296,7 @@ function commencerFusillade(etat, ev) {
   for (const eq of ['A', 'B']) {
     M.fusillade.ordre[eq] = etat.patineurs.filter(s => s.equipe === eq && !s.boxe).sort((a, b) => b.p.tir - a.p.tir).map(s => s.id);
   }
+  for (const g of etat.gardiens) g.feintesVues = 0;   // il repart à neuf, et apprend d'un tireur à l'autre
   ev.push({ type: 'fusillade' });
   arreter(etat, 'fusillade', null, 1.5);
 }
