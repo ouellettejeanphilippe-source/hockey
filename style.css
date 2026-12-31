@@ -4176,7 +4176,7 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 
 
 /* ---- Une série, en tableau indicateur : deux rangées, les victoires en gros ---- */
-.hub-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--esp-2); }
+.hub-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: var(--esp-2); }
 .hub-serie { border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); overflow: hidden; }
 .hub-serie.toi { border-color: var(--club-vif); }
 .hub-sr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); }
@@ -4189,7 +4189,8 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .hub-sr.win .hub-sr-w { color: var(--or); }
 .hub-serie.grande .hub-sr { padding: var(--esp-3); }
 .hub-serie.grande .hub-sr-w { font-size: var(--t-6); }
-.hub-serie.grande .hub-sr-nom { font-size: var(--t-3); white-space: normal; text-wrap: balance; }
+.hub-serie .hub-sr-nom { white-space: normal; text-wrap: balance; }
+.hub-serie.grande .hub-sr-nom { font-size: var(--t-3); }
 .hub-serie-etat { padding: var(--esp-2) var(--esp-3); border-top: 1px solid var(--filet-2); font: 700 var(--t-2)/1.3 var(--display); color: var(--encre-2); }
 
 /* ---- Ta série en sept cases, puis le rapport d'éclaireur en tableau ---- */
@@ -5218,6 +5219,13 @@ table.niv-table { width: 100%; min-width: 520px; border-collapse: collapse; font
 .cal-toi .L { border-color: var(--mauvais); }
 .cal-toi .L b { color: var(--mauvais); }
 .cal-toi .OTL { border-color: var(--encre-3); }
+/* À l'ordinateur, les 82 matchs prennent la page : sept rangées, l'écusson et le pointage deux fois plus gros. */
+@media (min-width: 1000px) and (min-height: 700px) {
+  .cal-toi { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--esp-1); }
+  .cal-toi button { grid-auto-flow: column; place-content: center; align-items: center; gap: var(--esp-3); min-height: clamp(48px, calc((100vh - 330px) / 7), 84px); }
+  .cal-toi button > :first-child { zoom: 1.7; }
+  .cal-toi b { font-size: var(--t-4); }
+}
 .cal-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--esp-2); }
 .cal-match { position: relative; display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-4) var(--esp-2) var(--esp-3); border-radius: var(--r-1); background: var(--fond-2); transition: box-shadow var(--t-vite); }
 .cal-match.toi { box-shadow: inset 0 0 0 1px var(--or); }
