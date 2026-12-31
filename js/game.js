@@ -1892,6 +1892,13 @@ export const alignementAuCartable = () => {
 function remplirVide(cle) {
   const titre = $('pageVideTitre'), corps = $('pageVideCorps');
   if (!titre || !corps) return;
+  // Pendant le tournoi Sur table, tes lignes du prochain match se lisent ; une tuile ouvre la fiche.
+  if (cle === 'alignement' && G.bonus === 'TABLE' && G.tournoi && hubActif()) {
+    corps.innerHTML = MT.lignesDuTournoi(G.tournoi, headshotHtml);
+    const miens = new Map(Object.values(MT.rosterDe(G.tournoi, 0)).filter(Boolean).map(p => [getPlayerKey(p), p]));
+    corps.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => showPlayerModal(miens.get(b.dataset.k), {}); });
+    return;
+  }
   const [icone, mot] = PAGE[cle] || PAGE.match;
   titre.innerHTML = `${ico(icone)}${esc(mot)}`;
   const bouton = (id, mot, go = false) => `<button type="button" class="btn ${go ? 'go' : 'gold'}" data-vide="${id}">${esc(mot)}</button>`;
