@@ -6,6 +6,7 @@
 import { avecArticle, cap, esc, ord, pluriel } from './util.js';
 import { cadre, eq, page } from './cadre.js';
 import { SAISON, SERIES, classement, formatDesSeries, gagner, matchsDe, prochain } from './glace-saison.js';
+import { compteARegler } from './glace-rivaux.js';
 
 /* Le cadre des menus (js/cadre.js), à l'écoute de `data-sg` ; la fenêtre sur l'aréna tient la place de l'image. */
 export const C = cadre('sg', { tourne: true });
@@ -67,6 +68,8 @@ function enjeu(S, nu) {
   const gagne = suite && S.tiens.at(-1).bp > S.tiens.at(-1).bc;
   if (reste <= 5 && moi.rang > places) { const e = ligne.pts - moi.pts; return e > 2 * reste ? 'Les séries sont hors de portée. Il reste l\'honneur.' : `${e ? `Tu es à ${pluriel(e, 'point')} des séries` : 'Tu es à égalité pour la dernière place des séries'}, ${reste > 1 ? `avec ${reste} matchs à jouer` : 'et c\'est ton dernier match'}.`; }
   if (reste <= 5 && moi.rang === places && poursuit) return `Tu tiens la dernière place des séries, ${moi.pts > poursuit.pts ? `${pluriel(moi.pts - poursuit.pts, 'point')} devant` : 'à égalité avec'} ${avecArticle('le', nu(poursuit.code))}.`;
+  const compte = compteARegler(S, p.contre);
+  if (compte) return compte.dit;
   if (dernier && dernier.bc > dernier.bp) return `Ils t'ont battu ${dernier.bc} à ${dernier.bp} la dernière fois.`;
   if (suite >= 3) return gagne ? `Tu as gagné tes ${suite} derniers matchs.` : `Tu as perdu tes ${suite} derniers matchs.`;
   if (S.tiens.length > 2 && eux.rang === 1) return `Ils sont en tête, avec ${pluriel(eux.pts, 'point')}.`;
@@ -97,9 +100,10 @@ const tableauDesSeries = (S, nom) => `<ol class="sg-duels" aria-label="Les séri
 export function ecranDeLaSaison(S, nu, entier) {
   if (S.fin) return ecranDeLaFin(S, nu, entier);
   const p = prochain(S), contre = `contre ${avecArticle('le', nu(p.contre))}`;
+  const compte = compteARegler(S, p.contre);
   const debut = !S.tiens.length;   // rien de joué : pas de classement à montrer
   const quand = p.ronde ? `${cap(rondeDe(S))}, match ${p.partie}` : `Match ${p.match} de ${SAISON.matchs}`;
-  return page(ARENE, `<div class="sg-saison"><section class="sg-prochain"><small>${quand}, ${p.lieu === 'dehors' ? 'sous les étoiles' : p.chez ? 'chez toi' : 'chez eux'}</small>
+  return page(ARENE, `<div class="sg-saison"><section class="sg-prochain"><small>${quand}, ${p.lieu === 'dehors' ? 'sous les étoiles' : p.chez ? 'chez toi' : 'chez eux'}</small>${compte ? `<b class="sg-compte">${compte.titre}</b>` : ''}
       <h2 tabindex="-1">${esc(p.lieu === 'dehors' ? `Dehors, ${contre}` : cap(contre))}</h2><p>${esc(enjeu(S, nu))}</p></section>
     ${p.ronde ? '' : bandeDesSoirs(S)}${p.ronde ? tableauDesSeries(S, nu) : debut ? '' : tableauDuClassement(S, nu, entier)}</div>
     ${C.rangee([lien('trios', 'Tes trios'), ...(p.ronde || debut ? [] : [lien('classement', entier ? 'En court' : 'Classement')]), lien('nouvelle-saison', 'Recommencer')], 'Ta saison')}`);

@@ -35,6 +35,7 @@ import { decisionIA, STRATEGIES, styleDuClub } from './glace-ia.js';
 import { grainDeGlace } from './arena-art.js';
 import { COUPE, accrocher, bannieresDe, commencerLaFete, dureeDeLaFete, rassembler } from './glace-coupe.js';
 import { SERIES, jouerLeSoir, nouvelleSaison, prochain, relireLaSaison } from './glace-saison.js';
+import { chaleurDe, compteARegler, RIVAUX } from './glace-rivaux.js';
 import { C, ecranDeLaSaison, ecranDesClubs, ecranDuChoix, ecranDuMenu, motDeLaSaison, poserLesSaisons } from './glace-menus.js';
 import { LIEUX, flocons, lieuDuMatch } from './glace-lieux.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
@@ -758,10 +759,12 @@ const pasDeLaSaison = () => ecranDeLaSaison(saison, surnom, entier);
 function compterLeSoir(M) {
   if (!choix.soir || !saison) return null;
   if (choix.soir !== cleDuSoir(saison)) { choix.soir = null; return 'Ta saison a avancé'; }   // joué sur l'autre appareil pendant que celui-ci attendait
-  const { avant, apres } = jouerLeSoir(saison, { pour: M.pointage.A, contre: M.pointage.B, dp: !!(M.prolongation || M.fusillade) });
+  const compte = !saison.series && M.pointage.A > M.pointage.B && compteARegler(saison, choix.B.club);
+  const { avant, apres } = jouerLeSoir(saison, { pour: M.pointage.A, contre: M.pointage.B, dp: !!(M.prolongation || M.fusillade), coups: M.echecs.B, gants: M.bagarres.length > 0 });
   choix.soir = null; choix.bannieres = accrocher(choix.bannieres, saison); garderLaSaison(); ecrire(choix);
   if (saison.fin) return saison.fin.coupe === saison.toi ? 'La Coupe est à toi' : 'Ta saison est finie';
   if (saison.series) return saison.series.passes.length || saison.tiens.at(-1).ronde ? 'Les séries continuent' : `${ord(apres)} : tu vas en séries`;
+  if (compte?.coin) return 'Compte réglé';
   return apres === avant ? `Toujours ${ord(apres)}` : apres < avant ? `Tu montes au ${ord(apres).replace('1er', 'premier')} rang` : `Tu descends au ${ord(apres)} rang`;
 }
 /*
@@ -1224,6 +1227,7 @@ async function commencerLeMatch() {
     graine: nouvelleGraine(), A, B, periode: choix.periode, humains: choix.deux ? ['A', 'B'] : ['A'], ia: decisionIA,
     regles: { horsjeu: choix.horsjeu, degagement: choix.degagement }, series: choix.series, difficulte: choix.difficulte,
   });
+  if (choix.soir && saison) e.match.chaleur = chaleurDe(saison, choix.B.club) / RIVAUX.max;
   // La stratégie de chaque club : celle de son vrai jeu (le lot 6), ou celle choisie à l'avant-match ; ses joueurs de l'IA
   // la jouent, et l'IA de chaque club tire et charge comme son club le faisait.
   e.equipes.A.strategie = choix.strategie || A.style.strategie; e.equipes.B.strategie = choix.strategieB || B.style.strategie;
@@ -2405,6 +2409,7 @@ function sonner(v) {
     const bande = s && (Math.abs(s.x) > L / 2 - 1.6 || Math.abs(s.y) > W / 2 - 1.6);
     coupDeGlace('echec', 0, { poids: v.fort ? Math.max(700, v.poids) : v.poids, bande, x }); if (v.fort) fouleReagit('echec');
     if (M && v.fort && equipeDe(v.qui) === locaux) { coupDeGlace('bravo', 0.1, { force: 0.8 }); chauffer(0.1); }
+    else if (M && v.fort && M.chaleur >= FOULE_RIVALE.hue) coupDeGlace('huees', 0.2);
   }
   else if (v.type === 'gel' || v.type === 'degagement') coupDeGlace('sifflet');
   else if (v.type === 'horsjeu') coupDeGlace('sifflet', 0, { coups: 2 });
@@ -2421,7 +2426,7 @@ function sonner(v) {
   }
   else if (v.type === 'periode') { coupDeGlace('sifflet', 0, { duree: 0.9 }); if (!M || !M.fini) coupDeGlace('orgue', 2, { moment: 'entracte' }); }
   else if (v.type === 'fin') { coupDeGlace('sifflet', 0, { duree: 0.5, coups: 3 }); if (v.vainqueur === locaux) coupDeGlace('orgue', 2, { moment: 'victoire', chez: etat.equipes[locaux].tag }); }
-  else if (v.type === 'mej') { coupDeGlace('miseEnJeu'); rangerLOrgue(); }
+  else if (v.type === 'mej') { coupDeGlace('miseEnJeu'); rangerLOrgue(); if (M && M.periode === 1 && M.chaleur >= FOULE_RIVALE.hue && M.duree - M.reste < 1) { coupDeGlace('huees', 0.3); chauffer(0.2); } }
   else if (v.type === 'harpon' && v.main) coupDeGlace('harpon', 0, { discret: true, x });   // le petit harpon : discret, réussi ou non
   else if (v.type === 'harpon' || (v.type === 'leve' && v.ok)) coupDeGlace('harpon', 0, { x });
   else if (v.type === 'gants') { coupDeGlace('sifflet', 0, { duree: 0.6, coups: 2 }); coupDeGlace('clameur', 0.2); fouleReagit('bagarre'); }
@@ -2436,6 +2441,7 @@ function sonner(v) {
     coupDeGlace('orgue', 0.7, { moment: (M.prolongation || (M.periode >= 3 && M.reste < 60)) && Math.abs(M.pointage.A - M.pointage.B) <= 1 ? 'tension' : 'arret' });
 }
 /* La foule de la soirée : sa base monte avec le moment (la 3e, la prolongation, un pointage serré, les locaux en zone offensive). Les patins ne font aucun son (JP : *pas le bruit de patinage*). */
+const FOULE_RIVALE = { base: 0.12, hue: 0.33 };   // un compte à régler (js/glace-rivaux.js) : la foule plus forte tout le match, et les visiteurs hués dès `hue`
 function ambiance(dt) {
   const M = etat.match;
   let base = 0.18;
@@ -2448,6 +2454,7 @@ function ambiance(dt) {
     const R = etat.rondelle, a = etat.equipes[locaux].attaque, p = R.porteur ? etat.patineurs.find(q => q.id === R.porteur) : null;
     if (R.x * a > BLEUE) base += 0.12 + (p && p.equipe !== locaux ? 0 : 0.24 * Math.max(0, 1 - Math.hypot(LIGNE_BUT - R.x * a, R.y) / (LIGNE_BUT - BLEUE)));
     if (p && etat.enJeu && enEchappee(etat, p)) base = p.equipe === locaux ? Math.max(base, 0.62) : 0.1;
+    base += FOULE_RIVALE.base * (M.chaleur || 0);
     fievre *= 0.5 ** (dt / 6);
     base = Math.min(0.7, base + fievre);
   }
@@ -4389,11 +4396,12 @@ function clubsPresentes() {
     return [eq, { ...bandeDe(eq), nom: noms[eq], saison: choix[eq].saison, tag: etat.equipes[eq].tag, ecusson: ecussonDe(eq), fiche: an && `${enFiche(an.l, choix[eq].saison)} · ${an.l[4]} points`, gardien: g.nom, visage: mug(g.visage), arr: q && q.cotes[0][1], trio: sur.map(s => nomDe(s.id)).join(' – ') }];
   }));
 }
+const compteDuSoir = () => (choix.soir && saison ? compteARegler(saison, choix.B.club) : null);
 function faitsDesClubs() {
   const D = choix.diffusion, saison = id => ({ id, nom: nomDe(id), p: saVraieSaison(id) });
   const meneur = eq => etat.patineurs.filter(s => s.equipe === eq && saVraieSaison(s.id)?.pt != null).reduce((m, s) => (!m || saVraieSaison(s.id).pt > m.p.pt ? saison(s.id) : m), null);
   return { nom: eq => noms[eq], saison: eq => choix[eq].saison, fiche: eq => annee.fiche(eq)?.l || null, dit: eq => { const l = annee.fiche(eq); return l ? enFiche(l.l, l.saison) : ''; }, gardien: eq => saison(`G:${eq}`), meneur,
-    franchise: eq => franchiseDuCode(choix[eq].club) || choix[eq].club, depart: eq => [...etat.patineurs.filter(s => s.equipe === eq && s.surGlace).map(s => ({ nom: s.nom, poste: s.poste })), { nom: nomDe(`G:${eq}`), poste: 'G' }], cle: clubDe, clubs: clubsPresentes(), n: D.n, vus: D.vus, dernier: D.dernier };
+    franchise: eq => franchiseDuCode(choix[eq].club) || choix[eq].club, depart: eq => [...etat.patineurs.filter(s => s.equipe === eq && s.surGlace).map(s => ({ nom: s.nom, poste: s.poste })), { nom: nomDe(`G:${eq}`), poste: 'G' }], cle: clubDe, clubs: clubsPresentes(), n: D.n, vus: D.vus, dernier: D.dernier, compte: compteDuSoir() };
 }
 function faitsDeLaPeriode(periode) {
   const M = etat.match, S = suivi || nouveauSuivi(), qui = p => p && { id: p.id, nom: nomDe(p.id), eq: p.equipe, ...p.stats };

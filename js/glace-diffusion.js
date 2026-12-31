@@ -63,7 +63,8 @@ export function noterLeTir(suivi, etat, v, images) {
 /*
  * `f` : { nom(eq), saison(eq) : « 1984-85 », fiche(eq) : [v, d, n, p, points, buts pour, buts contre, rang] ou null, dit(eq) : « 49-20-11 »,
  * gardien(eq), meneur(eq) : { id, nom, p : sa vraie saison } ou null, franchise(eq), depart(eq) : [{ nom, poste }], clubs : pour la présentation, vus, n,
- * dernier : { clubs : [deux clés], pointage, vainqueur : clé } ou null, cle(eq) }.
+ * dernier : { clubs : [deux clés], pointage, vainqueur : clé } ou null, cle(eq),
+ * compte : le compte à régler de la saison, ou null }.
  */
 const AN = s => Number(String(s).slice(0, 4)), VIEUX_BATON = 1985;
 export function histoiresDAvant(f) {
@@ -104,9 +105,11 @@ export function histoiresDAvant(f) {
         dit: dire(f, ['Un des deux chiffres va craquer.', `${S[eq].dit} ${S[eq].accorde('remplit', 'remplissent')} les filets. ${S[o].dit} ${S[o].accorde('ferme', 'ferment')} la porte.`]) });
     }
   }
+  // LE COMPTE À RÉGLER (js/glace-rivaux.js) : il passe avant tout, chaque fois que ce club revient
+  if (f.compte) ajoute('compte', 50, { type: 'photos', titre: f.compte.titre, coin: f.compte.coin, gens: CLUBS.map(eq => ({ eq, nom: S[eq].court })), dit: f.compte.dit });
   // LA REVANCHE : les mêmes deux clubs que la dernière fois
   const D = f.dernier;
-  if (D && CLUBS.every(eq => D.clubs.includes(f.cle(eq))) && f.cle('A') !== f.cle('B')) {
+  if (D && !f.compte && CLUBS.every(eq => D.clubs.includes(f.cle(eq))) && f.cle('A') !== f.cle('B')) {
     const g = CLUBS.find(eq => f.cle(eq) === D.vainqueur), p = autre(g);
     ajoute('revanche', 5.5, { type: 'photos', titre: 'La dernière fois', coin: D.pointage, gens: CLUBS.map(eq => ({ eq, nom: S[eq].court })), dit: dire(f, [`${S[p].dit} ${S[p].accorde('n\'a', 'n\'ont')} pas oublié.`, `${D.pointage} pour ${S[g].bas}. On remet ça.`]) });
   }
