@@ -9,6 +9,8 @@
  *   ton joueur       quand le joueur que tu diriges change, son nom ; à la même image que sa prise, une seule étiquette ;
  *   la place         jamais sur la rondelle, un filet, un gardien ni un curseur ; deux noms ne se chevauchent pas ; dans l'écran
  *                    (hors de la colonne des boutons) ; près d'un filet aussi (des noms posés là, sans faute) ;
+ *   tes coéquipiers  (JP, 30 déc. 2026, sur carte : « Nom, quand on a la rondelle ») leur nom quand ton club l'a, jamais quand l'autre la
+ *                    porte ; à la même place permise que les autres, et jamais sur un autre joueur ;
  *   le sifflet       aucun nom à l'arrêt de jeu ni pendant la reprise d'un but ; rien d'autre écrit sur la glace.
  *
  * COMBIEN DE CAS (22 déc. 2026) : jamais moins de `ASSEZ` prises, passes reçues et changements avant de juger, vert ou rouge ;
@@ -79,7 +81,7 @@ async function lire(p) {
   });
 }
 const bilanNeuf = () => ({ manques: [], sansPlace: 0, coupes: 0, retours: 0, enArret: 0, enJeu: undefined, n: 0, attente: [], prises: 0, prisesNommees: 0, passes: 0, passesNommees: 0, changements: 0, changementsNommees: 0, doubles: 0,
-  avecNom: 0, couvreUnAutre: 0, sur: { rondelle: 0, filet: 0, gardien: 0, curseur: 0, tete: 0 }, chevauche: 0, dehors: 0, arretNomme: 0, arrets: 0, pres: 0, presFautes: 0, textes: new Set(), permis: new Set(), actif: undefined });
+  avecNom: 0, possede: 0, equipiers: 0, equipiersEux: 0, equipiersFautes: 0, couvreUnAutre: 0, sur: { rondelle: 0, filet: 0, gardien: 0, curseur: 0, tete: 0 }, chevauche: 0, dehors: 0, arretNomme: 0, arrets: 0, pres: 0, presFautes: 0, textes: new Set(), permis: new Set(), actif: undefined });
 function juger({ images, textes }, B) {
   for (const t of textes) B.textes.add(t);
   for (const m of images) {
@@ -111,7 +113,15 @@ function juger({ images, textes }, B) {
       if (m.actif) B.enJeu = m.actif;
     }
     if (m.actif) B.actif = m.actif;
-    if (m.arret || m.reprise) { B.arrets++; if (m.noms.length) B.arretNomme++; continue; }
+    const E = m.equipiers || []; for (const n of E) B.permis.add(n.mot);
+    if (m.arret || m.reprise) { B.arrets++; if (m.noms.length || E.length) B.arretNomme++; continue; }
+    if (m.porteurId && m.obstacles) {
+      if (m.porteurId[0] === 'A') { B.possede++; B.equipiers += E.length; } else B.equipiersEux += E.length;
+    }
+    for (const [k, n] of E.entries()) {
+      const O = m.obstacles;
+      if ([O.rondelle, ...O.filets, ...O.gardiens, ...O.curseurs, ...m.noms, ...E.slice(k + 1), ...O.joueurs.filter(j => j.id !== n.id)].some(o => croise(n, o)) || n.x0 < 0 || n.y0 < 0 || n.x1 > m.w - (m.res || 0) || n.y1 > m.h) B.equipiersFautes++;
+    }
     if (!m.noms.length) continue;
     B.avecNom++;
     const ids = m.noms.map(n => n.id); if (new Set(ids).size !== ids.length) B.doubles++;
@@ -159,6 +169,8 @@ function conclure(ou, B) {
   exiger(`${ou} : jamais sur la rondelle, un filet, un gardien ni un curseur`, B.avecNom > 0 && !Object.values(B.sur).some(Boolean), Object.entries(B.sur).map(([k, v]) => `${k} ${v}`).join(', '));
   exiger(`${ou} : deux noms ne se chevauchent pas ; ils restent dans l'écran`, !B.chevauche && !B.dehors, `${B.chevauche} chevauchements, ${B.dehors} dehors`);
   exiger(`${ou} : près d'un filet aussi, sans faute`, B.pres > 0 && !B.presFautes, `${B.presFautes} fautes sur ${B.pres} images`);
+  exiger(`${ou} : tes coéquipiers ont leur nom quand ton club porte la rondelle (un à la fois, au moins, en moyenne)`, B.possede > 0 && B.equipiers / B.possede >= 1, `${part(B.equipiers, B.possede).toFixed(1).replace('.', ',')} par image, sur ${B.possede}`);
+  exiger(`${ou} : … jamais quand l'autre club la porte, jamais sur un joueur, la rondelle, un filet ni un autre nom`, !B.equipiersEux && !B.equipiersFautes, `${B.equipiersEux} noms en défense, ${B.equipiersFautes} mal placés`);
   exiger(`${ou} : aucun nom à l'arrêt de jeu ni pendant la reprise`, B.arrets > 0 && !B.arretNomme, `${B.arretNomme} images sur ${B.arrets}`);
   const autres = [...B.textes].filter(t => !B.permis.has(t));
   exiger(`${ou} : seuls les noms, leurs badges et la jauge de mise en jeu sont écrits`, !autres.length, autres.slice(0, 4).join(', '));

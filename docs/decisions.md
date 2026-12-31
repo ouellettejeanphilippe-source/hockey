@@ -44,6 +44,14 @@ JP, sur maquette : *Oui, comme sur l'image*. Les quinze séries étaient toutes 
 
 JP, sur maquette : *Oui, comme sur l'image*. Gagner la Coupe, le plus gros moment du mode, tenait en une ligne verte et sept pointages sur un écran noir. L'écran porte maintenant l'écusson dans l'or, la fiche des séries, le parcours, les meilleurs joueurs et la finale. Il ne vient que si tu gagnes ; JP n'a pas retenu l'écran de défaite proposé avec.
 
+### Sur glace : le nom de tes coéquipiers quand ton club a la rondelle (30 déc. 2026)
+
+JP : *trouver façon que les joueurs soient plus facile à distinguer*. Ce qu'il confond, sur carte : « Qui est qui dans mon club ». Choisi sur images : « Nom, quand on a la rondelle ». Le nom sert au moment de choisir une passe ; en défense, la glace reste nue. Un nom près de deux joueurs semblait appartenir au voisin : il se tient à six pixels de tout autre, ou s'efface.
+
+**Trouvé en route.** Nouveau peignait le même visage à tous et ramenait les tailles à 5 % près. Les visages de Lisse (`allure`) y sont revenus, et les deux tiers de l'écart de gabarit.
+
+**Écarté par JP, sur images.** Un contour blanc et des ronds de couleur sous les patins ; des chandails plus francs ou plus pâles que les vrais. **Écarté avant de lui montrer.** Une lumière d'en haut et des ombres : tout devenait flou.
+
 ### Le bilan de saison du 82-0 sur deux colonnes, à l'ordinateur (30 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Le bilan faisait quatre écrans de haut en une colonne, avec des barres et des lignes étirées sur toute la largeur. Le rythme et les forces se lisent maintenant ensemble, les douze chiffres tiennent sur deux rangées. En bas de page, les derniers chapitres ne montent pas jusqu'à la barre : l'onglet touché s'allume quand même (« Ton impact » et « Vestiaire » allumaient « Forces »). Le téléphone et la tablette gardent une colonne.
