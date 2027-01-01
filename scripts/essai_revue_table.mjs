@@ -16,6 +16,8 @@
  *   le tour adverse           chaque geste dit qui fait quoi et son compte, puis son dé décomposé
  *   les camps                 Tampa - Los Angeles 1997-98 : le visiteur cerné de tirets ; la rondelle à 11 px
  *   le tournoi                le hub dit l'enjeu et un rapport d'éclaireur ; le bilan, ton parcours en une phrase
+ *   les onglets               pendant le tournoi : Meneurs et Équipes ont leurs visages et toute la page, Lignes montre les lignes
+ *                              du prochain match, Joueurs ce que tes joueurs font au tournoi (31 déc. 2026)
  *   Nouvelle partie           « Jouer un match rapide » se voit sans défiler
  *
  *   node scripts/essai_revue_table.mjs http://localhost:8000 [dossier-de-captures]
@@ -255,6 +257,49 @@ exiger('la rondelle se voit en vue entière : 11 px au moins', lc.rondelle >= 11
   }
   exiger('l\'accueil du tournoi : jouer, passer et le niveau à l\'écran, deux visages, la journée gardée, le classement à côté à l\'ordinateur seulement',
     lus.every(l => l.boutons && l.cibles && l.visages === 2 && l.journee === 3 && l.classement === (l.w === 1366)), JSON.stringify(lus));
+
+  /* ---------- 8 ter. Les onglets pendant le tournoi (31 déc. 2026), deux matchs joués et un blessé dans tes trios ---------- */
+  for (let i = 0; i < 2; i++) {
+    await page.click('#hubModal .hub-sauter');
+    await page.waitForTimeout(300);
+    const prendre = await page.$('#trChoix .tr-choix-prendre');
+    if (prendre) await prendre.click();
+  }
+  await page.evaluate(async () => {
+    const [{ G }, { getPlayerKey }] = await Promise.all(['game', 'sim'].map(m => import(`/js/${m}.js`)));
+    const p = G.tournoi.clubs[0].roster[3];
+    G.tournoi.fil.blesses.set(getPlayerKey(p), 1);
+    window.__blesse = p.n;
+  });
+  const onglets = [];
+  for (const [width, height] of [[360, 640], [390, 844], [844, 390], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    const l = { w: width };
+    for (const [cle, section] of [['meneurs', 'ligue'], ['equipes', 'ligue'], ['alignement', 'lignes'], ['joueurs', 'joueurs']]) {
+      await page.click(`#navbar [data-section="${section}"]`);
+      if (section === 'ligue') await page.click(`#sousNav .soustab[data-page="${cle}"]`);
+      await page.waitForTimeout(250);
+      if (width === 390) await capture(`revue-7b-${cle}`);
+      l[cle] = await page.evaluate(() => {
+        const vus = q => [...document.querySelectorAll(q)].filter(e => e.getClientRects().length);
+        const droite = Math.max(0, ...vus('.tr-club, .tr-meneurs section, .tr-lignes .slot').map(e => e.getBoundingClientRect().right));
+        return { bord: innerWidth - droite >= 8, carte: vus('#hubModal .hub-carte').length, visages: vus('.tr-meneur .rond-visage').length, clubs: vus('.tr-club').length,
+          tuiles: vus('.tr-lignes .slot[data-k]').length, petites: vus('.tr-lignes .slot').filter(e => e.offsetHeight < 44).length, venu: vus('.tr-lignes .venu').length,
+          absent: vus('.tr-lignes .absent').map(e => e.textContent).join(' '), colonnes: vus('.jr-table.au-tournoi th').map(e => e.textContent).join(' '), deborde: document.documentElement.scrollWidth - innerWidth };
+      });
+    }
+    onglets.push(l);
+  }
+  const nomBlesse = (await page.evaluate(() => window.__blesse)).split(' ').pop();
+  exiger('les onglets du tournoi : dix visages au moins aux meneurs, six clubs en cartes, rien ne déborde ni ne touche le bord, la carte du match au Bureau seulement',
+    onglets.every(l => l.meneurs.visages >= 10 && l.equipes.clubs === 6 && [l.meneurs, l.equipes, l.alignement, l.joueurs].every(x => !x.carte && x.deborde <= 0 && x.bord)), JSON.stringify(onglets.map(l => [l.w, l.meneurs, l.equipes])));
+  exiger('Lignes pendant le tournoi : tes 20 du prochain match en cibles de 44 px, le blessé nommé, son remplaçant cerclé',
+    onglets.every(l => l.alignement.tuiles >= 20 && !l.alignement.petites && l.alignement.venu >= 1 && l.alignement.absent.includes(nomBlesse)), JSON.stringify(onglets.map(l => [l.w, l.alignement])));
+  exiger('Joueurs pendant le tournoi : les buts, les passes, les mises en échec et les vols du tournoi', onglets.every(l => /^Joueur B A PTS.* MÉ Vols/.test(l.joueurs.colonnes)), onglets[0].joueurs.colonnes);
+  await page.click('#navbar [data-section="lignes"]');
+  await page.click('.tr-lignes .slot[data-k]');
+  await page.waitForTimeout(400);
+  exiger('Lignes pendant le tournoi : une tuile ouvre la fiche', await page.evaluate(() => [...document.querySelectorAll('.modal-backdrop:not(#hubModal)')].some(m => m.getClientRects().length && /Shutt/.test(m.textContent))), 'la fiche de Shutt');
   await page.setViewportSize({ width: 390, height: 844 });
 }
 

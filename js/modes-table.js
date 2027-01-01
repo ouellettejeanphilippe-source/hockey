@@ -7,11 +7,11 @@ import { esc, auHasard as rnd, cap, phraseDeClubs } from './util.js';
 import { nomDuClub } from './club.js';
 import { getTeamBand, couleurVive, getTeamLogoHtml } from './logos.js';
 import { reglesDuPlateau, equipeDeTable, gagnantDuMatch, PERIODES, PERIODES_ECLAIR } from './table.js';
-import { CLUBS as CLUBS_TOURNOI, nouveauTournoi, ouvrirTournoi, relireTournoi, parcoursDuTournoi, sortieDuTournoi, classement as classementTournoi } from './tournoi.js';
+import { CLUBS as CLUBS_TOURNOI, nouveauTournoi, ouvrirTournoi, relireTournoi, parcoursDuTournoi, sortieDuTournoi, statsDuTournoi, classement as classementTournoi } from './tournoi.js';
 import { nouvelleGraine } from './sim.js';
 import { state } from './data.js';
 import { ouvrirTable } from './plateau.js';
-import { $, G, applyTeamColors, buildOpponents, capLeft, closeModal, headshotHtml, openModal, rebatirAdversaires, saveGame, setOption, slotsLeft, toast } from './game.js';
+import { $, G, TEAMFULL, applyTeamColors, buildOpponents, capLeft, closeModal, headshotHtml, openModal, rebatirAdversaires, saveGame, setOption, slotsLeft, toast } from './game.js';
 import { epoqueDuBrouillon, ouvrirNouvellePartie, syncOptionsUI } from './partie.js';
 import { renderMain } from './alignement.js';
 import { lienJoueur } from './fiche.js';
@@ -37,7 +37,7 @@ const periodesTable = () => (G.formatTable === 'ECLAIR' ? PERIODES_ECLAIR : PERI
 
 /* Le niveau de l'adversaire se lit et se change d'ici (S75) : le plateau le lit, l'écran du tournoi le bascule. */
 const ctxTable = () => ({
-  esc, band: getTeamBand, vive: couleurVive, logo: getTeamLogoHtml, mug: headshotHtml, court: teamShort, basculerSons: () => setOption('sons', G.sons ? 'off' : 'on'),
+  esc, band: getTeamBand, vive: couleurVive, logo: getTeamLogoHtml, mug: headshotHtml, court: teamShort, long: t => TEAMFULL[t] || t, basculerSons: () => setOption('sons', G.sons ? 'off' : 'on'),
   niveau: () => G.niveauTable,
   choisirNiveau: v => { setOption('niveauTable', v); syncOptionsUI(); },
 });
@@ -128,20 +128,7 @@ function montrerBilanTournoi(T) {
   const cl = classementTournoi(T);
   const finale = T.series && T.series.rondes[1][0];
   // Ce que les tiens ont fait, cumulé des feuilles de tes matchs.
-  const fiches = new Map();
-  for (const mt of [...T.journees.flat(), ...(T.series ? T.series.rondes.flat() : [])]) {
-    if (!mt.r) continue;
-    for (const cote of ['A', 'B']) {
-      const idx = cote === 'A' ? mt.a : mt.b;
-      if (idx !== 0) continue;
-      for (const l of mt.r[cote].marqueurs) {
-        const f = fiches.get(l.p) || { p: l.p, b: 0, a: 0 };
-        f.b += l.buts; f.a += l.passes;
-        fiches.set(l.p, f);
-      }
-    }
-  }
-  const meneurs = [...fiches.values()].sort((x, y) => (y.b + y.a) - (x.b + x.a) || y.b - x.b).slice(0, 10);
+  const meneurs = [...statsDuTournoi(T, 0).values()].filter(x => x.B + x.A > 0).sort((x, y) => (y.B + y.A) - (x.B + x.A) || y.B - x.B).slice(0, 10);
   const gagne = T.champion === 0, champion = T.clubs[T.champion ?? 0];
   const rang = cl.findIndex(x => x.i === 0) + 1, f0 = T.fiches[0], sortie = sortieDuTournoi(T);
   const tuile = (gros, petit) => `<div><b>${gros}</b><span>${petit}</span></div>`;
@@ -169,7 +156,7 @@ function montrerBilanTournoi(T) {
     </div>${meneurs.length ? `<div><h3 class="tr-jour">Tes meneurs sur le plateau</h3>
     <div class="tbl-wrap"><table class="tbl">
       <thead><tr><th>Joueur</th><th>B</th><th>A</th><th>PTS</th></tr></thead>
-      <tbody>${meneurs.map(f => `<tr><td><span class="tr-homme"><i class="rond-visage" aria-hidden="true">${headshotHtml(f.p)}</i>${lienJoueur(f.p)}</span></td><td>${f.b}</td><td>${f.a}</td><td><b>${f.b + f.a}</b></td></tr>`).join('')}</tbody>
+      <tbody>${meneurs.map(f => `<tr><td><span class="tr-homme"><i class="rond-visage" aria-hidden="true">${headshotHtml(f.p)}</i>${lienJoueur(f.p)}</span></td><td>${f.B}</td><td>${f.A}</td><td><b>${f.B + f.A}</b></td></tr>`).join('')}</tbody>
     </table></div></div>` : ''}</div>
     <div class="tr-bilan-pied"><button type="button" id="tournoiNouveau" class="btn go">Nouvelle partie</button></div>`;
   openModal('gameModal');

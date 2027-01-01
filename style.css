@@ -4260,7 +4260,7 @@ body .hub-volet .live-tableau td.eq, body .hub-volet .live-tableau td.role { fon
 .serie-autres, .tr-cote { display: none; }
 @media (min-width: 1200px) {
   body.hub-docke .hub-sheet :is(.hub-carte, .hub-volet) { background-image: none; }
-  .hub-sheet:not([data-vue="classement"]) .tr-cote { display: block; flex: 1 1 100%; min-width: 0; margin-top: var(--esp-2); }
+  .tr-cote { display: block; flex: 1 1 100%; min-width: 0; margin-top: var(--esp-2); }
   .serie-autres { display: block; flex: 1 1 100%; margin-top: var(--esp-2); border: 1px solid var(--filet); border-radius: var(--r-2); background: var(--panneau); box-shadow: var(--relief); }
   .serie-autres h3 { margin: 0; padding: var(--esp-3); font: 800 var(--t-2)/1 var(--display); color: var(--encre-2); }
   .serie-autre { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--esp-3); min-height: 52px; padding: 0 var(--esp-3); border-top: 1px solid var(--filet-2); }
@@ -5564,6 +5564,7 @@ body[data-zone="joueurs"] .actionbar { display: none; }
 .jr-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .jr-table th, .jr-table td { padding: var(--esp-2) var(--esp-1); text-align: right; white-space: nowrap; border-bottom: 1px solid var(--filet-2); }
 .jr-table th { position: sticky; top: 0; z-index: 1; background: var(--fond-2); font: 700 var(--t-1)/1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-3); height: 44px; background: var(--noir-pur); }
+.jr-table.au-tournoi :is(th, td):not(.jr-col-nom) { padding-inline: 7px; }
 .jr-table th[data-tri] { cursor: pointer; }
 .jr-table th.on { color: var(--or); }
 .jr-table td { font: 700 var(--t-2)/1.1 var(--display); background: var(--fond-1); }
@@ -8235,12 +8236,6 @@ button.t-tuile { cursor: pointer; }
 .t-absent i { font-style: normal; font-weight: 400; font-size: var(--t-1); color: var(--encre-2); margin-left: 3px; }
 .t-absent.blesse { color: var(--or); }
 .t-absent.mort { color: var(--mauvais); }
-.tr-fil { list-style: none; margin: 4px 0 0; padding: 0; font-size: var(--t-1); color: var(--encre-2); }
-.tr-fil li { padding: 2px 0; }
-.tr-mort { color: var(--mauvais); }
-.tr-blesse { color: var(--or); }
-.tr-gagne { color: var(--encre); }
-.tr-venu { color: var(--bleu); }
 /* V38 : une récompense parmi trois, entre deux matchs (docs/maquettes/v38-choix.html ; JP, 21 déc. 2026). Plein écran,
    au-dessus du tournoi ; trois cartes dans le même ordre, une éteinte dit pourquoi ; le pied dit ce que l'adversaire a pris. */
 .tr-choix { position: fixed; inset: 0; z-index: 950; display: flex; flex-direction: column; background: var(--noir); color: var(--encre); overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
@@ -8535,7 +8530,69 @@ button.t-tuile { cursor: pointer; }
 /* L'enjeu du jour au hub (la revue du 21 déc.). */
 .hub-enjeu { font-size: var(--t-2); line-height: 1.4; color: var(--encre-2); margin-top: 4px; }
 .hub-eclaireur { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--filet-2); }
-.tr-club { font-size: var(--t-1); color: var(--encre-2); padding-bottom: 6px; }
+/* Les onglets du tournoi (31 déc. 2026) : les clubs en cartes, les meneurs avec leur visage, tes lignes du prochain match. */
+.tr-clubs { display: grid; gap: var(--esp-2); padding-top: var(--esp-2); }
+.tr-club { min-width: 0; padding: var(--esp-2) var(--esp-3); border-radius: var(--r-2); background: var(--fond-1); }
+.tr-club.mien { box-shadow: inset 3px 0 0 var(--or); background: var(--fond-2); }
+.tr-club-tete { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: var(--esp-2); }
+.tr-club-tete h3 { margin: 0; font: 800 var(--t-4)/1.1 var(--display); color: var(--encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-club small { display: block; font-size: var(--t-1); line-height: 1.25; color: var(--encre-2); }
+.tr-club-fiche { text-align: right; font-variant-numeric: tabular-nums; }
+.tr-club-fiche b { font: 800 var(--t-5)/1 var(--display); }
+.tr-club ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px var(--esp-2); margin: var(--esp-2) 0 0; padding: 0; list-style: none; }
+.tr-club li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: center; gap: var(--esp-2); min-width: 0; }
+.tr-club li :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-club li b { font: 700 var(--t-2)/1.15 var(--display); }
+.tr-pastille { position: relative; }
+.tr-pastille .rond-visage { display: block; width: 32px; height: 32px; }
+.tr-pastille > i:last-child { position: absolute; right: -4px; bottom: -3px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--or); color: var(--noir); font: 800 var(--t-1)/1 var(--display); }
+.tr-pastille.mal > i:last-child { background: var(--mauvais); }
+.tr-pastille.bien > i:last-child { background: var(--bon); }
+.tr-pastille.venu > i:last-child { background: var(--encre); }
+.tr-meneurs { display: grid; gap: var(--esp-2) var(--esp-4); }
+.tr-meneurs .tbl td { padding-block: 5px; }
+.tr-meneurs .tbl :is(th, td):first-child { width: 26px; }
+.tr-meneur { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }
+.tr-meneur .rond-visage { width: 34px; height: 34px; }
+.tr-meneur b { display: block; font: 700 var(--t-3)/1.15 var(--display); }
+.tr-meneur small { display: flex; align-items: center; gap: 4px; font-size: var(--t-1); color: var(--encre-2); }
+.tr-etoile { color: var(--or); }
+.page:has(.tr-lignes) .page-tete { display: none; }
+.tr-lignes { display: grid; gap: 6px; padding: var(--esp-1) var(--esp-2) var(--esp-2); }
+.tr-lignes .slot.lt-case:not(.empty) { width: 100%; background: var(--fond-2); color: inherit; text-align: left; cursor: pointer; }
+.tr-lignes .slot.venu { border-color: var(--or); }
+.tr-lignes .absent > :not(.lt-bas) { opacity: 0.6; }
+.tr-lignes .lt-bas { gap: 4px; font: 700 var(--t-1)/1 var(--display); white-space: nowrap; }
+.tr-lignes .lt-bas > i { margin-left: auto; font-style: normal; color: var(--or); }
+.tr-lignes .lt-bas > .lt-zone { margin-left: 0; }
+.tr-lignes .tr-note { margin: 0; color: var(--encre-2); }
+@media (max-width: 639.98px) {
+  .tr-lignes .paire .slot.lt-case { grid-template-columns: 28px minmax(0, 1fr) auto; min-height: 44px; }
+  .tr-lignes .paire .lt-bas { grid-column: 3; }
+}
+@media (min-width: 640px) {
+  .tr-clubs, .tr-meneurs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-lignes { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--esp-2) var(--esp-4); }
+  .tr-lignes > .lt-unite { grid-area: var(--rang) / 1; }
+  .tr-lignes > .paire { grid-column: 2; }
+  .tr-lignes > .tr-note { grid-area: 5 / 1; align-self: center; }
+}
+@media (min-width: 1100px) and (min-height: 600px) {
+  .tr-clubs, .tr-meneurs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tr-clubs { gap: var(--esp-3); }
+  .tr-club { padding: var(--esp-3); }
+  .tr-lignes { gap: var(--esp-3) var(--esp-4); padding: var(--esp-4); }
+  .tr-lignes .slot.lt-case:not(.empty) { grid-template-columns: 52px minmax(0, 1fr); gap: 2px 10px; min-height: 84px; padding: 6px 10px; }
+  .tr-lignes .lt-case .slot-mug { width: 52px; height: 52px; }
+  .tr-lignes .lt-nom { font-size: var(--t-4); }
+  .tr-lignes .lt-qui small { font-size: var(--t-3); }
+  .tr-lignes :is(.lt-bas, .lt-zone, .lt-titre) { font-size: var(--t-2); }
+}
+/* La carte du match et ses boutons sont au Bureau ; dans la Ligue, le volet prend toute la page. */
+@media (min-width: 1200px) {
+  body.mode-table.hub-docke .hub-sheet:not([data-vue="match"]) :is(.hub-carte, .hub-actions) { display: none; }
+  body.mode-table.hub-docke .hub-sheet:not([data-vue="match"]) .hub-volet { grid-area: 2 / 1 / 4 / 3; padding-right: var(--esp-4); }
+}
 /* Le classement du tournoi : ta rangée en or sourd, le trait de coupure des séries. */
 .tbl tr.coupure td { border-bottom: 2px solid var(--or); }
 .tbl tr.mien td { background: color-mix(in srgb, var(--or) 14%, transparent); }
