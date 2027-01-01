@@ -22,7 +22,7 @@
  * 'bilan', 'fin').
  */
 import { getPlayerKey, SLOTS, getHiddenRatings, jambesGardien } from '../../js/sim.js';
-import { groupeDuJoueur as groupeDe } from '../../js/niveaux.js';
+import { groupeDuJoueur as groupeDe, joueursParNiveau, niveauDe } from '../../js/niveaux.js';
 import { PIECES, MARCHES, CASES_DU_BANC, PIECE_DU_COACH, apportDe, compteDe } from '../../js/pieces.js';
 import { PRIX_PIECE } from '../../js/actes.js';
 import { tirerJoueursDuPack } from '../../js/packs.js';
@@ -30,7 +30,7 @@ import { getPersonKey } from '../../js/sim.js';
 import {
   RUN, creerLaRun, ouvrirSeance, figer, prendreLaPiece, pieceReglee, vestiaireDuRepechage, budgetDuTour, repecher, relancerLaRoulette, lireLeQuart, ouvrirLeBallottage, reclamer, offresVues,
   mettreLEnjeu, fixerLElite, poserLAffiche, encercler, soirsAPoser, affichesLibres, matchNo, clubNo, choisirLeFilet, chanceCeSoir, jouerLeMatch, conclure, continuer, vestiaireDe, sortantsPour, masseApres, masseDe, signer, passerLesPortes, relancerLesPortes,
-  prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, histoireDuJour, repondre, ouvrirLeRenfort,
+  prixDeLaRelance, apresLesPortes, prixDe, apresLeBilan, acheterLaPiece, aMonter, monterAuMarche, quitterLeMarche, pochetteLibre, acheterLaPochette, gratuitsDe, donnables, prendSaPlace, ouvrirSansJetons, histoireDuJour, repondre, ouvrirLeRenfort,
   allerAuMatchDeSerie, signesDe, tonBanc, forceDe, rangDe, effectifDe, peutRetirer, estUnDuel, preparerAuxCartes, SEQUENCES, sequencesPour, sequenceEnCours, poserLaSequence, prixDeLaPochette, garderLaCarte, matchACartes, resDuMatchACartes,
 } from '../../js/run.js';
 import { IDEES, TAILLE_DU_DECK } from '../../js/combat.js';
@@ -117,6 +117,7 @@ function candidats(S, x) {
 const echanges = (S, x) => vestiaireDe(S, x).filter(c => c.tient).flatMap(({ p }) => sortantsPour(S, p).filter(q => masseApres(S, p, q) <= S.R.plafond).map(sortant => ({ p, sortant, gain: v(p) - v(sortant), porte: x })));
 function choisirAuxPortes(S, robot) {
   const portes = S.R.portes.pochette ? [null] : S.R.portes.clubs;
+  if (S.R.portes.donne) return echanges(S, null).sort((a, b) => b.gain - a.gain)[0] || null;
   if (robot === 'premier') return candidats(S, portes[0])[0] || null;
   if (robot === 'chiffre') return portes.flatMap(x => candidats(S, x)).filter(c => c.gain > 0).sort((a, b) => b.gain - a.gain)[0] || null;
   // Le témoin et le malin jugent chaque échange, donc aussi qui sort ; le malin y ajoute ce que son banc y gagne.
@@ -234,6 +235,19 @@ async function tenirLeBureau(S, robot, espion, collection = null) {
   const R = S.R;
   repondreAuMatin(S, robot, espion);
   if (!habile(robot)) return false;
+  const neufs = () => { const vus = new Set(R.vus); return p => !vus.has(getPersonKey(p)); };
+  // Le pack gratuit dès qu'il attend ; puis, un soir à la fois, celui de tes joueurs le plus bas de son niveau contre trois du même (`DONS=0` : aucun).
+  if (gratuitsDe(R) > 0) {
+    const r = await tirerJoueursDuPack('j:gratuit', { graine: `${R.graine}:pochette`, n: R.achats, saisons: SAISONS, shard, libre: neufs() });
+    if (ouvrirSansJetons(S, r.cartes.map(x => x.p))) { espion('pochette', S, 'j:gratuit'); return true; }
+  }
+  const niveau = p => Math.max(0, niveauDe(p, shard(p.s).players));
+  const retard = p => { const l = joueursParNiveau(shard(p.s).players)[niveau(p)]?.filter(q => groupeDe(q) === groupeDe(p)).map(v).sort((a, b) => a - b) || []; return l.length ? l[Math.floor(l.length * 0.6)] - v(p) : -1; };
+  const d = process.env.DONS === '0' ? null : donnables(S).map(p => [retard(p), p]).sort((a, b) => b[0] - a[0])[0];
+  if (d && d[0] > 0) {
+    const libre = neufs(), r = await tirerJoueursDuPack('j:echange', { graine: `${R.graine}:pochette`, n: R.achats, params: { poste: groupeDe(d[1]), niveau: niveau(d[1]) }, saisons: SAISONS, shard, libre: p => libre(p) && prendSaPlace(S, d[1], p) });
+    if (ouvrirSansJetons(S, r.cartes.map(x => x.p), d[1])) { espion('pochette', S, 'j:echange'); return true; }
+  }
   for (const cle of ['j:epoque', 'j:bronze']) {
     if (!pochetteLibre(S, cle) || R.jetons < prixDeLaPochette(S, cle) + PRIX_PIECE) continue;
     const vus = new Set(R.vus);

@@ -3,6 +3,14 @@
 ### Les gestes de Sur glace qui se reconnaissent (1er janv. 2027)
 
 JP : *Plus d'animation, plus réalistes et lisibles*. Dans Nouveau, la mise en échec, le coup reçu, l'arrêt brusque, la fatigue et la déception se dessinaient presque comme un joueur qui attend, parce que la penche du corps était plafonnée à 12 degrés et que le bâton restait sur la glace. Le corps entier fait maintenant le geste (`gesteDuCorps`, js/glace-actions.js) : il penche jusqu'à 26 degrés, il part devant ses patins, et le manche monte en travers. Celui qui encaisse part du côté où le coup l'envoie et lâche une main. À l'arrêt, le corps se tourne en travers de son erre. Les jambes se tassent sous le corps qui descend ; avant, le chandail les coupait. Mesuré en silhouette contre le repos, au pire des huit directions : déçu de 156 à 535 pixels, à bout de souffle de 211 à 563, mise en échec de 293 à 542, arrêt de 365 à 696, coup reçu de 478 à 1271. Rien que de l'image : le moteur ne bouge pas.
+### Plus de packs, et un départ vraiment plus faible (1er janv. 2027)
+
+- **JP** : *J'aime tout ce qui force à utiliser les joueurs comme ressources principales et avoir un max de joueurs différents et ouverture de packs plus fréquentes* ; puis, sur carte, *Les deux* (un joueur contre un pack, et un pack gratuit). Et : *l'équipe de départ devrait être vraiment moins bonne, les premières runs*.
+- **Mesuré avant** : environ cinq packs et 32 joueurs par saison ; à la première run, le club partait vers le 24e rang sur 32.
+- **Fait** : un gratuit tous les dix matchs ; un joueur donné par soir contre trois de son niveau. Un arrivé attend cinq matchs avant d'être donné à son tour, sans quoi on rejouerait le même dé chaque soir. Le départ monte sur quatre runs : le club du fond, les vestiaires du bas, puis la ligue entière à la cinquième.
+- **Mesuré après** : environ 23 packs et 44 joueurs par saison. Neuf carrières : 32e, 29e, 24e et 22e au départ des runs 1 à 4 ; 68, 68, 84 et 88 points. Soixante-quatre premières runs : 77 points, les séries 14 fois, congédié 3 fois, aucune Coupe. Les bornes approuvées tiennent, aucune n'a bougé.
+- **Réparé en passant** : `mesure_carriere` mesurait encore l'ancien Rogue sans cartes ; il joue maintenant celui du menu (`BETA=0` : l'ancien).
+
 ### Le relais : les passifs d'un trio s'aident ou se nuisent (1er janv. 2027)
 
 JP : *certains synergisent, mais d'autres se nuisent, genre quatre passeurs qui se cherchent et tirent pas, ou juste des tireurs, ou qq'un qui récupère la pucky* ; *pas juste les traits de base, mais aussi les passifs supplémentaires*. Trois façons proposées (le relais, le relais et les vrais trios, des duos écrits à la main) ; JP : *le relais et les vrais trios*.

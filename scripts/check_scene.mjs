@@ -82,7 +82,7 @@ const ONGLETS = [['l\'alignement', [['onglet', 'alignement']]], ['l\'alignement,
   ['le classement', [['onglet', 'ligue']]], ['les meneurs', [['seg-l', 'meneurs']]], ['les meneurs, triés par le +/−', [['tri-l', 'pm']]], ['les gardiens de la ligue', [['seg-l', 'gardiens']]], ['la cédule', [['seg-l', 'cedule']]],
   ['la page d\'un club', [['seg-l', 'classement'], ['comparer-club', '3'], ['detail-bureau'], ['club-vu', '3']]], ['mon club', [['fermer-club-vu'], ['onglet', 'club']]], ['mon club, trié par les buts', [['tri', 'b']]],
   ['mes gardiens', [['seg-c', 'gardiens']]], ['mes matchs', [['seg-c', 'matchs']]], ['un match passé', [['match-vu', '0']]], ['un match passé, sa feuille', [['seg-m', 'feuille']]],
-  ['les pochettes', [['fermer-match-vu'], ['onglet', 'bureau'], ['etal']]], ['la pause', [['fermer-etal'], ['pause']]]];
+  ['les pochettes', [['fermer-match-vu'], ['onglet', 'bureau'], ['etal']]], ['qui tu donnes', [['vers-don']]], ['la pause', [['fermer-don'], ['fermer-etal'], ['pause']]]];
 const SUITES = {
   pieces: [],
   repechage: [],

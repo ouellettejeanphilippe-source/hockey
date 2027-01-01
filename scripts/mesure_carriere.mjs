@@ -39,9 +39,10 @@ if (process.env.BRAS) {
   const { ajouterAuCartable, graverAuCartable, coachAuCartable, coachsDuCartable, joueursDuCartable } = await import('../js/cartable.js');
   const { lotoDesCoachs } = await import('../js/coachs-reels.js');
   const { PIECES } = await import('../js/pieces.js');
-  const { creerLaRun, piecesDuDepart, tonBanc, effectifDe, reglesDe } = await import('../js/run.js');
+  const { RUN, clubNo, forceDe, creerLaRun, piecesDuDepart, tonBanc, effectifDe, reglesDe } = await import('../js/run.js');
   const { getHiddenRatings, getPlayerKey } = await import('../js/sim.js');
   const { jouerLaRun, DONNEES } = await import('./lib/run_robot.mjs');
+  for (const [k, x] of Object.entries(JSON.parse(process.env.REGLAGES || '{}'))) RUN[k] = x && typeof x === 'object' && !Array.isArray(x) ? { ...RUN[k], ...x } : x;
   const COACHS = JSON.parse(fs.readFileSync(new URL('../data/coachs.json', import.meta.url), 'utf8'));
   for (const k of ORDRE) if (!AMELIORATIONS[k]) throw new Error(`amélioration inconnue : ${k}`);
   const c = Number(process.env.BRAS), cotes = new Map(), clubs = [];
@@ -77,8 +78,10 @@ if (process.env.BRAS) {
     // Refaire le tirage : son club imposé est plus faible que la médiane de ceux de ses runs d'avant.
     let retire = false;
     const retirer = S => { const l = clubs.slice().sort((a, b) => a - b); retire = l.length > 0 && moyenne(S) < l[Math.floor(l.length / 2)]; if (!retire) clubs.push(moyenne(S)); return retire; };
-    const signes = [];
-    const r = await jouerLaRun('malin', graine, { controle, cartable, depart: true, chef, piece, numero: n, retirer, espion: (m, S, y) => { if (m === 'signe') signes.push(y.p, y.sortant); } });
+    const signes = [], rangAuDepart = S => 1 + Array.from({ length: RUN.LIGUE.CLUBS }, (_, i) => clubNo(S, i + 1).force).filter(f => f > forceDe(S)).length;
+    let depart = null, packs = 0;
+    const tous = new Set();
+    const r = await jouerLaRun('malin', graine, { beta: process.env.BETA !== '0', controle, cartable, depart: true, chef, piece, numero: n, retirer, espion: (m, S, y) => { if (m === 'quart' && depart == null) depart = rangAuDepart(S); if (m === 'pochette') packs++; if (m === 'match') for (const p of effectifDe(S)) tous.add(getPlayerKey(p)); if (m === 'signe') signes.push(y.p, y.sortant); } });
     // La fin, comme la coquille : les médailles une fois, l'effectif et les signés au cartable, les galons gravés.
     const R = r.R, F = R.fin, joueurs = [...effectifDe(r.S), ...signes];
     for (const p of joueurs) cotes.set(getPlayerKey(p), getHiddenRatings(p).v);
@@ -87,7 +90,7 @@ if (process.env.BRAS) {
     graverAuCartable(R.galons, R.graine);
     const apres = lireMeta();
     console.log(JSON.stringify({ c, n, pts: r.pts, rang: r.rang, series: !!R.series, rondes: r.rondes, coupe: r.coupe, congedie: r.coeurs <= 0, gain, caisse: apres.ecussons, achats, actives: activesDe(meta),
-      retenue: controle.retenue / 1e6, imposes: R.imposes.length, retire, cartable: joueursDuCartable().length, force: r.forces[0], tout: ORDRE.every(k => prixDeLAmelioration(meta, k) == null), fautes, s: r.s }));
+      retenue: controle.retenue / 1e6, imposes: R.imposes.length, retire, cartable: joueursDuCartable().length, force: r.forces[0], depart, packs, joueurs: tous.size, tout: ORDRE.every(k => prixDeLAmelioration(meta, k) == null), fautes, s: r.s }));
   }
   process.exit(0);
 }
@@ -108,7 +111,7 @@ const a = n => runs.filter(r => r.n === n).sort((x, y) => x.c - y.c);
 
 for (let n = 1; n <= RUNS; n++) {
   const l = a(n), achats = l.flatMap(r => r.achats), compte = k => achats.filter(x => x === k).length;
-  informer(`Run ${n}`, `${un(moy(l.map(r => r.pts)))} points, ${un(moy(l.map(r => r.rang)))}e ; séries ${l.filter(r => r.series).length} sur ${l.length}, Coupe ${l.filter(r => r.coupe).length}, congédié ${l.filter(r => r.congedie).length} ; `
+  informer(`Run ${n}`, `${un(moy(l.map(r => r.pts)))} points, ${un(moy(l.map(r => r.rang)))}e (sa force au départ : ${un(moy(l.map(r => r.depart)))}e sur 32) ; ${un(moy(l.map(r => r.packs)))} packs, ${un(moy(l.map(r => r.joueurs)))} joueurs ; séries ${l.filter(r => r.series).length} sur ${l.length}, Coupe ${l.filter(r => r.coupe).length}, congédié ${l.filter(r => r.congedie).length} ; `
     + `${Math.round(moy(l.map(r => r.gain)))} médailles gagnées ; ${Math.round(moy(l.map(r => r.retenue)))} M$ retenus, ${un(moy(l.map(r => r.imposes)))} joueurs imposés, ${un(moy(l.map(r => r.actives.length)))} cases actives`
     + `${achats.length ? ` ; acheté avant : ${[...new Set(achats)].map(k => `${k} ×${compte(k)}`).join(', ')}` : ''}${l.some(r => r.retire) ? ` ; tirage refait ${l.filter(r => r.retire).length} fois` : ''}`);
 }

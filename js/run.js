@@ -71,7 +71,12 @@ export const RUN = {
   ESPACE: 4_000_000,              // l'espace gardé sous le plafond au repêchage (JP, 16 nov.)
   // `CHOIX` : un vestiaire du repêchage offre au moins ce nombre de joueurs qui tiennent sous le budget du tour (JP, 22 déc. 2026 : *garder le handicap, rendre le choix*).
   REPECHAGE: { BANDE: [0, 1], PLANCHER: 800_000, RELANCES: 5, CHOIX: 2 },
-  DEPART: { BANDE: [0, 0.25] },   // le cartable de départ d'un cartable vide : un club-saison modeste, sous la bande de la ligue (JP, 19 déc. 2026)   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
+  DEPART: {
+    BANDE: [0, 0.08],
+    // Les premières runs partent vraiment de loin (JP, 1er janv. 2027 : *l'équipe de départ devrait être vraiment moins bonne, les premières runs*) : de la run 1 à la 4, tes six
+    // tours pigent dans les vestiaires du bas (`VESTIAIRES` : jusqu'à quel rang centile), et tes cartes rares sortent moins du cartable (`POIDS` : l'exposant de `RARETE`).
+    VESTIAIRES: [0.1, 0.25, 0.5, 0.75], POIDS: [1, 2, 1.6, 1.3],
+  },   // le cartable de départ d'un cartable vide : un club-saison modeste, sous la bande de la ligue (JP, 19 déc. 2026)   // toute la ligue, en rang centile (JP, 25 nov. 2026 : il reste six tours, sous ton budget)
   LIGUE: { CLUBS: 31, MATCHS: 82, PLACES: 16, BANDE: [0.25, 0.95], USURE_DOS_A_DOS: 3 },
   QUARTS: [21, 20, 21, 20],       // les matchs de chaque quart
   // Les étapes d'édition des adversaires, par quart puis en séries (JP, 28 déc. 2026, sur carte ; robot malin, 256 saisons, tous les clubs à leur poste :
@@ -100,6 +105,9 @@ export const RUN = {
   // La pochette mixte (docs/refonte-v35-paquet.md ; JP, 12 déc. 2026) : des joueurs et des cartes ; sans limite, son
   // prix monte de `PAS` à chaque pochette de la même sorte ouverte dans le quart. `plancher` : le niveau le plus bas de ses cartes.
   MIXTE: { 'j:bronze': { base: 25, joueurs: 2, plancher: 1 }, 'j:epoque': { base: 40, joueurs: 1, plancher: 2 }, PAS: 0.5 },
+  // Plus de packs, tes joueurs pour monnaie (JP, 1er janv. 2027, sur carte : *les deux*). Un pack gratuit tous les `GRATUIT` matchs, qui attend qu'on l'ouvre ; et un de
+  // tes joueurs contre trois de son niveau, un échange par soir, un joueur arrivé depuis `SEJOUR` matchs au moins (sans quoi on rejouerait le même dé).
+  GRATUIT: 10, SEJOUR: 5,
   MONTER: 20,                     // une carte montée au marché du quart (JP, 14 nov.)
   JETONS_PAR_MEDAILLE: 10,
   MEDAILLES_QUART_JOUE: 5,
@@ -235,6 +243,7 @@ function classerLesClubs(donnees) {
   return monde.tous.map(c => { let team = null; return { ...c, get team() { return team || (team = batir(c.s, c.t, c.pool)); } }; });
 }
 const dansLaBande = (clubs, [a, b]) => clubs.filter(c => c.rang >= a && c.rang <= b);
+const bandeDuRepechage = R => [RUN.REPECHAGE.BANDE[0], reglesDe(R).vestiaires || RUN.REPECHAGE.BANDE[1]];
 const clubDe = (S, x) => (x ? S.clubs.find(c => c.s === x.s && c.t === x.t) || null : null);
 /*
  * LES RÈGLES QU'UNE RUN PORTE : celles de `RUN`, durcies par son cran d'exigence (js/rogue.js `exigencesDe`) — les points
@@ -313,7 +322,7 @@ const seanceVide = (donnees, R) => ({ R, donnees, clubs: classerLesClubs(donnees
  */
 function imposerLeCartable(S, cles) {
   // Le tirage selon la rareté : chaque carte court avec le poids de son niveau (un Soutien sort huit fois plus qu'un ★ Phénomène).
-  const R = S.R, quota = { ...RUN.IMPOSES }, poids = k => { const p = S.trouver(k), n = p ? niveauDe(p, S.donnees.shard(p.s).players) : 0; return RUN.RARETE[Math.max(0, n)] || 1; };
+  const R = S.R, quota = { ...RUN.IMPOSES }, poids = k => { const p = S.trouver(k), n = p ? niveauDe(p, S.donnees.shard(p.s).players) : 0; return (RUN.RARETE[Math.max(0, n)] || 1) ** (reglesDe(R).poids || 1); };
   const rang = new Map([...new Set(cles)].map(k => [k, -Math.log(Math.max(1e-9, hache(R.graine, controleDe(R).retire ? 'cartable:2' : 'cartable', k))) / poids(k)]));
   // Les cartes verrouillées passent d'abord, dans l'ordre où on les a verrouillées.
   const verrous = controleDe(R).verrous.filter(k => rang.has(k)), ordre = [...verrous, ...[...rang.keys()].filter(k => !verrous.includes(k)).sort((a, b) => rang.get(a) - rang.get(b) || (a < b ? -1 : 1))];
@@ -347,7 +356,7 @@ export function creerLaRun(donnees, { graine, coach, jetons = JETONS.depart, num
   const E = exigencesDe(exigence);
   const S = seanceVide(donnees, {
     v: VERSION_DE_LA_RUN, graine: String(graine), numero,
-    regles: { exigence: E.n, cible: E.cible, etapes: (cartes ? RUN.ETAPES_CARTES : RUN.ETAPES).map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}), ...(saison && REGLES_DE_SAISON[saison] ? { saison } : {}), ...(posee && CARTES_DE_RUN[posee] && posee !== 'aucune' ? { posee } : {}) },
+    regles: { exigence: E.n, cible: E.cible, etapes: (cartes ? RUN.ETAPES_CARTES : RUN.ETAPES).map(e => e + E.etapes), prime: E.medailles, ...(controle ? { controle } : {}), ...(depart && RUN.DEPART.VESTIAIRES[numero - 1] ? { vestiaires: RUN.DEPART.VESTIAIRES[numero - 1], poids: RUN.DEPART.POIDS[numero - 1] } : {}), ...(saison && REGLES_DE_SAISON[saison] ? { saison } : {}), ...(posee && CARTES_DE_RUN[posee] && posee !== 'aucune' ? { posee } : {}) },
     coach: { maitrise: 1, ...coach }, banc: [PIECE_DU_COACH[coach.cle]],
     jetons, coeurs: controle && controle.coeurs || RUN.COEURS, plafond: CAP, mort: 0, ...(posee === 'avance' ? { avance: RUN.AVANCE.RETENUE } : {}),
     joueurs: [], vus: [], anciens: [], prets: [], stats: {}, imposes: [],
@@ -699,7 +708,7 @@ const offrable = (S, p, vus) => !vus.has(getPersonKey(p)) && groupeOuvert(S, gro
  * n'offraient qu'un joueur payable (JP : *garder le handicap, rendre le choix* ; docs/decisions.md, la run 2).
  */
 function tirerLeVestiaire(S) {
-  const R = S.R, rep = R.rep, bande = dansLaBande(S.clubs, RUN.REPECHAGE.BANDE), vus = new Set(R.vus), max = budgetDuTour(S);
+  const R = S.R, rep = R.rep, bande = dansLaBande(S.clubs, bandeDuRepechage(R)), vus = new Set(R.vus), max = budgetDuTour(S);
   rep.club = null; rep.secours = false;
   for (let essai = 0; essai < 40 && !rep.club; essai++) {
     const c = pigeDans(bande, R.graine, 'roulette', rep.tour, rep.k, essai);
@@ -715,7 +724,7 @@ function tirerLeVestiaire(S) {
 export function vestiaireDuRepechage(S) {
   const R = S.R, rep = R.rep, vus = new Set(R.vus), max = budgetDuTour(S);
   if (rep.secours) {
-    const tous = dansLaBande(S.clubs, RUN.REPECHAGE.BANDE).flatMap(c => c.pool).filter(p => offrable(S, p, vus));
+    const tous = dansLaBande(S.clubs, bandeDuRepechage(R)).flatMap(c => c.pool).filter(p => offrable(S, p, vus));
     return tous.sort((a, b) => prixDe(S, a) - prixDe(S, b) || v(b) - v(a) || (getPlayerKey(a) < getPlayerKey(b) ? -1 : 1)).slice(0, 12).map(p => ({ p, tient: true }));
   }
   return clubDe(S, rep.club).pool.filter(p => offrable(S, p, vus)).sort((a, b) => v(b) - v(a)).map(p => ({ p, tient: prixDe(S, p) <= max }));
@@ -2042,11 +2051,13 @@ function tirerLesOfferts(S) {
 /* La bande des portes d'un gros match gagné : autour de la hauteur du club battu parmi tous les clubs (un gros club battu ouvre de meilleurs vestiaires). */
 const bandeAutourDe = club => { const [a, b] = RUN.PORTES_AUTOUR, bas = Math.max(RUN.PORTES_PLANCHER, Math.min(0.85, club.rang + a)); return [bas, Math.min(1, Math.max(bas + 0.15, club.rang + b))]; };
 /* Qui peut sortir pour lui : ceux de son groupe (avant, défenseur, gardien), parmi tes vingt-trois. */
-export const sortantsPour = (S, p) => effectifDe(S).filter(x => groupeDe(x) === groupeDe(p));
+/* Le joueur donné contre le pack ouvert : lui seul sort. */
+const donneDe = S => { const k = S.R.portes && S.R.portes.donne; return k ? effectifDe(S).find(x => getPlayerKey(x) === k) || null : null; };
+export const sortantsPour = (S, p) => { const d = donneDe(S); return d ? [d] : effectifDe(S).filter(x => groupeDe(x) === groupeDe(p)); };
 /* Ta masse si `p` entre et `sortant` part : la part `RACHAT` de son salaire se libère, le reste reste au plafond. */
 export function masseApres(S, p, sortant, { geste = false } = {}) {
   const cas = CASES.find(s => S.roster[s.i] === sortant), g = gesteOk(S, geste) ? gesteDeSignature(S).cle : null;
-  const reste = (g === 'adoucissant' ? RUN.ADOUCIR.RESTE : 1 - RUN.RACHAT) * prixDe(S, sortant);
+  const reste = resteDe(S, sortant, { geste });
   if (!cas) return masseDe(S) - prixDe(S, sortant) + reste + prixDe(S, p) * (g === 'boni' ? RUN.BONI.PART : 1);
   const A = S.R.allege, k = getPlayerKey(p);
   if (g === 'boni') S.R.allege = { ...(A || {}), [k]: RUN.BONI.PART };
@@ -2057,7 +2068,7 @@ export function masseApres(S, p, sortant, { geste = false } = {}) {
   return m + reste;
 }
 /* Ce que celui qui sort laisse au plafond, le geste compris. */
-export const resteDe = (S, sortant, { geste = false } = {}) => (gesteOk(S, geste) && gesteDeSignature(S).cle === 'adoucissant' ? RUN.ADOUCIR.RESTE : 1 - RUN.RACHAT) * prixDe(S, sortant);
+export const resteDe = (S, sortant, { geste = false } = {}) => (donneDe(S) === sortant ? 0 : gesteOk(S, geste) && gesteDeSignature(S).cle === 'adoucissant' ? RUN.ADOUCIR.RESTE : 1 - RUN.RACHAT) * prixDe(S, sortant);
 /* Il tient dans ton espace s'il existe quelqu'un de son groupe dont la sortie le fait passer sous le plafond. */
 export const tient = (S, p) => sortantsPour(S, p).some(x => masseApres(S, p, x) <= S.R.plafond || masseApres(S, p, x, { geste: true }) <= S.R.plafond);
 /*
@@ -2086,6 +2097,7 @@ export function signer(S, p, sortant, { auMieux = false, geste = false } = {}) {
   R.vus.push(getPersonKey(p));
   R.anciens.push(getPlayerKey(sortant));
   R.derniere = { sort: getPlayerKey(sortant), entre: getPlayerKey(neuf) };
+  R.arrives = { ...(R.arrives || {}), [getPlayerKey(neuf)]: R.matchs.length };
   if (R.phase === 'portes' && !(R.portes && R.portes.pochette)) faireLaMission(R, 'signer');
   if (auMieux) rangerSousLePlafond(S, rangerParValeur);
   rebatir(S);
@@ -2296,7 +2308,10 @@ export function relancerLesPortes(S) {
   return true;
 }
 /* Après les portes (signé ou passé) : la suite de la file. */
-export function apresLesPortes(S) { S.R.portes = null; S.pochette = null; return continuer(S); }
+export function apresLesPortes(S) {
+  // Un joueur donné ne revient pas : qui saute la scène (une saison finie d'un coup) prend le plus fort des trois.
+  if (donneDe(S)) { const d = donneDe(S), x = vestiaireDe(S, null).find(y => y.tient); if (x) signer(S, x.p, d); }
+  S.R.portes = null; S.pochette = null; return continuer(S); }
 /*
  * UNE POCHETTE, AU BUREAU (JP, 16 nov. 2026 : *packs et portes*) : payée, ses joueurs (tirés par l'écran ou le robot,
  * js/packs.js `tirerJoueursDuPack`) s'ouvrent comme une porte : tu en signes un, ou tu passes. Une de chaque par quart.
@@ -2332,6 +2347,32 @@ export function acheterLaPochette(S, cle, joueurs, J = null) {
   R.jetons -= prix; R.quart.pochettes.push(cle); R.achats++; faireLaMission(R, 'pochette');
   S.pochette = joueurs;
   R.portes = { clubs: [], pochette: cle, prix, joueurs: joueurs.map(getPlayerKey), cle: `pochette:${R.matchs.length}:${cle}`, tour: 0, ...(cartes ? { cartes, gardees: [] } : {}) };
+  R.suite = []; R.phase = 'portes';
+  figer(S);
+  return true;
+}
+/*
+ * LES DEUX AUTRES PACKS (JP, 1er janv. 2027 : *j'aime tout ce qui force à utiliser les joueurs comme ressources principales*, *ouverture de packs plus fréquentes*).
+ * Trois joueurs, aucune carte, aucun jeton. Le gratuit se signe par l'échange comme un autre, ou se laisse. Le donné ne se reprend pas : un des trois prend sa case,
+ * et tout son salaire se libère.
+ */
+export const gratuitsDe = R => (R.cartes && !R.series ? Math.floor(R.matchs.length / RUN.GRATUIT) - (R.gratuits || 0) : 0);
+/* Ce qui retient un joueur d'être donné : les matchs qu'il lui reste à faire chez toi, ou rien. */
+export const sejourDe = (S, p) => Math.max(0, RUN.SEJOUR - (S.R.matchs.length - ((S.R.arrives || {})[getPlayerKey(p)] ?? -RUN.SEJOUR)));
+export const peutDonner = S => !!S.R.cartes && S.R.phase === 'bureau' && !S.R.series && S.R.donneLe !== S.R.matchs.length;
+export const donnables = S => (peutDonner(S) ? signesDe(S).filter(p => !sejourDe(S, p)) : []);
+/* Qui peut sortir d'un pack donné : du même groupe, à sa case sans hors-position, et qui tient sous le plafond quand il part. */
+export function prendSaPlace(S, d, p) {
+  const cas = CASES.find(s => S.roster[s.i] === d);
+  return !!cas && groupeDe(p) === groupeDe(d) && (cas.scratch || (fits(p, cas) && !getPositionPenalty(p, cas))) && masseDe(S) - prixDe(S, d) + prixDe(S, p) <= S.R.plafond;
+}
+export function ouvrirSansJetons(S, joueurs, donne = null) {
+  const R = S.R;
+  if (R.phase !== 'bureau' || !joueurs.length || (donne ? !donnables(S).includes(donne) : gratuitsDe(R) < 1)) return false;
+  if (donne) R.donneLe = R.matchs.length; else R.gratuits = (R.gratuits || 0) + 1;
+  R.achats++; S.pochette = joueurs;
+  const cle = donne ? 'j:echange' : 'j:gratuit';
+  R.portes = { clubs: [], pochette: cle, prix: 0, joueurs: joueurs.map(getPlayerKey), cle: `pochette:${R.matchs.length}:${cle}:${R.achats}`, tour: 0, ...(donne ? { donne: getPlayerKey(donne) } : {}) };
   R.suite = []; R.phase = 'portes';
   figer(S);
   return true;
