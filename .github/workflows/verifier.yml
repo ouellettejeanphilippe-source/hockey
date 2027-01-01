@@ -235,12 +235,12 @@ jobs:
           for i in $(seq 1 20); do curl -sf http://localhost:8000/ >/dev/null && break; sleep 0.5; done
           node scripts/tout.mjs rogue-ecran ${{ matrix.part }} http://localhost:8000
 
-  # La saison du Rogue mesurée : quatre robots sur 64 graines, seule sur ses quatre cœurs (~20 min, le plus long).
+  # La saison du Rogue mesurée : quatre robots sur 64 graines, seule sur ses quatre cœurs (25 à 40 min, le plus long).
   rogue-mesure:
     needs: terrain
     if: needs.terrain.outputs.rogue-mesure == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 60   # JP, 1er janv. 2027, sur carte : « Oui, 60 minutes » (35 avant ; plus longue depuis le match aux cartes, #904)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

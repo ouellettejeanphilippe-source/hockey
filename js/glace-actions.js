@@ -2,6 +2,7 @@
 // on lit son résultat et on garde seulement le temps du geste à l'écran.
 import { L, W, COIN, PASSE, BATON, lame, TAMPON, HARPON } from './physique.js';
 import { toucher } from './glace-maniement.js';
+import { gesteDuCorps } from './glace-corps.js';
 
 export function noterAction(etat,s,v,now) {
   const noter=(q,nom,duree)=>{
@@ -11,8 +12,9 @@ export function noterAction(etat,s,v,now) {
   switch(v.type) {
     case 'tir': noter(s,v.uneTemps?'receptionTir':v.snap?'sec':'tir',320);break;
     case 'deviation': noter(s,v.voulue?'redirige':'ricochet',210);break;
-    case 'bloc': noter(s,'bloc',260);break;
+    case 'bloc': noter(s,'bloc',520);break;
     case 'botte': noter(s,v.ramene?'ramene':'pied',265);break;
+    case 'punition': noter(s,'proteste',1900);break;
     case 'leve':
       noter(s,'souleve',205);
       if(v.ok)noter(autre(),'perdBaton',240);
@@ -65,67 +67,34 @@ function porter(s,etat,now,dos) {
     suivi:true,pli:2+2*g.leve,rotation:.03*y/PAR_METRE};
 }
 
-// LES GESTES QUI SE RECONNAISSENT (JP, 1er janv. 2027 : *plus d'animation, plus réalistes et lisibles*). Le corps entier les fait :
-// `corps` le penche (vers l'avant, vers sa droite ; rad), `elan` le pousse devant ses patins (pixels), et le bâton quitte la glace.
-const enTravers=(avance,haut,plus=0)=>[avance,0,.95+plus,haut];   // le manche en travers du corps, à deux mains
-function gesteDuCorps(s,pose,now,t,nom) {
-  const k=Number(pose.at(-1)) || 1,souffle=Math.sin(now*.006+(s.numero || 0));
-  if(nom==='vacille' && t>=0 && t<1 && !/^(tir|frappe|passe|charge|epaule)/.test(pose)) {
-    // IL ENCAISSE : le coup le plie d'un trait, un bras lâche le bâton, puis il rattrape son équilibre et dépasse un peu.
-    const c=Math.cos(s.cap),n=Math.sin(s.cap),d=s.anim.coupRecu,av=d.x*c+d.y*n,co=d.y*c-d.x*n;
-    const w=d.force*(t<.14 ? t/.14 : Math.cos(Math.PI*.62*(t-.14)/.86)*(1-(t-.14)/.86)**.6),fort=Math.max(0,w);
-    return {corps:[.44*w*av,.44*w*co],elan:[11*w*av,11*w*co],pli:7*fort+2,pas:14*Math.sin(2*Math.PI*t)*(1-t),
-      mains:[-5*fort,0,.55*fort,17*fort],uneMain:fort,vif:true};
-  }
-  if(pose.startsWith('epaule'))   // LA MISE EN ÉCHEC : il se ramasse, il rentre l'épaule, il suit
-    return k===1 ? {corps:[-.1,0],elan:[-4,0],pli:12,mains:enTravers(-5,8),vif:true} :
-      {corps:[k===2 ? .42 : .26,0],elan:[k===2 ? 13 : 7,0],pli:k===2 ? 4 : 6,mains:enTravers(4,15,.15),vif:true};
-  if(pose.startsWith('freinage'))   // L'ARRÊT : les lames en travers, assis contre son erre
-    return {corps:[[0,-.14,-.26,-.1][k],0],pli:[0,7,12,5][k],mains:s.charge>0 ? null : [7,0,.1]};
-  if(/^(decu|souffle)/.test(pose)) {   // plié, le bâton en travers des genoux
-    const las=pose.startsWith('decu');
-    return {corps:[las ? .24 : .3,0],pli:(las ? 12 : 14)+2*souffle,mains:enTravers(3,0,.05)};
-  }
-  if(pose.startsWith('appel')) {   // il veut la rondelle : la palette se lève et claque sur la glace
-    const u=Math.abs(Math.sin(now*.0115));
-    return {corps:[-.05,0],pli:3,mains:[9,0,.7*u,9*u],vif:true};
-  }
-}
-
 // Les mains sont décrites dans le repère du patineur (avance, côté,
 // rotation, hauteur). La reprise les reprojette dans sa propre caméra.
 export function actionDuJeu(s,pose,etat,now,dos=0) {
-  if(s.auSol>0 || /^(boxe|coup|fete|leve|releve)/.test(pose))return;
+  if(s.auSol>0 || /^(boxe|coup|releve)/.test(pose))return;
   const a=s.anim?.actionNeuve;
   const t=a ? (now-a.debut)/a.duree : 1;
-  const geste=gesteDuCorps(s,pose,now,t,a?.nom);
-  if(geste)return geste;
+  const geste=gesteDuCorps(s,pose,etat,now,t,a?.nom);
+  if(geste)return {geste};
   if(etat.arret || etat.mej)return;
   const onde=Math.sin(Math.PI*t);
   if(t>=0 && t<1) {
     if(/^tir|^frappe/.test(pose)) {
       if(a.nom==='receptionTir')return {frappe:Math.sin(Math.PI*Math.sqrt(t)),pli:6*(1-t)};
-      if(a.nom==='sec') {
-        const coup=Math.sin(Math.PI*borne(t*1.8)**.65);
-        return {mains:t<.56?[9*coup,0,.48*coup,5*coup]:null,pli:3*coup};
-      }
       return;
     }
     if(!/^(charge|passe|feinte)/.test(pose))switch(a.nom) {
       case 'redirige': return {mains:[12*onde,9*(1-2*t),.22*onde,5*onde],pli:5*onde};
       case 'ricochet': return {mains:[-5*onde,3*onde,0],pli:2*onde};
-      case 'bloc': return {pli:10*onde,rotation:-.13*onde,mains:[-8*onde,0,.2*onde]};
       case 'ramene': case 'pied': return {pas:(a.nom==='ramene'?-1:1)*15*onde,pli:4*onde};
       case 'souleve': return {mains:[10*onde,0,.38*onde,15*onde],auSol:true};
       case 'perdBaton': return {mains:[-4*onde,0,.52*onde,19*onde],rotation:-.12*onde};
     }
   }
-  // LE BÂTON S'ÉTIRE (`TEND`, js/physique.js ; JP, 29 déc. 2026 : *on dirait que la puck se téléporte*) : la prise, le poke check et la garde. Les
-  // mains font une part du chemin, la palette va jusqu'au point du moteur ; une main lâche quand c'est loin.
+  // LA PALETTE VA PLUS LOIN (`TEND`, js/physique.js) : de près, les mains l'y mènent ; plus loin, c'est le corps (`fendre`, js/glace-corps.js).
   const amorti=t<1 && a.nom==='amorti' && !/^(tir|frappe|passe|charge|feinte)/.test(pose) && amortir(s,Math.max(0,t));
   if(s.tendu && !/^(tir|frappe|passe|charge)/.test(pose)) {
-    const x=s.tendu.av*PAR_METRE+(amorti?.avance || 0),y=s.tendu.lat*PAR_METRE+(amorti?.cote || 0),d=Math.hypot(x,y),q=Math.min(1,22/(d || 1));
-    return {mains:[x*q,y*q,0,0,x*(1-q),y*(1-q)],uneMain:borne((d-14)/20),pli:6*borne(d/40)};
+    const x=s.tendu.av*PAR_METRE+(amorti?.avance || 0),y=s.tendu.lat*PAR_METRE+(amorti?.cote || 0);
+    return {mains:[x,y,0],pli:5*borne(Math.hypot(x,y)/40)};
   }
   if(amorti)return {mains:[amorti.avance*.6,amorti.cote*.6,0,0,amorti.avance*.4,amorti.cote*.4],pli:3+6*amorti.part};
   if(pose==='harpon' && s.petit>0 && !(s.harpon>0))return {mains:[5+4*Math.sin(Math.PI*s.petit/HARPON.duree),0,0]};

@@ -76,15 +76,14 @@ informer('l\'OV des joueurs alignés : 10 %, la médiane, 90 %, le meilleur', [o
 let fautes = 0, essais = 0;
 const copie = lu => ({ trios: lu.trios.map(t => t.map(j => ({ ...j }))), paires: lu.paires.map(t => t.map(j => ({ ...j }))), gardien: lu.gardien && { ...lu.gardien } });
 // [qui (un avant du 2e trio, le défenseur de la 1re paire, le gardien, l'avant au meilleur Désavantage), l'axe, ce qu'il monte]
-// (23 déc. 2026, `POIDS_JOUEUR` mesuré : la DEF ne lit plus l'OV des défenseurs, mais les cotes défensives ; le Jeu, la Vitesse d'un
-// défenseur montent son attaque, plus sa défense ; la Précision, la Passe et la Mise en échec, qui se jouent, y pèsent)
-const RESUME = [['F', 'tir', ['att']], ['F', 'finition', ['att']], ['F', 'creation', ['att']], ['F', 'jeu', ['att']], ['F', 'cote', ['att', 'vit']], ['F', 'defense', ['def']], ['F', 'coups', ['def']], ['D', 'defense', ['def']], ['D', 'creation', ['att']], ['D', 'jeu', ['att']], ['D', 'cote', ['att', 'vit']], ['D', 'robustesse', ['def', 'rob']], ['PK', 'desavantage', ['pk']], ['G', 'arrets', ['gar', 'ov']]];   // le PK ne lit plus le gardien : la moyenne du Désavantage de ses unités (JP, 21 déc. 2026)
+// (31 déc. 2026 : l'ATT, la DEF et le GAR sont l'OV des avants, des défenseurs et du partant, et l'OV du club les suit)
+const RESUME = [['F', 'ov', ['att', 'ov']], ['D', 'ov', ['def', 'ov']], ['G', 'ov', ['gar', 'ov']], ['F', 'cote', ['vit']], ['D', 'cote', ['vit']], ['F', 'robustesse', ['rob']], ['D', 'robustesse', ['rob']], ['PK', 'desavantage', ['pk']]];   // le PK ne lit pas le gardien : la moyenne du Désavantage de ses unités (JP, 21 déc. 2026)
 for (const c of clubs.filter((_, i) => i % 7 === 0)) {
   const avant = ecartsDuClub(brutesDuClub(c.lu, c.tous, c.t, c.an));
   for (const [qui, axe, ks] of RESUME) {
     const lu = copie(c.lu);
     const j = qui === 'G' ? lu.gardien : qui === 'D' ? lu.paires[0][0] : qui === 'PK' ? lu.trios.flat().sort((a, b) => b.desavantage - a.desavantage)[0] : lu.trios[1][1];
-    if (!j || j[axe] >= 20) continue;
+    if (!j || j[axe] >= (axe === 'ov' ? 99 : 20)) continue;
     const poste = qui === 'PK' ? 'F' : qui;
     const ovAvant = joueurSur100(j, poste).ov;
     j[axe]++;

@@ -1,8 +1,5 @@
 # Décisions et règles fermes — l'historique complet
 
-### Les gestes de Sur glace qui se reconnaissent (1er janv. 2027)
-
-JP : *Plus d'animation, plus réalistes et lisibles*. Dans Nouveau, la mise en échec, le coup reçu, l'arrêt brusque, la fatigue et la déception se dessinaient presque comme un joueur qui attend, parce que la penche du corps était plafonnée à 12 degrés et que le bâton restait sur la glace. Le corps entier fait maintenant le geste (`gesteDuCorps`, js/glace-actions.js) : il penche jusqu'à 26 degrés, il part devant ses patins, et le manche monte en travers. Celui qui encaisse part du côté où le coup l'envoie et lâche une main. À l'arrêt, le corps se tourne en travers de son erre. Les jambes se tassent sous le corps qui descend ; avant, le chandail les coupait. Mesuré en silhouette contre le repos, au pire des huit directions : déçu de 156 à 535 pixels, à bout de souffle de 211 à 563, mise en échec de 293 à 542, arrêt de 365 à 696, coup reçu de 478 à 1271. Rien que de l'image : le moteur ne bouge pas.
 ### Plus de packs, et un départ vraiment plus faible (1er janv. 2027)
 
 - **JP** : *J'aime tout ce qui force à utiliser les joueurs comme ressources principales et avoir un max de joueurs différents et ouverture de packs plus fréquentes* ; puis, sur carte, *Les deux* (un joueur contre un pack, et un pack gratuit). Et : *l'équipe de départ devrait être vraiment moins bonne, les premières runs*.
@@ -19,6 +16,14 @@ JP : *certains synergisent, mais d'autres se nuisent, genre quatre passeurs qui 
 - **Les vrais coéquipiers, chez toi seulement** : 24 trios adverses sur 24 sont de vrais trios. Donné aux deux clubs, le bonus armait l'adversaire à chaque match.
 - **Mesuré** : 480 matchs, 71,4 % de victoires sans aucun passif, 71,0 % avec. Au prototype le plus fort, un club de trois métiers fait partir 6,1 passifs par match, un club de doublons 2,0, pour deux points de victoires d'écart.
 - **Le juge a plus de matchs** : `check_passifs` passait de −3 à −12,5 points sur 96 matchs, du bruit ; il en joue 240, la borne (± 12) ne bouge pas.
+
+### Les gestes de Sur glace qui se reconnaissent (1er janv. 2027)
+
+JP : *Plus d'animation, plus réalistes et lisibles*. Dans Nouveau, la mise en échec, le coup reçu, l'arrêt brusque, la fatigue et la déception se dessinaient presque comme un joueur qui attend, parce que la penche du corps était plafonnée à 12 degrés et que le bâton restait sur la glace. Le corps entier fait maintenant le geste (`gesteDuCorps`, js/glace-corps.js) : il penche jusqu'à 26 degrés, il part devant ses patins, et le manche monte en travers. Celui qui encaisse part du côté où le coup l'envoie et lâche une main. À l'arrêt, le corps se tourne en travers de son erre. Les jambes se tassent sous le corps qui descend ; avant, le chandail les coupait. Mesuré en silhouette contre le repos, au pire des huit directions : déçu de 156 à 535 pixels, à bout de souffle de 211 à 563, mise en échec de 293 à 542, arrêt de 365 à 696, coup reçu de 478 à 1271. Rien que de l'image : le moteur ne bouge pas.
+
+Le même jour, JP : *Ajouter beaucoup d'animation et améliorer celles qui existent déjà*. Repris avec des images clés qui se fondent (`film`) : le tir du poignet, le tir sec, le frappé, la passe, le revers, la feinte, le défenseur battu, la protection de la rondelle, le tir bloqué, la mise au jeu, celui qui se relève, l'étirement et la main au casque. Neufs : le bras levé pour demander la passe, le défenseur qui balaie du bâton devant le porteur, le puni qui proteste, le tireur arrêté qui lève les yeux, quatre fêtes de marqueur à tour de rôle, le coéquipier qui tape sur son casque, trois façons d'être déçu. La main du bas peut lâcher le bâton et aller où le geste l'envoie (`seule`, `libre`). Le gardien bouge plus dans ses planches (js/glace-poses.js). Ces gestes vivent dans Nouveau seulement ; Lisse et Pixels gardent les leurs.
+
+Le même jour encore, devant la vidéo de ces gestes : *Ça bouge aucunement naturellement, ça a des limites des membres, tout peut pas 360* ; et devant la première fente en squelette : *Mieux, mais certaines articulations font encore des trucs weirds*. Écarté : pencher et pousser une planche, poser un bras par-dessus, faire tourner le bâton dans la main. Tous les gestes se dessinent maintenant sur un seul squelette en trois dimensions (js/glace-squelette.js) : le geste dit où il veut ses mains et ses pieds, les jointures disent jusqu'où elles vont (`LIMITES`), chaque membre suit comme au bout d'un muscle. Le poke check avait son propre squelette, sans limites ; il est devenu un geste comme les autres. Le porteur, lui, entrait un peu en fente chaque fois que sa palette s'éloignait, et tout son corps pivotait avec elle : il reste sur sa planche. Les planches gardent le patin et la glisse. Mesuré : 47 gestes, gaucher et droitier, environ 6 200 images, aucune jointure hors limite (`check_squelette`) ; un dessin coûte 1,0 ms ici, contre 2,5 au premier jet.
 
 ### Un passif par joueur, à la place des adjoints (31 déc. 2026)
 
@@ -61,6 +66,20 @@ JP : *Utiliser mêmes stats partout et adapter les moteurs en conséquence*, pui
 **De 51 à 99 partout**, sauf Sur table, qui joue aux dés. Le moteur garde ses cotes sur 20 dessous.
 
 **La Robustesse.** Elle faisait 43 % de l'effet des avants sur la différence de buts de 324 clubs simulés, contre 2 % chez les vrais. `K_ROB` divisé par dix : 12 %, et la différence de buts simulée suit la vraie à 0,87 au lieu de 0,82. Couper le canal au complet et les coups de moitié descendait à 4 %, sans mieux suivre la vraie ligue (0,88, dans le bruit) : on a gardé les coups, qui se voient sur la feuille. Ça renverse en partie *je veux que les joueurs défensifs et/ou robustes aient plus d'impact* : un bâti robuste protège encore ses vedettes des blessures, il ne marque plus à leur place.
+
+### L'OV sur toutes les stats, et l'OV des clubs tiré des joueurs (31 déc. 2026)
+
+JP : *Les Canes de l'an passé étaient vraiment solides*, devant la Caroline de 2025-26 à 77, puis *Aussi, les ov des joueurs devraient être sur toutes leurs Stats*. Sur carte : « Oui, les deux ».
+
+**La cause.** L'OV d'un club se calculait encore à part, sur ce que chaque cote rapportait à Sur glace. La Caroline, 2e en vrai, sortait 11e ; les Rangers, 77 points en vrai, sortaient devant elle. Il vient maintenant de l'OV des joueurs : ATT les avants, DEF les défenseurs, GAR le partant. Lien avec la vraie différence de buts de 1384 clubs : 0,81 avant, 0,90 maintenant.
+
+**L'OV du joueur** lit aussi son +/-, ses minutes, ses mises en échec, ses tirs bloqués, ses vols, ses revirements, ses punitions provoquées et ses mises au jeu ; un gardien, ses victoires, sa moyenne et ses blanchissages. La stat qui comptait vraiment, c'est le +/- (la suite d'un joueur qui change de club se prédit à 0,43 au lieu de 0,39). Laissé libre, il prenait 40 % : il se répète peu (0,37 d'une saison à l'autre, 0,73 pour les buts) et il dit surtout le club, donc 15 % au plus. Essayé : les minutes à 12 %, qui baissaient les clubs profonds sans rien prédire de mieux.
+
+**Le gardien pèse 22 % de l'OV d'un club**, ce que disent les vrais résultats ; à 30 %, les Oilers des années 1980 n'avaient plus que deux de leurs trois places exigées.
+
+**Les duels de `check_cotes100`**, rejoués sur la 4.538.0 (792 matchs ; les anciens dataient d'avant la glace plus large et le moteur du 31 déc.) : l'écart d'OV annonce le gagnant à 0,83 (0,8 exigé). L'ancien calcul, fait pour Sur glace, y serait à 0,87 : on perd un peu là, on gagne partout ailleurs. Le gardien y pèse environ le tiers du match.
+
+**Pourquoi la Caroline ne monte pas plus haut que 81** : ses gardiens (Bussi, 75), et ce qu'elle fait en groupe, comme n'accorder presque aucun tir, qui n'est la stat de personne.
 
 ### Six cartes, une idée (30 déc. 2026)
 
