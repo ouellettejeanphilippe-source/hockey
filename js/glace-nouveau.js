@@ -120,7 +120,7 @@ function fouetter(r) {
         X+=k*(vise.x*sens-r.dx-X);Y+=k*(vise.y-r.dy-Y);
       }
       const fente=seFendre(miroir ? Math.PI-cap : cap,X,Y,Math.hypot(plusLoin,plusACote),plongee),q=fente.part;
-      fente.suite=(r.ressort ?? q)-q;
+      fente.suite=(r.ressort || 0)-q;
       const hx=(mx+dx-ux*d)*(1-q)+fente.x*q,hy=(my+dy-uy*d)*(1-q)+fente.y*q;
       const lx=X-hx,ly=Y-hy,L=Math.hypot(lx,ly) || 1,vx=lx/L,vy=ly/L;
       return {hx,hy,bx:hx+vx*d*2,by:hy+vy*d*2,x:X,y:Y,ux:vx,uy:vy,ex:r.dx*2,ey:r.dy*2,fente};
@@ -836,7 +836,7 @@ export async function ouvrirNouveau() {
     r.retard={x:px-juste.x,y:py-juste.y,pas};
     r.mains=m?.mains ?? s?.mainsNeuves;
     r.uneMain=m?.uneMain ?? s?.uneMainNeuve ?? 0;
-    r.ressort=m?.ressort ?? s?.ressortNeuf;
+    r.ressort=(m?.ressort ?? s?.ressortNeuf) || null;   // rien à suivre hors de la fente
     r.jambes=m?.jambes ?? s?.jambesNeuves;
     r.auSol=m?.auSol ?? s?.lameAuSol;
     if(frappe || r.mains)r.tir=fouetter(r);
