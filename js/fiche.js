@@ -400,8 +400,8 @@ function grilleSim(p, S) {
     + (S.BAG === undefined || !S.BAG ? '' : cellStat('BAGARRES', `${S.BAGG}-${S.BAG - S.BAGG}`));
 }
 
-/* SON PASSIF (js/passifs.js) : son nom, ce qu'il fait dans ce mode, pourquoi c'est le sien et la source de son histoire. Le Rogue donne le sien (`texte`). */
-export function passifDeLaFiche(p, texte = x => texteDuMode(x, p.p === 'G', surTable())) {
+/* SON PASSIF (js/passifs.js) : son nom, ce qu'il fait Sur table, pourquoi c'est le sien et la source de son histoire. Le Rogue donne le sien (`texte`). */
+export function passifDeLaFiche(p, texte = x => texteDuMode(x, p.p === 'G')) {
   const x = passifDe(p);
   return x ? `<div class="section-label">Son passif</div><div class="ps-ligne fam-${x.famille}"><span><b>${esc(x.nom)}</b><span>${esc(texte(x))}</span><small>${esc(x.dit)}${x.source ? ` <a href="${esc(adresseDe(x.source))}" target="_blank" rel="noopener">Source</a>` : ''}</small></span></div>` : '';
 }
@@ -484,7 +484,7 @@ export function showPlayerModal(p, opts = {}) {
   // GRAVÉ SUR SA CARTE (V2.2) : les moments légendaires d'une run se relisent ici, pas seulement dans un toast.
   const legendes = surTable() ? [] : legendesDe(getPlayerKey(p));
   const grave = legendes.length ? `<div class="section-label">Gravé sur sa carte</div><ul class="glace">${legendes.map(l => `<li class="bon">${LEGENDES[l.type].ico} <b>${esc(LEGENDES[l.type].nom)}</b> · ${esc(LEGENDES[l.type].recit(l))}</li>`).join('')}</ul>` : '';
-  const profil = (opts.passif ?? passifDeLaFiche(p)) + grave + (glace ? `<div class="section-label">Sur la glace</div>${glace}` : '');
+  const profil = (surTable() ? opts.passif ?? passifDeLaFiche(p) : '') + grave + (glace ? `<div class="section-label">Sur la glace</div>${glace}` : '');
   // SES JAMBES, JOURNÉE PAR JOURNÉE (1.0, le suivi des jambes) : l'instantané du moteur de son club.
   const courbe = apres && opts.team ? courbeJambesHtml(courbeJambes(opts.team, p, opts.jambesJusqua ?? Infinity), { large: true }) : '';
   /*

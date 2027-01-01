@@ -1,21 +1,22 @@
 /*
  * LES PASSIFS DANS LES AUTRES MODES (js/passifs.js ; JP, 1er janv. 2027, sur carte : *Ils jouent, sauf au 82-0*). Ce qui doit tenir :
  *
- *   82-0       le nom sous un but, un joueur une fois par match, celui du marqueur ou d'un passeur ; lire la feuille ne la change pas ;
+ *   82-0       rien : ses modules ne les lisent pas ;
  *   Sur table  +2 au dé, une fois par match et par joueur, et l'habileté de la pièce reste ; un vieux tournoi, sauvé sans eux, finit sans eux ;
  *   Sur glace  ses paramètres montent dans son moment, puis reviennent exactement ; un seul à la fois ; sans passif, rien ne part ; un match repris
  *              de sa sauvegarde finit pareil.
  *
- *   node scripts/check_passifs_modes.mjs     (une vingtaine de secondes)
+ *   node scripts/check_passifs_modes.mjs     (une quinzaine de secondes)
  */
+import fs from 'node:fs';
 import { SAISONS, shard } from './lib/shards.mjs';
 import { clubDeGlace, habilleUnMatch } from './lib/clubs_glace.mjs';
-import { autoRoster, copieDeJoueur, jouerExhibition, SLOTS } from '../js/sim.js';
-import { passifDe, passifsDesButs, motDuPassif } from '../js/passifs.js';
+import { autoRoster, copieDeJoueur, SLOTS } from '../js/sim.js';
+import { passifDe } from '../js/passifs.js';
 import * as T from '../js/table.js';
 import { nouveauMatch, avancer, figer, degeler } from '../js/physique.js';
 import { decisionIA } from '../js/glace-ia.js';
-import { exiger, borne, verdict } from './verdict.mjs';
+import { exiger, verdict } from './verdict.mjs';
 
 const clubs = [];
 for (let i = 2; i < SAISONS.length; i += 17) for (const [t, l] of Object.entries(shard(SAISONS[i]).byTeam).slice(0, 5)) {
@@ -24,18 +25,9 @@ for (let i = 2; i < SAISONS.length; i += 17) for (const [t, l] of Object.entries
 }
 const paire = k => [clubs[(k * 37) % clubs.length], clubs[(k * 53 + 1) % clubs.length]];
 
-// LE 82-0
-let nommes = 0, n = 0, faux = 0, deuxFois = 0, change = 0, tu = 0;
-for (let k = 0; k < 40; k++) {
-  const [A, B] = paire(k); if (A === B) continue;
-  const f = jouerExhibition([A, B], `pm-${k}`).feuille, photo = () => f.buts.map(b => `${b.cote}${b.instant}${b.marqueur && b.marqueur.id}`).join(), avant = photo(), P = passifsDesButs(f), vus = new Set();
-  n++; nommes += P.size; if (photo() !== avant) change++;
-  for (const [b, v] of P) { if (b.marqueur !== v.p && !(b.passeurs || []).includes(v.p)) faux++; if (vus.has(v.p)) deuxFois++; vus.add(v.p); if (/\b(tu|tes|ta|ton)\b/i.test(motDuPassif(v).split('»')[1])) tu++; }
-}
-borne('82-0 : buts nommés par match', nommes / n, 0.5, 2);
-exiger('82-0 : toujours le marqueur ou un passeur, une fois par match', !faux && !deuxFois, `${faux} faux, ${deuxFois} doublés`);
-exiger('82-0 : lire la feuille ne la change pas', !change, `${change} sur ${n}`);
-exiger('82-0 : la phrase ne dit jamais « tu »', !tu, `${tu}`);
+// LE 82-0 (JP, 1er janv. 2027 : *pas intégrer dans 82-0 standard*) : ni ses écrans ni son moteur ne lisent les passifs.
+const au820 = ['sim', 'game', 'bilan', 'direct', 'saison'].filter(f => /from '\.\/(glace-)?passifs/.test(fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')));
+exiger('82-0 : aucun de ses modules ne lit les passifs', !au820.length, au820.join(', ') || 'aucun');
 
 // SUR TABLE
 let partis = 0, doubles = 0, mauvais = 0, trop2 = 0, jets = 0, sansEux = 0;

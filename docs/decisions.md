@@ -6978,7 +6978,7 @@ JP : *pour le rogue, garder juste le beta, mais assurer que les cartes brisent p
 JP : *Adapter ces traits aussi dans els autres modes?* Puis, sur carte : *Ils jouent, sauf au 82-0*.
 
 - **Le même passif partout** (`passifDe`) : même nom, même moment, même raison. Ses quinze effets du match à cartes se rangent en six genres (`genreDuPassif`) que chaque mode sait jouer : le tir, la passe, la mise en échec, la défense, le souffle, l'arrêt.
-- **Au 82-0, seulement son nom.** js/sim.js joue les avantages numériques avant le reste de la période : le pointage du moment n'y est pas connu. Un vrai effet aurait demandé de changer cet ordre et de recalibrer les 57 saisons. Mesuré sur 90 matchs : un but nommé dans 57 % des matchs, un par match en moyenne.
+- **Rien au 82-0.** Le nom du passif sous ses buts, codé et montré, a été retiré avant la fusion : JP, *pas intégrer dans 82-0 standard*.
 - **Sur table, +2 au dé, le passif avant l'habileté.** Les deux ensemble donnaient +4 sur un dé de six. Mesuré en paires : 1,7 par club en Éclair, 2,4 en Complet ; 3,64 buts avec, 3,63 sans.
 - **Une blessure n'est pas un coup dur, Sur table** : les blessures n'existent qu'avec le fil du tournoi, et le fil ne change rien au match (`check_fil`).
 - **Sur glace, vingt secondes plus fort.** Un tir ou une passe faits à la place du joueur auraient volé la manette ; ce sont ses paramètres qui montent, comme ses traits. À une demi-période de repos par club, chacun en avait quatre, toujours quatre : le repos est monté à 1,2 période. Mesuré en paires, 96 matchs de 3 × 2 min : 2,4 par club ; 3,7 buts par match avec, 3,5 sans, dans le bruit ; autant de tirs.
