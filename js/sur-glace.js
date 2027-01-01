@@ -2207,7 +2207,7 @@ function boucle(now) {
     if (rideau && p !== 'tout') changerDePlan(p, dt);
     else if (p) { if (rideau) fermerRideau(); else finDeReprise(true); muets = null; }
     if ((reprise && reprise.attente <= 0) || rideau) {
-      if (rideau) { camera(dt); dessiner(now); if (rideau !== 'entracte') { el.querySelector('.sg-plan').hidden = !planPret; if (planPret) peupler(planVu, el.querySelector('.sg-gens'), now); } } else if (reprise.carte != null) montrerLaCarte(dt, now); else rejouer(dt, now);
+      if (rideau) peindreLeRideau(dt, now); else if (reprise.carte != null) montrerLaCarte(dt, now); else rejouer(dt, now);
       relachement = null;
       hud(); encadrer(0); mesurerLEcran();
       raf = requestAnimationFrame(boucle);
@@ -3681,7 +3681,7 @@ const TEMPS_TIR = {
 };
 const TIR_FRAPPE = 0.45;   // la part de `BATON.charge` au-delà de laquelle un tir lâché est un frappé (`POIGNET.a`, js/physique.js)
 const EPAULES = 0.12;   // la part du chemin de la rondelle, de côté, que font les épaules du porteur
-function dessinerFoulee(s, pose, dir, now) {
+function dessinerFoulee(s, pose, dir, now, ecran) {
   const vue = VUES[dir], cote = s.cote ?? coteDeLame(s);
   const miroir = dir === 2 ? cote < 0 : dir === 6 ? cote > 0 : dir > 2 && dir < 6;
   const virage = pose.startsWith('virage'), temps = Number(pose.replace(/\D/g, '')) || 0;
@@ -3759,6 +3759,10 @@ function poseNouvelle(s,pose,now) {
   const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),avant.instant ?? etat.t,calme,now,!!(etat.mej || etat.arret),etat);
   const g = gabaritDe(s), k = cam.k*GROSSEUR.joueur/56;
   const sx=g.sx*k, sy=g.sy*k;
+  if (s.tendu) {   // où le moteur a sa palette, en pixels de planche depuis ses patins, et de combien cette caméra écrase la profondeur : il se fend jusque-là
+    const p=ecran(s.x,s.y), b=lame(s), q=ecran(b.x,b.y), u=ecran(s.x+1,s.y), v=ecran(s.x,s.y+1);
+    s.palette={x:(q.x-p.x)/sx, y:(q.y-p.y)/sy, plongee:clampN(Math.hypot(u.y-p.y,v.y-p.y)/Math.max(1,Math.hypot(u.x-p.x,v.x-p.x)),.4,1)};
+  }
   let pli=0;
   if (pose==='leve1') {
     const age=now-(s.anim?.leve ?? now);
@@ -3812,7 +3816,28 @@ function rondelleAuBaton(R, now) {
 }
 /* En relief, chacun a sa taille : les images se cuisent à une seule, celle d'un joueur au milieu du jeu ; ailleurs, à la taille du moment. */
 const tailleCuite = () => (relief ? CUIT_RELIEF * GROSSEUR.joueur : undefined), CUIT_RELIEF = 34;
+/*
+ * LE BÂTON GARDE SA LONGUEUR (JP, 1er janv. 2027 : *pokecheck étire pas le bâton, mais animation que le joueur s'étire*), dans Lisse et dans Pixels :
+ * leurs planches n'ont qu'une image du harpon, alors tout le dessin se couche vers la palette (`couche` m au plus à la hauteur des gants), puis
+ * avance d'un pas (`pas` m au plus). Nouveau se fend pour vrai (`seFendre`, js/glace-nouveau.js). Rend une matrice de canevas, ou null.
+ */
+const FENTE = { part: 0.35, couche: 0.6, bras: 0.6, pas: 1.2, gants: 1.1, plat: 0.78 };
+function seFendre(s) {
+  const loin = s.tendu ? Math.hypot(s.tendu.av, s.tendu.lat) : 0;
+  if (nouveau || loin < 0.05 || s.auSol > 0) return null;
+  const p = ecran(s.x, s.y), b = lame(s), a = lame({ ...s, av: s.av - s.tendu.av, lat: s.lat - s.tendu.lat }), A = ecran(a.x, a.y), B = ecran(b.x, b.y);
+  const ux = (B.x - A.x) / loin, uy = (B.y - A.y) / loin, couche = Math.min(FENTE.couche, loin * FENTE.part), pas = clampN(loin - couche - FENTE.bras, 0, FENTE.pas), h = FENTE.gants * cam.k;
+  const c = -couche * ux / h, d = Math.max(FENTE.plat, 1 - 0.22 * couche - couche * uy / h), e = pas * ux - c * p.y, f = p.y * (1 - d) + pas * uy;
+  return { m: [1, 0, c, d, e, f], vers: (x, y) => { const q = ecran(x, y); if (x === s.x && y === s.y) return q; const Y = (q.y - f) / d; return { x: q.x - e - c * Y, y: Y }; } };
+}
 function patineur(s, now) {
+  const fente = seFendre(s);
+  if (!fente) { dessinerLePatineur(s, now, ecran); return; }
+  cx.save(); cx.transform(...fente.m);
+  dessinerLePatineur(s, now, fente.vers);
+  cx.restore();
+}
+function dessinerLePatineur(s, now, ecran) {
   const v = Math.hypot(s.vx, s.vy);
   const pose = s.pose || poseDe(s, now);
   // Un plongeon bloque le tir en travers de la trajectoire. Une chute suit la glissade.
@@ -3857,7 +3882,7 @@ function patineur(s, now) {
   if (plus) gesteSurGlace(s, plus.planche, dir, false, plus, now);
   else if (geste) gesteSurGlace(s, geste.planche, dir, false, geste.penche(s, Number(pose.replace(/\D/g, '')) || 1), now);
   else if (GESTES_GLACE[pose]) gesteSurGlace(s, pose, dir, false, null, now);
-  else dessinerFoulee(s, pose, dir, now);
+  else dessinerFoulee(s, pose, dir, now, ecran);
 }
 /*
  * LES GESTES EN TEMPS sur une planche de `GESTES_GLACE` (le lot 3 ; JP, 20 déc. 2026) : la pose dit le geste et son temps
@@ -4041,7 +4066,7 @@ function poseDuGardien(Gd, now) {
 function fouleeEnReprise(s,now) {
   const {index,rotation}=poseNouvelle(s,poseDe(s,now),now);
   return {dessinNeuf:index,dirNeuve:rotation.dir,regardNeuf:rotation.regard*(rotation.miroir ? -1 : 1),balancier:rotation.frappe,mainsNeuves:rotation.mains,
-    uneMainNeuve:rotation.uneMain,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,lameNeuve:rotation.retard,
+    uneMainNeuve:rotation.uneMain,ressortNeuf:rotation.ressort,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,lameNeuve:rotation.retard,
     pliNeuf:rotation.baisse,leveNeuf:rotation.leve,pencheNeuf:rotation.penche,transfertNeuf:rotation.transfert,assiseNeuve:rotation.assise,
     gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};
 }
@@ -4151,8 +4176,8 @@ function ouvrirLeFil() {
   return F;
 }
 /* Les joueurs, les gardiens et la rondelle dans l'image d'une caméra, du plus loin au plus proche, à leur taille ; `vif` : leurs gestes (une
-   reprise), sinon debout, en garde. */
-function peupler(C, cv, now, vif) {
+   reprise), sinon debout, en garde ; `vide` : les filets seuls, l'entracte. */
+function peupler(C, cv, now, vif, vide) {
   const ech = Math.min(2, taille.dpr), g = cv.getContext('2d'), P = etat.rondelle;
   if (cv.width !== Math.round(C.w * ech)) { cv.width = Math.round(C.w * ech); cv.height = Math.round(C.h * ech); }
   g.setTransform(ech, 0, 0, ech, 0, 0); g.clearRect(0, 0, C.w, C.h);
@@ -4166,10 +4191,10 @@ function peupler(C, cv, now, vif) {
     g.globalAlpha = 0.5; g.drawImage(im, m.x - lw / 2, m.y - lh / 2, lw, lh); g.globalAlpha = 1;
   }
   if (!vif) accrocherLesBannieres(g, C, lieu);
-  if (!lisse && !nouveau) return;
+  if (!lisse && !nouveau && !vide) return;
   const dedans = q => q.p.k > 0 && q.p.k < PRES * C.w && q.p.x > -C.w && q.p.x < 2 * C.w;   // derrière la caméra, ou le nez dessus : rien
   const buts = [1, -1].map(but => ({ but, p: lieu(but * LIGNE_BUT, 0) })), rondelle = { rond: true, p: bas };
-  for (const { s: q, but, p, i } of [...buts, rondelle, ...corpsDeGlace(etat).map(s => ({ s, p: lieu(s.x, s.y) })), ...((vif ? officielsRevus : officiels) || []).map((s, i) => ({ s, i, p: lieu(s.x, s.y) }))].filter(dedans).sort((a, b) => a.p.k - b.p.k)) {
+  for (const { s: q, but, p, i } of [...buts, ...(vide ? [] : [rondelle, ...corpsDeGlace(etat).map(s => ({ s, p: lieu(s.x, s.y) })), ...((vif ? officielsRevus : officiels) || []).map((s, i) => ({ s, i, p: lieu(s.x, s.y) }))])].filter(dedans).sort((a, b) => a.p.k - b.p.k)) {
     if (but) { dessinerLeFilet(g, lieu, but, { rouge: PAL.rouge, sombre: '#c3cedb', maille: '#8c9db0' }); continue; }
     if (!q) { if (!vif && rondelleEnMain) continue; if (P.z > 0.15 && vif) rond(bas, 0.15, COULEURS.ombre); rond(R, vif ? 0.22 : 0.17, COULEURS.contour); continue; }
     const b = lieu(q.x + 0.5 * Math.cos(q.cap ?? 0), q.y + 0.5 * Math.sin(q.cap ?? 0)), angle = Math.atan2(b.y - p.y, b.x - p.x);
@@ -4430,6 +4455,18 @@ function faitsDeLaPeriode(periode) {
     toi: etat.humains.length === 1 ? etat.humains[0] : null, suite: M.fusillade ? 'fusillade' : M.prolongation ? 'prolongation' : 'periode',
     vainqueur: M.vainqueur, etoiles: (M.etoiles || []).map(e => ({ ...e, eq: e.equipe })), fusillade: !!M.fusillade, prolongation: !!M.prolongation };
 }
+/*
+ * DERRIÈRE L'HABILLAGE : le plan large de l'aréna. Avant et après le match, les joueurs y sont. ENTRE LES PÉRIODES (JP, 1er janv. 2027 :
+ * *caméra full aréna sans joueurs*), ils sont au vestiaire : la glace vide, les deux filets, la foule. Rien n'y bouge : elle se peint une fois.
+ */
+function peindreLeRideau(dt, now) {
+  const vide = rideau === 'entracte', plan = el.querySelector('.sg-plan');
+  plan.hidden = !planPret;
+  if (!vide || !planPret) { camera(dt); dessiner(now); }
+  if (!planPret || vide && antenne.vide === planPeint) return;
+  peupler(planVu, el.querySelector('.sg-gens'), now, null, vide);
+  if (vide) antenne.vide = planPeint;
+}
 function ouvrirRideau(genre, periode = 0) {
   const R = el.querySelector('.sg-rideau'), M = etat.match, court = dejaPresente || !choix.encadres;
   let plans, suite;
@@ -4439,7 +4476,7 @@ function ouvrirRideau(genre, periode = 0) {
   R.className = `sg-rideau sg-diffuse sg-${genre}`; R.style.setProperty('--haut', `${el.querySelector('.sg-tableau').getBoundingClientRect().bottom}px`);
   R.innerHTML = emission({ nombre: plans.length, suite, stats: genre === 'entracte' });
   R.hidden = false;
-  montrerLArene(genre === 'entracte' ? null : {});
+  montrerLArene({});
   rideau = genre; antenne = { plans, i: 0, reste: 0 }; tenuPasser = true;
   montrerLePlan(0);
 }

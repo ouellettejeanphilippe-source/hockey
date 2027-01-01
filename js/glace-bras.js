@@ -52,14 +52,17 @@ const ton = n => (n < 0.27 ? 0 : n < 0.46 ? 1 : n < 0.8 ? 2 : n < 0.92 ? 3 : 4);
  * `mains` : { h: la main gauche, b: la droite } ; `ux`, `uy` : le manche, du pommeau vers la lame ; `etage` : 'manches' (sous le bâton)
  * ou 'gants' (par-dessus). Rend le canevas, à poser à (-OX, -OY).
  */
-export function lesBras(etage, { cap, mains, ux, uy, baisse, tons, modele }) {
+export function lesBras(etage, { cap, mains, ux, uy, baisse, tons, modele, M }) {
   toile ||= ouvrirLaToile();
   const { c, g, image, p } = toile, encre = tons[1];
   p.fill(0);
-  const deux = [[mains.h, -1], [mains.b, 1]];
+  const loinX = M ? Math.round(M[4] - 69 * M[2] + 12 * Math.cos(cap)) : 0, loinY = M ? Math.round(M[5] + 69 - 69 * M[3]) : 0;   // fendu (`M`, js/glace-nouveau.js), le haut du corps est ailleurs : la toile le suit
+  const la = m => ({ x: m.x - loinX, y: m.y - loinY }), deux = [[la(mains.h), -1], [la(mains.b), 1]];
   if (Math.cos(cap) < 0) deux.reverse();   // le plus loin d'abord
   for (const [m, cote] of deux) {
-    const e = epauleDe(cap, cote, baisse), k = coudeDe(e, m, cote, cap), l1 = Math.hypot(k.x - e.x, k.y - e.y), l2 = Math.hypot(m.x - k.x, m.y - k.y), l = l1 + l2 || 1;
+    let e = epauleDe(cap, cote, baisse);
+    if (M) e = la({ x: M[0] * e.x + M[2] * e.y + M[4], y: M[1] * e.x + M[3] * e.y + M[5] });
+    const k = coudeDe(e, m, cote, cap), l1 = Math.hypot(k.x - e.x, k.y - e.y), l2 = Math.hypot(m.x - k.x, m.y - k.y), l = l1 + l2 || 1;
     const vx = (m.x - k.x) / (l2 || 1), vy = (m.y - k.y) / (l2 || 1);
     if (etage === 'manches') {
       peindre(p, [[e.x, e.y, 7.4, k.x, k.y, 6.4], [k.x, k.y, 6.4, m.x - vx * 4, m.y - vy * 4, 5.2]], encre, (n, t, clair, x, y) => {
@@ -78,5 +81,39 @@ export function lesBras(etage, { cap, mains, ux, uy, baisse, tons, modele }) {
     });
   }
   g.putImageData(image, 0, 0);
-  return { c, x: -OX, y: -OY };
+  return { c, x: loinX - OX, y: loinY - OY };
+}
+
+/*
+ * LES JAMBES D'UN JOUEUR QUI SE FEND (`seFendre`, js/glace-nouveau.js ; JP, 1er janv. 2027 : *le principe de l'étirement est bien, mais
+ * l'animation est laide*). Tordre celles de la planche les écrasait. Celles-ci plient pour vrai : la hanche, le genou et la cheville sur la
+ * glace, puis à l'écran. La jambe arrière pousse et s'allonge ; l'autre fait un grand pas et son genou encaisse.
+ */
+const JAMBE = { cuisse: 25, tibia: 24, cheville: 10, large: 7, ecart: 13, ouvre: 9, pas: 25, tendue: 0.97 };
+export function lesJambes({ part, cap, bassin, plongee, hanche, tons }) {
+  toile ||= ouvrirLaToile();
+  const { c, g, image, p } = toile, J = JAMBE, cos = Math.cos(cap), sin = Math.sin(cap), av = bassin * part, encre = tons[1];
+  const X0 = Math.round(av * cos), Y0 = Math.round(av * plongee * sin), ecran = (a, l, z) => [a * cos - l * sin - X0, plongee * (a * sin + l * cos) - z - Y0];
+  p.fill(0);
+  const derriere = J.tendue * Math.sqrt((J.cuisse + J.tibia) ** 2 - (hanche - J.cheville) ** 2);
+  const jambes = [[-1, av + 9 + (J.pas - 9) * part], [1, (av - derriere) * part - 12 * (1 - part)]];   // le côté, puis où se pose la cheville
+  if (sin < 0) jambes.reverse();   // la plus loin d'abord
+  else if (sin < 0.3 && cos < 0) jambes.reverse();
+  for (const [cote, pose] of jambes) {
+    const large = cote * J.large, devant = cote < 0, pied = cote * (J.ecart + (devant ? 0 : J.ouvre * part * sin * sin));
+    let da = pose - av, dz = J.cheville - hanche;
+    const l = Math.hypot(da, dz), max = J.cuisse + J.tibia, k = Math.min(l, max), q = (J.cuisse ** 2 - J.tibia ** 2 + k * k) / (2 * k), h = Math.sqrt(Math.max(0, J.cuisse ** 2 - q * q));
+    const ga = av + da / l * q - dz / l * h, gz = hanche + dz / l * q + da / l * h;   // le genou, toujours vers l'avant
+    const H = ecran(av, large, hanche), G = ecran(ga, (large + pied) / 2 + cote * 2, gz), leve = devant ? 0 : 3 * part;
+    const C = ecran(pose, pied, J.cheville + leve), T = ecran(pose - 5, pied, 6 + leve * 1.6), B = ecran(pose + 8, pied, 5.5);
+    const t0 = ecran(pose - 9, pied, leve * 1.6 - 1.5), b0 = ecran(pose + 12, pied, -1.5);
+    peindre(p, [[...t0, 1.5, ...b0, 1.5]], encre, (n, t) => tons[t > 0.15 && t < 0.9 ? 10 : 9]);
+    peindre(p, [[...C, 5, ...T, 5], [...T, 4.8, ...B, 4]], encre, (n, t, clair) => tons[clair > 0.86 ? 4 : clair > 0.6 ? 3 : 2]);
+    peindre(p, [[...G, 7.6, ...C, 5.2]], encre, (n, t, clair) => tons[(t > 0.3 && t < 0.4 || t > 0.62 && t < 0.72 ? 42 : t >= 0.4 && t <= 0.62 ? 37 : 32) + ton(clair)]);
+    peindre(p, [[...H, 9, H[0] + (G[0] - H[0]) * 0.8, H[1] + (G[1] - H[1]) * 0.8, 7.9]], encre, (n, t, clair) => tons[clair > 0.9 ? 7 : clair > 0.72 ? 6 : clair > 0.35 ? 5 : 2]);
+  }
+  const D = ecran(av, -J.large + 2, hanche + 3), E = ecran(av, J.large - 2, hanche + 3);
+  peindre(p, [[...D, 12, ...E, 12]], encre, (n, t, clair) => tons[clair > 0.9 ? 7 : clair > 0.72 ? 6 : clair > 0.35 ? 5 : 2]);   // le bassin, d'une seule pièce
+  g.putImageData(image, 0, 0);
+  return { c, x: X0 - OX, y: Y0 - OY };
 }
