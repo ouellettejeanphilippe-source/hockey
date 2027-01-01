@@ -12,7 +12,8 @@
  *
  * Puis ce qui ne se lisait pas (la PR « lire le jeu », aucune règle ne change) :
  *
- *   le dé                     « Toi : dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » ; l'égalité dit à qui elle va
+ *   le dé                     le duel au complet (1er janv. 2027) : deux visages, deux dés, deux totaux ; rien avant l'arrêt du dé
+ *   le but                    sa carte prend le panneau, le filet s'allume, la vue va au filet ; toucher la glace passe (1er janv. 2027)
  *   le tour adverse           chaque geste dit qui fait quoi et son compte, puis son dé décomposé
  *   les camps                 Tampa - Los Angeles 1997-98 : le visiteur cerné de tirets ; la rondelle à 11 px
  *   le tournoi                le hub dit l'enjeu et un rapport d'éclaireur ; le bilan, ton parcours en une phrase
@@ -67,7 +68,7 @@ if (DOSSIER) fs.mkdirSync(DOSSIER, { recursive: true });
   const mot = (src.match(/^\s*echec:\s*\['([^']+)'/m) || [])[1] || '';
   exiger('le verdict d\'une mise en échec réussie ne se dit pas « échec »', mot && !/ÉCHEC/i.test(mot), `« ${mot} »`);
   // L'égalité dit à qui elle va et pourquoi : la règle de `gagneAuxTotaux` (à qui joue la rondelle, sinon à qui défend).
-  const egalite = (src.match(/`égalité, \$\{j\.rondelle \? '([^']+)' : '([^']+)'\}/) || []).slice(1);
+  const egalite = (src.match(/`Égalité : elle va à qui \$\{j\.rondelle \? '([^']+)' : '([^']+)'\}/) || []).slice(1);
   exiger('une égalité au dé dit à qui elle va : à qui joue la rondelle, sinon à qui défend',
     egalite.length === 2 && /joue la rondelle/.test(egalite[0]) && /défend/.test(egalite[1]), egalite.length ? egalite.join(' / ') : 'la ligne ne le dit pas');
 }
@@ -116,6 +117,8 @@ async function ouvrir(scene, [saison, ta, tb] = ['1976-77', 'MTL', 'BOS']) {
         }
         window.__scene = null;
       },
+      /* Le but : le même tir, le tireur jette un 6 et le gardien un 1. */
+      but: m => { SCENES.tir(m); const de = m.de, forces = [0.99, 0]; m.de = () => (forces.length ? forces.shift() : de()); },
       /* Le tour adverse : ton tour, prêt à finir ; on regarde ce que dit la ligne pendant le sien. */
       adverse: m => { if (m.tour !== 'A') T.iaTour(m); window.__scene = { ok: true }; },
       /* La feuille : le match joué jusqu'au bout, et un club à un lancer, une mise en échec, un revirement. */
@@ -167,16 +170,44 @@ exiger('la feuille : sept stats côte à côte, et aux étoiles « 1 but », « 
 exiger('la feuille : « Continuer » fait 44 px au moins', !!lf.bouton && Math.min(...lf.bouton) >= 44, lf.bouton ? `${lf.bouton[0]} × ${lf.bouton[1]} px` : 'introuvable');
 
 /* ---------- 6. Le dé se décompose : « dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » ---------- */
-const lireLigne = () => page.evaluate(() => [...(document.querySelector('#tableModal .t-ligne') || { children: [] }).children].map(e => e.innerText.replace(/\s+/g, ' ').trim()));
+// Pendant un jet, [ce que le duel dit au lecteur d'écran, le mot qui suit] ; sinon les deux lignes sous la glace.
+const lireLigne = () => page.evaluate(() => {
+  const d = document.querySelector('#tableModal .t-duel');
+  if (d) return [d.querySelector('.t-duel-totaux').getAttribute('aria-label'), [...d.querySelector('.apres').children].map(e => e.textContent).join(' ').replace(/\s+/g, ' ').trim()];
+  return [...(document.querySelector('#tableModal .t-ligne') || { children: [] }).children].map(e => e.innerText.replace(/\s+/g, ' ').trim());
+});
+/* Le duel tel qu'on le voit : les visages, les totaux et le mot à l'écran, les dés sur la glace, et la part d'un visage qu'un dé couvre. */
+const voirLeDuel = () => page.evaluate(() => {
+  const vus = s => [...document.querySelectorAll(`#tableModal ${s}`)].filter(e => e.checkVisibility({ checkVisibilityCSS: true })), boite = e => e.getBoundingClientRect();
+  const sur = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) / (b.width * b.height);
+  const des = vus('.t-de-glace:not([hidden]) .t-dg').map(boite), tetes = vus('.t-jeton').map(boite);
+  return { visages: vus('.t-duel .t-visage').length, totaux: vus('.t-duel-totaux .roule > span').map(e => e.textContent), mot: vus('.t-duel-mot b').map(e => e.textContent).join(' · '), des: des.length,
+    couvre: Math.max(0, ...des.flatMap(a => tetes.map(b => sur(a, b)))), perdu: vus('.t-tuile').length, coupe: vus('.t-duel :is(b, small)').filter(e => e.scrollWidth > e.clientWidth + 1).length };
+});
 const DECOMPOSE = /dé \d \+ (?:[A-Z]{2} )?\d+(?: [+−] \d+)? = \d+/;
 await ouvrir('tir');
 const st = await page.evaluate(() => window.__scene);
-let lt = [];
+const serre = [];
+let lt = [], roule = null, arrete = null;
 if (st) {
   await page.click(`#tableModal .t-tuile[data-tuile="${st.piece}"]`);
   await page.waitForTimeout(250);
   await page.click('#tableModal [data-geste="tir"]').catch(() => {});
+  roule = await voirLeDuel();
   await page.waitForTimeout(1300);
+  arrete = await voirLeDuel();
+  // Le pire jet tient : deux totaux à deux chiffres et un ajout de plus, du petit téléphone au grand, sans toucher les dés.
+  for (const w of [360, 390, 430]) {
+    await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(150);
+    serre.push(await page.evaluate(() => {
+      const d = document.querySelector('#tableModal .t-duel'); if (!d) return -99;
+      d.querySelectorAll('.t-duel-totaux .roule > span:last-child').forEach(e => { e.textContent = '12'; });
+      d.querySelectorAll('.t-duel-camp small').forEach(e => { e.lastChild.textContent = '+6 DE −3'; });
+      const t = d.querySelector('.t-duel-totaux').getBoundingClientRect(), txt = [...d.querySelectorAll('.t-duel-camp small')].map(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); });
+      return Math.round(Math.min(t.left - txt[0].right, txt[1].left - t.right));
+    }));
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
   lt = await lireLigne();
 }
 await capture('revue-4-de');
@@ -184,6 +215,13 @@ const deux = lt.join(' ').split(' contre ');
 exiger('le dé se décompose des deux côtés : le dé, le nombre de la fiche, le total — le tien et celui d\'en face',
   !!st && deux.length === 2 && DECOMPOSE.test(deux[0]) && DECOMPOSE.test(deux[1]),
   st ? `« ${lt.join(' / ')} »` : 'la scène ne s\'est pas posée');
+
+exiger('pendant que les dés roulent, le duel tait le résultat : « ? » contre « ? », aucune tuile',
+  !!roule && roule.totaux.join('') === '??' && !roule.perdu && !/arrêté|but/i.test(roule.mot), JSON.stringify(roule));
+exiger('les dés arrêtés : deux visages, deux dés sur la glace qui ne couvrent personne, les deux totaux, aucun mot coupé',
+  !!arrete && arrete.visages === 2 && arrete.des === 2 && arrete.couvre < 0.2 && arrete.totaux.every(t => /^\d+$/.test(t)) && arrete.totaux.length === 2 && !arrete.coupe, JSON.stringify(arrete));
+
+exiger('le pire jet tient sur la ligne du duel : « 12 contre 12 » ne touche aucun dé à 360, 390 et 430 px', serre.length === 3 && serre.every(x => x >= 2), serre.join(' · '));
 
 /* ---------- 6 bis. Couché (31 déc. 2026) : la glace élargie, les cinq noms, rien sous le pli, le tableau sans chevauchement ---------- */
 {
@@ -205,6 +243,34 @@ exiger('le dé se décompose des deux côtés : le dé, le nombre de la fiche, l
   await page.setViewportSize({ width: 390, height: 844 });
 }
 
+/* ---------- 6 ter. Un but se regarde (JP, 1er janv. 2027, sur maquette) ---------- */
+for (const [width, height] of [[390, 844], [360, 640], [844, 390], [1366, 768]]) {
+  await page.setViewportSize({ width, height });
+  await ouvrir('but');
+  const s = await page.evaluate(() => window.__scene);
+  await page.click(`#tableModal .t-tuile[data-tuile="${s.piece}"]`);
+  await page.waitForTimeout(250);
+  await page.click('#tableModal [data-geste="tir"]');
+  await page.click('#tableModal .t-suite');
+  const vue = await page.waitForSelector('#tableModal .t-but-carte', { timeout: 4000 }).catch(() => null);
+  await page.waitForTimeout(400);
+  const b = vue && await page.evaluate(() => {
+    const q = x => document.querySelector(`#tableModal ${x}`), c = q('.t-but-carte'), p = q('.t-plateau').getBoundingClientRect(), l = q('.t-lumiere').getBoundingClientRect();
+    return c && { dit: c.innerText.replace(/\s+/g, ' '), visage: !!c.querySelector('.t-visage'), coupe: [...c.querySelectorAll('strong, b, small, em')].filter(e => e.scrollWidth > e.clientWidth + 1).length,
+      tient: c.getBoundingClientRect().bottom <= innerHeight, lumiere: l.width > 0 && l.left >= p.left && l.right <= p.right && l.bottom > p.top && l.top < p.bottom,
+      des: document.querySelectorAll('#tableModal .t-de-glace:not([hidden])').length, loupe: q('.t-glace').classList.contains('t-loupe') };
+  });
+  if (width === 390) await capture('revue-4c-but');
+  exiger(`un but à ${width} × ${height} : la carte dit qui, son compte, l'aide et le pointage ; le filet s'allume à l'écran, rien de coupé`,
+    !!b && /^BUT ! 1 – 0 \S+ mène \S+ Son 1er du match, (sans aide|sur une passe d(e |').+) \d+ contre \d+ devant /.test(b.dit) && b.visage && !b.coupe && b.tient && b.lumiere && !b.des && b.loupe === (width < 1000), JSON.stringify(b));
+  if (width !== 390) continue;
+  await page.click('#tableModal .t-plateau');
+  await page.waitForTimeout(60);
+  const apres = await page.evaluate(() => ({ carte: !!document.querySelector('#tableModal .t-but-carte'), duel: !!document.querySelector('#tableModal .t-duel') }));
+  exiger('toucher la glace devant un but passe tout de suite à la suite, et le duel du tir ne revient pas', !apres.carte && !apres.duel, JSON.stringify(apres));
+}
+await page.setViewportSize({ width: 390, height: 844 });
+
 /* ---------- 7. Le tour adverse parle : qui fait quoi, et son dé ---------- */
 await ouvrir('adverse');
 await page.click('#tableModal .t-finir');
@@ -213,11 +279,11 @@ for (let i = 0; i < 60 && vus.length < 12; i++) {
   await page.waitForTimeout(250);
   const l = await lireLigne();
   if (l.length && !vus.some(x => x[0] === l[0])) vus.push(l);
-  if (l.length && / contre \d+$/.test(l[0]) && !vus.capture) { vus.capture = true; await capture('revue-5-adverse'); }
+  if (l.length && DECOMPOSE.test(l[0]) && !vus.capture) { vus.capture = true; await capture('revue-5-adverse'); }
   if (await page.$('#tableModal .tb-tour.mien') && i > 4) break;
 }
-const parle = vus.filter(([h, b]) => /^[A-ZÀ-Ý][\p{L}'’-]+ .+ : \d+(?: contre \d+|, il faut \d+)$/u.test(h) && DECOMPOSE.test(b || ''));
-exiger('le tour adverse dit chaque geste : « Huselius frappe Murray : 9 contre 6 », puis son dé décomposé',
+const parle = vus.filter(([h, b]) => /^[A-ZÀ-Ý][\p{L}'’ .-]* : /u.test(h) && DECOMPOSE.test(h) && / (?:contre [^:]+ : dé \d|· il faut \d)/.test(h) && b);
+exiger('le tour adverse montre chaque jet : le duel, ses deux dés décomposés, puis ce qui arrive',
   parle.length >= 1, (parle.length ? parle : vus).slice(0, 3).map(x => x.join(' / ')).join(' · ') || 'rien lu');
 
 /* ---------- 8. Les camps : Tampa contre Los Angeles 1997-98, deux anneaux pâles ---------- */
