@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Un but de Sur table se regarde (1er janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. Un but était une mince bande au texte pâle sur la couleur du club ; pour le tien, le bas de l'écran disait « rien à jouer » sous tes cinq. Il tient maintenant deux secondes : la glace reste comme au moment du tir, la lumière rouge s'allume derrière le filet, la vue y va au téléphone et à la tablette, et la carte du buteur prend le panneau (son visage, son compte du match, qui l'a servi, les deux totaux, le pointage). Toucher la glace passe à la suite sans accélérer le reste du tour ; en accéléré, un but reste une seconde au moins. Le mot du sifflet raccourcit d'autant. Aucune règle ne lit `m.dernierBut.passeur` ni `jet`.
+
 ### Les gestes de Sur glace qui se reconnaissent (1er janv. 2027)
 
 JP : *Plus d'animation, plus réalistes et lisibles*. Dans Nouveau, la mise en échec, le coup reçu, l'arrêt brusque, la fatigue et la déception se dessinaient presque comme un joueur qui attend, parce que la penche du corps était plafonnée à 12 degrés et que le bâton restait sur la glace. Le corps entier fait maintenant le geste (`gesteDuCorps`, js/glace-corps.js) : il penche jusqu'à 26 degrés, il part devant ses patins, et le manche monte en travers. Celui qui encaisse part du côté où le coup l'envoie et lâche une main. À l'arrêt, le corps se tourne en travers de son erre. Les jambes se tassent sous le corps qui descend ; avant, le chandail les coupait. Mesuré en silhouette contre le repos, au pire des huit directions : déçu de 156 à 535 pixels, à bout de souffle de 211 à 563, mise en échec de 293 à 542, arrêt de 365 à 696, coup reçu de 478 à 1271. Rien que de l'image : le moteur ne bouge pas.
@@ -23,6 +27,10 @@ Les adjoints ne changeaient rien : 91 victoires sur 128 avec eux comme sans eux.
 **Une histoire, c'est une saison, pas un soir (1er janv. 2027).** JP : *Le 83 histoires de joueurs, on peut sûrement en trouver plusieurs par équipe par an*. Premier essai jeté : le plus gros match de chacun, 13 584 exploits tirés des feuilles de match. JP : *varier plus que ça, les prolongations, c'est juste cool si c'est genre Cole Caufield qui en score une chiée* ; *ce qui ressort dans les journaux, qui a créé des surnoms ou qui a été une storyline pour vrai* ; *ou qui statistiquement est visible même si pas vu par les médias*. Deux sources donc. Ce qui se racontait, écrit à la main avec sa source (js/passifs-histoires.js). Et les tendances (scripts/build_histoires.mjs) : chaque but depuis 1970-71, et pour chacun le compte comparé au hasard, loi binomiale ou de Poisson. Un compte trop ordinaire ne sort pas : 13 % des clubs-saisons n'en ont aucune, et c'est voulu.
 
 **Le moment vrai, l'effet de son style.** JP, sur carte. Une tendance garde la force et la fréquence d'un passif ordinaire ; les histoires écrites à la main et les légendes restent plus fortes.
+
+### Le duel d'un jet se montre, avec ses deux dés (1er janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. Sur table, le moment du dé était le plus mal servi du match : le dé se posait sur le gardien qu'on visait, celui d'en face ne se voyait pas, le compte était une ligne d'arithmétique, et les tuiles disaient « perdu » pendant que le dé roulait encore. Chaque club a maintenant son dé, sur une case libre à côté de son joueur ; le duel prend la place de la ligne et des tuiles : les deux visages, les deux dés, ce que la fiche ajoute, les deux totaux, puis ce qui arrive en mots. Rien ne sort avant l'arrêt des dés. « Accepter : ton tour finit » mentait quand le gardien laissait un retour : la phrase le dit. Un contact à égalité disait « elle va à qui défend : réussi » : il dit « poussé ». Le moteur nomme la pièce d'en face dans le duel (`contre`), aucune règle ne la lit. Le tour adverse prend la même vue ; son jet reste 1,3 s au lieu de 0,8, le temps de lire, et toucher la glace l'accélère toujours.
 
 ### Les onglets pendant le tournoi Sur table (31 déc. 2026)
 
