@@ -6642,6 +6642,10 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 .ps-ligne b { font: 800 var(--t-4)/1.1 var(--display); }
 .ps-ligne small { font-size: var(--t-2); color: var(--encre-2); }
 .ps-direct { display: flex; align-items: center; gap: var(--esp-2); min-height: 40px; margin: 4px 0 0; padding: 3px var(--esp-2); border-radius: var(--r-1); font: 600 var(--t-2)/1.2 var(--display); color: var(--carte-encre); background: linear-gradient(var(--carte-dos), var(--carte-dos-2)); box-shadow: inset 4px 0 0 var(--or); }
+/* Le temps d'un passif, ta carte se resserre : les deux tiennent sous la glace sans la pousser. */
+.pm-grande:has(+ .ps-direct) { min-height: 62px; padding-block: 4px; }
+.pm-grande:has(+ .ps-direct) .pm-vis { width: 44px; height: 44px; }
+.pm-grande:has(+ .ps-direct) div > span { -webkit-line-clamp: 1; line-clamp: 1; }
 .ps-direct.eux { box-shadow: inset 4px 0 0 var(--encre-3); }
 .ps-direct .pm-vis { width: 32px; height: 32px; }
 .ps-direct > span:last-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
