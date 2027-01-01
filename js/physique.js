@@ -34,6 +34,7 @@
  */
 import { facteurPunitionsEpoque } from './sim.js';
 import { poserLesTraits } from './glace-traits.js';
+import { suiviDesPassifs, suivreLesPassifs, miseEnJeuVue, avecPassif, finDuPassif } from './glace-passifs.js';
 import { generateur, gauss, entierDeGraine, borne as clamp, adverse as autre, surLaLigne, surCent } from './util.js';
 
 const PIED = 0.3048;
@@ -576,7 +577,7 @@ export const sniperDe = c => clamp((clamp(c, 1, 20) - SNIPER.debut) / (SNIPER.pl
  * générale (le niveau), Tir, Jeu, Défense, Robustesse, et le poids de la LNH. Sans cote (un joueur qui a peu joué),
  * un patineur ordinaire (10).
  */
-export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, main = 'G', pim = null, finition = null, creation = null, gabarit = null, coups = null, avantage = null, desavantage = null, fo = null, so = null, traits = [] } = {}) {
+export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 10, robustesse = 10, poidsLb = null, main = 'G', pim = null, finition = null, creation = null, gabarit = null, coups = null, avantage = null, desavantage = null, fo = null, so = null, traits = [], passif = null } = {}) {
   // DES JOUEURS DIFFÉRENCIÉS (JP, 16 déc. 2026, sur carte : *le patin et les mains*) : entre un 4 et un 20, la pointe va de
   // 32 à 38 km/h (`PATIN.ecart`, autour de la cote `PATIN.milieu`), le départ s'écarte du double (`PATIN.ecartDepart`), et
   // le lancer de 15 % de moins à 25 % de plus (`BATON.ecartTir`). Avant : 37 à 40 km/h, le lancer de −12 % à +20 %.
@@ -617,6 +618,7 @@ export function parametresDuPatineur({ cote = 10, tir = 10, jeu = 10, defense = 
     robuste: clamp(robustesse, 1, 20) / 20,          // la bagarre : sa Robustesse sur 20 (le lot 4)
     pim: pim == null ? null : Math.max(0, pim),      // … et ses vraies minutes de punition par match à la LNH, si le shard les a
     cotes: { tir: clamp(tir, 1, 20), jeu: clamp(jeu, 1, 20), defense: clamp(defense, 1, 20), dn: clamp(desavantage ?? 10, 1, 20) },   // l'IA (js/glace-ia.js) : le placement selon les cotes (le lot 5) ; le moteur ne la lit pas
+    ...(passif ? { passif } : {}),   // js/glace-passifs.js : ce qui le rend meilleur, un moment
   }, traits);
 }
 /*
@@ -641,12 +643,12 @@ export const AIDE = { facile: { passe: 0.4, baton: 0.3, temps: 2, pres: 1.6, lib
 /* Le joueur que tient une main humaine. */
 const tienne = (etat, s) => etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
 export const aideA = (etat, s) => (etat.aide && etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id ? etat.aide : AIDE.difficile);
-export function parametresDuGardien({ arrets: cote = 10, droite = false, traits = [] } = {}) {
+export function parametresDuGardien({ arrets: cote = 10, droite = false, traits = [], passif = null } = {}) {
   const arrets = 10 + GARDIEN.pese * (cote - 10);
   // `controle` : la part de ses rebonds qu'il envoie au coin, et sa chance au harpon, de sa cote Arrêts.
   const engage = clamp(1 - GARDIEN.cote * (cote > 10 ? GARDIEN.peseFeinte : 1) * (cote - 10), 0.5, 1.5);   // un gardien ordinaire s'engage trop et se laisse emporter, un grand moins
   return poserLesTraits({ reaction: GARDIEN.reaction - 0.004 * (arrets - 10), demi: GARDIEN.demi + 0.005 * (arrets - 10), vMax: GARDIEN.vMax, traverse: GARDIEN.surPasse + GARDIEN.surPasseCote * (cote - 10), controle: 0.25 + 0.025 * arrets, harpon: GARDIEN.harpon.chance + GARDIEN.harpon.parArret * arrets,
-    defi: GARDIEN.defi.sortie * engage, mord: engage, suivi: GARDIEN.suivi / clamp(1 - GARDIEN.cote * (arrets - 10), 0.5, 1.5), main: droite ? 1 : -1 }, traits);   // `main` : la main de sa mitaine, −1 la gauche (presque tous), 1 la droite (data/mitaines.js)
+    defi: GARDIEN.defi.sortie * engage, mord: engage, suivi: GARDIEN.suivi / clamp(1 - GARDIEN.cote * (arrets - 10), 0.5, 1.5), main: droite ? 1 : -1, ...(passif ? { passif } : {}) }, traits);   // `main` : la main de sa mitaine, −1 la gauche (presque tous), 1 la droite (data/mitaines.js)
 }
 /* Ce que la rondelle touche du gardien `Gd` : la jambière en bas, le tronc dans l'axe, sinon sa mitaine ou son bouclier, selon la main qui attrape. */
 export function partTouchee(Gd, R) {
@@ -702,7 +704,7 @@ export function nouvelleGlace(graine = 'glace') {
  * unités d'avantage (5 joueurs) et de désavantage (4), par les ids du club. `humain` : 'A' (toi),
  * ou null (deux IA, pour mesurer). `ia` : la fonction de js/glace-ia.js. `regles` : { horsjeu, degagement }.
  */
-export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, prolongation = MATCH.prolongation, humain = 'A', humains = null, ia = null, regles = {}, series = false, difficulte = 'normal' } = {}) {
+export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, prolongation = MATCH.prolongation, humain = 'A', humains = null, ia = null, regles = {}, series = false, difficulte = 'normal', passifs = true } = {}) {
   const quiJoue = humains || (humain ? [humain] : []);
   const etat = {
     mode: 'match', graine, de: generateur(graine), t: 0, reste: 0, ia, humains: quiJoue, aide: AIDE[difficulte] || AIDE.normal, controles: { A: null, B: null }, changeTenu: {}, changeT: {}, ligneTenue: {},
@@ -715,7 +717,7 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
       periode: 1, duree: periode, reste: periode, dureeOT: prolongation, prolongation: false, series: !!series, fini: false, vainqueur: null,
       pointage: { A: 0, B: 0 }, refuses: { A: 0, B: 0 }, tirs: { A: 0, B: 0 }, echecs: { A: 0, B: 0 }, renverses: { A: 0, B: 0 }, vols: { A: 0, B: 0 }, mej: { A: 0, B: 0 }, pim: { A: 0, B: 0 }, blocs: { A: 0, B: 0 },
       penalites: [], enAttente: null, horsJeuDiffere: null, fusillade: null, ronde: null, tirDePunition: null, journal: [], touches: { A: [], B: [] }, etoiles: [],
-      bagarre: null, bagarres: [],
+      bagarre: null, bagarres: [], passifs: passifs ? suiviDesPassifs() : null,
     },
   };
   const f = DIFFICULTES[difficulte] || 1;
@@ -770,8 +772,10 @@ const situationDe = (etat, eq) => { const n = penalisesDe(etat, eq), m = penalis
  */
 function enSituation(s, situ) {
   if (s.p !== s.pSitu) { s.pBase = s.p; s.situ = null; s.an = s.p.an ?? 1; s.dn = s.p.dn ?? 1; }
-  if (s.situ === situ) return;
-  const b = s.pBase;
+  const plus = !!(s.passifActif && s.pBase.passif);   // son passif est allumé (js/glace-passifs.js)
+  if (s.situ === situ && !!s.avecPassif === plus) return;
+  const b = plus ? avecPassif(s.pBase) : s.pBase;
+  s.avecPassif = plus;
   s.p = situ === 'an' ? { ...b, precision: b.precision / s.an, passe: b.passe / s.an } : situ === 'dn' ? { ...b, defense: b.defense * s.dn } : b;
   s.pSitu = s.p; s.situ = situ;
 }
@@ -828,6 +832,7 @@ export function changerDeGardien(etat, eq) {
   const E = etat.equipes[eq], Gd = gardienDe(etat, eq);
   if (!etat.match || !E.auxiliaire || bancFerme(etat, eq)) return false;
   const banc = E.auxiliaire;
+  finDuPassif(etat, eq);
   E.auxiliaire = { nom: Gd.nom, visage: Gd.visage, numero: Gd.numero, allure: Gd.allure, p: Gd.p, arrets: Gd.arrets, contre: Gd.contre || 0 };
   Object.assign(Gd, { nom: banc.nom, visage: banc.visage, numero: banc.numero, allure: banc.allure, p: banc.p, arrets: banc.arrets, contre: banc.contre });
   E.releve = true;
@@ -3037,6 +3042,7 @@ export function seReplacer(etat) {
   return rendus;
 }
 function placerMiseEnJeu(etat, point, arret = etat.mej) {
+  miseEnJeuVue(etat, point.x, BLEUE);
   for (const Gd of etat.gardiens) if (Gd.retour || rentreAuFilet(etat, Gd, point)) { Gd.retire = false; Gd.retour = false; }
   let fautif = arret?.fautif;
   if (etat.match && !etat.match.ronde) for (const eq of ['A', 'B']) {
@@ -3457,6 +3463,7 @@ function pas(etat, entrees, ev, aveugles) {
     for (const s of etat.patineurs) if (!s.surGlace && !s.boxe) { s.jambes = Math.min(100, s.jambes + JAMBES.repos * PAS); s.souffle = s.jambes; s.aBout = false; }
     if (M.reste <= 0) { M.reste = 0; finDePeriode(etat, ev); return; }
   }
+  if (M && M.passifs && etat.enJeu && !M.ronde && !M.fusillade && (etat.tic & 31) === 0) suivreLesPassifs(etat, 32 * PAS, situationDe, ev);
   if (M) for (const s of etat.patineurs) enSituation(s, situationDe(etat, s.equipe));
   if (M && M.ronde) {
     M.ronde.reste -= PAS;

@@ -54,7 +54,7 @@ const ficheVierge = () => ({ V: 0, D: 0, BP: 0, BC: 0, PTS: 0, PJ: 0 });
  * Joue tout le tournoi SAUF tes matchs, qui restent à jouer sur table. Rend
  * la structure ; l'écran la révèle journée par journée.
  */
-export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null, { avecFil = true } = {}) {
+export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null, { avecFil = true, passifs = true } = {}) {
   const journees = calendrierRondRobin(clubs.length).map((matchs, j) =>
     matchs.map(([a, b], k) => ({ a, b, j, k, graine: `${graine}-j${j}-${k}`, r: null })));
   return {
@@ -80,6 +80,8 @@ export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null,
      * 1-1) ; et jusqu'à la fin, ni dé du fil, ni absents, ni choix entre deux matchs. `check_longueur`.
      */
     avecFil: !!avecFil,
+    // Les passifs des joueurs (js/passifs.js ; 1er janv. 2027) : de même, un tournoi commencé avant eux se finit sans eux.
+    passifs: !!passifs,
   };
 }
 
@@ -252,7 +254,7 @@ function appliquerFil(T, mt, moi = 0) {
 function jouerAuto(T, match, compte = true) {
   const A = surTable(T, match.a, 'A');
   const B = surTable(T, match.b, 'B');
-  match.r = jouerMatchAuto(A, B, match.graine, { periodes: T.periodes, tours: T.tours, fil: T.avecFil });
+  match.r = jouerMatchAuto(A, B, match.graine, { periodes: T.periodes, tours: T.tours, fil: T.avecFil, passifs: T.passifs });
   appliquerFil(T, match);
   // CE MATCH SE REJOUE : même graine, mêmes clubs, même résultat. C'est ce
   // qui permet à la sauvegarde de ne porter QUE tes matchs (voir la reprise
@@ -516,6 +518,7 @@ export function etatDuTournoi(T) {
     choix: Object.fromEntries(T.fil.choix),
     // Un tournoi d'avant le fil le reste d'une reprise à l'autre.
     ...(T.avecFil ? {} : { sansFil: true }),
+    ...(T.passifs ? { passifs: true } : {}),
   };
 }
 
@@ -532,7 +535,7 @@ export function relireTournoi(etat, clubs) {
    * fil), ou marquée `sansFil`, est un tournoi qui se finit avec ses anciennes règles.
    */
   const avecFil = !etat.sansFil && !!etat.tours && !!etat.choix;
-  const T = nouveauTournoi(clubs, etat.graine, etat.periodes, etat.tours || TOURS_PAR_PERIODE, { avecFil });
+  const T = nouveauTournoi(clubs, etat.graine, etat.periodes, etat.tours || TOURS_PAR_PERIODE, { avecFil, passifs: !!etat.passifs });
   // La table clé -> joueur de chaque club : c'est elle qui rend leurs objets
   // aux feuilles, et son échec qui refuse la reprise.
   const parCle = clubs.map(c => {
@@ -966,7 +969,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const B = surTable(T, advI, 'B');
     const serie = !!T.series;
     ouvrirTable({
-      A, B, graine: mt.graine, ctx, periodes: T.periodes, tours: T.tours, avecFil: T.avecFil,
+      A, B, graine: mt.graine, ctx, periodes: T.periodes, tours: T.tours, avecFil: T.avecFil, passifs: T.passifs,
       titre: serie ? (T.series.ronde === 0 ? 'Demi-finale' : 'Finale') : `Journée ${mt.j + 1}`,
       sousTitre: `${T.clubs[MOI].nom} contre ${T.clubs[advI].nom}`,
       onTermine: r => {

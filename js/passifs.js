@@ -15,7 +15,7 @@
 import { badgesDe, joueursDeLaSaison, getPlayerKey } from './sim.js';
 import { getTraits, TRAITS } from './traits.js';
 import { ageAtSeason } from './ratings.js';
-import { estD, virgule, pct3 } from './util.js';
+import { estD, virgule, pct3, deNom, nomCourt } from './util.js';
 import { HISTOIRES, SURNOMS } from './passifs-histoires.js';
 
 /* QUAND : le moment, en clair, et combien de fois par match il vient à un club (mesuré, scripts/mesure_passifs.mjs) : un moment rare part plus souvent. */
@@ -316,4 +316,59 @@ export function passifDe(p) {
   if (t) return poser({ nom: S ? S[0] : t[3], quand: t[1], fait: t[2] }, { trait: t[0], dit: S ? `Son surnom. ${pourquoi}.` : `${pourquoi}.`, source: S ? S[1] : null, legende: true, taux: TAUX_LEGENDE });
   const [x, r] = CATEGORIES[cat].map(y => { const [val, , ok] = STATS[y.stat], v = !ok || ok(p) ? val(p) : null; return [y, v == null ? -1 : rang(R, cat, y.stat, v)]; }).reduce((a, b) => (b[1] > a[1] ? b : a));
   return poser(S ? { ...x, nom: S[0] } : x, { stat: x.stat, categorie: cat, rang: r, dit: `${STATS[x.stat][1](p).replace(/^./, l => l.toUpperCase())} : ${PLUS[x.stat] || 'plus que'} ${Math.min(99, Math.max(50, Math.round(100 * r)))} % ${SIENS[cat.slice(2)]} en ${p.s}.`, source: S ? S[1] : null });
+}
+
+/*
+ * DANS LES AUTRES MODES (JP, 1er janv. 2027 : *Adapter ces traits aussi dans les autres modes* ; sur carte : *Ils jouent, sauf au 82-0*). Le même
+ * passif, le même moment ; ce qu'il fait se range en six genres, que Sur table (js/table.js) et Sur glace (js/glace-passifs.js) savent jouer. Le 82-0
+ * n'y joue rien : un but marqué ou préparé dans son moment porte son nom (`passifsDesButs`).
+ */
+const GENRES = { tir: ['tir', 'echappee', 'forte'], passe: ['passe', 'plus'], echec: ['coup', 'punition'], defense: ['moins', 'ombre', 'surveille', 'mur', 'bulle', 'calme'], souffle: ['jambes', 'club', 'elan'] };
+export const genreDuPassif = (x, gardien = false) => { const g = Object.keys(GENRES).find(k => GENRES[k].includes(x.fait)); return gardien && g === 'defense' ? 'arret' : g; };
+/* Le moment, sans parler de cartes ; et ce que le passif fait dans un mode, sur sa fiche. */
+export const momentDit = x => (x.quand === 'rate' ? 'Après un tir arrêté' : MOMENTS[x.quand].dit);
+export function texteDuMode(x, gardien, surTable) {
+  const g = genreDuPassif(x, gardien);
+  if (surTable) return `${momentDit(x)} : ${g === 'souffle' ? '+2 de souffle aux siens' : `+2 à ${{ tir: 'son tir', passe: 'sa passe', echec: 'sa mise en échec', defense: 'sa défense', arret: 'son arrêt' }[g]}`}, une fois par match.`;
+  return `${momentDit(x)}${g === 'tir' ? ' : s\'il marque, son but porte ce nom' : g === 'passe' ? ' : s\'il fait la passe, le but porte ce nom' : ''}.`;
+}
+
+/*
+ * LES PASSIFS DES BUTS D'UN MATCH (le 82-0) : Map but -> { p, x }. Lu sur la feuille, après coup : aucun dé, aucun résultat ne bouge. Le marqueur d'abord,
+ * puis ses passeurs ; un joueur, une fois par match. Ce que la feuille ne dit pas (une mise en jeu, leur gros trio) ne nomme personne.
+ */
+const POUR_LE_BUT = ['tir', 'echappee', 'forte', 'plus'], POUR_LA_PASSE = ['passe', 'plus', 'forte'];
+const avant = (l, t, min) => (l || []).filter(x => x.instant < t && x.instant >= t - min);
+function momentsDuBut(f, b, buts) {
+  const t = b.instant, c = b.cote, deja = buts.filter(x => x.instant < t), e = deja.reduce((n, x) => n + (x.cote === c ? 1 : -1), 0), dernier = deja[deja.length - 1];
+  const tirs = (quel, min) => avant(f.lancers, t, min).filter(x => x.cote === quel).length, autre = c === 'A' ? 'B' : 'A', m = new Set([e > 0 ? 'mene' : e < 0 ? 'traine' : 'egal']);
+  if (b.an) m.add('avantage');
+  if (b.dn) m.add('desavantage');
+  if (Math.abs(e) <= 1 && t >= 55) m.add('fin');
+  if (t >= 20 && t < 60 && t % 20 < 3) m.add('entracte');
+  if (dernier && t - dernier.instant < 3) m.add(dernier.cote === c ? 'clou' : 'apres');
+  if (avant(f.blessures, t, 5).some(x => x.cote === c) || avant(deja, t, 5).filter(x => x.cote !== c).length >= 2) m.add('coupdur');
+  if (avant(f.physique, t, 2).some(x => x.type !== 'bloc')) m.add('brasse');
+  if ((f.lancers || []).length) {
+    if (tirs(autre, 5) >= 5 && tirs(c, 5) <= 1) m.add('domine');
+    if (t >= 6 && !tirs(c, 6)) m.add('sanstir');
+    if (tirs(c, 0.5)) m.add('rate');
+  }
+  return m;
+}
+/** Ce nom, en mots, sous le but : « Le canon », le passif de MacInnis, en avantage. Le but peut être à l'autre club : rien n'y dit « tu ». */
+const AU_BUT = { mene: 'en avance', domine: 'quand son club est dominé', sanstir: 'après six minutes sans un tir', apres: 'tout de suite après leur but', clou: 'tout de suite après un autre but' };
+const minuscule = mot => (mot[0].toLowerCase() + mot.slice(1)).replace(/^à /, 'à\u00a0');
+export const motDuPassif = ({ p, x }) => `« ${x.nom} », le passif ${deNom(nomCourt(p.n))}, ${AU_BUT[x.quand] || minuscule(momentDit(x))}`;
+export function passifsDesButs(f) {
+  const buts = (f.buts || []).filter(b => b.marqueur && !b.fusillade).sort((a, b) => a.instant - b.instant), out = new Map(), vus = new Set();
+  for (const b of buts) {
+    const M = momentsDuBut(f, b, buts);
+    for (const p of [b.marqueur, ...(b.passeurs || [])]) {
+      const x = passifDe(p);
+      if (!x || vus.has(p) || !M.has(x.quand) || !(p === b.marqueur ? POUR_LE_BUT : POUR_LA_PASSE).includes(x.fait)) continue;
+      vus.add(p); out.set(b, { p, x }); break;
+    }
+  }
+  return out;
 }

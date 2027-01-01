@@ -27,6 +27,7 @@ import { periodeDe, BAGARRE_JAMBES, ELAN_DUREE } from './sim.js';
 import { tempsRestant, NOM_PERIODE, profil, motDeBlessure } from './recit.js';
 import { commentateur, nomDeMicro } from './commentaire.js';
 import { causeDuBut } from './causes.js';
+import { passifsDesButs, motDuPassif } from './passifs.js';
 import { jouerSon } from './sons.js';
 import { troisEtoiles } from './entracte.js';
 import { poserLePointage, motDePeriode, onglets as barreDOnglets, comparer, parPeriode, etoiles, titreDeFin, bascule } from './pointage.js';
@@ -218,10 +219,11 @@ export const pastilles = w => `<span class="live-pastilles">${'●'.repeat(w)}${
  * touche. Rien ne s'y décide : la feuille est jouée. Le Rogue s'en sert pour ses gros matchs (le rival, une affiche, une
  * élite avec son enjeu, les séries) depuis le 25 nov. 2026, où son match est revenu au direct (js/run-jeu.js).
  */
-export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null, reprises = null, tireurs = false, aSurveiller = '' }) {
+export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', etat: etatTexte = '', tally = null, graine = 1, avant = new Map(), apres = '', ctx, onTermine, pauses = null, sansSortie = false, passeFerme = false, moteur = null, reprises = null, tireurs = false, aSurveiller = '', passifs = false }) {
   const modal = document.getElementById('liveModal');
   if (!modal || !f) { onTermine(); return; }
   const $ = id => modal.querySelector(id);
+  const sesPassifs = passifs ? passifsDesButs(f) : new Map();   // le 82-0 : le nom du passif sous le but (js/passifs.js)
   const board = $('.live-board'), feed = $('.live-feed'),
     controls = $('.live-controls'), etat = $('.live-etat'), sous = $('.live-sous'), titreFin = $('.live-titre'), rond = $('.live-pause');
 
@@ -475,7 +477,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
         r: tempsDeJeu(b.instant), tard: b.instant >= 56 && b.instant < 60, ot: b.instant >= 60,
       });
       ligne(`but but-eq ${e.cote === 'A' ? 'a' : 'b'}${b.gagnant ? ' gagnant' : ''}`, `<span class="live-tps">${tempsDeJeu(b.instant)}</span>${ctx.logo(equipe(e.cote).tag, 15, equipe(e.cote))}
-        <span><b class="live-but-mot">BUT${b.an ? ' · AN' : b.dn ? ' · DN' : ''}</b> <b>${nomLie(b.marqueur, e.cote)}</b> <span class="live-xe">(${ord(nG)} but)</span>${aides} <span class="live-score">${gA}-${gB}</span> <span class="live-micro">${micro}</span>${(c => (c ? ` <span class="live-cause">Décisif : ${ctx.esc(c)}.</span>` : ''))(causeDuBut(b))}</span>`, couleurs(e.cote));
+        <span><b class="live-but-mot">BUT${b.an ? ' · AN' : b.dn ? ' · DN' : ''}</b> <b>${nomLie(b.marqueur, e.cote)}</b> <span class="live-xe">(${ord(nG)} but)</span>${aides} <span class="live-score">${gA}-${gB}</span> <span class="live-micro">${micro}</span>${(c => (c ? ` <span class="live-cause">Décisif : ${ctx.esc(c)}.</span>` : ''))(causeDuBut(b))}${sesPassifs.has(b) ? ` <span class="live-cause">${ctx.esc(motDuPassif(sesPassifs.get(b)))}.</span>` : ''}</span>`, couleurs(e.cote));
       majBoard();
       // La sirène pour ton but (ou pour tous, entre deux clubs qui ne sont pas le tien) ; leur but tombe à plat.
       son(equipe(e.cote).isPlayer || !(A.isPlayer || B.isPlayer) ? 'but' : 'rate');

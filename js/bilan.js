@@ -11,6 +11,7 @@
  */
 
 import { SLOTS, getPlayerKey, creerSeries, jouerMatchSeries, jouerSeriesVues, tirsTotal, periodeDe, compterFeuilles, SITUATIONS } from './sim.js';
+import { passifsDesButs, motDuPassif } from './passifs.js';
 import { causesDuMatch, causeDuBut, causesDeSaison } from './causes.js';
 import { glaceDuMatchHtml } from './glace.js';
 import { recitDeBut, recitDeSerie, tempsRestant, NOM_PERIODE, conseilDuBilan, ceQuiADecide, filsDeSaison, FIL_MARQUANT, motDeBlessure } from './recit.js';
@@ -1425,7 +1426,8 @@ function saillantsHtml(f, A, B, pm, court = false) {
  * la feuille) dans les vues de la scène du résultat (JP, 25 nov. 2026 : *je m'ennuie de l'ancien moteur de match, avec stats
  * super détaillées*). `lien(p, t, html)` : ce qu'un nom devient (sans lui, le bouton qui ouvre sa fiche).
  */
-export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titre = '', pied = '', fiche = null, jour = null, apres = '', lien = null, court = false, premierClub = A }) {
+export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titre = '', pied = '', fiche = null, jour = null, apres = '', lien = null, court = false, premierClub = A, passifs = false }) {
+  const sesPassifs = passifs ? passifsDesButs(f) : new Map();   // le 82-0 (js/passifs.js) : le nom, jamais le résultat
   const nomLie = (p, t, html = null) => (lien ? lien(p, t, html ?? formatName(p.n)) : lienJoueur(p, t, mode, html));
   const tirsA = tirsTotal(f, 'A'), tirsB = tirsTotal(f, 'B');
   const compte = new Map();
@@ -1512,6 +1514,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
         <span class="som-qui"><span class="rond-visage som-visage" aria-hidden="true">${headshotHtml(b.marqueur)}</span>${situation}${lien(b.marqueur)} <span class="som-xe">(${ord(r.g)})</span> ${aides}${court ? '' : pointage}</span>${court ? pointage : ''}
         <span class="som-recit som-extra">${esc(recitUnique(b))}</span>
         ${(c => (c ? `<span class="som-cause som-extra">Décisif : ${esc(c)}.</span>` : ''))(causeDuBut(b))}
+        ${sesPassifs.has(b) ? `<span class="som-cause som-extra">${esc(motDuPassif(sesPassifs.get(b)))}.</span>` : ''}
       </div>`;
     };
     const periode = liste => `<div class="som-per">
@@ -1614,7 +1617,7 @@ export function sommaireHtml({ f, A, B, mode = 'series', avant = new Map(), titr
   return { enTete, corps, parts };
 }
 function sommaireDeMatch({ boutons = '', onFerme = null, genre = 'sommaire-match', ...match }) {
-  const { enTete, corps } = sommaireHtml(match);
+  const { enTete, corps } = sommaireHtml({ ...match, passifs: true });
   // AU BUREAU, UNE PAGE DU CLUB (1.0, R3) ; ailleurs (le bilan, le calendrier de la Ligue), la fenêtre.
   const hub = hubActif();
   if (hub && hub.ouvrirPage && document.body.dataset.zone === 'hub') {

@@ -37,7 +37,7 @@ import {
   ciblesDejouerDe, duelFeinte, dejouer, appliquerDejouer,
   receptionPossible, tirerSurReception,
   repreneursDe, reprendreRetour, duelReprise, devieursDe, duelDevie, devier, appliquerDevie,
-  relancer, activer, finirTour, iaTour, iaGeste, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau, chanceQuiCoupe, soutiensDe, issuesDe, fragiliteDe,
+  relancer, activer, finirTour, iaTour, iaGeste, passifDeLaPiece, resultatDe, gagnantDuMatch, changerUnite, reglesDuPlateau, chanceQuiCoupe, soutiensDe, issuesDe, fragiliteDe,
   patinLibre, actionLibre, souffleMax, etatSouffle, couvreurs, pressionDe, porteeDe,
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
   bataillePossible, modBataille, appliquerBataille, enJeu,
@@ -45,6 +45,7 @@ import {
 } from './table.js';
 import { archetypeKey, ARCHETYPES } from './ratings.js';
 import { TRAITS } from './traits.js';
+import { momentDit, texteDuMode } from './passifs.js';
 import { jouerSon, sonsActifs } from './sons.js';
 import { ouvrirChoix } from './gerant.js';
 import { pointage, motDePeriode, onglets, comparer, etoiles, titreDeFin, bascule, porte } from './pointage.js';
@@ -90,7 +91,7 @@ export function rondelleVue(m, pilote = null) {
  * haut) et `B` l'adversaire ; `onTermine(resultat)` reçoit la feuille à la
  * fin. Le tournoi s'en sert pour chacun de tes matchs.
  */
-export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES, tours, avecFil = false }) {
+export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES, tours, avecFil = false, passifs = true }) {
   const modal = document.getElementById('tableModal');
   if (!modal) { onTermine(null); return; }
   const $ = s => modal.querySelector(s);
@@ -109,7 +110,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    */
   const niveau = ctx.niveau ? ctx.niveau() : 'PRO';
   // `avecFil` (V38) : un match du tournoi jette le dé du fil (la blessure, la mort) ; une exhibition, jamais.
-  const m = nouveauMatch(A, B, graine, { recrue: niveau === 'RECRUE' ? 'B' : null, periodes, ...(tours ? { tours } : {}), fil: avecFil });
+  const m = nouveauMatch(A, B, graine, { recrue: niveau === 'RECRUE' ? 'B' : null, periodes, ...(tours ? { tours } : {}), fil: avecFil, passifs });
   // LA COUTURE DES ESSAIS (S75b) : `smoke_table` amène un match jusqu'aux tirs de barrage avant
   // de l'ouvrir, pour vérifier qu'ils se VOIENT. Le jeu ne la passe jamais.
   if (typeof ctx.preparer === 'function') ctx.preparer(m);
@@ -888,10 +889,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   }
   /* Ce que le dé dit, en mots, dans la ligne sous la glace : qui contre qui, le geste, et le verdict. */
   function motsDuDe(d) {
+    const passifs = [d.jet.passif, d.jet.contre].filter(Boolean).map(y => `${nomCourt(y.piece.p)}, « ${y.x.nom} » +2 · `).join('');   // un passif a joué (js/table.js) : son nom, devant
     const j = d.jet, moi = d.cote === 'A';
     const mots = j.mots || [], brut = j.brut || [];
     const face = j.opp ? `contre ${moi ? '' : 'toi : '}${partDuDe(j.de2, j.mod2, mots[1], brut[1])}` : `· il faut ${j.rondelle ? j.total2 : j.total2 + 1}`;
-    return { calcul: `${moi ? 'Toi' : B.tag} : ${partDuDe(j.de, j.mod, mots[0], brut[0])} ${face}`, total: j.opp ? `${j.total} contre ${j.total2}` : `${j.total}, il faut ${j.rondelle ? j.total2 : j.total2 + 1}`, mot: `${MOT_JET[j.quoi] || 'Jet'}${j.relance ? ' relancé' : ''} · ${motDuJet(j, moi)}`, bon: moi ? j.reussi : !j.reussi };
+    return { passifs, calcul: `${moi ? 'Toi' : B.tag} : ${partDuDe(j.de, j.mod, mots[0], brut[0])} ${face}`, total: j.opp ? `${j.total} contre ${j.total2}` : `${j.total}, il faut ${j.rondelle ? j.total2 : j.total2 + 1}`, mot: `${MOT_JET[j.quoi] || 'Jet'}${j.relance ? ' relancé' : ''} · ${motDuJet(j, moi)}`, bon: moi ? j.reussi : !j.reussi };
   }
 
   // L'éclat du verdict : un anneau à la couleur de ce qu'il vaut pour toi ; le mot est dans la ligne.
@@ -1256,7 +1258,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const tete = `<div class="t-volet-tete"><span>La pièce</span><button type="button" class="t-volet-fermer" aria-label="Fermer le volet">✕</button></div>`;
     if (!aMoi()) return `<div class="t-carte t-attente">${tete}L'adversaire joue son tour…</div>`;
     if (!sel) return `<div class="t-carte t-vide">${tete}Touche une tuile : la fiche de la pièce s'ouvre ici.</div>`;
-    const st = sel.st, h = sel.hab ? HABILETES[sel.hab] : null;
+    const st = sel.st, h = sel.hab ? HABILETES[sel.hab] : null, pa = passifDeLaPiece(m, sel);
     const arc = ARCHETYPES[archetypeKey(sel.p)] || ARCHETYPES.UNKNOWN;
     const gab = GABARITS[st.gb], tir = TIRS[st.ts] || TIRS.P;
     const pres = porteur(m) === sel ? pressionDe(m, sel) : null;
@@ -1284,6 +1286,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
           <span class="t-tag" title="${esc(tir.desc)}">${tir.icon} ${esc(tir.nom)}</span>
           ${h ? `<span class="t-tag ${sel.habDispo ? 'on' : 'usee'}" title="${esc(h.desc)}">${h.icon} ${esc(h.nom)}${sel.habDispo ? ' +2' : ' · utilisée'}</span>` : ''}
           ${sel.hab2 ? `<span class="t-tag t-tag-gagnee ${sel.habDispo ? 'on' : 'usee'}" title="${esc(HABILETES[sel.hab2].desc)} Gagnée au tournoi : il était le joueur d'un match. Une seule utilisation par période, pour ses deux habiletés.">★ ${HABILETES[sel.hab2].icon} ${esc(HABILETES[sel.hab2].nom)} · gagnée</span>` : ''}
+          ${pa ? `<span class="t-tag ${pa.parti ? 'usee' : 'on'}" title="${esc(texteDuMode(pa.x, false, true))}">${esc(pa.x.nom)} · ${pa.parti ? 'déjà parti' : esc(momentDit(pa.x))}</span>` : ''}
           ${avecFil && fragiliteDe(sel.p) ? `<span class="t-tag t-tag-${fragiliteDe(sel.p)}" title="${fragiliteDe(sel.p) === 'solide' ? 'Il a joué presque toute sa saison : mis au sol, il se blesse une fois sur 16.' : 'Il a manqué beaucoup de matchs cette saison-là : mis au sol, il se blesse une fois sur 6.'}">${fragiliteDe(sel.p) === 'solide' ? 'Solide' : 'Fragile'}</span>` : ''}
           ${etat === 'vide' ? '<span class="t-tag alerte" title="Il n\'a plus de souffle : change de trio au début de ton tour, c\'est gratuit.">😮‍💨 Vidé</span>' : etat === 'fatigue' ? '<span class="t-tag" title="Sous la moitié de son souffle : une case de patin en moins.">💨 Fatigué</span>' : ''}
         </div>
@@ -1707,11 +1710,12 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      */
     if (iaEnCours && dernier && dernier.lignes && dernier.lignes.length) {
       // Les noms au court, comme sur les tuiles : « Stumpel », pas « Jozef Stumpel » (la ligne tient au téléphone).
-      const phrase = surLaGlace(m).reduce((t, x) => (x.p && x.p.n ? t.replaceAll(` ${deNom(x.p.n)}`, ` ${deNom(nomCourt(x.p))}`).replaceAll(x.p.n, nomCourt(x.p)) : t), dernier.lignes[0].texte).replace(/\.$/, '');
+      const parle = dernier.lignes.find(l => l.genre !== 'passif') || dernier.lignes[0];
+      const phrase = surLaGlace(m).reduce((t, x) => (x.p && x.p.n ? t.replaceAll(` ${deNom(x.p.n)}`, ` ${deNom(nomCourt(x.p))}`).replaceAll(x.p.n, nomCourt(x.p)) : t), parle.texte).replace(/\.$/, '');
       const d = dernier.jet ? motsDuDe({ jet: dernier.jet, cote: 'B' }) : null;
       const ton = flash ? flash.ton : d ? (d.bon ? 'chaud' : 'rouge') : '';
       const suite = dernier.lignes.length > 1 ? texteDuFil(dernier.lignes[dernier.lignes.length - 1]) : '';
-      return [`${phrase}${d ? ` : ${d.total}` : '.'}`, perdusTexte || (d ? d.calcul : suite), ton];
+      return [`${phrase}${d ? ` : ${d.total}` : '.'}`, perdusTexte || (d ? d.passifs + d.calcul : suite), ton];
     }
     if (flash) return [flash.texte, flash.ton === 'rouge' && perdusTexte ? perdusTexte : '', flash.ton];
     if (deGlace) {
@@ -1721,7 +1725,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       const suite = attente && attente.coupe && !deGlace.jet.reussi
         ? pourquoi + (attente.cote === 'A' && !deGlace.jet.relance && A.relance ? `${coutDuRate(attente.piece, true).replace('Raté : ', 'Accepter : ')} Ou ta relance.` : coutDuRate(attente.piece, true).replace('Raté : ', ''))
         : d.mot;
-      return [`<span class="t-ligne-de">${esc(d.calcul)}</span>`, `<span class="t-ligne-de">${esc(suite)}</span>`, d.bon ? 'chaud' : 'rouge', true];
+      return [`<span class="t-ligne-de">${esc(d.calcul)}</span>`, `<span class="t-ligne-de">${esc(d.passifs + suite)}</span>`, d.bon ? 'chaud' : 'rouge', true];
     }
     if (m.fini) return vu.fini ? ['Match terminé', m.fusillade ? 'Aux tirs de barrage' : '', 'or'] : ['Le dernier jeu se joue…', 'Touche la glace pour accélérer', ''];
     if (!aMoi()) return [finDeTour ? `${finDeTour}.` : `${B.nom} joue son tour`, perdusTexte || 'Touche la glace pour accélérer', finDeTour && /Revirement/.test(finDeTour) ? 'rouge' : ''];

@@ -50,22 +50,31 @@ export const TRAITS_GLACE = {
 };
 /** Ce que fait le trait `cle` au poste `g` (F, D, G) : sa ligne de `TRAITS_GLACE`, ou null. */
 export const traitDeGlace = (cle, g) => TRAITS_GLACE[g][cle] || TRAITS_GLACE.reputations[cle] || null;
+/* Un changement de paramètres (la forme de `params`, ci-dessus) posé sur une copie de `p`, à cette force ; les échelles gardent leurs bornes. */
+export function appliquer(p, params, force) {
+  const out = { ...p };
+  if (out.cotes) out.cotes = { ...out.cotes };
+  poser(out, params, force);
+  return borner(out);
+}
+function poser(out, params, force) {
+  for (const [chemin, [ajoute, v]] of Object.entries(params)) {
+    const [k, sous] = chemin.split('.'), o = sous ? out[k] : out, c = sous || k;
+    o[c] = ajoute ? o[c] + v * force : o[c] * (1 + v * force);
+  }
+}
+function borner(out) {
+  for (const k of ['sniper', 'maniement', 'robuste', 'defense']) if (out[k] > 1) out[k] = 1;
+  for (const k in out.cotes) out.cotes[k] = Math.min(20, out.cotes[k]);
+  return out;
+}
 /** Les paramètres `p`, les traits posés dessus : [{ cle, g, force }…]. `p.traits` garde leur force, que l'IA lit. */
 export function poserLesTraits(p, traits) {
   const out = { ...p, traits: {} };
   if (out.cotes) out.cotes = { ...out.cotes };
   for (const t of traits || []) {
     out.traits[t.cle] = t.force;
-    for (const [chemin, [ajoute, v]] of Object.entries((traitDeGlace(t.cle, t.g) || { params: {} }).params)) {
-      const [k, sous] = chemin.split('.'), o = sous ? out[k] : out, c = sous || k;
-      o[c] = ajoute ? o[c] + v * t.force : o[c] * (1 + v * t.force);
-    }
+    poser(out, (traitDeGlace(t.cle, t.g) || { params: {} }).params, t.force);
   }
-  // les échelles du moteur gardent leurs bornes
-  if (out.sniper > 1) out.sniper = 1;
-  if (out.maniement > 1) out.maniement = 1;
-  if (out.robuste > 1) out.robuste = 1;
-  if (out.defense > 1) out.defense = 1;
-  for (const k in out.cotes) out.cotes[k] = Math.min(20, out.cotes[k]);
-  return out;
+  return borner(out);
 }
