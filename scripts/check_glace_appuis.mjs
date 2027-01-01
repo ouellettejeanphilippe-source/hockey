@@ -88,9 +88,9 @@ console.log(`${clubs.size} clubs, ${uniformes} uniformes vérifiés sur ${index.
   assert.ok(actionDuJeu(s,'repos',e,0).pas);
   s.y=o.y=r.y=0;
   for(const [type,options,pose,cle] of [
-    ['tir',{snap:true},'tir2','mains'],['tir',{uneTemps:true},'frappe2','frappe'],
+    ['tir',{snap:true},'tir2','geste'],['tir',{uneTemps:true},'frappe2','frappe'],
     ['botte',{ramene:true},'repos','pas'],['deviation',{voulue:true},'repos','mains'],
-    ['bloc',{},'repos','pli'],['leve',{ok:true},'repos','auSol'],['echec',{poids:100},'repos','pas']]) {
+    ['bloc',{},'repos','geste'],['leve',{ok:true},'repos','auSol'],['echec',{poids:100},'repos','geste']]) {
     noterAction(e,s,{type,sur:o.id,...options},0);
     assert.ok(actionDuJeu(type==='echec'?o:s,pose,e,80)[cle],type);
     if(type==='leve')assert.ok(actionDuJeu(o,pose,e,80).mains[3]>0);

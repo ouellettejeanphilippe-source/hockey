@@ -176,4 +176,6 @@ Un juge qui ne tourne nulle part pourrit en silence : `check_banque` et `check_s
 
 Depuis le 22 déc. 2026 : `node scripts/essai_glace_travail.mjs http://localhost:8000` (une minute, `verifier.yml`) — le travail d'une image de Sur glace, compté sur un match semé : les rectangles, les canevas neufs, les pixels copiés ; Pixels et Lisse, debout et couché. Aucune milliseconde : le même résultat sur un PC lent.
 
+Depuis le 1er janv. 2027 : `node scripts/check_squelette.mjs` (cinq secondes, au CI de Sur glace) : chaque geste du corps, image par image, reste un corps possible, les jointures dans leurs limites.
+
 Depuis le 1er janv. 2027 : `node scripts/check_glace_fente.mjs` (quelques secondes, au CI de Sur glace) : le bâton garde sa longueur au poke check et le corps se fend, la rondelle part quand la lame la touche, ton coup la trouve de biais, un corps la pousse et elle n'en traverse aucun.

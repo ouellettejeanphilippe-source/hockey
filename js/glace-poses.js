@@ -156,15 +156,18 @@ export async function ouvrirGestes() {
     // Le corps du gardien, image par image : il respire en garde, il piétine en se déplaçant, il se ramasse avant de partir et s'écrase en se posant.
     function gesteDuGardienNeuf(pose,t,profil,now) {
       const phase=now*.019;
-      if(/^(garde|regarde|attend)/.test(pose))return {pli:Math.round(1.5+1.5*Math.sin(now*.005))};
-      if(pose==='gglisse')return {pli:cran(4*Math.abs(Math.cos(phase))),pas:profil ? 0 : cran(8*Math.sin(phase))};
+      const lent=Math.sin(now*.0035),vite=Math.sin(now*.016);
+      if(pose==='garde')return {pli:Math.round(1.5+1.5*Math.sin(now*.005)),gauche:cran(3*lent),droite:cran(-3*lent)};
+      if(pose.startsWith('regarde'))return {pli:6,gauche:cran(3*lent),droite:cran(-3*lent)};   // il se penche pour voir derrière l'écran
+      if(pose.startsWith('attend'))return {pli:cran(3+3*lent),pas:profil ? 0 : cran(10*lent),gauche:cran(9*lent),droite:cran(-9*lent)};   // il délie une jambe, puis l'autre
+      if(pose==='gglisse')return {pli:cran(5*Math.abs(Math.cos(phase))),pas:profil ? 0 : cran(12*Math.sin(phase)),gauche:cran(4*Math.sin(phase)),droite:cran(-4*Math.sin(phase))};
       if(/^(mitaine|bloqueur)/.test(pose))return {pli:[0,5,0,3][t]};
       if(/^(papillon1|plonge[DG]1|remonte3)/.test(pose))return {pli:6};
       if(/^(papillon3|remonte2)/.test(pose))return {pli:3};
-      if(pose.startsWith('tape'))return {pli:t%2 ? 0 : 3};
-      if(/^(joue|pique)/.test(pose))return {pli:[0,3,7,3][t]};
-      if(pose.startsWith('decu'))return {pli:t%2 ? 9 : 12};
-      if(pose.startsWith('gagne'))return {pli:cran(8*Math.max(0,-Math.sin(now*.011)))};
+      if(pose.startsWith('tape'))return {pli:cran(3+3*vite),gauche:cran(12*vite),droite:cran(-12*vite)};   // son bâton va d'un poteau à l'autre
+      if(/^(joue|pique)/.test(pose))return {pli:[0,6,9,3][t],gauche:[0,-9,12,3][t],droite:[0,6,-9,0][t]};
+      if(pose.startsWith('decu'))return {pli:cran(12+3*lent),gauche:12,droite:12};   // les bras pendent, la tête basse
+      if(pose.startsWith('gagne')){const haut=Math.max(0,Math.sin(now*.011));return {pli:cran(8*Math.max(0,-Math.sin(now*.011))),gauche:cran(-3-9*haut),droite:cran(-3-9*haut)};}
       return {};
     }
     function gardien(g,p,k,club,numero,pose,dir,main,now,calme,masque=false) {
@@ -182,9 +185,9 @@ export async function ouvrirGestes() {
         /^(joue|pique)/.test(pose) ? 15 : 8+bas : (dos ? 4 : 0)+bas;
       // Après une victoire, la mitaine monte au ciel et redescend entre deux sauts.
       const joie=pose.startsWith('gagne') && !calme ? cran(12+8*Math.sin(now*.011)) : 0;
-      const arret=profil ? 0 : gant ? (dos ? -gant : gant)*([0,4,18,8][t] || 0) : dos ? -joie : joie;
+      const arret=profil ? 0 : gant ? (dos ? -gant : gant)*([0,8,27,12][t] || 0) : dos ? -joie : joie;
       const [ancre,sol,echelle]=reperes[i],dessin=caseDe(i,club,numero,inverse,false,arret);
-      const im=calme || plonge ? dessin : bouger(dessin,i,gesteDuGardienNeuf(pose,t,profil,now));
+      const im=calme || plonge ? dessin : bouger(dessin,i,{...gesteDuGardienNeuf(pose,t,profil,now),...(profil && {gauche:0,droite:0})});   // de profil, lever un bras tordrait le masque
       placer(g,p,k/52*echelle,inverse,bas===2 || plonge ? 58 : 38);
       const cote=vers*(inverse ? -1 : 1);
       if(!calme) {
@@ -197,10 +200,11 @@ export async function ouvrirGestes() {
           g.rotate(cote*(t===1 ? .08 : .15));
           if(!pose.startsWith('plonge'))g.translate(0,t===1 ? 1 : 4);
         }
-        if(/^(regarde|attend|gglisse|garde)/.test(pose)) g.rotate(.025*Math.sin(now*.009)+(/regarde/.test(pose) ? cote*.08 : 0));
+        if(/^(regarde|attend|gglisse|garde)/.test(pose)) g.rotate(.025*Math.sin(now*.009)+(/regarde/.test(pose) ? cote*.15 : 0));
         if(pose==='gglisse')g.translate(4*Math.sin(now*.019),0);
-        if(pose.startsWith('tape'))g.rotate((t%2 ? -.055 : .06)*(dos ? -1 : 1));
-        if(pose.startsWith('joue'))g.rotate([0,-.09,.14,.05][t]);
+        if(pose.startsWith('tape'))g.rotate(.11*Math.sin(now*.016)*(dos ? -1 : 1));
+        if(pose.startsWith('joue'))g.rotate([0,-.13,.2,.07][t]);
+        if(gant)g.rotate((profil ? -1 : gant*(dos ? -1 : 1))*[0,.03,.1,.04][t]);   // tout le corps va chercher le tir
         if(pose.startsWith('pique')) {
           const avance=[0,4,13,3][t];
           g.translate(profil ? avance : 0,profil ? 0 : (dos ? -1 : 1)*avance*.55);
@@ -208,7 +212,7 @@ export async function ouvrirGestes() {
         }
         if(/^(couvre|decuG)/.test(pose)) g.rotate(.07*Math.sin(t*.9));
         if(pose.startsWith('gagne')) g.translate(0,-Math.max(0,Math.sin(now*.011))*12);
-        if(pose.startsWith('decu')) g.rotate(profil ? .1 : .05*Math.sin(now*.002));
+        if(pose.startsWith('decu')) g.rotate(profil ? .17 : .08*Math.sin(now*.002));
       }
       const y=3-sol;
       if(plonge) {

@@ -48,6 +48,7 @@ import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.j
 import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, versLeFilet, MANCHE, axeDuBaton, poserLeBaton, bougerLeBaton, mainsDuBaton } from './glace-doigt.js';
 import { course, droitNeuf, bougerLeDroit, mainsDuDroit, nommer } from './glace-manette.js';
 import { lesManettes, dirigerLaManette, defiler } from './manette.js';
+import { enFete } from './glace-corps.js';
 import { gesteDePlus, gesteAuRepos, gesteDuGardien, planchePliee } from './glace-gestes.js';
 import { TEMPS as TEMPS_FOULEE, HANCHES, IMAGES as IMAGES_FOULEE, imageDeFoulee as fouleeEnTemps, secroise, gesteQuiVit, vit, pasDArbitre } from './glace-pantin.js';
 import { patinIllustre, filetIllustre, officielIllustre, reserverPose } from './glace-illustree.js';
@@ -3752,6 +3753,8 @@ const refletIci = s => !(s.auSol > 0) && enLong(G, s.x, s.y) > -G.demiGlace + LU
 const porteLaRondelle = s => etat.rondelle.porteur === s.id && !etat.mej;
 const latVu = (s, now) => (s.lat ?? BATON.lame[1]) + (reprise?.images ? 0 : maniement(s, porteLaRondelle(s), now, calme));
 const lameVue = (s, now) => lame({ x: s.x, y: s.y, cap: s.cap, av: s.av, lat: latVu(s, now) });
+/* Couché, ou qui saute après son but : Nouveau a des planches à part ; les autres fêtes se font debout, avec ses bras (`enFete`, js/glace-corps.js). */
+const dansSaPlanche = (s, pose) => /^(tombe|chute|releve)/.test(pose) || (/^fete/.test(pose) && (calme || !etat.arret?.fete || !!etat.arret.fete.pas || (etat.arret.fete.qui === s.id && !enFete(s, pose, etat))));
 function poseNouvelle(s,pose,now) {
   const dir = (angleEcran(s.cap)*4/Math.PI+8)%8;
   const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),avant.instant ?? etat.t,calme,now,!!(etat.mej || etat.arret),etat);
@@ -3845,7 +3848,7 @@ function dessinerLePatineur(s, now, ecran) {
   const dir = directionDe(cap);
   if (nouveau) {
     const f=poseNouvelle(s,pose,now), p=ecran(s.x,s.y);
-    if(/^(tombe|chute|releve|fete)/.test(pose)) {
+    if(dansSaPlanche(s,pose)) {
       nouveau.auSol(cx,p,f.sy*56,couleurs[s.equipe],s.numero,pose,dir,s.ageChute ?? now-(s.anim?.tombe ?? now),etat.instantNeuf ?? now,calme,s.auSol,s.couche);
       return;
     }
@@ -4055,8 +4058,8 @@ function poseDuGardien(Gd, now) {
 /* Ce qu'on vient de dessiner, gardé : les patineurs sur la glace (leur pose), les gardiens, la rondelle. */
 function fouleeEnReprise(s,now) {
   const {index,rotation}=poseNouvelle(s,poseDe(s,now),now);
-  return {dessinNeuf:index,dirNeuve:rotation.dir,regardNeuf:rotation.regard*(rotation.miroir ? -1 : 1),balancier:rotation.frappe,mainsNeuves:rotation.mains,
-    uneMainNeuve:rotation.uneMain,ressortNeuf:rotation.ressort,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,lameNeuve:rotation.retard,
+  return {dessinNeuf:index,dirNeuve:rotation.dir,corpsNeuf:rotation.corps && [...rotation.corps],regardNeuf:rotation.regard*(rotation.miroir ? -1 : 1),balancier:rotation.frappe,mainsNeuves:rotation.mains,
+    uneMainNeuve:rotation.uneMain,plongeeNeuve:rotation.plongee,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,lameNeuve:rotation.retard,
     pliNeuf:rotation.baisse,leveNeuf:rotation.leve,pencheNeuf:rotation.penche,transfertNeuf:rotation.transfert,assiseNeuve:rotation.assise,
     gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};
 }
@@ -4234,7 +4237,7 @@ function peuplerEnNouveau(g, q, p, angle, now) {
   else if (q.sens != null && !q.id) nouveau.gardien(g, p, p.k * gabaritDe(q.allure).sy, couleurs[q.equipe], q.numero, 'garde', 2 * (Math.round(dir / 2) % 4), attrapeADroite(q), now, calme);
   else {
     const pose = poseDe(q, now), f = poseNouvelle(q, pose, now), e = p.k / cam.k;
-    if (/^(tombe|chute|releve|fete)/.test(pose)) nouveau.auSol(g, p, k, couleurs[q.equipe], q.numero, pose, dir, now - (q.anim?.tombe ?? now), now, calme, q.auSol, q.couche);
+    if (dansSaPlanche(q, pose)) nouveau.auSol(g, p, k, couleurs[q.equipe], q.numero, pose, dir, now - (q.anim?.tombe ?? now), now, calme, q.auSol, q.couche);
     else nouveau.peindre(g, f.index, p, couleurs[q.equipe], q.numero, f.sx * e, f.sy * e, 0, f.rotation);
   }
 }
