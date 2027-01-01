@@ -48,7 +48,7 @@ export const REGLE = {
   // K_BASE : le petit quelque chose de sûr d'une carte de base (ils lancent un peu moins, deux minutes). K_SURVEILLE, RETOURNE :
   // la table des rencontres (ton meilleur trio surveille leur chance ; répondre dans le jeu retourne le coin).
   // K_REPONSE : ce que leur banc laisse d'une chance de carte, en moyenne (mesuré ; le chiffre dit au deck en tient compte, `butDeLaChance`).
-  Q_JEU: 1, VOL_P: 0.5, K_REPONSE: 0.5, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2,
+  Q_JEU: 1, VOL_P: 0.5, K_REPONSE: 0.64, P_DEPART_BASE: 0.25, K_JEU: 0.5, FENETRE_JEU: 2.5, P_COIN: 0.4, K_BASE: 0.95, K_SURVEILLE: 0.7, RETOURNE: 2,
   // DÉJÀ SERVI (31 déc. 2026) : chaque chance de carte qu'un joueur a prise ce soir rend la prochaine moins dangereuse, leur défense le
   // surveille. Sans ça, six chances sur sept allaient au même et un gros match sur quatre donnait quatre buts à un seul joueur.
   DEJA_SERVI: 0.6,

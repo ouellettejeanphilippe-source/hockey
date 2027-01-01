@@ -50,6 +50,7 @@ import {
 import { lectureDuJeu } from './combat.js';
 import { cartonDeFin, gestesDuDeck, suivreLeDeck } from './deck.js';
 import { chargerOrigines } from './origines.js';
+import { chargerExploits } from './passifs.js';
 import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
@@ -263,6 +264,7 @@ async function chargerUneFois(mot) {
   const saisons = state.index.seasons.filter(s => !SHARDS.has(s));
   // Les photos d'action des cartes (js/actions.js) : sans leur liste, chaque carton sort sans photo.
   await Promise.resolve(actionsDisponibles()).catch(() => null);
+  await chargerExploits();
   for (let k = 0; k < saisons.length; k += LOT) {
     montrer(sceneAttente(mot, Math.min(1, (k + LOT) / saisons.length)));
     await Promise.all(saisons.slice(k, k + LOT).map(async s => { SHARDS.set(s, await getShard(s)); }));

@@ -4055,7 +4055,7 @@ function poseDuGardien(Gd, now) {
 /* Ce qu'on vient de dessiner, gardé : les patineurs sur la glace (leur pose), les gardiens, la rondelle. */
 function fouleeEnReprise(s,now) {
   const {index,rotation}=poseNouvelle(s,poseDe(s,now),now);
-  return {dessinNeuf:index,balancier:rotation.frappe,mainsNeuves:rotation.mains,
+  return {dessinNeuf:index,dirNeuve:rotation.dir,regardNeuf:rotation.regard*(rotation.miroir ? -1 : 1),balancier:rotation.frappe,mainsNeuves:rotation.mains,
     uneMainNeuve:rotation.uneMain,ressortNeuf:rotation.ressort,jambesNeuves:rotation.jambes,lameAuSol:rotation.auSol,lameNeuve:rotation.retard,
     pliNeuf:rotation.baisse,leveNeuf:rotation.leve,pencheNeuf:rotation.penche,transfertNeuf:rotation.transfert,assiseNeuve:rotation.assise,
     gabarit:s.gabarit,virage:s.virage,mainTir:s.p?.main};

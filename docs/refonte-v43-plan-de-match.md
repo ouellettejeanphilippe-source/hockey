@@ -52,7 +52,7 @@ Plus de pige à bloquer : à chaque match, chaque maudite prend un de tes dix mo
 - « Au match » ouvre d'abord le plan ; rien ne se change pendant le match ; les jambes des deux bancs se lisent en pause.
 - Toutes les cartes de la run servent : la limite de vingt est partie avec le paquet.
 - Un joueur nommé saute en avantage et en désavantage même s'il n'est pas de ces unités.
-- La chance écrite compte la réponse de leur banc (`REGLE.K_REPONSE`, 0,5, mesuré : 115 buts pour 240 annoncés avant ; 0,81 à 0,86 après). Les chiffres affichés sont donc environ la moitié de ceux d'avant, et vrais.
+- La chance écrite compte la réponse de leur banc (`REGLE.K_REPONSE`, 0,5, mesuré : 115 buts pour 240 annoncés avant ; 0,81 à 0,86 après). Remesurée le 1er janv. 2027 sur 6 runs et 8 reprises de chaque soir : 0,64, parce que six cartes au lieu de douze laissent moins de réponses. Les chiffres affichés sont donc environ la moitié de ceux d'avant, et vrais.
 
 ### Pas fait, et dit
 

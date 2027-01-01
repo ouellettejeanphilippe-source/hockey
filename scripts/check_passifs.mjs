@@ -11,6 +11,7 @@
  *   node scripts/check_passifs.mjs          # GRAINES=7,11 ; SOIRS=12 par run ; FOIS=4 reprises de chaque soir
  */
 import { exiger, borne, informer, verdict } from './verdict.mjs';
+import fs from 'node:fs';
 import { SAISONS, shard } from './lib/shards.mjs';
 import { soirsDuMalin, rouvrir } from './lib/run_robot.mjs';
 import { preparerAuxCartes } from '../js/run.js';
@@ -45,6 +46,28 @@ exiger('aucun passif ne prend plus du cinquième de sa catégorie', parts.every(
 const orphelines = HISTOIRES.filter(h => !vus.has(`${h[0]}|${h[1]}`)), sansSource = [...HISTOIRES.map(h => [h[2], h[6]]), ...Object.values(SURNOMS)].filter(x => !x[1] || !/^https:\/\/[^ ]+$/.test(adresseDe(x[1])));
 exiger('chaque histoire est à un joueur qui a joué cette saison-là, et sa carte la porte', !orphelines.length, dire(orphelines.map(h => `${h[2]} (${h[0]}, ${h[1]})`), `${HISTOIRES.length} histoires`));
 exiger('chaque histoire et chaque surnom a sa source', !sansSource.length, dire(sansSource.map(x => x[0]), `${HISTOIRES.length + Object.keys(SURNOMS).length} sources`));
+
+/* ---------- ce qui sort du lot sur une saison (data/histoires.json) ---------- */
+const EXPLOITS = JSON.parse(fs.readFileSync(new URL('../data/histoires.json', import.meta.url), 'utf8')), mauvais = [], doubles = [], perdus = [], parClub = new Map(); let exploits = 0;
+for (const s of SAISONS) {
+  const J = new Map(shard(s).players.map(p => [`${p.id}|${p.t}`, p])), vusIci = new Set();
+  for (const p of shard(s).players) if (!parClub.has(`${s} ${p.t}`)) parClub.set(`${s} ${p.t}`, 0);
+  for (const [id, club, nom, quand, dit] of EXPLOITS[s] || []) {
+    exploits++;
+    const p = J.get(`${id}|${club}`);
+    if (!p) { perdus.push(`${nom} (${id}, ${club}, ${s})`); continue; }
+    parClub.set(`${s} ${club}`, parClub.get(`${s} ${club}`) + 1);
+    if (!MOMENTS[quand] || !/\d|[Tt]ous|un|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize/i.test(dit) || /undefined|NaN|\bnull\b/.test(nom + dit)) mauvais.push(`${nom} : ${dit} (${s})`);
+    if (vusIci.has(`${club}|${nom}`)) doubles.push(`${nom} (${club}, ${s})`); vusIci.add(`${club}|${nom}`);
+    const x = passifDe(p); if (x.exploit && (x.dit !== dit || x.quand !== quand || x.legende || !x.source)) mauvais.push(`${p.n} ${s} ne porte pas le sien`);
+  }
+}
+const nParClub = [...parClub.values()].sort((a, b) => a - b), avecUn = nParClub.filter(n => n).length / nParClub.length;
+exiger('chaque tendance est à un joueur de ce club-là, cette saison-là', !perdus.length, dire(perdus, `${exploits} tendances`));
+exiger('chaque tendance a son moment et son compte, et le joueur la porte avec sa source', !mauvais.length, dire(mauvais, `${exploits} lus`));
+exiger('deux joueurs d\'un même club n\'ont jamais le même nom de tendance', !doubles.length, dire(doubles, `${parClub.size} clubs-saisons`));
+borne('clubs-saisons avec au moins une tendance', 100 * avecUn, 80, 100, ' %');
+informer('par club et par saison', `${(exploits / parClub.size).toFixed(1)} en moyenne, de ${nParClub[0]} à ${nParClub.at(-1)}`);
 
 /* ---------- au match ---------- */
 const GRAINES = (process.env.GRAINES || '7,11').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 12), FOIS = Number(process.env.FOIS || 4);
