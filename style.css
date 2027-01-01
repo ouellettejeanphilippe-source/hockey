@@ -7612,6 +7612,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 }
 @media (max-height: 479.98px) and (max-width: 699.98px) {
   .mq-marche .rn-etal button, .mq-marche .mq-ligne, .mq-marche .mq-ligne button, .mq-marche .rn-invite p { font-size: var(--t-1); line-height: 1.2; }
+  /* Un nom et un compte sur deux lignes chacun (« La ligne bleue », « 10,5 / 12 ») tiennent sans défiler. */
+  .mq-marche .rn-etal .rn-c { max-width: 36px; }
   .mq-marche .rn-invite { column-gap: 6px; }
   .mq-marche .rn-invite button { padding-inline: 8px; }
 }
