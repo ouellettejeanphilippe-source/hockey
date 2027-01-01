@@ -12,6 +12,10 @@ Les adjoints ne changeaient rien : 91 victoires sur 128 avec eux comme sans eux.
 
 **Les histoires.** 83 exploits d'un joueur et d'une saison, et 9 surnoms, chacun lu dans sa source le 31 déc. 2026, gardée à côté et liée sur la fiche. Une citation ou un exploit sans source n'entre pas.
 
+**Une histoire, c'est une saison, pas un soir (1er janv. 2027).** JP : *Le 83 histoires de joueurs, on peut sûrement en trouver plusieurs par équipe par an*. Premier essai jeté : le plus gros match de chacun, 13 584 exploits tirés des feuilles de match. JP : *varier plus que ça, les prolongations, c'est juste cool si c'est genre Cole Caufield qui en score une chiée* ; *ce qui ressort dans les journaux, qui a créé des surnoms ou qui a été une storyline pour vrai* ; *ou qui statistiquement est visible même si pas vu par les médias*. Deux sources donc. Ce qui se racontait, écrit à la main avec sa source (js/passifs-histoires.js). Et les tendances (scripts/build_histoires.mjs) : chaque but depuis 1970-71, et pour chacun le compte comparé au hasard, loi binomiale ou de Poisson. Un compte trop ordinaire ne sort pas : 13 % des clubs-saisons n'en ont aucune, et c'est voulu.
+
+**Le moment vrai, l'effet de son style.** JP, sur carte. Une tendance garde la force et la fréquence d'un passif ordinaire ; les histoires écrites à la main et les légendes restent plus fortes.
+
 ### Les onglets pendant le tournoi Sur table (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur les images*. Pendant le tournoi, Lignes disait « figé » et rien d'autre, Joueurs montrait la vraie saison de tes joueurs et pas ce qu'ils faisaient sur le plateau, Équipes était une liste de texte, et à l'ordinateur la carte du match poussait les tableaux de la Ligue sous le pli. Lignes montre l'alignement qui saute au prochain match, tel que le plateau le bâtit : le remplaçant d'un absent est cerclé d'or, une tuile ouvre la fiche. Rien ne s'y change, les lignes restent figées. Les gardiens se classent au % d'arrêts, plus à la différence entre arrêts et buts, qui avantageait celui qui recevait le plus de tirs. Le classement à côté des boutons reste au Bureau seulement.

@@ -55,3 +55,7 @@ Mesuré, 864 soirs en paires : 4,1 passifs par club ; ton club marque 0,5 but de
 - [x] Une vieille run perd ses charges sans rien perdre d'autre — `check_sauvegardes`
 - [x] La saison reste dans ses bornes — `mesure_run`
 - [ ] À juger par JP à l'essai : est-ce qu'on les remarque, et est-ce qu'on a envie de choisir un joueur pour le sien
+
+## La suite : de vraies histoires (1er janv. 2027)
+
+L'ordre de `passifDe` : l'histoire écrite à la main, puis la légende, puis la tendance de sa saison (data/histoires.json), puis sa catégorie. La tendance donne le nom et le moment, l'effet et la force restent ceux de son style. Jamais un seul but ni un seul match. Le journal : docs/journal/entrees/2027-01-01-de-vraies-histoires.md.

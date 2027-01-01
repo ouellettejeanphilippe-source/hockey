@@ -8,11 +8,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { registerHiddenRatings, retenirMatchsDuShard } from '../../js/sim.js';
+import { chargerExploits } from '../../js/passifs.js';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const DIR = path.join(ROOT, 'data', 'seasons');
 // Les saisons du jeu sont celles de l'index : les finies, et celle qui se joue dès la mi-saison (scripts/build_shards.py `saison_jouable` ; JP, 30 déc. 2026).
 export const SAISONS = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'index.json'), 'utf8')).seasons;
+// Les vraies histoires des joueurs (js/passifs.js `chargerExploits`), comme la page les charge.
+const HISTOIRES = path.join(ROOT, 'data', 'histoires.json');
+if (fs.existsSync(HISTOIRES)) await chargerExploits(JSON.parse(fs.readFileSync(HISTOIRES, 'utf8')));
 const CACHE = new Map();
 export function shard(s) {
   if (!CACHE.has(s)) {
