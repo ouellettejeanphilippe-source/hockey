@@ -12,7 +12,7 @@
  *   rien ne nuit     un jeu qui te fait lancer moins (X.plus sous 1) ou eux plus (X.moins au-dessus de 1) le dit en chiffres
  *                    sur la carte : c'est un prix affiché, jamais un piège ;
  *   la banque        (V36, tranche 3) 68 cartes, chacune son étage, son usage, sa famille, une seule situation, une ligne
- *                    de dos ; la table de conversion honnête ; chaque adjoint son jeu ; aucune carte morte par construction :
+ *                    de dos ; la table de conversion honnête ; aucune carte morte par construction :
  *                    chaque carte à porteur en trouve un dans le quart au moins des clubs-saisons des données ;
  *   qui la porte     (V36, tranche 4, § 3.5) le match et la face lisent le même calcul (`porteursDe`, `tenantsDe`), une seule fois
  *                    écrit ; sur une run du robot, chaque carte dit qui la porte chez toi, et une carte de badge nomme le porteur
@@ -23,7 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CARTES, ADJOINTS, REGLE, bornesDe } from '../js/combat.js';
+import { CARTES, REGLE, bornesDe } from '../js/combat.js';
 import { exiger, informer, verdict } from './verdict.mjs';
 import { SAISONS, shard } from './lib/shards.mjs';
 import { badgesDe, autoRoster, copieDeJoueur } from '../js/sim.js';
@@ -104,8 +104,8 @@ exiger('une carte, un jeu : chaque entrée de JEUX tend un seul jeu', doubles.le
 const textes = Object.entries(CARTES).flatMap(([k, d]) => [[k, d.texte], ...(d.fort ? [[`${k} (fort)`, d.fort]] : [])]);
 const choix = textes.filter(([, t]) => /,\s*ou\b/.test(t));
 exiger('aucun texte ne promet un choix qui n\'existe plus (« , ou »)', choix.length === 0, choix.length ? `${choix.length} : ${choix.slice(0, 5).map(x => x[0]).join(', ')}…` : `${textes.length} textes`);
-const souffle = [...textes, ...Object.entries(ADJOINTS).map(([k, d]) => [`adjoint ${k}`, d.texte])].filter(([, t]) => /souffle/i.test(t));
-exiger('aucun texte de carte ni d\'adjoint ne dit « souffle » (on dit jambes)', souffle.length === 0, souffle.map(x => x[0]).join(', '));
+const souffle = textes.filter(([, t]) => /souffle/i.test(t));
+exiger('aucun texte de carte ne dit « souffle » (on dit jambes)', souffle.length === 0, souffle.map(x => x[0]).join(', '));
 
 const faux = [], caches = [], sourdes = [];
 let lus = 0;
@@ -151,11 +151,6 @@ exiger('l\'usage se lit sur la carte : ◆◆◆ et plus, une fois ; plus l\'éc
 const ABS = JSON.parse(fs.readFileSync(path.join(ICI, '..', 'data', 'cartes-absorbees.json'), 'utf8'));
 const malPartie = Object.keys(ABS).filter(k => CARTES[k]), malGardee = Object.values(ABS).filter(k => !CARTES[k] || CARTES[k].sorte === 'maudite');
 exiger('la table de conversion est honnête : ses clés parties sont absentes, ses cartes gardées présentes', malPartie.length === 0 && malGardee.length === 0 && Object.keys(ABS).length === 125, [...malPartie, ...malGardee].join(', ') || `${Object.keys(ABS).length} cartes parties, chacune vers sa gardée`);
-// Chaque adjoint a sa branche dans `construire` (les seize sans code sont partis).
-const construire = SOURCE.slice(SOURCE.indexOf('function construire('), SOURCE.indexOf('function leverLIntention'));
-const sansCode = Object.keys(ADJOINTS).filter(k => !construire.includes(`ADJOINTS.${k}`) && !new RegExp(`'${k}'`).test(construire.slice(construire.indexOf('for (const k of ['))));
-exiger('chaque adjoint a son jeu (sa branche dans construire)', sansCode.length === 0, sansCode.join(', ') || `${Object.keys(ADJOINTS).length} adjoints`);
-
 // Aucune carte morte par construction (§ 9) : un porteur dans 25 % des clubs-saisons au moins ; la chimie veut ses deux badges.
 { const avec = cles.filter(k => CARTES[k].badges), n = Object.fromEntries(avec.map(k => [k, 0]));
   let clubs = 0;

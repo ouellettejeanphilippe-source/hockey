@@ -6492,10 +6492,10 @@ body.cartes-ouvert #liveModal { z-index: 430; }
  * TON DECK (js/deck.js ; docs/refonte-v49-petit-deck.md, la maquette 1) : les quatre idées, l'idée choisie dans sa couleur, tes six cartes, puis ce
  * que tu laisses aller. Une carte touchée ouvre une feuille au téléphone, la colonne de droite à la tablette et à l'ordinateur.
  */
-:is(.pm-carte, .pm-grande, .pm-suite li, .rend li, .dk *, .dk-ligne, .dk-jauge).fam-att { --bande: var(--carte-att); }
-:is(.pm-carte, .pm-grande, .pm-suite li, .rend li, .dk *, .dk-ligne, .dk-jauge).fam-def { --bande: var(--carte-def); }
-:is(.pm-carte, .pm-grande, .pm-suite li, .rend li, .dk *, .dk-ligne, .dk-jauge).fam-rob { --bande: var(--carte-rob); }
-:is(.pm-carte, .pm-grande, .pm-suite li, .rend li, .dk *, .dk-ligne, .dk-jauge).fam-jeu { --bande: var(--carte-jeu); }
+:is(.pm-carte, .pm-grande, .pm-suite li, .rend li, .dk *, .dk-ligne, .dk-jauge, .ps-ligne).fam-att { --bande: var(--carte-att); }
+:is(.pm-carte, .pm-grande, .pm-suite li, .rend li, .dk *, .dk-ligne, .dk-jauge, .ps-ligne).fam-def { --bande: var(--carte-def); }
+:is(.pm-carte, .pm-grande, .pm-suite li, .rend li, .dk *, .dk-ligne, .dk-jauge, .ps-ligne).fam-rob { --bande: var(--carte-rob); }
+:is(.pm-carte, .pm-grande, .pm-suite li, .rend li, .dk *, .dk-ligne, .dk-jauge, .ps-ligne).fam-jeu { --bande: var(--carte-jeu); }
 .pm-tete { grid-area: hud; display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--filet); }
 .pm-tete > span { flex: 1; min-width: 0; }
 .pm-tete > button { text-align: center; flex: none; width: 44px; height: 44px; margin: 0 0 0 -8px; font-size: var(--t-5); color: var(--encre); }
@@ -6649,6 +6649,22 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 :is(#cartesModal, #runModal) .cj-manque { opacity: 0.4; filter: grayscale(0.8); }
 :is(#cartesModal, #runModal) .cj-maudite { filter: grayscale(0.5) drop-shadow(0 3px 5px color-mix(in srgb, var(--noir-pur) 55%, transparent)); }
 #cartesModal .cj-table { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); padding: var(--esp-1) 0; }
+/* Un passif par joueur : la liste sous le banc, et sa fiche. */
+.ps > p { margin: 0 0 var(--esp-2); color: var(--encre-2); }
+.ps ul { margin: 0; padding: 0; list-style: none; }
+.ps-ligne { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--filet); box-shadow: inset 4px 0 0 var(--bande); }
+.ps-ligne > span:last-child { display: grid; gap: 2px; min-width: 0; font: 600 var(--t-3)/1.3 var(--display); }
+.ps-ligne b { font: 800 var(--t-4)/1.1 var(--display); }
+.ps-ligne small { font-size: var(--t-2); color: var(--encre-2); }
+.ps-direct { display: flex; align-items: center; gap: var(--esp-2); min-height: 40px; margin: 4px 0 0; padding: 3px var(--esp-2); border-radius: var(--r-1); font: 600 var(--t-2)/1.2 var(--display); color: var(--carte-encre); background: linear-gradient(var(--carte-dos), var(--carte-dos-2)); box-shadow: inset 4px 0 0 var(--or); }
+/* Le temps d'un passif, ta carte se resserre : les deux tiennent sous la glace sans la pousser. */
+.pm-grande:has(+ .ps-direct) { min-height: 62px; padding-block: 4px; }
+.pm-grande:has(+ .ps-direct) .pm-vis { width: 44px; height: 44px; }
+.pm-grande:has(+ .ps-direct) div > span { -webkit-line-clamp: 1; line-clamp: 1; }
+.ps-direct.eux { box-shadow: inset 4px 0 0 var(--encre-3); }
+.ps-direct .pm-vis { width: 32px; height: 32px; }
+.ps-direct > span:last-child { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ps-direct b { display: block; font: 800 var(--t-3)/1.1 var(--display); }
 #runModal .rn-regles { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--encre-2); }
 /* L'infirmerie d'un match. */
 #cartesModal .inf { display: flex; flex-direction: column; gap: var(--esp-1); }
@@ -6658,6 +6674,11 @@ body.cartes-ouvert #liveModal { z-index: 430; }
 #cartesModal .inf span { color: var(--encre-2); text-align: right; }
 #cartesModal .inf .fini :is(b, span) { color: var(--mauvais); }
 .live-ligne.jeu-carte { box-shadow: inset 3px 0 0 var(--or); background: color-mix(in srgb, var(--blanc) 5%, transparent); }
+/* Un passif qui part (js/passifs.js) : la carte beige, le visage de celui qui l'a, son nom et ce qu'il fait. */
+.live-ligne.jeu-passif { margin: 3px 0; color: var(--carte-encre); background: linear-gradient(var(--carte-dos), var(--carte-dos-2)); box-shadow: inset 4px 0 0 var(--or); }
+.live-ligne.jeu-passif > span:last-child { display: flex; align-items: center; gap: var(--esp-2); }
+.live-ligne.jeu-passif .live-tps { color: inherit; }
+.live-ligne.jeu-passif b { display: block; font: 800 var(--t-4)/1.1 var(--display); }
 .live-ligne.jeu-carte.fort { background: color-mix(in srgb, var(--or) 16%, transparent); }
 /* La fin : le pointage, le sommaire du jeu, ce que les cartes ont donné. */
 #cartesModal .fin section { display: flex; flex-direction: column; gap: var(--esp-2); }
@@ -7275,6 +7296,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
   .rn-accueil:has(> .rn-avant):has(> .rn-invite) .rn-filet > .rn-k { display: none; }
   .rn-accueil > .rn-avant ~ .rn-invite { padding-block: 6px; }
   .rn-accueil > .rn-avant ~ .rn-invite p { line-height: 1.3; }
+  .rn-accueil:has(.rn-nouv):has(.rn-porte) > .rn-avant ~ .rn-invite { margin-top: 3px; padding-block: 3px; }
   .rn-accueil:has(> .rn-invite) .rn-comparer > em { display: none; }
 }
 /* Un duel avec des nouvelles : garder le coût du duel et le choix du gardien en entier. */

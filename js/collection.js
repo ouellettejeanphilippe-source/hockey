@@ -9,15 +9,15 @@
  * les cartes de badge viennent de tes joueurs, comme le temps d'arrêt, la mise en place et le réservoir viennent de ton club.
  *
  * La forme, et rien d'autre : { cartes: { cle: { n (exemplaires), niv (son niveau) } }, jetons }. L'ALBUM, ET RIEN QUI REND PLUS
- * FORT (V36, tranche 2 ; JP, 18 déc. 2026 : *la force ne passe pas d'une run à l'autre : tout repart à zéro*) : les charges
- * d'adjoint, les cartes maudites, le compte des cartes qui grandissent et les deux bonus vivent dans la run (js/run.js
- * `R.charges`, `R.maudites`, `R.comptes`, `R.bonus`) ; une collection d'avant se relit sans eux (`relireLaCollection`), et une
+ * FORT (V36, tranche 2 ; JP, 18 déc. 2026 : *la force ne passe pas d'une run à l'autre : tout repart à zéro*) : les cartes
+ * maudites, le compte des cartes qui grandissent et les deux bonus vivent dans la run (js/run.js
+ * `R.maudites`, `R.comptes`, `R.bonus`) ; une collection d'avant se relit sans eux (`relireLaCollection`), et une
  * run entamée avant les reçoit une fois (`heriterDeLaCollection`, js/run.js). Le paquet d'avant le 12 déc. 2026 part aussi.
  */
 import { CARTES, REGLE, DU_BADGE } from './combat.js';
 
-/* Les chiffres : les cartes d'une pochette, la chance qu'une des cartes soit une charge d'adjoint, le plancher du coup de pouce. */
-export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 1, PAR_POCHETTE: 3, P_CHARGE: 0.25, GARANTIE_NIVEAU: 3 };
+/* Les chiffres : les cartes d'une pochette, le plancher du coup de pouce. */
+export const COLLECTION = { JETONS_DE_DEPART: 40, PAR_CARTE: 1, PAR_POCHETTE: 3, GARANTIE_NIVEAU: 3 };
 /* Tout ce qui sort d'une pochette : les cartes de jeu, à condition, et les huit cartes de badge (JP, 14 déc. 2026 : *par les pochettes, comme les autres*). */
 export const A_COLLECTIONNER = Object.keys(CARTES).filter(k => CARTES[k].sorte === 'jeu' || CARTES[k].sorte === 'cond' || DU_BADGE.has(k));
 /* Le niveau de chaque carte d'une pochette : ◆ à ◆◆◆◆◆, dans cet ordre. */
@@ -43,8 +43,6 @@ export const FAMILLES_POINTUES = {
 };
 /* La famille pointue d'une carte, ou null. */
 export const familleDe = cle => Object.keys(FAMILLES_POINTUES).find(f => FAMILLES_POINTUES[f].cartes.includes(cle)) || null;
-/* La charge d'adjoint d'une pochette : l'adjoint et sa chance. */
-export const CHANCES_DU_BANC = [['physio', 0.12], ['gardiens', 0.12], ['avantage', 0.10], ['desavantage', 0.10], ['mises', 0.10], ['video', 0.08], ['eclaireur', 0.04], ['contesteur', 0.06], ['motivateur', 0.05], ['replacement', 0.05], ['defenseurs', 0.04], ['avants', 0.04], ['habiletes', 0.04], ['tableau', 0.03], ['medecin', 0.03]];
 /* Les deux bonus, gagnés en jouant (JP, 13 déc. 2026 : ils ne se vendent plus) ; chacun sert à ta prochaine pochette de la run. */
 export const BONUS = {
   plus: { nom: 'Une carte de plus', dit: 'Ta prochaine pochette a une carte de plus.', gagne: 'Gagné en gagnant un gros match aux cartes.' },
@@ -122,10 +120,9 @@ function niveauTire(de, plancher = 1) {
 }
 /*
  * LES CARTES D'UNE POCHETTE (docs/refonte-v35-paquet.md § 3.5). `de` : un dé de [0, 1). `n` cartes, chacune à son niveau
- * (`plancher` : le niveau le plus bas qui sort) ; une d'elles, une fois sur quatre, est une charge d'adjoint, que la run garde.
+ * (`plancher` : le niveau le plus bas qui sort).
  * Les bonus de la run (`bonus`, `R.bonus`) servent ici (une carte de plus ; la première au niveau du coup de pouce). Les
- * cartes vont à la collection, qui est l'album de ce que tes pochettes ont montré. Rend ce qui est sorti : { cle, niv, sort, n }
- * ou { adjoint }.
+ * cartes vont à la collection, qui est l'album de ce que tes pochettes ont montré. Rend ce qui est sorti : { cle, niv, sort, n }.
  * L'ÉTAGE (V36, § 3.6) : chaque carte tire son étage à la table de `etage` (le quart de la run, 0 à 3 ; l'Époque, un de plus), puis son
  * niveau ; un niveau que l'étage n'a pas prend le plus proche qu'il a (une pointue est ◆◆◆ ou ◆◆◆◆). `barbe` : La barbe peut sortir
  * (le quart IV et les séries : elle ne se joue qu'en séries). Sans `etage` (hors de la run), toute la banque, comme avant.
@@ -136,14 +133,8 @@ export function tirerLesCartes(J, de, { n = COLLECTION.PAR_POCHETTE, plancher = 
   const B = bonus || { plus: 0, garantie: 0 }, total = n + (B.plus > 0 ? 1 : 0), garantie = B.garantie > 0;
   if (B.plus > 0) B.plus--;
   if (garantie) B.garantie--;
-  const charge = de() < COLLECTION.P_CHARGE ? 1 + Math.floor(de() * (total - 1)) : -1;
   const deja = sauf && new Set(sauf);
   return Array.from({ length: total }, (_, i) => {
-    if (i === charge) {
-      let r = de(), cle = CHANCES_DU_BANC[CHANCES_DU_BANC.length - 1][0];
-      for (const [k, p] of CHANCES_DU_BANC) { if (r < p) { cle = k; break; } r -= p; }
-      return { adjoint: cle };
-    }
     const e = etage == null ? null : etageTire(de, etage);
     const permise = A_COLLECTIONNER.filter(k => (e == null || etageDe(k) === e) && (barbe || k !== 'barbe') && (!familles || !familleDe(k) || familles.includes(familleDe(k))));
     const neuves = deja ? permise.filter(k => !deja.has(k)) : [], banque = neuves.length ? neuves : permise;
