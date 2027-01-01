@@ -58,6 +58,12 @@ JP : *Utiliser mêmes stats partout et adapter les moteurs en conséquence*, pui
 
 **La Robustesse.** Elle faisait 43 % de l'effet des avants sur la différence de buts de 324 clubs simulés, contre 2 % chez les vrais. `K_ROB` divisé par dix : 12 %, et la différence de buts simulée suit la vraie à 0,87 au lieu de 0,82. Couper le canal au complet et les coups de moitié descendait à 4 %, sans mieux suivre la vraie ligue (0,88, dans le bruit) : on a gardé les coups, qui se voient sur la feuille. Ça renverse en partie *je veux que les joueurs défensifs et/ou robustes aient plus d'impact* : un bâti robuste protège encore ses vedettes des blessures, il ne marque plus à leur place.
 
+### Les attaquants défensifs montent dans l'OV (1er janv. 2027)
+
+JP : *un attaquant défensif comme Danault et autres, je me demande si on peut pas les rapprocher des vedettes sans trop les rapprocher*. Sur carte : « Plus franchement ».
+
+L'OV d'un avant est une moyenne : ses points manquants coûtaient plus que sa défense ne rapportait. Quand ses stats de défense (Défense, Désavantage, mises au jeu, tirs bloqués, vols) dépassent sa moyenne, il récupère 40 % de l'écart (`PART_DEFENSE`, js/niveaux.js). Le lien entre l'OV des joueurs et les vrais résultats passe de 0,944 à 0,940. Un quart ne coûtait rien (0,943) et montait Danault à 69 plutôt qu'à 72 en 2025-26 ; 60 %, essayé, descendait à 0,934. L'OV est un classement : les avants de soutien qui défendent peu perdent quelques points.
+
 ### L'OV sur toutes les stats, et l'OV des clubs tiré des joueurs (31 déc. 2026)
 
 JP : *Les Canes de l'an passé étaient vraiment solides*, devant la Caroline de 2025-26 à 77, puis *Aussi, les ov des joueurs devraient être sur toutes leurs Stats*. Sur carte : « Oui, les deux ».
