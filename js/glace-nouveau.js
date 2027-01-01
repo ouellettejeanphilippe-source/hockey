@@ -119,7 +119,9 @@ function fouetter(r) {
         const k=Math.min(1,Math.hypot(plusLoin,plusACote)/60)*(1-(plongee<.8 ? .85 : .3)*Math.max(0,-Math.sin(cap)));   // de dos, droit devant, son corps cacherait le bâton
         X+=k*(vise.x*sens-r.dx-X);Y+=k*(vise.y-r.dy-Y);
       }
-      const fente=seFendre(miroir ? Math.PI-cap : cap,X,Y,Math.hypot(plusLoin,plusACote),plongee),q=fente.part;
+      const fente=seFendre(miroir ? Math.PI-cap : cap,X,Y,Math.hypot(plusLoin,plusACote),plongee);
+      // Seul un poke check le fend (`ressort`) : le porteur qui promène la rondelle loin de lui reste debout.
+      const q=fente.part=Math.min(fente.part,Math.max(0,(r.ressort || 0)*4));
       fente.suite=(r.ressort || 0)-q;
       const hx=(mx+dx-ux*d)*(1-q)+fente.x*q,hy=(my+dy-uy*d)*(1-q)+fente.y*q;
       const lx=X-hx,ly=Y-hy,L=Math.hypot(lx,ly) || 1,vx=lx/L,vy=ly/L;
@@ -742,6 +744,7 @@ export async function ouvrirNouveau() {
     // Le bâton part d'un coup ; le dos et le bras libre le suivent comme un ressort, dépassent un peu et se posent : jamais figé au bout.
     m.vif=(m.vif || 0)+(((jeu?.fente || 0)-(m.ressort || 0))*FENTE.raide-(m.vif || 0)*FENTE.frein)*dt;
     m.ressort=(m.ressort || 0)+m.vif*dt;
+    if(!jeu?.fente && Math.abs(m.ressort)<.02 && Math.abs(m.vif)<.5)m.ressort=m.vif=0;
     if(jeu?.regard && !place) {m.regard=jeu.regard;m.fin=now+120;}   // il regarde venir la passe
     m.leve = porte || jeu || recoit || nom==='harpon' || nom==='frappe' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     // La projection de la vitesse sur le cap distingue le recul de la

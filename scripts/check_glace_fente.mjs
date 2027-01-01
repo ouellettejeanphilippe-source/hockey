@@ -2,6 +2,7 @@
  * LE POKE CHECK ET LA RONDELLE (JP, 1er janv. 2027 : « Pokecheck étire pas le bâton, mais animation que le joueur s'étire, aussi améliorer
  * Puck physics » ; « Le jeu défensif doit être aussi le fun que offensif et responsive »).
  *   1. le bâton dessiné garde sa longueur, le corps se fend, sous les huit angles ;
+ *      … et le porteur qui promène la rondelle reste debout ;
  *   2. la rondelle part quand la lame la touche, vite, et ton poke check la trouve de biais ;
  *   3. un corps lancé la pousse, et elle n'en traverse aucun.
  */
@@ -30,6 +31,19 @@ for (let dir = 0; dir < 8; dir++) for (const main of [1, -1]) for (const loin of
 borne('Le bâton au plus loin du poke check, contre le bâton au repos', long.tendu / long.repos, 0.7, 1.1, ' fois');
 exiger('C\'est le corps qui se fend, sous les huit angles et des deux mains', long.fendus === 16, `${long.fendus} poses sur 16`);
 borne('La palette dessinée, à côté de la vraie lame (de face et de profil)', long.ecart, 0, 6, ' px de planche');
+
+/* Le porteur qui promène la rondelle d'un bord à l'autre, lui, reste debout : la fente n'est qu'au poke check. */
+let agenouille = 0, promene = 0;
+for (let dir = 0; dir < 8; dir++) {
+  const s = { id: 'p', equipe: 'A', x: 0, y: 0, vx: 0, vy: 0, cap: dir * Math.PI / 4, foulee: 0.3, auSol: 0, harpon: 0, av: 1.1, lat: 0, tendu: null, p: { main: 1, agilite: 1, vMax: 9 }, anim: {} };
+  const e = { rondelle: { x: 1, y: 0, porteur: s.id }, patineurs: [s], t: 1 };
+  for (let i = 0; i < 90; i++) {
+    s.lat = 0.9 * Math.sin(i / 12);
+    const r = N.angle(N.choisir(s, 'glisse', dir, true, 1 + i / 60, false, 1000 + i * 16, false, e), dir, 1, s);
+    promene = Math.max(promene, Math.abs(r.mains?.[5] || 0)); agenouille = Math.max(agenouille, r.tir?.fente?.part || 0);
+  }
+}
+exiger('Le porteur qui promène la rondelle d\'un bord à l\'autre reste debout', promene > 10 && agenouille === 0, `fendu à ${Math.round(agenouille * 100)} %, la palette à ${Math.round(promene)} px`);
 
 /* 2 et 3. Le moteur : deux joueurs seuls sur la glace. */
 const E = shard('1995-96'), club = t => clubDeGlace(t, E.byTeam[t], E.players);
