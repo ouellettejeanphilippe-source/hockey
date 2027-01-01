@@ -303,12 +303,13 @@ export function statsDuTournoi(T, club = null) {
     if (!par.has(p)) par.set(p, { p, B: 0, A: 0, 'MÉ': 0, vols: 0, arrets: 0, alloues: 0 });
     return Object.assign(par.get(p), { club: c });
   };
+  const aUnNom = x => x.p;   // une case vide joue en « Rappel », sans joueur : ni meneur, ni visage
   for (const mt of tousLesMatchs(T)) {
     if (!mt.r || mt.a == null) continue;
     for (const [f, c] of [[mt.r.A, mt.a], [mt.r.B, mt.b]]) {
       if (club != null && c !== club) continue;
-      for (const x of f.marqueurs || []) { const e = de(x.p, c); e.B += x.buts; e.A += x.passes; }
-      for (const x of f.physique || []) { const e = de(x.p, c); e['MÉ'] += x.echecs; e.vols += x.vols; }
+      for (const x of (f.marqueurs || []).filter(aUnNom)) { const e = de(x.p, c); e.B += x.buts; e.A += x.passes; }
+      for (const x of (f.physique || []).filter(aUnNom)) { const e = de(x.p, c); e['MÉ'] += x.echecs; e.vols += x.vols; }
       const g = f.gardien;
       if (g && g.p) { const e = de(g.p, c); e.arrets += g.arrets; e.alloues += g.alloues; }
     }
