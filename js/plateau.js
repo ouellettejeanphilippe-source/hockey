@@ -152,7 +152,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   let gestesVus = [];      // les gestes de la pièce choisie, calculés une fois par rendu (`gestesDe`) : la glace, la ligne et les boutons les lisent
   let perdusTexte = '';    // après un tour coupé : qui n'a pas joué, lu pendant le tour d'en face
   let flash = null;        // { r, c, texte, ton } — le verdict, là où il tombe
-  let butVu = null;        // le but qu'on regarde : { piece, passeur, jet, A, B, r, c, n } (`butHtml`)
+  let momentVu = null;     // ce qu'on regarde : un but { piece, passeur, jet, A, B, r, c, n } (`butHtml`) ou une punition { cote, pen } (`punitionHtml`)
+  let punitionLue = m.dernierePunition;
   let minuteurFlash = 0;
   /*
    * LA LIGNE DU DÉPLACEMENT (S44). JP : *ajouter « ligne » qui montre
@@ -731,10 +732,10 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * (`dock`), en boutons emoji, tous dans le même ordre, chacun avec sa cote
      * ou sa raison.
      */
-    const des = butVu ? null : deGlace;
+    const des = momentVu ? null : deGlace;
     poserSurGlace(grille.querySelector('.t-de-lance'), des && { ...deGlace, ...deGlace.lance }, deGlaceHtml);
     poserSurGlace(grille.querySelector('.t-de-en-face'), des && deGlace.enFace && { ...deGlace, ...deGlace.enFace, sien: true }, deGlaceHtml);
-    poserSurGlace(grille.querySelector('.t-lumiere'), butVu, siffletHtml);
+    poserSurGlace(grille.querySelector('.t-lumiere'), momentVu && momentVu.jet ? momentVu : null, siffletHtml);
     poserSurGlace(grille.querySelector('.t-flash'), flash, flashHtml);
     poserSurGlace(grille.querySelector('.t-sifflet'), coupDeSifflet, siffletHtml);
   }
@@ -992,9 +993,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const ROULE = 540;             // le dé de l'adversaire roule avant que la rondelle parte
   const SIFFLET_TIENT = 900;     // la glace figée, le mot de l'arbitre posé
   const SIFFLET_RESTE = 1200;    // le mot reste encore, le temps que tout le monde se replace
-  const BUT_TIENT = 2000;        // un but se regarde : la carte du buteur, le filet rouge ; toucher la glace passe à la suite
-  const BUT_MINIMUM = 1000;      // même quand on accélère, on voit qui a marqué
-  const APRES_BUT = 300;         // la glace a déjà tenu le temps du but : l'arbitre ne la fige pas une deuxième fois
+  const MOMENT_TIENT = 2000;      // un but et une punition se regardent : leur carte prend le panneau ; toucher la glace passe à la suite
+  const MOMENT_MINIMUM = 1000;   // même quand on accélère, on voit qui
+  const APRES_MOMENT = 300;      // la glace a déjà tenu le temps de la carte : l'arbitre ne la fige pas une deuxième fois
   const REBOND = 150;
   const REMISE = 260;            // l'arbitre pose la rondelle au point, tout le monde se replace
   const voyage = n => Math.min(560, Math.max(170, n * PAS_RONDELLE));
@@ -1034,6 +1035,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // `attend` : un pas où rien ne glisse (le dé qui roule, la glace figée au sifflet) — l'accéléré peut le raccourcir.
     const pousser = (duree, faire, attend = false) => pas.push({ duree, faire, attend });
     const but = (A.buts > vu.A || B.buts > vu.B) && m.dernierBut;
+    const punition = m.dernierePunition !== punitionLue && m.dernierePunition;
+    punitionLue = m.dernierePunition;
     // Le point de départ est ce que l'écran montre DÉJÀ : sans ça, le premier
     // rendu poserait tout à l'arrivée, et la lecture repartirait de là.
     if (etapes.length) pilotes.set('rondelle', { r: etapes[0].de.r, c: etapes[0].de.c, libre: rondelleLibreVue, tenue: !rondelleLibreVue });
@@ -1066,7 +1069,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     for (const e of etapes) {
       if (e.genre === 'mj') {
         if (impact < 0) impact = pas.length;
-        pousser(but ? APRES_BUT : SIFFLET_TIENT, () => {
+        pousser(but || punition ? APRES_MOMENT : SIFFLET_TIENT, () => {
           clearTimeout(minuteurSifflet);
           // LE MOT NE COUVRE PAS LES DEUX CENTRES (S75) : ils se font face sur les rangées collées au point ;
           // il se pose deux rangées plus loin, du côté qui s'éloigne du filet le plus proche.
@@ -1128,10 +1131,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       if (flashAuBut) montrerFlash(flashAuBut);
     } });
     // UN BUT SE REGARDE (JP, 1er janv. 2027, sur maquette) : la glace tient, la vue va au filet, la carte prend le panneau ; puis la suite.
-    if (but) {
-      const filet = eqDe(m, but.piece.eq).but, lu = { ...but, A: A.buts, B: B.buts, r: filet, c: BUT_COL, n: ++noJet };
-      const montrer = x => () => { butVu = x; if (!x) deGlace = null; if (!regles) rendre(); };   // le duel d'un but est dans sa carte : il ne revient pas après
-      pas.splice(impact + 1, 0, { duree: BUT_TIENT, minimum: BUT_MINIMUM, attend: true, faire: montrer(lu) }, { duree: 0, faire: montrer(null) });
+    // Une punition aussi (même jour) : qui sort, pour combien de temps, à combien on joue.
+    if (but || punition) {
+      const lu = but ? { ...but, A: A.buts, B: B.buts, r: eqDe(m, but.piece.eq).but, c: BUT_COL, n: ++noJet } : punition;
+      const montrer = x => () => { momentVu = x; if (!x) deGlace = null; if (!regles) rendre(); };   // le duel est lu : il ne revient pas après
+      pas.splice(impact + 1, 0, { duree: MOMENT_TIENT, minimum: MOMENT_MINIMUM, attend: true, faire: montrer(lu) }, { duree: 0, faire: montrer(null) });
     }
     const tImpact = pas.slice(0, impact).reduce((s, x) => s + dureeDe(x), 0);
     fileLecture = pas;
@@ -1189,9 +1193,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     lectureFinie();
   }
 
-  /** Un toucher pendant la lecture : accélérer d'abord, poser ensuite. Devant un but, il passe à la suite, au même rythme. */
+  /** Un toucher pendant la lecture : accélérer d'abord, poser ensuite. Devant un but ou une punition, il passe à la suite, au même rythme. */
   function toucherLecture() {
-    if (butVu) { clearTimeout(minuteurLecture); finLecture = Date.now() + dureeQuiReste(); enchainer(); return; }
+    if (momentVu) { clearTimeout(minuteurLecture); finLecture = Date.now() + dureeQuiReste(); enchainer(); return; }
     if (!accelerer()) sauterLecture();
   }
 
@@ -1771,7 +1775,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   }
 
   function panneau() {
-    if (butVu) return [butHtml(butVu), ''];
+    if (momentVu) return [momentVu.jet ? butHtml(momentVu) : punitionHtml(momentVu), ''];
     if (deGlace && !coupDeSifflet && !vu.fini) return [duelHtml(deGlace), attente ? de() : ''];
     const [haut, bas, ton] = ligne();
     const la = `<div class="t-ligne${ton ? ` ton-${ton}` : ''}" role="status" aria-live="polite"><b>${esc(haut)}</b><span>${esc(bas)}</span></div>`;
@@ -1810,9 +1814,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   function cadrer() {
     const plat = $('.t-plateau'), g = $('.t-glace');
     if (!g || plat.hidden) return;
-    const loupe = window.innerWidth < 1000 && (butVu || (sel && aMoi() && !m.fini && enJeu(m, sel)));
+    const loupe = window.innerWidth < 1000 && (momentVu ? momentVu.jet : (sel && aMoi() && !m.fini && enJeu(m, sel)));
     if (!loupe) { g.style.transform = ''; g.classList.remove('t-loupe'); return; }
-    const vise = butVu ? [butVu] : [sel, ...(patinLibre(m, sel) ? deplacementsDe(m, sel) : []), ...gestesVus.filter(x => x.cible && dist(sel, x.cible) <= 1).map(x => x.cible)];
+    const vise = momentVu ? [momentVu] : [sel, ...(patinLibre(m, sel) ? deplacementsDe(m, sel) : []), ...gestesVus.filter(x => x.cible && dist(sel, x.cible) <= 1).map(x => x.cible)];
     const cMin = Math.min(...vise.map(x => x.c)), cMax = Math.max(...vise.map(x => x.c));
     const rMin = Math.min(...vise.map(x => x.r)), rMax = Math.max(...vise.map(x => x.r));
     const cell = g.offsetWidth / COLS, Wp = plat.clientWidth, Hp = plat.clientHeight;
@@ -1826,6 +1830,13 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const haut = Hg <= Hp ? (Hp - Hg) / 2 : borne(Hp / 2 - fy, Hp - Hg, 0);
     g.style.transform = `translate(${Math.round(gauche - g.offsetLeft)}px, ${Math.round(haut - g.offsetTop)}px) scale(${z.toFixed(4)})`;
     g.classList.add('t-loupe');
+  }
+
+  /* La carte d'une punition : le puni, ses tours (le même compte que la pastille du haut), à combien on joue, ce qui le libère. */
+  function punitionHtml({ cote, pen }) {
+    const moi = cote === 'A', n = pen.tours, deux = eqDe(m, cote).penalites.length > 1;
+    return `<div class="t-puni-carte" role="status" aria-live="polite" style="--pl:${couleurDe(cote)}">${visage(pen.p)}<strong>Punition</strong><em>${n}<i>tour${n > 1 ? 's' : ''}</i></em>
+        <b>${esc(nomCourt(pen.p))} au cachot</b><small>Tu joues à ${patineursEnJeu(m, A)} contre ${patineursEnJeu(m, B)}. Un but ${moi ? 'contre toi' : 'de ton club'} ${deux ? 'libère le premier puni' : 'le libère'}.</small></div>`;
   }
 
   /* La carte d'un but, à la couleur du club qui marque : le buteur, son compte, qui l'a servi, les deux totaux, le pointage. */
@@ -2057,7 +2068,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      */
     avancerIA = () => {
       if (enLecture()) {
-        if (!butVu) presse = true;
+        if (!momentVu) presse = true;
         toucherLecture();
         clearTimeout(minuteurIA);
         minuteurIA = setTimeout(pas, resteLecture() + 80);

@@ -2915,7 +2915,9 @@ function punir(m, piece, jet) {
   if (m.de() >= PUNITION_CHANCE * facteurPunitionsEpoque(anneeDe(piece.p))) return false;
   eq.punitions++;
   fiche(eq, piece.p).punitions++;
-  eq.penalites.push({ role: piece.role, tours: PUNITION_TOURS, p: piece.p });
+  const pen = { role: piece.role, tours: PUNITION_TOURS, p: piece.p };
+  eq.penalites.push(pen);
+  m.dernierePunition = { cote: piece.eq, pen };   // pour la carte du puni à l'écran
   eq.pieces = eq.pieces.filter(x => x !== piece);
   if (porteur(m) === piece) rebondir(m, piece.r, piece.c, { genre: 'banc' });
   m.encours.mobiles = m.encours.mobiles.filter(x => x !== piece);

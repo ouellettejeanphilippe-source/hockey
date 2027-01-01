@@ -8470,6 +8470,15 @@ button.t-tuile { cursor: pointer; }
 .t-but-carte small { grid-column: 2 / -1; font-size: var(--t-2); font-weight: 600; line-height: 1.3; }
 .t-but-carte em { grid-column: 3; grid-row: 1 / 3; font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
 .t-but-carte em i { display: block; margin-top: 3px; font-family: var(--corps); font-size: var(--t-1); font-style: normal; font-weight: 700; }
+/* La carte d'une punition : le puni en gris, cerclé de son club, ses tours en or. */
+.t-puni-carte { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; min-height: 122px; padding: 10px 14px; border: 2px solid var(--or); border-radius: var(--r-2); background: var(--fond-2); animation: t-but-entre 240ms ease-out; }
+.t-puni-carte .t-visage { position: relative; inset: auto; grid-row: 1 / 3; width: 68px; height: 68px; background-color: var(--fond-2); box-shadow: 0 0 0 3px var(--pl); }
+.t-puni-carte .t-visage > * { filter: grayscale(1); }
+.t-puni-carte strong { align-self: end; font: 800 var(--t-5)/1 var(--display); text-transform: uppercase; color: var(--or); }
+.t-puni-carte b { grid-column: 2; align-self: start; font: 800 var(--t-5)/1.1 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-puni-carte em { grid-column: 3; grid-row: 1 / 3; font: 800 var(--t-7)/0.85 var(--display); text-align: center; color: var(--or); }
+.t-puni-carte em i { display: block; font-family: var(--corps); font-size: var(--t-1); font-style: normal; font-weight: 700; line-height: 1.3; color: var(--encre); }
+.t-puni-carte small { grid-column: 1 / -1; padding-top: 4px; font-size: var(--t-2); font-weight: 600; line-height: 1.35; }
 @keyframes t-but-entre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---- Le dé, l'éclat du verdict et le sifflet sur la glace : des formes, jamais des mots (V37, tranche 2) ---- */
@@ -8689,6 +8698,8 @@ button.t-tuile { cursor: pointer; }
   .t-but-carte { grid-template-columns: 64px minmax(0, 1fr) auto; min-height: 92px; padding: 8px 10px; }
   .t-but-carte .t-visage { width: 60px; height: 60px; }
   .t-but-carte strong { font-size: var(--t-6); }
+  .t-puni-carte { grid-template-columns: 50px minmax(0, 1fr) auto; min-height: 92px; padding: 6px 10px; }
+  .t-puni-carte .t-visage { width: 46px; height: 46px; }
   .t-panneau { gap: 4px; padding-top: 4px; padding-bottom: 6px; }
   .t-ligne { min-height: 34px; }
   .t-tuile { min-height: 48px; padding: 2px; gap: 1px; }
@@ -8752,7 +8763,7 @@ button.t-tuile { cursor: pointer; }
 .table-sheet > .t-bas.plein:not(.t-page) { padding-inline: var(--esp-4); }
 /* Qui préfère l'immobilité la garde : rien ici ne porte d'information, le bon chiffre est déjà à sa place. */
 @media (prefers-reduced-motion: reduce) {
-  .t-trace .jouee, .t-jeton[data-neuf], .t-but-carte, .t-lumiere::before, .t-dg, .t-dg-tambour, .t-sifflet::before, .tbg-tir, .t-barrage-fin, .t-barrage-mot, .t-case.t-arme, .t-tuile.etat-enjeu { animation: none; }
+  .t-trace .jouee, .t-jeton[data-neuf], .t-but-carte, .t-puni-carte, .t-lumiere::before, .t-dg, .t-dg-tambour, .t-sifflet::before, .tbg-tir, .t-barrage-fin, .t-barrage-mot, .t-case.t-arme, .t-tuile.etat-enjeu { animation: none; }
   .t-duel-totaux .roule > span, .t-duel-mot.avant, .t-duel-mot.apres, .t-de button { animation: none; }
   .t-jeton, .t-rondelle-libre-jeton, .t-bas, .t-glace { transition: none; }
   .t-jeton.visee { animation: none; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--mauvais); }

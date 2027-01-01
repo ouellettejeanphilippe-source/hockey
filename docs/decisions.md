@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Une punition de Sur table dit qui et pour combien de temps (1er janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. Le panneau disait « Punition, mise au jeu en fond de zone » ; le nom était dans la petite pastille du haut, et rien ne disait que tu joues à 5 contre 4. La carte du puni prend le panneau deux secondes, par la même mécanique que le but (`momentVu`) : son visage en gris, ses tours (le même compte que la pastille), à combien on joue (`patineursEnJeu`, juste aussi en prolongation) et ce qui le libère. La règle ne change pas.
+
 ### Un but de Sur table se regarde (1er janv. 2027)
 
 JP, sur maquette : *Oui, comme sur l'image*. Un but était une mince bande au texte pâle sur la couleur du club ; pour le tien, le bas de l'écran disait « rien à jouer » sous tes cinq. Il tient maintenant deux secondes : la glace reste comme au moment du tir, la lumière rouge s'allume derrière le filet, la vue y va au téléphone et à la tablette, et la carte du buteur prend le panneau (son visage, son compte du match, qui l'a servi, les deux totaux, le pointage). Toucher la glace passe à la suite sans accélérer le reste du tour ; en accéléré, un but reste une seconde au moins. Le mot du sifflet raccourcit d'autant. Aucune règle ne lit `m.dernierBut.passeur` ni `jet`.
