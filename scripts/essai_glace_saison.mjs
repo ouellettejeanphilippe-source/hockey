@@ -82,6 +82,10 @@ async function une(ou, viewport) {
   exiger(`${ou} : fermé en plein match, repris, le match compte une fois dans la saison`, S.tiens.length === 1 && S.tiens[0].bp === 3 && S.tiens[0].bc === 1 && S.fiches.MTL.v === 1);
   await cl('[data-fin="saison"]'); await sur('saison'); await tient('saison-apres-un');
   exiger(`${ou} : le classement te montre`, await p.evaluate(() => document.querySelectorAll('.sg-classement .sg-toi').length === 1));
+  // tes meneurs (JP, 31 déc. 2026, sur carte : « Les stats de tes joueurs ») : le match joué compte pour dix-huit patineurs et ton gardien
+  await cl('[data-sg="meneurs"]'); await p.waitForSelector('.sg-meneurs'); await tient('saison-meneurs');
+  exiger(`${ou} : tes meneurs, chacun un match`, S.joueurs?.compte === 1 && await p.evaluate(() => { const T = [...document.querySelectorAll('.sg-meneurs tbody')].map(b => [...b.rows].map(r => r.cells[1].textContent)); return T[0].length === 18 && T[1].length >= 1 && T.flat().every(n => n === '1'); }));
+  await cl('[data-sg="meneurs"]'); await p.waitForSelector('.sg-classement');
   await cl('[data-sg="recule"]'); await sur('menu');
   const affiche = await p.evaluate(() => JSON.parse(localStorage.getItem('cap82_glace')));
   exiger(`${ou} : revenu au menu, ton match à toi n'a pas bougé`, affiche.B.club === 'BOS' && !affiche.soir);
@@ -96,6 +100,7 @@ async function une(ou, viewport) {
     await ouvrir(); await cl('[data-sg="saison"]'); await sur('saison'); await tient(`saison-${jusqua}${gagne ? '' : '-perdue'}`);
   };
   await avance('dehors'); await avance('series'); await avance('fin');
+  exiger(`${ou} : à la fin, les trophées de ton club`, await p.evaluate(() => document.querySelectorAll('.sg-trophees li .sg-mug').length >= 1));
   exiger(`${ou} : toutes gagnées, la Coupe est à toi`, /La Coupe est à toi/.test(await p.evaluate(() => document.querySelector('.sg-prochain').innerText)));
   await cl('[data-sg="nouvelle-saison"]'); await sur('choix'); await cl('[data-sg="commencer-saison"]'); await sur('saison');
   await avance('fin', false);

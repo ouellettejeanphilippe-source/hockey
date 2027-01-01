@@ -7,6 +7,7 @@ import { avecArticle, cap, esc, ord, pluriel } from './util.js';
 import { cadre, eq, page } from './cadre.js';
 import { SAISON, SERIES, classement, formatDesSeries, gagner, matchsDe, prochain } from './glace-saison.js';
 import { compteARegler } from './glace-rivaux.js';
+import { efficacite, meneurs, motDuChaud, motDuManque, trophees } from './glace-stats.js';
 
 /* Le cadre des menus (js/cadre.js), à l'écoute de `data-sg` ; la fenêtre sur l'aréna tient la place de l'image. */
 export const C = cadre('sg', { tourne: true });
@@ -71,6 +72,8 @@ function enjeu(S, nu) {
   const compte = compteARegler(S, p.contre);
   if (compte) return compte.dit;
   if (dernier && dernier.bc > dernier.bp) return `Ils t'ont battu ${dernier.bc} à ${dernier.bp} la dernière fois.`;
+  const chaud = motDuChaud(S);
+  if (chaud) return chaud;
   if (suite >= 3) return gagne ? `Tu as gagné tes ${suite} derniers matchs.` : `Tu as perdu tes ${suite} derniers matchs.`;
   if (S.tiens.length > 2 && eux.rang === 1) return `Ils sont en tête, avec ${pluriel(eux.pts, 'point')}.`;
   if (dernier) return `Tu les as battus ${dernier.bp} à ${dernier.bc} la dernière fois.`;
@@ -94,26 +97,45 @@ function tableauDuClassement(S, nom, entier = false) {
 }
 const duel = (S, x, nom) => `<li class="${[x.haut, x.bas].includes(S.toi) ? 'sg-toi' : ''}"><b>${esc(nom(x.haut))}</b><strong>${x.vh}</strong><span aria-hidden="true">–</span><strong>${x.vb}</strong><b>${esc(nom(x.bas))}</b></li>`;
 const tableauDesSeries = (S, nom) => `<ol class="sg-duels" aria-label="Les séries">${[...S.series.duels].sort((a, b) => [b.haut, b.bas].includes(S.toi) - [a.haut, a.bas].includes(S.toi)).map(x => duel(S, x, nom)).join('')}</ol>`;
+/* TES MENEURS : chaque joueur, ses matchs, buts, passes et points ; les gardiens dessous. En séries, les séries d'abord. */
+function tableauDesMeneurs(S) {
+  const th = L => L.map(([c, mot]) => `<th><abbr title="${mot}">${c}</abbr></th>`).join(''), td = L => L.map(v => `<td>${v}</td>`).join('');
+  const un = (quand, titre) => {
+    const { patineurs, gardiens } = meneurs(S, quand);
+    if (!patineurs.length) return '';
+    return `<table class="sg-joueurs sg-meneurs"><thead><tr><th>${titre}</th>${th([['MJ', 'Matchs joués'], ['B', 'Buts'], ['A', 'Passes'], ['PTS', 'Points']])}</tr></thead>
+      <tbody>${patineurs.map(({ n, l: [m, b, a] }) => `<tr><td>${esc(n)}</td>${td([m, b, a, b + a])}</tr>`).join('')}</tbody>
+      <thead><tr><th>Devant le filet</th>${th([['MJ', 'Matchs joués'], ['BL', 'Blanchissages'], ['BC', 'Buts contre'], ['ARR', 'Part des tirs arrêtés']])}</tr></thead>
+      <tbody>${gardiens.map(({ n, l }) => `<tr><td>${esc(n)}</td>${td([l[0], l[3], l[2], efficacite(l)])}</tr>`).join('')}</tbody></table>`;
+  }, manque = motDuManque(S);
+  return `${manque ? `<p class="sg-dit">${manque}</p>` : ''}${un('series', 'En séries')}${un('saison', 'En saison')}`;
+}
+/* Une vue ouverte (le classement au complet, tes meneurs) prend la place de la phrase et des soirs, ses boutons au-dessus : la refermer ne demande pas de défiler. */
+const saisonEnPage = (vue, tete, soirs, milieu, liens) => page(ARENE, vue ? `<div class="sg-saison sg-vue-ouverte">${tete}</div>${C.rangee(liens, 'Ta saison')}<div class="sg-saison sg-vue-pleine">${milieu}</div>` : `<div class="sg-saison">${tete}${soirs}${milieu}</div>${C.rangee(liens, 'Ta saison')}`);
+/* `mug(id)` : son visage. */
+const tableauDesTrophees = (S, mug) => { const T = trophees(S); return T.length ? `<ol class="sg-trophees" aria-label="Les trophées de ton club">${T.map(t => `<li>${mug(t.id)}<span><small>${t.nom}</small><b>${esc(t.n)}</b></span><p>${esc(t.dit)}${t.vrai ? `<br>${esc(t.vrai)}` : ''}</p></li>`).join('')}</ol>` : ''; };
 /*
  * LA SAISON, l'écran d'entre deux matchs : qui tu joues, ce qui se joue, tes soirs, le classement ou les séries. `nu(code)` : « Bruins ».
+ * `vue` : '' en court, 'classement' au complet, 'meneurs'.
  */
-export function ecranDeLaSaison(S, nu, entier) {
-  if (S.fin) return ecranDeLaFin(S, nu, entier);
+const liensDeLaVue = (S, vue, classe) => [...(classe ? [lien('classement', vue === 'classement' ? 'Fermer' : 'Classement')] : []), ...(S.joueurs ? [lien('meneurs', vue === 'meneurs' ? 'Fermer' : 'Meneurs')] : [])];
+export function ecranDeLaSaison(S, nu, vue, mug) {
+  if (S.fin) return ecranDeLaFin(S, nu, vue, mug);
   const p = prochain(S), contre = `contre ${avecArticle('le', nu(p.contre))}`;
   const compte = compteARegler(S, p.contre);
   const debut = !S.tiens.length;   // rien de joué : pas de classement à montrer
   const quand = p.ronde ? `${cap(rondeDe(S))}, match ${p.partie}` : `Match ${p.match} de ${SAISON.matchs}`;
-  return page(ARENE, `<div class="sg-saison"><section class="sg-prochain"><small>${quand}, ${p.lieu === 'dehors' ? 'sous les étoiles' : p.chez ? 'chez toi' : 'chez eux'}</small>${compte ? `<b class="sg-compte">${compte.titre}</b>` : ''}
-      <h2 tabindex="-1">${esc(p.lieu === 'dehors' ? `Dehors, ${contre}` : cap(contre))}</h2><p>${esc(enjeu(S, nu))}</p></section>
-    ${p.ronde ? '' : bandeDesSoirs(S)}${p.ronde ? tableauDesSeries(S, nu) : debut ? '' : tableauDuClassement(S, nu, entier)}</div>
-    ${C.rangee([lien('trios', 'Tes trios'), ...(p.ronde || debut ? [] : [lien('classement', entier ? 'En court' : 'Classement')]), lien('nouvelle-saison', 'Recommencer')], 'Ta saison')}`);
+  const tete = `<section class="sg-prochain"><small>${quand}, ${p.lieu === 'dehors' ? 'sous les étoiles' : p.chez ? 'chez toi' : 'chez eux'}</small>${compte ? `<b class="sg-compte">${compte.titre}</b>` : ''}
+      <h2 tabindex="-1">${esc(p.lieu === 'dehors' ? `Dehors, ${contre}` : cap(contre))}</h2>${vue ? '' : `<p>${esc(enjeu(S, nu))}</p>`}</section>`;
+  return saisonEnPage(vue, tete, p.ronde ? '' : bandeDesSoirs(S), vue === 'meneurs' ? tableauDesMeneurs(S) : p.ronde ? tableauDesSeries(S, nu) : debut ? '' : tableauDuClassement(S, nu, vue === 'classement'),
+    [...(vue ? [] : [lien('trios', 'Tes trios')]), ...liensDeLaVue(S, vue, !p.ronde && !debut), ...(vue ? [] : [lien('nouvelle-saison', 'Recommencer')])]);
 }
-function ecranDeLaFin(S, nu, entier) {
+function ecranDeLaFin(S, nu, vue, mug) {
   const F = S.fin, moi = S.fiches[S.toi], gagne = F.coupe === S.toi;
   const titre = gagne ? 'La Coupe est à toi' : F.dedans ? `Sorti ${F.reste === 3 ? 'au' : 'en'} ${RONDES[F.reste]}` : 'Pas de séries';
   const buts = S.tiens.reduce((a, t) => a + t.bp, 0), series = S.tiens.filter(t => t.ronde);
   const dit = gagne ? `${series.filter(t => t.bp > t.bc).length} victoires et ${pluriel(series.filter(t => t.bp < t.bc).length, 'défaite')} en séries, ${buts} buts depuis le premier match.`
     : `${F.dedans ? '' : `${ord(F.place)} sur ${S.clubs.length}. `}La Coupe va ${avecArticle('à', nu(F.coupe))}.`;
-  return page(ARENE, `<div class="sg-saison"><section class="sg-prochain"><small>${esc(S.annee)}, ${fiche(moi)} en ${matchsDe(moi)} matchs</small><h2 tabindex="-1">${titre}</h2><p>${esc(dit)}</p></section>
-    ${bandeDesSoirs(S)}${tableauDuClassement(S, nu, entier)}</div>${C.rangee([lien('classement', entier ? 'En court' : 'Tout le classement')], 'Ta saison')}`);
+  const tete = `<section class="sg-prochain"><small>${esc(S.annee)}, ${fiche(moi)} en ${matchsDe(moi)} matchs</small><h2 tabindex="-1">${titre}</h2>${vue ? '' : `<p>${esc(dit)}</p>`}</section>`;
+  return saisonEnPage(vue, tete, bandeDesSoirs(S), vue === 'meneurs' ? tableauDesMeneurs(S) : `${vue ? '' : tableauDesTrophees(S, mug)}${tableauDuClassement(S, nu, vue === 'classement')}`, liensDeLaVue(S, vue, true));
 }
