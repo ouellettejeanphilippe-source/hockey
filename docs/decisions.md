@@ -46,6 +46,20 @@ JP : *Utiliser mêmes stats partout et adapter les moteurs en conséquence*, pui
 
 **La Robustesse.** Elle faisait 43 % de l'effet des avants sur la différence de buts de 324 clubs simulés, contre 2 % chez les vrais. `K_ROB` divisé par dix : 12 %, et la différence de buts simulée suit la vraie à 0,87 au lieu de 0,82. Couper le canal au complet et les coups de moitié descendait à 4 %, sans mieux suivre la vraie ligue (0,88, dans le bruit) : on a gardé les coups, qui se voient sur la feuille. Ça renverse en partie *je veux que les joueurs défensifs et/ou robustes aient plus d'impact* : un bâti robuste protège encore ses vedettes des blessures, il ne marque plus à leur place.
 
+### L'OV sur toutes les stats, et l'OV des clubs tiré des joueurs (31 déc. 2026)
+
+JP : *Les Canes de l'an passé étaient vraiment solides*, devant la Caroline de 2025-26 à 77, puis *Aussi, les ov des joueurs devraient être sur toutes leurs Stats*. Sur carte : « Oui, les deux ».
+
+**La cause.** L'OV d'un club se calculait encore à part, sur ce que chaque cote rapportait à Sur glace. La Caroline, 2e en vrai, sortait 11e ; les Rangers, 77 points en vrai, sortaient devant elle. Il vient maintenant de l'OV des joueurs : ATT les avants, DEF les défenseurs, GAR le partant. Lien avec la vraie différence de buts de 1384 clubs : 0,81 avant, 0,90 maintenant.
+
+**L'OV du joueur** lit aussi son +/-, ses minutes, ses mises en échec, ses tirs bloqués, ses vols, ses revirements, ses punitions provoquées et ses mises au jeu ; un gardien, ses victoires, sa moyenne et ses blanchissages. La stat qui comptait vraiment, c'est le +/- (la suite d'un joueur qui change de club se prédit à 0,43 au lieu de 0,39). Laissé libre, il prenait 40 % : il se répète peu (0,37 d'une saison à l'autre, 0,73 pour les buts) et il dit surtout le club, donc 15 % au plus. Essayé : les minutes à 12 %, qui baissaient les clubs profonds sans rien prédire de mieux.
+
+**Le gardien pèse 22 % de l'OV d'un club**, ce que disent les vrais résultats ; à 30 %, les Oilers des années 1980 n'avaient plus que deux de leurs trois places exigées.
+
+**Les duels de `check_cotes100`**, rejoués sur la 4.538.0 (792 matchs ; les anciens dataient d'avant la glace plus large et le moteur du 31 déc.) : l'écart d'OV annonce le gagnant à 0,83 (0,8 exigé). L'ancien calcul, fait pour Sur glace, y serait à 0,87 : on perd un peu là, on gagne partout ailleurs. Le gardien y pèse environ le tiers du match.
+
+**Pourquoi la Caroline ne monte pas plus haut que 81** : ses gardiens (Bussi, 75), et ce qu'elle fait en groupe, comme n'accorder presque aucun tir, qui n'est la stat de personne.
+
 ### Six cartes, une idée (30 déc. 2026)
 
 JP, devant le plan à douze situations : *c'est trop d'options et de choix là, simplifier le système, vois le comme comment le petit deck de Marvel Snap force à avoir une stratégie pour vrai*. Sur trois maquettes : *Six cartes, une idée*.
