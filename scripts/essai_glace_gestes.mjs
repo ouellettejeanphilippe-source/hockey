@@ -87,9 +87,14 @@ try {
             s.tenaitTir=nom==='arme';
           }
           const pose=({sec:'tir2',poignet:'tir2',petit:'harpon',harpon:'harpon',allonge:'recoit1',arme:'recoit1',
-            recoit:'recoit1',recul:'patin1',avant:'patin1',croise:'virageD1',pivot:'glisse',epaule:'epaule2',freinage:'freinage2',souffle:'souffle1',decu:'decu1'})[nom] || 'repos';
+            recoit:'recoit1',recul:'patin1',avant:'patin1',croise:'virageD1',pivot:'glisse',epaule:'epaule2',freinage:'freinage2',souffle:'souffle1',decu:'decu1',etire:'etire2',ajuste:'ajuste1',mej:'mej1',bras:'glisse',balaie:'glisse',
+            marqueur1:'fete',marqueur2:'fete',marqueur3:'fete',ami:'feteCourse1'})[nom] || 'repos';
+          if(/^(marqueur|ami)/.test(nom)){const fete={eq:'A',qui:nom==='ami'?'A:2':s.id};e.arret={fete};Object.assign(s.anim,{feteVue:fete,fetes:+nom.at(-1)||0});}
+          if(nom==='bras'){e.equipes={A:{attaque:1}};s.x=12;s.numero=3800/613;s.anim.bras=400;o.equipe='A';o.x=24;e.rondelle.porteur=o.id;}   // sa fenêtre commence à 400 ms, pour 1,2 s
+          if(nom==='balaie'){o.x=4*Math.cos(cap);o.y=4*Math.sin(cap);e.rondelle.porteur=o.id;}
           const v={type:nom,snap:nom==='sec',voulue:true,ramene:true,ok:true,poids:120,sur:o.id};
           if(v.snap)v.type='tir';
+          if(nom==='proteste')v.type='punition';
           if(nom==='echec')v.sur=s.id;
           r.noterAction(e,nom==='echec'?o:s,v,1000);
           let a,k;
@@ -101,7 +106,7 @@ try {
             k=r.choisir(s,pose,d,false,.8+j*.02,false,800+j*20,false,e);
             a=r.angle(k,d,main,s);
           }
-          if(['recul','croise','pivot','botte','echec','bande'].includes(nom) && !a.jambes)throw Error(`Appui absent : ${nom}`);
+          if(['recul','croise','pivot','botte','echec','bande'].includes(nom) && !a.jambes && !a.squelette)throw Error(`Appui absent : ${nom}`);
           r.peindre(g,k,p,club,14,.5,.5,0,a);
         }
         const im=pixels();
@@ -113,7 +118,7 @@ try {
         if(!ecart(situation(nom),situation(base)))identiques.push([nom,base,dir,main]);
       }
       // Un geste du corps se reconnaît de tous les côtés (JP, 1er janv. 2027 : *plus réalistes et lisibles*) : sa silhouette s'écarte du repos.
-      for(const nom of ['epaule','freinage','echec','souffle','decu']) {
+      for(const nom of ['epaule','freinage','echec','souffle','decu','proteste','etire','ajuste','mej','marqueur1','marqueur2','marqueur3','ami','bras','balaie']) {
         const n=ecart(situation(nom),situation('repos'));
         lisibles[nom]=Math.min(lisibles[nom] ?? 1e9,n);
       }
@@ -134,7 +139,7 @@ try {
           const a=r.angle(index,dir,main,s,nom==='leve'?8:nom==='decu'?6:0);
           r.peindre(g,index,p,club,14,.5,.5,s.virage,a);
           const direct=pixels();
-          const copie={dessinNeuf:index,dirNeuve:a.dir,regardNeuf:a.regard*(a.miroir?-1:1),balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,
+          const copie={dessinNeuf:index,dirNeuve:a.dir,regardNeuf:a.regard*(a.miroir?-1:1),balancier:a.frappe,mainsNeuves:a.mains,corpsNeuf:a.corps,plongeeNeuve:a.plongee,pliNeuf:a.baisse,
             jambesNeuves:a.jambes,uneMainNeuve:a.uneMain,lameAuSol:a.auSol,
             leveNeuf:a.leve,pencheNeuf:a.penche,transfertNeuf:a.transfert,assiseNeuve:a.assise,lameNeuve:a.retard};
           const revu=r.angle(index,dir,main,copie);
@@ -179,7 +184,7 @@ try {
   for(const [k,v] of Object.entries({absents:bilan.absents,identiques:bilan.identiques}))
     console.log(k,v.length,[...new Set(v.map(q=>q[0]))]);
   console.log('gestes du corps, pixels qui changent contre le repos, au pire des huit directions',bilan.lisibles);
-  assert.ok(Object.values(bilan.lisibles).every(n=>n>450),'un geste du corps se confond avec le repos');
+  assert.ok(Object.entries(bilan.lisibles).every(([nom,n])=>n>(/^(epaule|freinage|echec|souffle|decu)$/.test(nom) ? 450 : 250)),'un geste du corps se confond avec le repos');
   assert.equal(bilan.absents.length,0);
   assert.equal(bilan.identiques.length,0);
   assert.ok(Object.values(bilan.mesures).every(q=>!q.fixes),'un geste à plusieurs temps reste figé');
