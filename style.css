@@ -8427,20 +8427,19 @@ button.t-tuile { cursor: pointer; }
 .t-evt-revirement { color: var(--mauvais); }
 .t-evt-periode, .t-evt-fin { color: var(--or); font: 800 var(--t-2)/1.3 var(--display); letter-spacing: 0.06em; text-transform: uppercase; }
 
-/* ---- La bannière d'un but : posée sur la ligne d'état, aux couleurs du club qui marque ---- */
-.t-eclat {
-  position: absolute; left: 8px; right: 8px; bottom: 3px; margin: 0; z-index: 3; padding: 5px 10px; border-radius: var(--r-1);
-  font: 800 var(--t-3)/1.3 var(--display); letter-spacing: 0.1em; text-transform: uppercase; text-align: center;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: var(--ombre);
-  animation: t-eclat-e 240ms ease-out;
-}
-.t-eclat span { font-weight: 700; letter-spacing: 0.04em; opacity: 0.9; }
-.t-eclat-A { background: var(--t-a); color: var(--t-a-ink); }
-.t-eclat-B { background: var(--t-b); color: var(--t-b-ink); }
-@keyframes t-eclat-e { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* ---- La carte d'un but (JP, 1er janv. 2027, sur maquette) : elle prend le panneau le temps qu'on la regarde, à la couleur du club ---- */
+.t-but-carte { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; min-height: 122px; padding: 12px 14px; border-radius: var(--r-2); background: var(--t-a); color: var(--t-a-ink); animation: t-but-entre 240ms ease-out; }
+.t-but-carte.de-B { background: var(--t-b); color: var(--t-b-ink); }
+.t-but-carte .t-visage { position: relative; inset: auto; grid-row: 1 / 4; width: 88px; height: 88px; background-color: var(--fond-2); box-shadow: 0 0 0 3px currentColor; }
+.t-but-carte strong { font: 800 var(--t-7)/0.9 var(--display); }
+.t-but-carte b { grid-column: 2; font: 800 var(--t-5)/1.05 var(--display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t-but-carte small { grid-column: 2 / -1; font-size: var(--t-2); font-weight: 600; line-height: 1.3; }
+.t-but-carte em { grid-column: 3; grid-row: 1 / 3; font: 800 var(--t-6)/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+.t-but-carte em i { display: block; margin-top: 3px; font-family: var(--corps); font-size: var(--t-1); font-style: normal; font-weight: 700; }
+@keyframes t-but-entre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---- Le dé, l'éclat du verdict et le sifflet sur la glace : des formes, jamais des mots (V37, tranche 2) ---- */
-.t-de-glace, .t-flash, .t-sifflet { position: absolute; top: 0; left: 0; width: var(--tcell); height: var(--tcell); transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))); pointer-events: none; z-index: 9; }
+.t-de-glace, .t-flash, .t-sifflet, .t-lumiere { position: absolute; top: 0; left: 0; width: var(--tcell); height: var(--tcell); transform: translate(calc(var(--tc) * var(--tcell)), calc(var(--tr) * var(--tcell))); pointer-events: none; z-index: 9; }
 .t-de-glace { z-index: 8; }
 /* Chaque dé au milieu de sa case, cerné de la couleur de son club . */
 .t-dg {
@@ -8466,6 +8465,10 @@ button.t-tuile { cursor: pointer; }
 @keyframes t-flash-fixe { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes t-eclair-e { 0% { opacity: 0; scale: 0.4; } 20% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 1.8; } }
 /* Le sifflet : le point de mise au jeu bat ; le mot de l'arbitre est dans la ligne. */
+/* La lumière rouge, derrière le filet, le temps du but. */
+.t-lumiere { z-index: 1; }
+.t-lumiere::before { content: ''; position: absolute; inset: -165%; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--glace-rouge) 78%, transparent), color-mix(in srgb, var(--glace-rouge) 28%, transparent) 45%, transparent 70%); animation: t-lumiere 500ms ease-in-out 4 alternate; }
+@keyframes t-lumiere { from { opacity: 0.55; } to { opacity: 1; } }
 .t-sifflet::before { content: ''; position: absolute; inset: -35%; border-radius: 50%; border: 3px solid var(--or); animation: t-sifflet-point 900ms ease-out infinite; }
 @keyframes t-sifflet-point { from { opacity: 0.95; scale: 0.55; } to { opacity: 0; scale: 1.35; } }
 
@@ -8649,6 +8652,9 @@ button.t-tuile { cursor: pointer; }
 
 @media (max-height: 700px) {
   .t-duel { min-height: 92px; row-gap: 4px; }
+  .t-but-carte { grid-template-columns: 64px minmax(0, 1fr) auto; min-height: 92px; padding: 8px 10px; }
+  .t-but-carte .t-visage { width: 60px; height: 60px; }
+  .t-but-carte strong { font-size: var(--t-6); }
   .t-panneau { gap: 4px; padding-top: 4px; padding-bottom: 6px; }
   .t-ligne { min-height: 34px; }
   .t-tuile { min-height: 48px; padding: 2px; gap: 1px; }
@@ -8712,7 +8718,7 @@ button.t-tuile { cursor: pointer; }
 .table-sheet > .t-bas.plein:not(.t-page) { padding-inline: var(--esp-4); }
 /* Qui préfère l'immobilité la garde : rien ici ne porte d'information, le bon chiffre est déjà à sa place. */
 @media (prefers-reduced-motion: reduce) {
-  .t-trace .jouee, .t-jeton[data-neuf], .t-eclat, .t-dg, .t-dg-tambour, .t-sifflet::before, .tbg-tir, .t-barrage-fin, .t-barrage-mot, .t-case.t-arme, .t-tuile.etat-enjeu { animation: none; }
+  .t-trace .jouee, .t-jeton[data-neuf], .t-but-carte, .t-lumiere::before, .t-dg, .t-dg-tambour, .t-sifflet::before, .tbg-tir, .t-barrage-fin, .t-barrage-mot, .t-case.t-arme, .t-tuile.etat-enjeu { animation: none; }
   .t-duel-totaux .roule > span, .t-duel-mot.avant, .t-duel-mot.apres, .t-de button { animation: none; }
   .t-jeton, .t-rondelle-libre-jeton, .t-bas, .t-glace { transition: none; }
   .t-jeton.visee { animation: none; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--mauvais); }

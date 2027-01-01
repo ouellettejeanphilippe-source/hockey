@@ -13,6 +13,7 @@
  * Puis ce qui ne se lisait pas (la PR « lire le jeu », aucune règle ne change) :
  *
  *   le dé                     le duel au complet (1er janv. 2027) : deux visages, deux dés, deux totaux ; rien avant l'arrêt du dé
+ *   le but                    sa carte prend le panneau, le filet s'allume, la vue va au filet ; toucher la glace passe (1er janv. 2027)
  *   le tour adverse           chaque geste dit qui fait quoi et son compte, puis son dé décomposé
  *   les camps                 Tampa - Los Angeles 1997-98 : le visiteur cerné de tirets ; la rondelle à 11 px
  *   le tournoi                le hub dit l'enjeu et un rapport d'éclaireur ; le bilan, ton parcours en une phrase
@@ -116,6 +117,8 @@ async function ouvrir(scene, [saison, ta, tb] = ['1976-77', 'MTL', 'BOS']) {
         }
         window.__scene = null;
       },
+      /* Le but : le même tir, le tireur jette un 6 et le gardien un 1. */
+      but: m => { SCENES.tir(m); const de = m.de, forces = [0.99, 0]; m.de = () => (forces.length ? forces.shift() : de()); },
       /* Le tour adverse : ton tour, prêt à finir ; on regarde ce que dit la ligne pendant le sien. */
       adverse: m => { if (m.tour !== 'A') T.iaTour(m); window.__scene = { ok: true }; },
       /* La feuille : le match joué jusqu'au bout, et un club à un lancer, une mise en échec, un revirement. */
@@ -239,6 +242,34 @@ exiger('le pire jet tient sur la ligne du duel : « 12 contre 12 » ne touche au
   exiger('couché, la glace prend au moins 44 % de la largeur, les cinq noms se lisent et le panneau tient à l\'écran', lus.every(l => l.glace >= 0.44 && l.noms === 5 && l.bas && l.haut && l.score), JSON.stringify(lus));
   await page.setViewportSize({ width: 390, height: 844 });
 }
+
+/* ---------- 6 ter. Un but se regarde (JP, 1er janv. 2027, sur maquette) ---------- */
+for (const [width, height] of [[390, 844], [360, 640], [844, 390], [1366, 768]]) {
+  await page.setViewportSize({ width, height });
+  await ouvrir('but');
+  const s = await page.evaluate(() => window.__scene);
+  await page.click(`#tableModal .t-tuile[data-tuile="${s.piece}"]`);
+  await page.waitForTimeout(250);
+  await page.click('#tableModal [data-geste="tir"]');
+  await page.click('#tableModal .t-suite');
+  const vue = await page.waitForSelector('#tableModal .t-but-carte', { timeout: 4000 }).catch(() => null);
+  await page.waitForTimeout(400);
+  const b = vue && await page.evaluate(() => {
+    const q = x => document.querySelector(`#tableModal ${x}`), c = q('.t-but-carte'), p = q('.t-plateau').getBoundingClientRect(), l = q('.t-lumiere').getBoundingClientRect();
+    return c && { dit: c.innerText.replace(/\s+/g, ' '), visage: !!c.querySelector('.t-visage'), coupe: [...c.querySelectorAll('strong, b, small, em')].filter(e => e.scrollWidth > e.clientWidth + 1).length,
+      tient: c.getBoundingClientRect().bottom <= innerHeight, lumiere: l.width > 0 && l.left >= p.left && l.right <= p.right && l.bottom > p.top && l.top < p.bottom,
+      des: document.querySelectorAll('#tableModal .t-de-glace:not([hidden])').length, loupe: q('.t-glace').classList.contains('t-loupe') };
+  });
+  if (width === 390) await capture('revue-4c-but');
+  exiger(`un but à ${width} × ${height} : la carte dit qui, son compte, l'aide et le pointage ; le filet s'allume à l'écran, rien de coupé`,
+    !!b && /^BUT ! 1 – 0 \S+ mène \S+ Son 1er du match, (sans aide|sur une passe d(e |').+) \d+ contre \d+ devant /.test(b.dit) && b.visage && !b.coupe && b.tient && b.lumiere && !b.des && b.loupe === (width < 1000), JSON.stringify(b));
+  if (width !== 390) continue;
+  await page.click('#tableModal .t-plateau');
+  await page.waitForTimeout(60);
+  const apres = await page.evaluate(() => ({ carte: !!document.querySelector('#tableModal .t-but-carte'), duel: !!document.querySelector('#tableModal .t-duel') }));
+  exiger('toucher la glace devant un but passe tout de suite à la suite, et le duel du tir ne revient pas', !apres.carte && !apres.duel, JSON.stringify(apres));
+}
+await page.setViewportSize({ width: 390, height: 844 });
 
 /* ---------- 7. Le tour adverse parle : qui fait quoi, et son dé ---------- */
 await ouvrir('adverse');

@@ -2433,7 +2433,7 @@ export function appliquerTir(m, piece, jet) {
     const passeur = piece.derniere && piece.derniere !== piece ? piece.derniere : null;
     if (passeur) fiche(eq, passeur.p).passes++;
     dire(m, `BUT — ${nomDe(piece)}${passeur ? ` (${nomDe(passeur)})` : ''}. ${m.A.buts} – ${m.B.buts}`, 'but');
-    m.dernierBut = { piece };
+    m.dernierBut = { piece, passeur, jet };   // `passeur` et `jet` : pour la carte du but à l'écran
     finirPresence(m, true);
     return true;
   }

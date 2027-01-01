@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Un but de Sur table se regarde (1er janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. Un but était une mince bande au texte pâle sur la couleur du club ; pour le tien, le bas de l'écran disait « rien à jouer » sous tes cinq. Il tient maintenant deux secondes : la glace reste comme au moment du tir, la lumière rouge s'allume derrière le filet, la vue y va au téléphone et à la tablette, et la carte du buteur prend le panneau (son visage, son compte du match, qui l'a servi, les deux totaux, le pointage). Toucher la glace passe à la suite sans accélérer le reste du tour ; en accéléré, un but reste une seconde au moins. Le mot du sifflet raccourcit d'autant. Aucune règle ne lit `m.dernierBut.passeur` ni `jet`.
+
 ### Les gestes de Sur glace qui se reconnaissent (1er janv. 2027)
 
 JP : *Plus d'animation, plus réalistes et lisibles*. Dans Nouveau, la mise en échec, le coup reçu, l'arrêt brusque, la fatigue et la déception se dessinaient presque comme un joueur qui attend, parce que la penche du corps était plafonnée à 12 degrés et que le bâton restait sur la glace. Le corps entier fait maintenant le geste (`gesteDuCorps`, js/glace-actions.js) : il penche jusqu'à 26 degrés, il part devant ses patins, et le manche monte en travers. Celui qui encaisse part du côté où le coup l'envoie et lâche une main. À l'arrêt, le corps se tourne en travers de son erre. Les jambes se tassent sous le corps qui descend ; avant, le chandail les coupait. Mesuré en silhouette contre le repos, au pire des huit directions : déçu de 156 à 535 pixels, à bout de souffle de 211 à 563, mise en échec de 293 à 542, arrêt de 365 à 696, coup reçu de 478 à 1271. Rien que de l'image : le moteur ne bouge pas.
