@@ -48,7 +48,7 @@ js/reprises.js        les buts du Rogue en reprise : de la feuille du match à l
 js/mise-en-scene.js   la mise en scène d'un but par la physique de Sur glace : placer les dix, leurs rôles, recommencer la prise jusqu'au bon marqueur et aux bonnes passes ; rien n'en sort que l'image
 js/mise-en-scene-fil.js  ces prises tournées dans un fil à part, un but à la fois
 js/deck.js            le deck, partagé par l'essai du menu (js/match-cartes.js) et le Rogue (js/run-jeu.js) : avant, l'idée, ses six cartes et ce qui peut prendre une place (`deckHtml`, `placeHtml`, `gestesDuDeck`) ; pendant, la carte partie, l'idée et les pastilles sous la glace (`suivreLeDeck`) — `check_deck`, `essai_deck`
-js/passifs.js         un passif par joueur (le Rogue) : les seize catégories, les traits des légendes, celui que sa vraie saison choisit (`passifDe`) ; pur
+js/passifs.js         un passif par joueur (le Rogue, Sur table, Sur glace ; jamais le 82-0) : les seize catégories, les traits des légendes, celui que sa vraie saison choisit (`passifDe`) ; pur
 js/passifs-histoires.js  les vraies histoires d'un joueur et d'une saison, et quelques surnoms, chacun avec sa source
 js/collection.js      la collection du match à cartes (V35, partie 5) : le lot de départ, les pochettes qui versent, le paquet bâti dans la collection, les bonus ; pure, gardée au cartable (js/cartable.js `jeuDuCartable`, `garderLeJeu`)
 js/glace.js           la patinoire où les tirs apparaissent : la position d'un tir (illustrative) lue de la feuille — le danger, les icônes du tireur, l'accord de son trio, le texte du sommaire — `check_glace`

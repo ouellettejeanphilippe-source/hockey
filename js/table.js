@@ -654,7 +654,7 @@ const HABILETES_DU_GESTE = { tir: ['DECOCHE'], passe: ['VOILEE'], echec: ['ACTIF
 const bonusDe = (piece, geste) => ((HABILETES_DU_GESTE[geste].includes(piece.hab) || (!!piece.hab2 && HABILETES_DU_GESTE[geste].includes(piece.hab2))) && piece.habDispo ? 2 : 0);
 
 /*
- * LES PASSIFS SUR TABLE (js/passifs.js ; JP, 1er janv. 2027, sur carte : *Ils jouent, sauf au 82-0*). Celui du Rogue, au même moment : +2 au dé de
+ * LES PASSIFS SUR TABLE (js/passifs.js ; JP, 1er janv. 2027, sur carte : *Ils jouent, sauf au 82-0*, où il n'y en a aucun). Celui du Rogue, au même moment : +2 au dé de
  * son joueur, une fois par match, un seul par club à chaque moment. Il part seul : la cote affichée le compte déjà, l'IA aussi. Jamais par-dessus
  * l'habileté : les deux +2 ne s'additionnent pas, le passif part et l'habileté reste (`userHabilete`). Son genre (`genreDuPassif`) dit le dé qu'il aide :
  *   tir, passe, echec   le sien, à ce geste (celui qui part seul, à la feinte aussi) ;
