@@ -7068,6 +7068,8 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 }
 .al-bureau .al-pts,.al-bureau .al-unite h5,.al-bureau .al-portrait h3 { font-family: var(--corps); text-transform: none; letter-spacing: 0; }
 .al-bureau .al-unite em { color: var(--encre-2); font-weight: 500; }
+.al-bureau .al-unite em.rn-vert { color: var(--bon); }
+.al-bureau .al-unite em.rn-rg { color: var(--mauvais); }
 .al-bas { display: grid; gap: 6px; }
 .al-menu,.al-contexte,.al-pieces { display: flex; gap: 10px; align-items: center; }
 .al-menu .rn-seg { flex: 0 0 33%; }

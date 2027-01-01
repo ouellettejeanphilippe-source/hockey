@@ -20,7 +20,7 @@ import { SLOTS, PART_UNITE, createTeam, activeLineup, getPlayerKey, profilMatch,
   energieDe, fits, BLESSURES, joueursDeLaSaison, PROFILS, COMBAT_MOTEUR as MOTEUR } from './sim.js';
 import { deNom, generateur, gauss, estD, hache, nomCourt as nomDeFamille, pluriel } from './util.js';
 import { niveauDe, ETOILE, axes20, cote20 } from './niveaux.js';
-import { passifDe, MOMENTS, FORCE_LEGENDE } from './passifs.js';
+import { passifDe, MOMENTS, FORCE_LEGENDE, doublonsDe, appelDe } from './passifs.js';
 
 export const REGLE = {
   // Passe 3 : le moteur joue le tour en huit présences ; l'unité qu'on envoie contre leur tête en prend trois (2 min 30),
@@ -651,7 +651,7 @@ export function creerMatch({ clubA, clubB, graine = 'proto3', aMort = true, loca
     const p = paquets && paquets[S.c];
     if (p) S.paquet = p(S.paquet);
   }
-  const M = { local, soir, humain, cartes, passifs: () => 1, ratees: [], leger, intentions, lecture, intention: null, mortSubite, ereintant, elans: [], sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], vus: {}, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
+  const M = { local, soir, humain, cartes, passifs: () => 1, relais: true, ratees: [], leger, intentions, lecture, intention: null, mortSubite, ereintant, elans: [], sifflet: true, dernierTir: { A: -9, B: -9 }, lignes: [], livre: [], file: [], signaux: [], effets: [], arrets: [], vus: {}, dur: null, paire: null, cachot: [], horloge: 0, presences: [], mineure: null, finOT: null, cours: null, battus: new Set(), elan: { A: [], B: [] }, graine, aMort, fini: false, vainqueur: null, prolongation: false, barrage: false,
     pointage: { A: 0, B: 0 }, journal: feuilleVierge(), des: [], attendu: { tirs: { A: 0, B: 0 }, punitions: 0 }, A, B, blessures: [], dernierBut: { A: null, B: null },
     chance: { A: Math.exp(gauss(de) * MOTEUR.LUCK_GAME), B: Math.exp(gauss(de) * MOTEUR.LUCK_GAME) } };
   M.journal.A = A.T; M.journal.B = B.T;
@@ -940,17 +940,25 @@ function passifsDuMoment(M, c, quand) {
   for (const p of [...S.U.F.flat(), ...S.U.D.flat(), S.G]) {
     const x = p && passifDe(p);
     if (!x || x.quand !== quand || S.passifs.has(p) || estAssis(M, p, t + EPS) || !peutFaire(M, S, p, x)) continue;
-    const seuil = Math.min(0.9, x.taux * M.passifs(c, x) / MOMENTS[quand].fois), de = hache(M.graine, 'passif', n, c, getPlayerKey(p)) / seuil;
+    const seuil = Math.min(0.9, x.taux * M.passifs(c, x) / MOMENTS[quand].fois / doublonsDe(trioDe(S, p), p, c === M.humain)), de = hache(M.graine, 'passif', n, c, getPlayerKey(p)) / seuil;
     if (de < 1 && (!choisi || de < choisi.de)) choisi = { p, x, de };
   }
   if (!choisi) return;
-  const { p, x } = choisi, fiche = { t, p, nom: x.nom, quand, fait: x.fait, legende: x.legende }, passif = { p, nom: x.nom, fiche };
+  partir(M, c, choisi.p, choisi.x, quand, n);
+}
+/* Un passif part, puis il appelle le suivant de son trio (`appelDe`, js/passifs.js : le relais), sans attendre son moment ; la chaîne s'arrête d'elle-même, chacun ne part qu'une fois. */
+function partir(M, c, p, x, quand, n, appele = null) {
+  const S = M[c], t = M.horloge, fiche = { t, p, nom: x.nom, quand, fait: x.fait, legende: x.legende, ...(appele ? { appele } : {}) }, passif = { p, nom: x.nom, fiche };
   S.passifs.add(p); S.passifsDuSoir.push(fiche);
   avecHasardIsole(`${M.graine}:passif${n}${c}`, () => {
     const dit = FAIRE[x.fait](M, S, p, x.legende ? FORCE_LEGENDE : 1, passif);
     if (dit) M.cours.dire(t, c, dit, { passif, acteurs: [p], ...(x.fait === 'punition' ? {} : { effet: true }) });
   });
+  const suite = M.relais && appelDe(trioDe(S, p), p, q => !S.passifs.has(q) && !estAssis(M, q, t + EPS) && peutFaire(M, S, q, passifDe(q)), c === M.humain);
+  if (suite && hache(M.graine, 'relais', n, c, getPlayerKey(suite[0])) < suite[1]) partir(M, c, suite[0], passifDe(suite[0]), 'relais', `${n}>`, p);
 }
+/* Le trio où les passifs jouent entre eux ; une paire et le gardien jouent seuls. */
+const trioDe = (S, p) => S.U.F.find(l => l.includes(p)) || [];
 /* Son trio ou sa paire, là où il joue ce soir. */
 const placeDe = (S, p) => { const g = groupeDe(p) === 'D' ? 'D' : 'F'; return { g, u: S.U[g].findIndex(l => l.includes(p)) }; };
 /* À qui il passe : le meilleur tireur de son trio ; un défenseur, celui du trio qui saute. */

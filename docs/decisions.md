@@ -3,6 +3,14 @@
 ### Les gestes de Sur glace qui se reconnaissent (1er janv. 2027)
 
 JP : *Plus d'animation, plus réalistes et lisibles*. Dans Nouveau, la mise en échec, le coup reçu, l'arrêt brusque, la fatigue et la déception se dessinaient presque comme un joueur qui attend, parce que la penche du corps était plafonnée à 12 degrés et que le bâton restait sur la glace. Le corps entier fait maintenant le geste (`gesteDuCorps`, js/glace-actions.js) : il penche jusqu'à 26 degrés, il part devant ses patins, et le manche monte en travers. Celui qui encaisse part du côté où le coup l'envoie et lâche une main. À l'arrêt, le corps se tourne en travers de son erre. Les jambes se tassent sous le corps qui descend ; avant, le chandail les coupait. Mesuré en silhouette contre le repos, au pire des huit directions : déçu de 156 à 535 pixels, à bout de souffle de 211 à 563, mise en échec de 293 à 542, arrêt de 365 à 696, coup reçu de 478 à 1271. Rien que de l'image : le moteur ne bouge pas.
+### Le relais : les passifs d'un trio s'aident ou se nuisent (1er janv. 2027)
+
+JP : *certains synergisent, mais d'autres se nuisent, genre quatre passeurs qui se cherchent et tirent pas, ou juste des tireurs, ou qq'un qui récupère la pucky* ; *pas juste les traits de base, mais aussi les passifs supplémentaires*. Trois façons proposées (le relais, le relais et les vrais trios, des duos écrits à la main) ; JP : *le relais et les vrais trios*.
+
+- **Une seule règle** : la chaîne récupère, passe, tire. Elle se lit sur l'effet, donc les légendes et les histoires comptent sans rien écrire de plus.
+- **Les vrais coéquipiers, chez toi seulement** : 24 trios adverses sur 24 sont de vrais trios. Donné aux deux clubs, le bonus armait l'adversaire à chaque match.
+- **Mesuré** : 480 matchs, 71,4 % de victoires sans aucun passif, 71,0 % avec. Au prototype le plus fort, un club de trois métiers fait partir 6,1 passifs par match, un club de doublons 2,0, pour deux points de victoires d'écart.
+- **Le juge a plus de matchs** : `check_passifs` passait de −3 à −12,5 points sur 96 matchs, du bruit ; il en joue 240, la borne (± 12) ne bouge pas.
 
 ### Un passif par joueur, à la place des adjoints (31 déc. 2026)
 
