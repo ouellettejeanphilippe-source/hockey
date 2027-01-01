@@ -52,14 +52,17 @@ const ton = n => (n < 0.27 ? 0 : n < 0.46 ? 1 : n < 0.8 ? 2 : n < 0.92 ? 3 : 4);
  * `mains` : { h: la main gauche, b: la droite } ; `ux`, `uy` : le manche, du pommeau vers la lame ; `etage` : 'manches' (sous le bâton)
  * ou 'gants' (par-dessus). Rend le canevas, à poser à (-OX, -OY).
  */
-export function lesBras(etage, { cap, mains, ux, uy, baisse, tons, modele }) {
+export function lesBras(etage, { cap, mains, ux, uy, baisse, tons, modele, M }) {
   toile ||= ouvrirLaToile();
   const { c, g, image, p } = toile, encre = tons[1];
   p.fill(0);
-  const deux = [[mains.h, -1], [mains.b, 1]];
+  const loinX = M ? Math.round(M[4] - 69 * M[2] + 12 * Math.cos(cap)) : 0, loinY = M ? Math.round(M[5] + 69 - 69 * M[3]) : 0;   // fendu (`M`, js/glace-nouveau.js), le haut du corps est ailleurs : la toile le suit
+  const la = m => ({ x: m.x - loinX, y: m.y - loinY }), deux = [[la(mains.h), -1], [la(mains.b), 1]];
   if (Math.cos(cap) < 0) deux.reverse();   // le plus loin d'abord
   for (const [m, cote] of deux) {
-    const e = epauleDe(cap, cote, baisse), k = coudeDe(e, m, cote, cap), l1 = Math.hypot(k.x - e.x, k.y - e.y), l2 = Math.hypot(m.x - k.x, m.y - k.y), l = l1 + l2 || 1;
+    let e = epauleDe(cap, cote, baisse);
+    if (M) e = la({ x: M[0] * e.x + M[2] * e.y + M[4], y: M[1] * e.x + M[3] * e.y + M[5] });
+    const k = coudeDe(e, m, cote, cap), l1 = Math.hypot(k.x - e.x, k.y - e.y), l2 = Math.hypot(m.x - k.x, m.y - k.y), l = l1 + l2 || 1;
     const vx = (m.x - k.x) / (l2 || 1), vy = (m.y - k.y) / (l2 || 1);
     if (etage === 'manches') {
       peindre(p, [[e.x, e.y, 7.4, k.x, k.y, 6.4], [k.x, k.y, 6.4, m.x - vx * 4, m.y - vy * 4, 5.2]], encre, (n, t, clair, x, y) => {
@@ -78,5 +81,5 @@ export function lesBras(etage, { cap, mains, ux, uy, baisse, tons, modele }) {
     });
   }
   g.putImageData(image, 0, 0);
-  return { c, x: -OX, y: -OY };
+  return { c, x: loinX - OX, y: loinY - OY };
 }
