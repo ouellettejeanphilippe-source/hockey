@@ -356,7 +356,7 @@ export const CHUTE = { seuil: 300, bande: 1.5 };   // l'écart d'élan, kg·m/s,
  * inverse d'un bras à une seule allonge : `bras` m du corps au plus, à `vite` m/s, `sorti` au poke check), et la rondelle garde son erre jusqu'à `pres` m d'elle ; elle n'est
  * guidée que d'`accel` m/s² au plus, pendant `duree` s. Puis les deux reviennent ensemble devant lui, à `retour` m/s. `voit` : m du corps d'où la lame s'avance déjà.
  */
-const TEND = { bras: 2.4, vite: 12, sorti: 16, retour: 5, pres: 0.35, duree: 0.45, accel: 130, mini: 4, voit: 3.6 };
+const TEND = { bras: 2.4, vite: 12, sorti: 30, retour: 5, pres: 0.35, duree: 0.45, accel: 130, mini: 4, voit: 3.6 };
 /*
  * LA GARDE (JP, 29 déc. 2026 : *poke check plus similaire aux jeux modernes, c'est aussi outil de spacing*) : le bouton du poke check tenu sans la
  * rondelle, à eux ou libre, garde le bâton sorti à `loin` m, vers où le pouce pointe, sinon vers la rondelle (`cone` rad du cap au plus). La
@@ -364,7 +364,7 @@ const TEND = { bras: 2.4, vite: 12, sorti: 16, retour: 5, pres: 0.35, duree: 0.4
  */
 const GARDE = { loin: 3, cone: 1.1, vMax: 0.88, coupe: 1.25 };
 // `portee` : 2,2 jusqu'au 30 déc. 2026 (JP : *poke check beaucoup plus long*), le corps, le bras et le bâton tendus d'une main
-export const HARPON = { duree: 0.25, portee: 3.4, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
+export const HARPON = { duree: 0.25, portee: 3.4, largeur: 0.55, repos: 0.7, pousse: 5, trebuche: 0.04, touche: 0.4, cone: 0.7 };   // le harponnage : un coup de bâton devant soi ; raté sur le porteur, un sur vingt-cinq l'accroche
 /*
  * LE JEU PHYSIQUE ET LES FAUTES (2 nov. 2026, le lot 4 ; docs/revue-sur-glace-2026-11.md, la proposition 6).
  *
@@ -1003,6 +1003,33 @@ export function bander(o, r, rest, mu = 0, colle = 0) {
   return choc;
 }
 
+/*
+ * LA RONDELLE CONTRE UN CORPS QUI BOUGE (JP, 1er janv. 2027 : *améliorer puck physics*) : le choc se juge à leur vitesse l'une contre l'autre. Avant,
+ * un patineur lancé à 8 m/s passait sur une rondelle arrêtée sans lui donner d'élan. `pousse` : ce que rend le corps qui la ramasse en chemin,
+ * presque rien (elle part devant ses patins, pas au tir).
+ */
+const CORPS = { rend: 0.3, pousse: 0.05, vive: 3 };
+function contreCorps(R, s, rayon, rend = CORPS.rend) {
+  const q = hyp(R.vx, R.vy) > CORPS.vive ? rend : CORPS.pousse;
+  R.vx -= s.vx; R.vy -= s.vy;
+  const choc = contreCercle(R, RONDELLE.rayon, s.x, s.y, rayon, q);
+  R.vx += s.vx; R.vy += s.vy;
+  return choc;
+}
+/*
+ * ELLE NE TRAVERSE PLUS PERSONNE (le même jour ; mesuré : 56 fois par match, une rondelle au milieu d'un corps). La passe qu'on laisse filer,
+ * ou qu'on n'a pas su couper, glisse le long des patins au lieu de passer dedans : poussée de côté, `glisse` fois son chemin au plus, sa vitesse
+ * intacte, donc elle arrive quand même.
+ */
+const LE_LONG = { glisse: 1, marge: 0.05 };
+function contourner(R, s) {
+  const v = hyp(R.vx, R.vy), dx = R.x - s.x, dy = R.y - s.y, large = s.rayon + LE_LONG.marge;
+  if (!v || R.z > 1 || hyp(dx, dy) > large) return;
+  const nx = -R.vy / v, ny = R.vx / v, e = dx * nx + dy * ny, cote = Math.sign(e) || 1;
+  const pas = Math.min(large - Math.abs(e), LE_LONG.glisse * v * PAS);
+  R.x += nx * cote * pas; R.y += ny * cote * pas;
+}
+
 /* Un cercle contre un cercle fixe (un poteau, le gardien). Rend la vitesse d'approche perdue (0 si rien n'a touché). */
 function contreCercle(o, r, cx, cy, cr, rest) {
   const dx = o.x - cx, dy = o.y - cy, d = hyp(dx, dy) || 1e-9;
@@ -1524,7 +1551,11 @@ function compterLeVol(etat, s, petit = false) {
 }
 function harponner(etat, s, ev) {
   const R = etat.rondelle;
-  const c = Math.cos(s.cap), n = Math.sin(s.cap);
+  // TON BÂTON VA VERS LA RONDELLE (JP, 1er janv. 2027 : *le jeu défensif doit être aussi le fun que offensif et responsive*), jusqu'à `HARPON.cone`
+  // rad de ton cap : la moitié de tes coups à portée partaient de biais, le bâton se rendait à la rondelle à l'écran et rien n'arrivait.
+  const tenu = etat.humains.includes(s.equipe) && etat.controles[s.equipe] === s.id;
+  const axe = s.cap + (tenu ? clamp(plier(Math.atan2(R.y - s.y, R.x - s.x) - s.cap), -HARPON.cone, HARPON.cone) : 0);
+  const c = Math.cos(axe), n = Math.sin(axe);
   const portee = porteeDuHarpon(s), largeur = largeurDuHarpon(s);
   const dansLeCouloir = (x, y) => { const u = (x - s.x) * c + (y - s.y) * n, v = -(x - s.x) * n + (y - s.y) * c; return u > 0.3 && u < portee && Math.abs(v) < largeur; };
   const porteur = R.porteur ? parId(etat, R.porteur) : null;
@@ -1532,23 +1563,27 @@ function harponner(etat, s, ev) {
   // … ni notre tir en route : le bâton tenu sur la glace devant le filet (la déviation) le harponnait, et le tir du poignet
   // de NHL 94, plus lent (18 déc. 2026), en mourait.
   const notreTir = !porteur && R.dernier && R.dernier.equipe === s.equipe && R.dernier.tir && hyp(R.vx, R.vy) > PASSE.vive;
-  if (dansLeCouloir(R.x, R.y) && R.z < 0.4 && (!porteur || porteur.equipe !== s.equipe) && !notrePasse && !notreTir) {
+  if (R.z >= 0.4 || (porteur && porteur.equipe === s.equipe) || notrePasse || notreTir) return;
+  // LE BÂTON LA TOUCHE, PUIS ELLE PART (JP, 1er janv. 2027) : elle s'en allait à l'appui même, la lame encore à 1,8 m d'elle. Le dé se lance à
+  // l'appui (`s.coup`), la rondelle part quand la lame y est, à `HARPON.touche` m près : moins d'un dixième de seconde. Raté, le bâton finit son geste.
+  if (!s.coup && dansLeCouloir(R.x, R.y)) {
     // Le porteur qui feinte : le harpon va où la rondelle était, il a mordu. Le corps du porteur entre lui et la rondelle :
     // il protège, le harpon passe moins (`PROTEGE.harpon`).
     const mordu = !!porteur && porteur.feinte > 0;
     const protege = !!porteur && corpsEntre(s, porteur, R);
     const chance = !porteur ? 1 : mordu ? 0 : duelDeBaton(s, porteur) * (protege ? PROTEGE.harpon : 1);
     if (mordu) { s.fige = FEINTE.fige; ev.push({ type: 'mordu', qui: s.id, sur: porteur.id, geste: 'harpon' }); }
-    if (etat.de() < chance) {
-      degager(etat, s, porteur);
-      if (porteur) { R.porteur = null; porteur.lachee = 0.4; compterLeVol(etat, s); }
-      else { R.passeDe = null; R.passeVers = null; R.duels = null; }   // une passe harponnée en route n'en est plus une
-      toucher(etat, s, false);
-      s.lachee = 0.2;
-      ev.push({ type: 'harpon', qui: s.id });
-    } else if (porteur) fauteDeBaton(etat, s, porteur, protege, ev);
-    s.harpon = 0;
+    if (etat.de() < chance) { s.coup = { a: R.porteur }; s.harpon = HARPON.duree; }
+    else { s.coup = { rate: true }; if (porteur) fauteDeBaton(etat, s, porteur, protege, ev); }
   }
+  const lm = lame(s);
+  if (!s.coup || s.coup.rate || s.coup.a !== R.porteur || hyp(R.x - lm.x, R.y - lm.y) > HARPON.touche) return;
+  degager(etat, s, porteur);
+  if (porteur) { R.porteur = null; porteur.lachee = 0.4; compterLeVol(etat, s); }
+  else { R.passeDe = null; R.passeVers = null; R.duels = null; }   // une passe harponnée en route n'en est plus une
+  toucher(etat, s, false);
+  s.lachee = 0.2; s.harpon = 0;
+  ev.push({ type: 'harpon', qui: s.id });
 }
 /*
  * LE PETIT HARPON (JP, 22 déc. 2026, après avoir joué : *harponnage automatique en une main, sans trop abuser* ; sur carte :
@@ -1842,7 +1877,7 @@ function rondelle(etat, entrees, ev) {
     if (!s.surGlace) continue;
     // Sa lame la laisse filer après sa passe, pas celle qu'on lui rend : à la passe vive (18 déc. 2026), le redonné court
     // revenait en un dixième de seconde, avant la fin de `BATON.lachee`, et filait au dégagement refusé.
-    if (s.lachee > 0) { s.lachee -= PAS; if (!(R.passeVers === s.id && R.passeDe !== s.id)) continue; }
+    if (s.lachee > 0) { s.lachee -= PAS; if (!(R.passeVers === s.id && R.passeDe !== s.id)) { if (R.z < 1 && !(s.auSol > 0)) contourner(R, s); continue; } }
     if (s.auSol > 0) { if (s.couche > 0) bloquerCouche(etat, s, vol, ev); continue; }
     const lm = lameAuRepos(s), garde = s.garde ? lame(s) : null;
     // le bâton en garde ferme sur toute sa longueur, de la lame au repos à la lame tendue
@@ -1862,7 +1897,7 @@ function rondelle(etat, entrees, ev) {
     // visée à un coéquipier, encore vive (`BATON.laisse` m/s), ne s'arrête pas sur la lame d'un troisième qui croise sa route.
     // … tant qu'elle va encore vers lui : passée derrière le joueur visé, elle est à qui la prend.
     const vise = R.passeVers && passeAMoi && !passePourMoi ? parId(etat, R.passeVers) : null;
-    if (vise && hyp(R.vx, R.vy) > BATON.laisse && (vise.x - R.x) * R.vx + (vise.y - R.y) * R.vy > 0) continue;
+    if (vise && hyp(R.vx, R.vy) > BATON.laisse && (vise.x - R.x) * R.vx + (vise.y - R.y) * R.vy > 0) { contourner(R, s); continue; }
     // LA RONDELLE LIBRE (JP, 24 déc. 2026 : *rondelles libres, pas passes, plus facile à attraper*) : ni une passe, ni un tir (`vol`) ; le joueur
     // que tu tiens et ses coéquipiers (les retours) la ramassent de plus loin, `AIDE.libre` m de plus autour de sa lame, devant lui
     const libre = !vol && !R.passeVers && !passeAMoi && devant && etat.aide && etat.humains.includes(s.equipe) ? etat.aide.libre : 0;
@@ -1874,7 +1909,7 @@ function rondelle(etat, entrees, ev) {
         R.duels[s.id] = etat.de() < chanceDeCouper(s, passeur) * (garde ? GARDE.coupe : 1) * (etat.aide && R.passeToi && R.passeToi === R.passeDe ? etat.aide.passe : 1);
         if (!R.duels[s.id]) ev.push({ type: 'traversee', qui: passeur.id, sur: s.id });
       }
-      if (!R.duels[s.id]) continue;
+      if (!R.duels[s.id]) { contourner(R, s); continue; }
     }
     // la passe tendue, devant lui (`PASSE.devant`) : pas à côté ni dans son dos
     // … la tienne seulement (`R.passeToi`) : l'IA reçoit comme avant (réservé à toi, sinon les passes que l'IA reçoit dans
@@ -1884,7 +1919,7 @@ function rondelle(etat, entrees, ev) {
       // Le bâton levé : la toucher serait un hors-jeu, et il ne la vise pas ; elle passe (le corps la dévie encore).
       const hj = prendraitHorsJeu(etat, s);
       if (hj === 'ramene' || (hj === 'differe' && !viseLaRondelle(s, entrees[s.id], R))) {
-        if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s) * devantLeTir(etat, vol), 0.3) > 0) bloquer(etat, s, vol, ev);
+        if (R.z < 1.0 && contreCorps(R, s, s.rayon * couvre(s) * devantLeTir(etat, vol)) > 0) bloquer(etat, s, vol, ev);
         continue;
       }
       // Le joueur visé rabat la passe soulevée jusqu'à son sommet (`BATON.soulevee`) : à la passe vive (18 déc. 2026), elle vole
@@ -1980,7 +2015,7 @@ function rondelle(etat, entrees, ev) {
     // Le corps (les patins, les jambières, le tronc jusqu'à un mètre) la dévie ; un lancer adverse, c'est un bloc. Celle
     // que son patin ramène sur sa lame passe entre ses patins.
     if (R.patin && R.patin.id === s.id && etat.t - R.patin.t < BOTTE.repos) continue;
-    if (R.z < 1.0 && contreCercle(R, RONDELLE.rayon, s.x, s.y, s.rayon * couvre(s) * devantLeTir(etat, vol), 0.3) > 0) bloquer(etat, s, vol, ev);
+    if (R.z < 1.0 && contreCorps(R, s, s.rayon * couvre(s) * devantLeTir(etat, vol)) > 0) bloquer(etat, s, vol, ev);
   }
 }
 /* Le corps couché (`PLONGE`) : un segment en travers de son cap, que la rondelle basse frappe. */
@@ -3522,7 +3557,7 @@ function pas(etat, entrees, ev, aveugles) {
       const attend = etat.rondelle.passeVers === s.id && !(tenu && !recoitUnePasse(etat, s));
       if (harpon && s.harponRepos <= 0 && s.auSol <= 0 && !attend) {
         const p = leveraitLeBaton(etat, s);
-        if (p) soulever(etat, s, p, ev); else s.harpon = HARPON.duree;
+        if (p) soulever(etat, s, p, ev); else { s.harpon = HARPON.duree; s.coup = null; }
         s.harponT = etat.t;
         s.harponRepos = reposDuHarpon(s);
         s.tamponHarpon = -1;

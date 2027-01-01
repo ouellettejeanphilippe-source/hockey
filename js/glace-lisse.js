@@ -172,14 +172,14 @@ export function imageLisse(s, pose, now, pleineCharge, lat = s.lat ?? 0, porte =
     if (geste === 'patin') m.depart = v < DEPART[m.depart ? 1 : 0];
     return phase(m.depart ? 'depart' : 'foulee', u, net);
   };
-  // LE COUP : frappé ou frappeur, il se lit avant tout le reste, la feinte comprise (31 déc. 2026 : frappé en pleine feinte, il continuait de feinter)
+  // LE COUP : frappé ou frappeur, il se lit avant tout le reste, la feinte comprise (31 déc. 2026 : frappé en pleine feinte, il continuait de feinter ; 1er janv. 2027 : il frappait au coup de sifflet et s'étirait)
   const coup = (() => {
     if (!(s.auSol > 0) && a.encaisse && now - a.encaisse < 220 && now >= a.encaisse && !(a.tir >= a.encaisse) && !(a.contact > a.encaisse)) return 'encaisse' + dansLeTemps(TEMPS.encaisse, now - a.encaisse);   // frappé, resté debout ; s'il tire quand même, c'est le tir qu'on voit
     // la rondelle qui part l'emporte sur un contact donné juste avant (23 déc. 2026 : un tir 100 ms après sa mise en échec se dessinait de l'épaule)
     if (!(s.auSol > 0) && a.contact && now - a.contact < 250 && now >= a.contact && !(a.tir && now - a.tir < 40 && now >= a.tir)) return 'epaule' + (2 + dansLeTemps(TEMPS.contact, now - a.contact));   // le coup se lit au vrai contact, tenu
     return null;
   })();
-  const nom = (/^feinte/.test(geste) && coup) || imageDePlus(pose, false, main < 0) || coup || (() => {
+  const nom = (/^(feinte|etire|ajuste|souffle|appel)/.test(geste) && coup) || imageDePlus(pose, false, main < 0) || coup || (() => {
     if (geste === 'freinage' && m.u !== null && a.frein && now - a.frein < 60) return enCourse(m.sens, m.u, true);   // un coup de frein d'une image ou deux ne fait pas sauter la foulée, ni la courbe
     if (geste !== 'freinage' && m.freinDe) {   // montré, l'arrêt se tient `TENUE.frein` ms : une image ou deux ne faisaient qu'un tressaut
       if (now - m.freinDe < TENUE.frein && now >= m.freinDe && /^(patin|virage|glisse)/.test(geste)) return m.frein;
