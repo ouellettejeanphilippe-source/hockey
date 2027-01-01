@@ -22,7 +22,7 @@ try {
       recoit:2,harpon:1,protege:1,epaule:3,tombe:1,chute:1,releve:1,leve:1,fete:1,
       gglisse:1,papillon:3,mitaine:3,bloqueur:3};
     for(const [nom,v] of Object.entries(PLUS))groupes[nom]=v.temps.length;
-    const mesures={},identiques=[],absents=[];
+    const mesures={},lisibles={},identiques=[],absents=[];
     let images=0,reprises=0;
     function pixels(){
       const a=new Uint32Array(g.getImageData(0,0,128,100).data.buffer);
@@ -87,7 +87,7 @@ try {
             s.tenaitTir=nom==='arme';
           }
           const pose=({sec:'tir2',poignet:'tir2',petit:'harpon',harpon:'harpon',allonge:'recoit1',arme:'recoit1',
-            recoit:'recoit1',recul:'patin1',avant:'patin1',croise:'virageD1',pivot:'glisse'})[nom] || 'repos';
+            recoit:'recoit1',recul:'patin1',avant:'patin1',croise:'virageD1',pivot:'glisse',epaule:'epaule2',freinage:'freinage2',souffle:'souffle1',decu:'decu1'})[nom] || 'repos';
           const v={type:nom,snap:nom==='sec',voulue:true,ramene:true,ok:true,poids:120,sur:o.id};
           if(v.snap)v.type='tir';
           if(nom==='echec')v.sur=s.id;
@@ -112,6 +112,11 @@ try {
         bloc:'repos',recul:'avant',croise:'avant',pivot:'repos',botte:'repos',leve:'repos',echec:'repos',bande:'repos',plonge:'chute',masque:'garde'})) {
         if(!ecart(situation(nom),situation(base)))identiques.push([nom,base,dir,main]);
       }
+      // Un geste du corps se reconnaît de tous les côtés (JP, 1er janv. 2027 : *plus réalistes et lisibles*) : sa silhouette s'écarte du repos.
+      for(const nom of ['epaule','freinage','echec','souffle','decu']) {
+        const n=ecart(situation(nom),situation('repos'));
+        lisibles[nom]=Math.min(lisibles[nom] ?? 1e9,n);
+      }
       function rendre(nom,k,s,goal) {
         const pose=nom+(/^(glisse|protege|harpon|repos|chute|releve|fete|garde|gglisse)$/.test(nom)?'':k);
         const now=nom==='frappe' ? [0,1000,1060,1163][k] : 1000+k*80;
@@ -129,7 +134,7 @@ try {
           const a=r.angle(index,dir,main,s,nom==='leve'?8:nom==='decu'?6:0);
           r.peindre(g,index,p,club,14,.5,.5,s.virage,a);
           const direct=pixels();
-          const copie={dessinNeuf:index,balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,
+          const copie={dessinNeuf:index,dirNeuve:a.dir,regardNeuf:a.regard*(a.miroir?-1:1),balancier:a.frappe,mainsNeuves:a.mains,pliNeuf:a.baisse,
             jambesNeuves:a.jambes,uneMainNeuve:a.uneMain,lameAuSol:a.auSol,
             leveNeuf:a.leve,pencheNeuf:a.penche,transfertNeuf:a.transfert,assiseNeuve:a.assise,lameNeuve:a.retard};
           const revu=r.angle(index,dir,main,copie);
@@ -167,12 +172,14 @@ try {
         }
       }
     }
-    return {images,reprises,mesures,absents,identiques};
+    return {images,reprises,mesures,absents,identiques,lisibles};
   });
   console.log(bilan.images,'rendus,',Object.keys(bilan.mesures).length,'gestes,',bilan.reprises,'comparaisons avec la reprise');
   console.table(Object.fromEntries(Object.entries(bilan.mesures).filter(([,q])=>q.fixes||q.faibles)));
   for(const [k,v] of Object.entries({absents:bilan.absents,identiques:bilan.identiques}))
     console.log(k,v.length,[...new Set(v.map(q=>q[0]))]);
+  console.log('gestes du corps, pixels qui changent contre le repos, au pire des huit directions',bilan.lisibles);
+  assert.ok(Object.values(bilan.lisibles).every(n=>n>450),'un geste du corps se confond avec le repos');
   assert.equal(bilan.absents.length,0);
   assert.equal(bilan.identiques.length,0);
   assert.ok(Object.values(bilan.mesures).every(q=>!q.fixes),'un geste à plusieurs temps reste figé');
