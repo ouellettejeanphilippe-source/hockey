@@ -22,7 +22,7 @@
 
 import { equipeDeTable, jouerMatchAuto, gagnantDuMatch, PERIODES, PERIODES_ECLAIR, TOURS_PAR_PERIODE, toursDuFormat, FIL_ABSENCE, HABILETES, alignementSans, habileteGagnee, habileteDe, statsDeTable } from './table.js';
 import { getPlayerKey, SLOTS } from './sim.js';
-import { avecArticle, deNom, cap, hommeEclaireur, pct3, phraseDeClubs } from './util.js';
+import { avecArticle, deNom, cap, esc, hommeEclaireur, nomCourt, pct3, phraseDeClubs } from './util.js';
 import { ouvrirTable } from './plateau.js';
 import { inscrireHub, retirerHub, signalerVue } from './coquille.js';
 
@@ -294,31 +294,68 @@ export const classement = T => T.clubs.map((c, i) => ({ i, c, f: T.fiches[i] }))
  * naturellement — ce sont les meneurs DU TOURNOI, pas ceux du classement (qui,
  * lui, ignore les séries exprès).
  */
-function meneursDuTournoi(T) {
+/** Ce que chaque joueur a fait au tournoi : les siens (`club`), ou tous. Le club est le dernier où il a joué. */
+export function statsDuTournoi(T, club = null) {
   const par = new Map();
-  const trouver = (club, joueur) => {
-    const cle = `${club}|${(joueur && joueur.n) || '?'}`;
-    let x = par.get(cle);
-    if (!x) { x = { club, nom: (joueur && joueur.n) || 'Rappel', B: 0, A: 0, MÉ: 0, vols: 0, arrets: 0, alloues: 0, gardien: false }; par.set(cle, x); }
-    return x;
+  const de = (p, c) => {
+    if (!par.has(p)) par.set(p, { p, B: 0, A: 0, 'MÉ': 0, vols: 0, arrets: 0, alloues: 0 });
+    return Object.assign(par.get(p), { club: c });
   };
-  const matchs = tousLesMatchs(T);
-  for (const mt of matchs) {
+  for (const mt of tousLesMatchs(T)) {
     if (!mt.r || mt.a == null) continue;
-    for (const [f, club] of [[mt.r.A, mt.a], [mt.r.B, mt.b]]) {
-      for (const x of f.marqueurs || []) { const e = trouver(club, x.p); e.B += x.buts; e.A += x.passes; }
-      for (const x of f.physique || []) { const e = trouver(club, x.p); e['MÉ'] += x.echecs; e.vols += x.vols; }
+    for (const [f, c] of [[mt.r.A, mt.a], [mt.r.B, mt.b]]) {
+      if (club != null && c !== club) continue;
+      for (const x of f.marqueurs || []) { const e = de(x.p, c); e.B += x.buts; e.A += x.passes; }
+      for (const x of f.physique || []) { const e = de(x.p, c); e['MÉ'] += x.echecs; e.vols += x.vols; }
       const g = f.gardien;
-      if (g && (g.arrets || g.alloues)) { const e = trouver(club, g.p); e.gardien = true; e.arrets += g.arrets; e.alloues += g.alloues; }
+      if (g && g.p) { const e = de(g.p, c); e.arrets += g.arrets; e.alloues += g.alloues; }
     }
   }
-  const tous = [...par.values()];
+  return par;
+}
+const pctArrets = x => x.arrets / (x.arrets + x.alloues || 1);
+function meneursDuTournoi(T) {
+  const tous = [...statsDuTournoi(T).values()], patineurs = tous.filter(x => x.p.p !== 'G');
   return {
-    pointeurs: tous.filter(x => !x.gardien && (x.B + x.A) > 0).sort((a2, b2) => (b2.B + b2.A) - (a2.B + a2.A) || b2.B - a2.B).slice(0, 10),
-    physiques: tous.filter(x => !x.gardien && (x['MÉ'] + x.vols) > 0).sort((a2, b2) => (b2['MÉ'] + b2.vols) - (a2['MÉ'] + a2.vols)).slice(0, 10),
-    gardiens: tous.filter(x => x.gardien).sort((a2, b2) => (b2.arrets - b2.alloues) - (a2.arrets - a2.alloues)).slice(0, 10),
-    matchs: matchs.filter(mt => mt.r).length,
+    pointeurs: patineurs.filter(x => x.B + x.A > 0).sort((x, y) => (y.B + y.A) - (x.B + x.A) || y.B - x.B).slice(0, 10),
+    physiques: patineurs.filter(x => x['MÉ'] + x.vols > 0).sort((x, y) => (y['MÉ'] + y.vols) - (x['MÉ'] + x.vols)).slice(0, 10),
+    gardiens: tous.filter(x => x.arrets + x.alloues > 0).sort((x, y) => pctArrets(y) - pctArrets(x) || y.arrets - x.arrets).slice(0, 10),
+    matchs: tousLesMatchs(T).filter(mt => mt.r).length,
   };
+}
+
+/** L'état d'un joueur pour le prochain match : 'mort', 'blesse', ou rien. */
+export const etatAuTournoi = (T, p) => (estMort(T, p) ? 'mort' : estBlesse(T, p) ? 'blesse' : '');
+/** Ses habiletés en icônes : la sienne, et celle gagnée au tournoi après une étoile. */
+export const habiletesAuTournoi = (T, p) => [[habileteDe(p), ''], [T.fil.gagnees.get(getPlayerKey(p)), '★']].filter(([h]) => h)
+  .map(([h, e]) => `${e ? `<b class="tr-etoile">${e}</b>` : ''}<span title="${esc(`${HABILETES[h].nom}${e ? ', gagnée au tournoi' : ''} : ${HABILETES[h].desc}`)}">${HABILETES[h].icon}</span>`).join('');
+
+/*
+ * TES LIGNES PENDANT LE TOURNOI (JP, 31 déc. 2026, sur maquette : *Oui, comme sur les images*). L'onglet Lignes disait
+ * « figé » et rien d'autre. Il montre l'alignement qui saute au prochain match, celui du plateau (`surTable`) : un absent
+ * est remplacé, et son remplaçant cerclé d'or. À lire seulement ; une tuile ouvre la fiche (`data-k`, js/game.js).
+ */
+export function lignesDuTournoi(T, mug) {
+  const eq = surTable(T, 0, 'A'), r = eq.roster, avant = rosterDe(T, 0), stats = statsDuTournoi(T, 0);
+  const tuile = (p, i) => {
+    if (!p) return '<div class="slot lt-case empty"><span class="slot-sub">libre</span></div>';
+    const s = statsDeTable(p), x = stats.get(p), etat = etatAuTournoi(T, p), venu = i != null && !SLOTS[i].scratch && avant[i] !== p;
+    const deux = p.p === 'G' ? `AR ${s.AR}` : p.p === 'D' ? `FO ${s.FO} · MA ${s.MA}` : `TI ${s.TI} · MA ${s.MA}`;
+    const fait = !x ? '' : p.p === 'G' ? `${x.arrets} arr.` : [x.B && `${x.B} B`, x.A && `${x.A} A`].filter(Boolean).join(' ');
+    return `<button type="button" class="slot lt-case${venu ? ' venu' : ''}${etat ? ' absent' : ''}" data-k="${esc(getPlayerKey(p))}"><span class="slot-mug" aria-hidden="true">${mug(p)}</span>
+      <span class="lt-qui"><b class="lt-nom">${esc(nomCourt(p.n || 'Rappel'))}</b><small>${deux}</small></span>
+      <span class="lt-bas">${etat ? `<span class="lt-zone">${etat === 'mort' ? '† mort' : '✚ blessé'}</span>` : habiletesAuTournoi(T, p)}<i>${fait}</i></span></button>`;
+  };
+  const unite = (titre, rang, cote, tuiles) => `<div class="lt-unite ${cote}" style="--rang:${rang}"><div class="lt-titre"><span>${titre}</span></div><div class="lt-rang">${tuiles.join('')}</div></div>`;
+  const cases = ok => SLOTS.flatMap((s, i) => (ok(s) ? [tuile(r[i], i)] : []));
+  const reserve = [...eq.absents.map(a => tuile(a.p)), ...SLOTS.flatMap((s, i) => (s.scratch && r[i] ? [tuile(r[i], i)] : []))];
+  return `<div class="tr-lignes">
+    ${['1er trio', '2e trio', '3e trio', '4e trio'].map((t, n) => unite(t, n + 1, 'trio', cases(s => s.group === 'F' && !s.scratch && s.unit === n))).join('')}
+    ${['1re paire', '2e paire', '3e paire'].map((t, n) => unite(t, n + 1, 'paire', cases(s => s.group === 'D' && !s.scratch && s.unit === n))).join('')}
+    ${unite('Le filet', 4, 'paire', cases(s => s.group === 'G'))}
+    ${reserve.length ? unite(eq.absents.length ? 'Absents et réserve' : 'La réserve', 5, 'paire', reserve) : ''}
+    <p class="tr-note">Tes lignes du prochain match, figées pour le tournoi.${eq.absents.length ? ' Cerclé d\'or : il remplace un absent.' : ''}</p>
+  </div>`;
 }
 
 /** Où ton tournoi s'arrête, et comment : la tuile du bilan, et la phrase du parcours. `mot` est vide hors des séries. */
@@ -594,7 +631,7 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
   const ui = coquille('Le tournoi sur table');
   if (!ui) { onTermine(T); return; }
   const { modal, head, carte, actions, barre, volet, close } = ui;
-  const { esc, logo } = ctx;
+  const { logo } = ctx;
   const MOI = 0;
   let onglet = 'journee';
 
@@ -733,12 +770,12 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     const fa = T.fiches[adv];
     const meneur = meneursDuTournoi(T).pointeurs.find(x => x.club === adv);
     const ros = Object.values(T.clubs[adv].roster || {}).filter(p => p && p.p !== 'G');
-    const vedette = (meneur && ros.find(p => p.n === meneur.nom)) || ros.sort((x, y) => (y.pt || 0) - (x.pt || 0))[0];
+    const vedette = (meneur && ros.find(p => p === meneur.p)) || ros.sort((x, y) => (y.pt || 0) - (x.pt || 0))[0];
     const gar = equipeDeTable(T.clubs[adv].nom, T.clubs[adv].tag, T.clubs[adv].roster, 'B').gardien;
     const eclaireur = `<div class="boss-eclaireur hub-eclaireur">
         <div class="gl-k">Rapport d'éclaireur</div>
         <div>📋 Au tournoi : ${fa.PJ ? `<b>${fa.V}-${fa.D}</b>, ${e(rangDe(adv))} · ${fa.BP} buts pour, ${fa.BC} contre` : 'pas encore joué'}</div>
-        <div class="eclaireur-hommes">${hommeEclaireur(ctx.mug, 'À surveiller', vedette, meneur && vedette.n === meneur.nom ? `${meneur.B} B, ${meneur.A} A au tournoi` : `${(vedette && vedette.pt) || 0} pts en saison`)}${hommeEclaireur(ctx.mug, 'Son gardien', gar, gar && gar.sv ? `${pct3(gar.sv)} en saison` : '')}</div>
+        <div class="eclaireur-hommes">${hommeEclaireur(ctx.mug, 'À surveiller', vedette, meneur && vedette === meneur.p ? `${meneur.B} B, ${meneur.A} A au tournoi` : `${(vedette && vedette.pt) || 0} pts en saison`)}${hommeEclaireur(ctx.mug, 'Son gardien', gar, gar && gar.sv ? `${pct3(gar.sv)} en saison` : '')}</div>
       </div>`;
     carte.innerHTML = `
       <div class="hub-prochain">
@@ -852,41 +889,44 @@ export function ouvrirTournoi({ T, ctx, onTermine, onAvance = null }) {
     }
     if (onglet === 'meneurs') {
       const M = meneursDuTournoi(T);
-      const table = (titre, liste, cols, vals) => (liste.length ? `
+      const table = (titre, liste, cols, vals) => (liste.length ? `<section>
         <h3 class="tr-jour">${titre}</h3>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>#</th><th>Joueur</th><th>Club</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+          <thead><tr><th>#</th><th>Joueur</th>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
           <tbody>${liste.map((x, n) => `<tr class="${x.club === MOI ? 'mien' : ''}">
-            <td>${n + 1}</td><td>${esc(x.nom)}</td><td>${logo(T.clubs[x.club].tag, 16, T.clubs[x.club])} ${x.club === MOI ? 'Toi' : esc(T.clubs[x.club].tag)}</td>
+            <td>${n + 1}</td><td><span class="tr-meneur"><i class="rond-visage" aria-hidden="true">${ctx.mug(x.p)}</i><span><b>${esc(x.p.n || 'Rappel')}</b><small>${logo(T.clubs[x.club].tag, 14, T.clubs[x.club])} ${x.club === MOI ? 'Toi' : esc(T.clubs[x.club].tag)}</small></span></span></td>
             ${vals(x).map(v => `<td>${v}</td>`).join('')}
-          </tr>`).join('')}</tbody></table></div>` : '');
+          </tr>`).join('')}</tbody></table></div></section>` : '');
       volet.innerHTML = M.matchs
-        ? table('Pointeurs', M.pointeurs, ['B', 'A', 'PTS'], x => [x.B, x.A, `<b>${x.B + x.A}</b>`])
+        ? `<div class="tr-meneurs">${table('Pointeurs', M.pointeurs, ['B', 'A', 'PTS'], x => [x.B, x.A, `<b>${x.B + x.A}</b>`])
           + table('Sans la rondelle', M.physiques, ['MÉ', 'Vols'], x => [x['MÉ'], x.vols])
-          + table('Gardiens', M.gardiens, ['ARR', 'BA'], x => [`<b>${x.arrets}</b>`, x.alloues])
-          + `<p class="tr-note">Cumulé sur ${M.matchs > 1 ? `les ${M.matchs} matchs joués` : 'le match joué'}, séries comprises.</p>`
+          + table('Gardiens', M.gardiens, ['ARR', 'BA', '%'], x => [x.arrets, x.alloues, `<b>${pct3(pctArrets(x))}</b>`])}</div>
+          <p class="tr-note">Cumulé sur ${M.matchs > 1 ? `les ${M.matchs} matchs joués` : 'le match joué'}, séries comprises.</p>`
         : '<p class="tr-note">Aucun match joué pour l\'instant.</p>';
       return;
     }
-    // Les clubs : ce que chacun aligne sur le plateau, et son fil (V38) — l'infirmerie et les habiletés gagnées.
-    const F = T.fil;
-    // Les récompenses (V38, le choix) : ce que chacun a pris, dans l'ordre — on voit au hub ce que l'ordinateur fait.
+    /*
+     * LES ÉQUIPES (31 déc. 2026) : une carte par club, dans l'ordre du classement — sa fiche, et le visage de chacun à qui
+     * le tournoi a fait quelque chose (V38) : mort, blessé, une habileté gagnée, guéri, venu ou parti.
+     */
+    const F = T.fil, k = getPlayerKey;
     const filDe = i => {
-      const js = Object.values(rosterDe(T, i)).filter(Boolean), k = getPlayerKey;
-      const nom = p => esc(p.n || 'Rappel');
-      const lignes = [
-        ...js.filter(p => F.morts.has(k(p))).map(p => `<li class="tr-mort">† ${nom(p)} — mort, il a quitté le tournoi</li>`),
-        ...js.filter(p => (F.blesses.get(k(p)) || 0) > 0).map(p => `<li class="tr-blesse">✚ ${nom(p)} — blessé, il rate le prochain match</li>`),
-        ...js.filter(p => F.gagnees.has(k(p))).map(p => { const h = HABILETES[F.gagnees.get(k(p))]; return `<li class="tr-gagne">★ ${nom(p)} — ${h.icon} ${esc(h.nom)}, gagnée au tournoi</li>`; }),
-        ...F.pris.filter(x => x.club === i && x.quoi === 'guerir').map(x => `<li class="tr-gagne">✚ ${nom(x.p)} — guéri</li>`),
-        ...F.pris.filter(x => x.club === i && x.quoi === 'reserviste').map(x => `<li class="tr-venu">⇄ ${nom(x.p)} — venu ${deNom(esc(T.clubs[x.de].tag))}</li>`),
-        ...F.pris.filter(x => x.de === i).map(x => `<li class="tr-venu">⇄ ${nom(x.p)} — parti chez ${esc(T.clubs[x.club].tag)}</li>`),
-      ];
-      return lignes.length ? `<ul class="tr-fil">${lignes.join('')}</ul>` : '';
+      const js = Object.values(rosterDe(T, i)).filter(Boolean), pris = ok => F.pris.filter(ok);
+      return [
+        ...js.filter(p => estMort(T, p)).map(p => [p, 'mal', '†', 'mort, parti du tournoi']),
+        ...js.filter(p => !estMort(T, p) && estBlesse(T, p)).map(p => [p, 'mal', '✚', 'rate le prochain match']),
+        ...js.filter(p => F.gagnees.has(k(p))).map(p => [p, '', '★', habTxt(F.gagnees.get(k(p)))]),
+        ...pris(x => x.club === i && x.quoi === 'guerir').map(x => [x.p, 'bien', '✚', 'guéri']),
+        ...pris(x => x.club === i && x.quoi === 'reserviste').map(x => [x.p, 'venu', '⇄', `venu ${deNom(esc(T.clubs[x.de].tag))}`]),
+        ...pris(x => x.de === i).map(x => [x.p, 'venu', '⇄', `parti chez ${esc(T.clubs[x.club].tag)}`]),
+      ].map(([p, genre, ico, dit]) => `<li><span class="tr-pastille ${genre}" aria-hidden="true"><i class="rond-visage">${ctx.mug(p)}</i><i>${ico}</i></span><span><b>${esc(nomCourt(p.n || 'Rappel'))}</b><small>${dit}</small></span></li>`).join('');
     };
-    volet.innerHTML = T.clubs.map((c, i) => `
-      <h3 class="tr-jour">${logo(c.tag, 20, c)} ${esc(c.nom)}${i === MOI ? ' · ta formation' : ''}</h3>
-      <div class="tr-club">${T.fiches[i].V}-${T.fiches[i].D}, ${T.fiches[i].BP} buts pour, ${T.fiches[i].BC} contre.</div>${filDe(i)}`).join('');
+    volet.innerHTML = `<div class="tr-clubs">${classement(T).map(({ i, c, f }, n) => {
+      const fil = filDe(i);
+      return `<section class="tr-club${i === MOI ? ' mien' : ''}"><div class="tr-club-tete">${logo(c.tag, 34, c)}<div><h3>${esc(i === MOI || !ctx.long ? c.nom : ctx.long(c.tag))}</h3><small>${i === MOI ? 'Ton club' : esc(c.season || '')} · ${n + 1}<sup>${n ? 'e' : 'er'}</sup></small></div>
+        <div class="tr-club-fiche"><b>${f.V}-${f.D}</b><small>${f.BP} BP · ${f.BC} BC</small></div></div>
+        ${fil ? `<ul>${fil}</ul>` : '<p class="tr-note">Aucun blessé, aucune récompense.</p>'}</section>`;
+    }).join('')}</div>`;
   }
 
   let enFermeture = false;

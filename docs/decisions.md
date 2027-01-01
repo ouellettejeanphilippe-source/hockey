@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Les onglets pendant le tournoi Sur table (31 déc. 2026)
+
+JP, sur maquette : *Oui, comme sur les images*. Pendant le tournoi, Lignes disait « figé » et rien d'autre, Joueurs montrait la vraie saison de tes joueurs et pas ce qu'ils faisaient sur le plateau, Équipes était une liste de texte, et à l'ordinateur la carte du match poussait les tableaux de la Ligue sous le pli. Lignes montre l'alignement qui saute au prochain match, tel que le plateau le bâtit : le remplaçant d'un absent est cerclé d'or, une tuile ouvre la fiche. Rien ne s'y change, les lignes restent figées. Les gardiens se classent au % d'arrêts, plus à la différence entre arrêts et buts, qui avantageait celui qui recevait le plus de tirs. Le classement à côté des boutons reste au Bureau seulement.
+
 ### L'écran entre deux matchs et le bilan du tournoi (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur l'image*. Couché, l'écran entre deux matchs cachait le troisième choix et le bouton ; à l'ordinateur, trois phrases s'étiraient sur toute la largeur. Les trois choix se mettent côte à côte, avec le visage du joueur au lieu de ses initiales. Le bilan disait le champion en petit, au-dessus de deux tableaux, et « Nouvelle partie » attendait en bas du défilement : le champion est en gros avec son écusson, ton rang, ta fiche et ton parcours sont en tuiles, et le bouton reste à l'écran. La phrase du parcours reste, dite au lecteur d'écran. Rien n'est retiré.
