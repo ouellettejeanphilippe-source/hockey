@@ -268,6 +268,8 @@ exiger('la rondelle se voit en vue entière : 11 px au moins', lc.rondelle >= 11
   await page.evaluate(async () => {
     const [{ G }, { getPlayerKey }] = await Promise.all(['game', 'sim'].map(m => import(`/js/${m}.js`)));
     const p = G.tournoi.clubs[0].roster[3];
+    // Un seul absent, le nôtre : les deux matchs joués sont au hasard, et un blessé de plus (le seul réserviste avant) laissait sa case sans remplaçant.
+    G.tournoi.fil.blesses.clear(); G.tournoi.fil.morts.clear();
     G.tournoi.fil.blesses.set(getPlayerKey(p), 1);
     window.__blesse = p.n;
   });
