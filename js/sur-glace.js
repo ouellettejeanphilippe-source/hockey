@@ -43,7 +43,7 @@ import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glac
 import { jauge } from './glace-engagement.js';
 import { motifs,cleTenue,chandail,clubEnBlanc } from './glace-chandails.js';
 import { RONDELLE } from './physique.js';
-import { passifAllume } from './glace-passifs.js';
+import { passifAllume, aConnaitre } from './glace-passifs.js';
 import { maniement, couler } from './glace-maniement.js';
 import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.js';
 import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, versLeFilet, MANCHE, axeDuBaton, poserLeBaton, bougerLeBaton, mainsDuBaton } from './glace-doigt.js';
@@ -4418,7 +4418,9 @@ const compteDuSoir = () => (choix.soir && saison ? compteARegler(saison, choix.B
 function faitsDesClubs() {
   const D = choix.diffusion, saison = id => ({ id, nom: nomDe(id), p: saVraieSaison(id) });
   const meneur = eq => etat.patineurs.filter(s => s.equipe === eq && saVraieSaison(s.id)?.pt != null).reduce((m, s) => (!m || saVraieSaison(s.id).pt > m.p.pt ? saison(s.id) : m), null);
-  return { nom: eq => noms[eq], saison: eq => choix[eq].saison, fiche: eq => annee.fiche(eq)?.l || null, dit: eq => { const l = annee.fiche(eq); return l ? enFiche(l.l, l.saison) : ''; }, gardien: eq => saison(`G:${eq}`), meneur,
+  const connus = eq => aConnaitre([...etat.patineurs.filter(s => s.equipe === eq).map(s => ({ id: s.id, nom: s.nom, ov: Number(ovDe(s.id)) || 0, passif: s.p.passif })),
+    ...etat.gardiens.filter(g => g.equipe === eq).map(g => ({ id: `G:${eq}`, nom: g.nom, ov: Number(ovDe(`G:${g.visage}`)) || 0, passif: g.p.passif }))]);
+  return { nom: eq => noms[eq], connus, saison: eq => choix[eq].saison, fiche: eq => annee.fiche(eq)?.l || null, dit: eq => { const l = annee.fiche(eq); return l ? enFiche(l.l, l.saison) : ''; }, gardien: eq => saison(`G:${eq}`), meneur,
     franchise: eq => franchiseDuCode(choix[eq].club) || choix[eq].club, depart: eq => [...etat.patineurs.filter(s => s.equipe === eq && s.surGlace).map(s => ({ nom: s.nom, poste: s.poste })), { nom: nomDe(`G:${eq}`), poste: 'G' }], cle: clubDe, clubs: clubsPresentes(), n: D.n, vus: D.vus, dernier: D.dernier, compte: compteDuSoir() };
 }
 function faitsDeLaPeriode(periode) {
@@ -4431,7 +4433,7 @@ function faitsDeLaPeriode(periode) {
 function ouvrirRideau(genre, periode = 0) {
   const R = el.querySelector('.sg-rideau'), M = etat.match, court = dejaPresente || !choix.encadres;
   let plans, suite;
-  if (genre === 'alignements') { plans = avantMatch(faitsDesClubs()); if (court) plans = plans.slice(0, choix.encadres && plans.length > 2 ? 2 : 1); plans[0].duree = court ? PRESENTATION.courte : PRESENTATION.pleine; dejaPresente = true; suite = 'Au jeu'; }
+  if (genre === 'alignements') { plans = avantMatch(faitsDesClubs(), court); if (!choix.encadres) plans = plans.slice(0, 1); plans[0].duree = court ? PRESENTATION.courte : PRESENTATION.pleine; dejaPresente = true; suite = 'Au jeu'; }
   else if (genre === 'entracte') { plans = entrePeriodes(faitsDeLaPeriode(periode)); suite = M.fusillade ? 'Les tirs de barrage' : M.prolongation ? 'La prolongation' : `La ${M.periode}e période`; }
   else { plans = apresMatch(faitsDeLaPeriode(M.periode)); suite = 'Le sommaire'; }
   R.className = `sg-rideau sg-diffuse sg-${genre}`; R.style.setProperty('--haut', `${el.querySelector('.sg-tableau').getBoundingClientRect().bottom}px`);

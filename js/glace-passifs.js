@@ -14,12 +14,12 @@ const x = v => [0, v], plus = v => [1, v];
 const PASSIFS = { duree: 20, repos: 1.2, premier: 0.2, legende: 1.5, jambes: 20 };
 /* Ce que fait chaque genre : aux paramètres de celui qui l'a, et en mots. `legende` : une fois et demie. */
 const GENRES_GLACE = {
-  tir: { dit: 'tir plus juste et plus lourd', params: { precision: x(-0.3), tir: x(0.08), sniper: plus(0.3) } },
-  passe: { dit: 'passes plus justes', params: { passe: x(-0.4) } },
-  echec: { dit: 'frappe plus fort', params: { echec: x(0.5), equilibre: x(0.4) } },
-  defense: { dit: 'harponne et revient mieux', params: { defense: plus(0.2), 'cotes.defense': plus(4) } },
-  souffle: { dit: 'redonne des jambes aux siens', params: { usure: x(-0.6), accel: x(0.08) } },
-  arret: { dit: 'réagit plus vite', params: { reaction: x(-0.06), demi: x(0.012) } },
+  tir: { ico: '🎯', dit: 'tir plus juste et plus lourd', params: { precision: x(-0.3), tir: x(0.08), sniper: plus(0.3) } },
+  passe: { ico: '🅰', dit: 'passes plus justes', params: { passe: x(-0.4) } },
+  echec: { ico: '💥', dit: 'frappe plus fort', params: { echec: x(0.5), equilibre: x(0.4) } },
+  defense: { ico: '🧱', dit: 'harponne et revient mieux', params: { defense: plus(0.2), 'cotes.defense': plus(4) } },
+  souffle: { ico: '⚡', dit: 'redonne des jambes aux siens', params: { usure: x(-0.6), accel: x(0.08) } },
+  arret: { ico: '🧤', dit: 'réagit plus vite', params: { reaction: x(-0.06), demi: x(0.012) } },
 };
 /* Les fenêtres, en secondes de jeu : un moment qui vient d'arriver, sans un tir, dominé, un coup dur. */
 const F = { recent: 15, sansTir: 40, domine: { eux: 4, toi: 0, s: 40 }, coupDur: 60, entracte: 20 };
@@ -63,6 +63,18 @@ function estLeMoment(etat, S, eq, quand, situation) {
 export const avecPassif = p => appliquer(p, GENRES_GLACE[p.passif.genre].params, p.passif.legende ? PASSIFS.legende : 1);
 /** Ce que fait un passif de ce genre, en mots, pour la fiche. */
 export const effetDuPassif = genre => `${GENRES_GLACE[genre].dit}, ${PASSIFS.duree} s`;
+/* Le moment, en mots qui valent pour les deux clubs : les fiches et l'avant-match montrent aussi ceux d'en face. */
+const MOMENTS_DITS = { avantage: 'En avantage', desavantage: 'En désavantage', egal: 'À égalité', traine: 'En retard', mene: 'En avance', domine: 'Quand les siens sont dominés', sanstir: 'Après une panne de tirs',
+  grostrio: 'Contre le premier trio', zone: 'Mise en jeu en zone adverse', tenir: 'Mise en jeu dans sa zone', brasse: 'Quand ça brasse', coupdur: 'Après deux buts contre', fin: 'En fin de match serrée',
+  entracte: 'Au retour de l\'entracte', apres: 'Après un but contre', clou: 'Après un but des siens', rate: 'Après un tir arrêté' };
+export const momentDeGlace = quand => MOMENTS_DITS[quand];
+/*
+ * LES TROIS GARS DE CHAQUE CLUB À CONNAÎTRE AVANT LE MATCH (JP, 1er janv. 2027 : *montrer avant match style x factor*) : les légendes d'abord, puis la
+ * plus haute cote. `l` : [{ id, nom, ov, passif }], ses habillés.
+ */
+const A_CONNAITRE = 3;
+export const aConnaitre = l => l.filter(q => q.passif).sort((a, b) => b.passif.legende - a.passif.legende || b.ov - a.ov).slice(0, A_CONNAITRE)
+  .map(({ id, nom, passif: x }) => ({ id, nom, passif: x.nom, quand: momentDeGlace(x.quand), fait: GENRES_GLACE[x.genre].dit, ico: GENRES_GLACE[x.genre].ico, legende: x.legende }));
 /** La fin d'un passif : le gardien reprend ses paramètres ; ceux d'un patineur, le moteur les rend (`enSituation`). */
 export function finDuPassif(etat, eq) {
   const C = etat.match && etat.match.passifs && etat.match.passifs[eq];

@@ -38,8 +38,8 @@
 import { axes20, cote20, niveauDe, ovDe } from './niveaux.js';
 import { getTraits, TRAITS } from './traits.js';
 import { FORCES, traitDeGlace } from './glace-traits.js';
-import { effetDuPassif } from './glace-passifs.js';
-import { passifDe, genreDuPassif, momentDit } from './passifs.js';
+import { effetDuPassif, momentDeGlace } from './glace-passifs.js';
+import { passifDe, genreDuPassif } from './passifs.js';
 import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN, badgesDe, profilsDe, PALIERS, copieDeJoueur } from './sim.js';
 import { auBonPoste } from './impact.js';
 import { passesRelatives } from './ratings.js';
@@ -65,7 +65,7 @@ export function traitsDeGlace(p) {
 /* Son passif du Rogue, tel que la glace le joue (js/glace-passifs.js) : des mots et des noms, rien du joueur. */
 function passifDeGlace(p) {
   const x = passifDe(p);
-  return x && { nom: x.nom, quand: x.quand, moment: momentDit(x), genre: genreDuPassif(x, p.p === 'G'), legende: !!x.legende };
+  return x && { nom: x.nom, quand: x.quand, genre: genreDuPassif(x, p.p === 'G'), legende: !!x.legende };
 }
 /** Ce que le moteur de Sur glace lit d'un vrai joueur (js/sur-glace.js le donne à `parametresDuPatineur`). */
 export function lireLeJoueur(p, tous) {
@@ -206,7 +206,7 @@ export function ficheDuJoueur(j, poste) {
   const cotes = (poste === 'G' ? FICHE.gardien : FICHE.patineur).map(l => ({ mot: l.mot, n: surCent(j[l.cle]), joue: l.joue }));
   const traits = (j.traits || []).map(t => ({ mot: `${t.ico} ${t.nom}`, v: t.palier || 'Réputé', joue: t.joue }));
   const faits = poste === 'G' ? [] : FICHE.faits.map(f => ({ mot: f.mot, v: texteDuFait[f.cle](j), joue: f.joue })).filter(f => f.v);
-  const passif = j.passif ? [{ mot: `Son passif : ${j.passif.nom}`, v: '1 fois', joue: `${j.passif.moment} : ${effetDuPassif(j.passif.genre)}` }] : [];
+  const passif = j.passif ? [{ mot: `Son passif : ${j.passif.nom}`, v: '1 fois', joue: `${momentDeGlace(j.passif.quand)} : ${effetDuPassif(j.passif.genre)}` }] : [];
   return { ov: joueurSur100(j, poste).ov, cotes, faits: [...passif, ...traits, ...faits] };
 }
 

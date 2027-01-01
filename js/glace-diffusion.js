@@ -63,7 +63,7 @@ export function noterLeTir(suivi, etat, v, images) {
 /*
  * `f` : { nom(eq), saison(eq) : « 1984-85 », fiche(eq) : [v, d, n, p, points, buts pour, buts contre, rang] ou null, dit(eq) : « 49-20-11 »,
  * gardien(eq), meneur(eq) : { id, nom, p : sa vraie saison } ou null, franchise(eq), depart(eq) : [{ nom, poste }], clubs : pour la présentation, vus, n,
- * dernier : { clubs : [deux clés], pointage, vainqueur : clé } ou null, cle(eq),
+ * connus(eq) : ses trois joueurs à passif (js/glace-passifs.js `aConnaitre`), dernier : { clubs : [deux clés], pointage, vainqueur : clé } ou null, cle(eq),
  * compte : le compte à régler de la saison, ou null }.
  */
 const AN = s => Number(String(s).slice(0, 4)), VIEUX_BATON = 1985;
@@ -115,11 +115,15 @@ export function histoiresDAvant(f) {
   }
   return l;
 }
-export function avantMatch(f) {
+/* `court` : pas le premier de la visite. L'ouverture, puis les joueurs à connaître ; contre les mêmes deux clubs qu'hier, on les a vus : l'histoire. */
+export function avantMatch(f, court = false) {
   const q = choisirHistoire(histoiresDAvant(f), f.vus), ouverture = { genre: 'ouverture', type: 'presentation', clubs: f.clubs };
   const d = { A: f.depart('A'), B: f.depart('B') }, centre = eq => d[eq].find(s => s.poste === 'C')?.nom;
   const depart = { genre: 'depart', type: 'depart', titre: 'Pour commencer', noms: d, dit: centre('A') && centre('B') ? `La mise au jeu : ${centre('A')} contre ${centre('B')}.` : '' };
-  return [ouverture, q, depart].filter(Boolean);
+  const gens = f.connus && Object.fromEntries(CLUBS.map(eq => [eq, f.connus(eq)]));
+  const connus = gens && gens.A.length && gens.B.length ? { genre: 'passifs', type: 'passifs', titre: 'Chacun son moment', gens, duree: 6, dit: 'Une fois dans le match, vingt secondes. L\'anneau doré, c\'est lui.' } : null;
+  const vus = f.dernier && CLUBS.every(eq => f.dernier.clubs.includes(f.cle(eq)));
+  return (court ? [ouverture, vus && q || connus || q] : [ouverture, connus, q, depart]).filter(Boolean);
 }
 
 /* ---------- entre les périodes ---------- */
