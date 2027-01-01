@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Les gestes de Sur glace qui se reconnaissent (1er janv. 2027)
+
+JP : *Plus d'animation, plus réalistes et lisibles*. Dans Nouveau, la mise en échec, le coup reçu, l'arrêt brusque, la fatigue et la déception se dessinaient presque comme un joueur qui attend, parce que la penche du corps était plafonnée à 12 degrés et que le bâton restait sur la glace. Le corps entier fait maintenant le geste (`gesteDuCorps`, js/glace-actions.js) : il penche jusqu'à 26 degrés, il part devant ses patins, et le manche monte en travers. Celui qui encaisse part du côté où le coup l'envoie et lâche une main. À l'arrêt, le corps se tourne en travers de son erre. Les jambes se tassent sous le corps qui descend ; avant, le chandail les coupait. Mesuré en silhouette contre le repos, au pire des huit directions : déçu de 156 à 535 pixels, à bout de souffle de 211 à 563, mise en échec de 293 à 542, arrêt de 365 à 696, coup reçu de 478 à 1271. Rien que de l'image : le moteur ne bouge pas.
+
 ### Un passif par joueur, à la place des adjoints (31 déc. 2026)
 
 JP : *Dans rogue, ajouter des passifs à chaque joueur*, *ça pourrait remplacer les adjoints genre*, *chaque catégorie de trait pourrait avoir une douzaine de passifs*, puis sur carte *Oui, choisis par sa vraie saison*, et *soit créatif avec les passifs, pis tu peux même chercher les joueurs par années, ce que les gens disaient ou ce qu'ils ont fait*.
