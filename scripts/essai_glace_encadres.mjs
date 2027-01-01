@@ -2,7 +2,7 @@
  * LES ENCADRÉS ET LA PRÉSENTATION À L'ÉCRAN, SUR GLACE (JP, 22 déc. 2026 ; docs/decisions.md). Un vrai Chromium en téléphone,
  * le vrai jeu : un match gardé est avancé par l'IA jusqu'à un arrêt (ou jusqu'à un moment de jeu), puis repris.
  *
- *   1. l'avant-match (JP, 29 déc. 2026 : *un full broadcast package*) : trois plans, les deux écussons d'abord, les dix partants à la fin ;
+ *   1. l'avant-match (JP, 29 déc. 2026 : *un full broadcast package* ; 1er janv. 2027, sur carte : *Pousser, un écran de plus*) : quatre plans, les deux écussons d'abord, les joueurs à passif ensuite, les dix partants à la fin ;
  *      rien ne sort ni ne déborde ; il se ferme seul, plus vite la deuxième fois ; un toucher change de plan, le bouton le passe, sans geste de jeu ;
  *   2. une ligne en jeu, debout et couché : à chaque image, elle ne touche ni un joueur, ni la rondelle, ni un bouton ; rien ne se
  *      coupe ; 14 px au moins ; un toucher à sa place arrive au jeu ;
@@ -65,22 +65,22 @@ const lireLePlan = p => p.evaluate(T => {
     if (n.textContent.trim() && parseFloat(getComputedStyle(n).fontSize) < 14) fautes.push(`« ${n.textContent} » sous 14 px`);
     if (E.contains(n) && q.bottom > bt.top + 1 && q.top < bt.bottom - 1 && q.right > bt.left + 1 && q.left < bt.right - 1) fautes.push(`« ${n.textContent || n.className} » sur le bouton`);
   }
-  return { fautes, ecussons: [...E.querySelectorAll('.sg-pres-ecu img')].filter(i => i.naturalWidth).length, partants: E.querySelectorAll('.sg-s-depart div > b').length, points: R.querySelectorAll('.sg-points i').length, texte: E.innerText.replace(/\s+/g, ' ') };
+  return { fautes, ecussons: [...E.querySelectorAll('.sg-pres-ecu img')].filter(i => i.naturalWidth).length, partants: E.querySelectorAll('.sg-s-depart div > b').length, points: R.querySelectorAll('.sg-points i').length, passifs: E.querySelectorAll('.sg-insigne').length, texte: E.innerText.replace(/\s+/g, ' ') };
 }, TEXTES);
 for (const [ou, ecran] of [['debout', DEBOUT], ['debout à 320', { width: 320, height: 568 }], ['couché', COUCHE], ['couché à 640', { width: 640, height: 360 }]]) {
   const { ctx, p } = await page(ecran), quel = ou.replace(/ à /, '-'), vus = [];
   await ouvrir(p, reglages(ecran));
   await lancer(p);
   const debut = Date.now();
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await p.waitForTimeout(700); await photo(p, `avant-match-${i + 1}-${quel}`);
     vus.push(await lireLePlan(p));
-    if (ou !== 'debout' && i < 2) { await p.touchscreen.tap(ecran.width / 2, ecran.height * 0.4); await p.waitForTimeout(200); }
-    else if (i < 2) await p.waitForFunction(t => document.querySelector('.sg-rideau .sg-ecran').innerText.replace(/\s+/g, ' ') !== t, vus[i].texte, { timeout: 8000, polling: 'raf' }).catch(() => {});
+    if (ou !== 'debout' && i < 3) { await p.touchscreen.tap(ecran.width / 2, ecran.height * 0.4); await p.waitForTimeout(200); }
+    else if (i < 3) await p.waitForFunction(t => document.querySelector('.sg-rideau .sg-ecran').innerText.replace(/\s+/g, ' ') !== t, vus[i].texte, { timeout: 8000, polling: 'raf' }).catch(() => {});
   }
   const fautes = vus.flatMap(v => v.fautes);
   informer(`avant-match, ${ou}`, vus.map(v => v.texte).join(' | '));
-  exiger(`avant-match, ${ou} : trois plans, les deux écussons d'abord, les douze partants à la fin ; rien ne sort ni ne déborde`, new Set(vus.map(v => v.texte)).size === 3 && vus[0].ecussons === 2 && vus[0].points === 3 && vus[2].partants === 12 && !fautes.length, fautes.slice(0, 3).join(' ; ') || JSON.stringify(vus.map(v => [v.ecussons, v.partants])));
+  exiger(`avant-match, ${ou} : quatre plans, les deux écussons d'abord, six joueurs à passif, les douze partants à la fin ; rien ne sort ni ne déborde`, new Set(vus.map(v => v.texte)).size === 4 && vus[0].ecussons === 2 && vus[0].points === 4 && vus[1].passifs === 6 && vus[3].partants === 12 && !fautes.length, fautes.slice(0, 3).join(' ; ') || JSON.stringify(vus.map(v => [v.ecussons, v.passifs, v.partants])));
   if (ou === 'debout') {
     const ferme = () => p.waitForFunction(() => document.querySelector('.sg-rideau').hidden, null, { timeout: 15000, polling: 'raf' });
     await ferme();
@@ -95,7 +95,7 @@ for (const [ou, ecran] of [['debout', DEBOUT], ['debout à 320', { width: 320, h
     await lancer(p);
     const d = Date.now(); await ferme();
     const deux = (Date.now() - d) / 1000;
-    exiger('il se ferme seul, en 13 s au plus ; dans la même visite, bien plus vite', un > 3 && un < 13.5 && deux < un - 1 && deux < un * 0.6, `${un.toFixed(1)} s, puis ${deux.toFixed(1)} s`);
+    exiger('il se ferme seul, en 19 s au plus ; dans la même visite, bien plus vite', un > 3 && un < 19 && deux < un - 1 && deux < un * 0.6, `${un.toFixed(1)} s, puis ${deux.toFixed(1)} s`);
   } else {
     await p.tap('.sg-rideau [data-rideau].btn'); await p.waitForTimeout(250);
     const T = await p.evaluate(() => ({ cache: document.querySelector('.sg-rideau').hidden, gestes: globalThis.__sgMesure.slice(-20).flatMap(m => m.gestes || []) }));

@@ -121,6 +121,11 @@ for (const [ou, mot, mini] of [['avant', 'avant le match', 5], ['entracte', 'à 
   exiger('deux fois le même club, à deux époques, a son histoire à lui', une(f({ franchise: () => 'MTL' }), 'meme')?.dit === 'La même équipe, 8 ans plus tard.' && !genres(f()).includes('meme'));
   exiger('les années d\'écart : huit au moins ; les bâtons de bois, avant 1985 seulement', une(f(), 'annees').titre === '8 ans d\'écart' && !genres(f({ saison: eq => (eq === 'A' ? '1984-85' : '1980-81') })).includes('annees')
     && [0, 1, 2, 3].every(n => !/bois/.test(une(f({ n, saison: eq => (eq === 'A' ? '2010-11' : '1995-96') }), 'annees').dit)) && [0, 1, 2].some(n => /En 1977, les bâtons étaient en bois/.test(une(f({ n }), 'annees').dit)));
+  const gens = eq => [1, 2, 3].map(k => ({ id: `${eq}${k}`, nom: `Nom ${eq}${k}`, passif: 'Il vole le match', quand: 'À égalité', fait: 'passes plus justes', ico: '🎯', legende: k === 1 }));
+  const plans = (plus, court) => avantMatch(f({ connus: gens, ...plus }), court).map(q => q.type), hier = { clubs: ['A', 'B'], pointage: '3 à 2', vainqueur: 'A' };
+  exiger('les joueurs à passif ont leur plan, le deuxième ; au match d\'après, il reste seul, sauf contre les mêmes deux clubs', plans().length === 4 && plans()[1] === 'passifs' && plans({}, true).join() === 'presentation,passifs' && plans({ dernier: hier }, true).length === 2 && !plans({ dernier: hier }, true).includes('passifs') && !plans({ connus: () => [] }).includes('passifs'));
+  const ecran = segment(avantMatch(f({ connus: gens }))[1], decor);
+  exiger('… six noms, leur passif, leur moment, l\'insigne doré pour une légende', ['A', 'B'].every(eq => gens(eq).every(x => ecran.includes(x.nom))) && ecran.split('sg-insigne').length === 7 && ecran.split('sg-legende').length === 3 && !/undefined|null|NaN/.test(ecran), ecran.slice(0, 200));
   const nus = f({ fiche: () => null, gardien: eq => ({ id: `G:${eq}`, nom: `G${eq}`, p: null }), meneur: () => null });
   exiger('sans fiche ni saison connue, l\'avant-match tient quand même', avantMatch(nus).length >= 2 && !/undefined|null|NaN/.test(avantMatch(nus).map(q => segment(q, decor)).join('')));
 }
