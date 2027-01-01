@@ -236,7 +236,10 @@ for (const [w, h] of TAILLES) {
     });
     if (best >= 0) {
       await (await page.$$('#tableModal .t-geste[data-geste]:not([data-geste="patin"])'))[best].click();
-      await page.waitForTimeout(1400);
+      await page.waitForTimeout(800);
+      // Le duel prend la place des tuiles le temps du jet (1er janv. 2027) : on le ferme pour les relire.
+      const suite = await page.$('#tableModal .t-suite');
+      if (suite) { await suite.click(); await page.waitForTimeout(700); }
       fait = true;
       ferme = await etat(p1); porteurApres = await etat(q);
     }

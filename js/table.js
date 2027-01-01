@@ -724,7 +724,10 @@ export const AXE_MOT = {
  * porteur, qu'il agisse (esquive, passe, feinte, tir) ou qu'on la lui
  * dispute (frapper, harponner). Sans rondelle en jeu, elle reste à qui subit.
  */
-export const duel = (a, b, opp, mots, rondelle = false, brut = null, loin = false) => ({ a, b, opp, mots, rondelle, brut, loin });
+/* `contre` : la pièce d'en face qui jette l'autre dé, pour l'écran ; aucune règle ne la lit. */
+export const duel = (a, b, opp, mots, rondelle = false, brut = null, loin = false, contre = null) => ({ a, b, opp, mots, rondelle, brut, loin, contre });
+/* De plusieurs bâtons, le duel se joue contre le plus fort à ce nombre. */
+const lePlusFort = (qui, k) => qui.reduce((a, x) => (!a || x.st[k] > a.st[k] ? x : a), null);
 /** Le même duel avec un bonus d'habileté sur l'attaquant. */
 export const avec = (d, n) => (n ? { ...d, a: d.a + n } : d);
 
@@ -1612,9 +1615,9 @@ const batonsDuPatin = (m, piece, vers) =>
   [...new Set([...collesSur(m, piece.eq, piece.r, piece.c), ...collesSur(m, piece.eq, vers.r, vers.c)])];
 export function modEsquive(m, piece, vers) {
   const qui = batonsDuPatin(m, piece, vers);
-  const fort = qui.length ? Math.max(...qui.map(x => x.st.DE)) : 0;
+  const contre = lePlusFort(qui, 'DE'), fort = contre ? contre.st.DE : 0;
   const petit = piece.st.gb === GABARIT_PETIT ? 1 : 0;
-  return duel(piece.st.MA + 1 + petit + malusSouffle(m, piece) - malusPression(Math.min(3, qui.length)), fort, true, ['MA', 'DE'], true, [piece.st.MA, fort]);
+  return duel(piece.st.MA + 1 + petit + malusSouffle(m, piece) - malusPression(Math.min(3, qui.length)), fort, true, ['MA', 'DE'], true, [piece.st.MA, fort], false, contre);
 }
 /** Faut-il esquiver pour aller là ? (avec la rondelle, et un bâton COLLÉ au départ ou à l'arrivée) */
 export const esquiveRequise = (m, piece, vers) =>
@@ -1644,8 +1647,8 @@ function modPasse(m, piece, cible) {
     return duel(a, 3 + (pression(m, piece.eq, cible.r, cible.c).n ? 1 : 0), false, ['MA', null], true, [piece.st.MA, null]);
   }
   if (!qui.length) return duel(a, 3, false, ['MA', null], true, [piece.st.MA, null]);
-  const fort = Math.max(...qui.map(x => x.st.DE));
-  return duel(a, fort - 1 + malusPression(Math.min(3, qui.length)), true, ['MA', 'DE'], true, [piece.st.MA, fort]);
+  const contre = lePlusFort(qui, 'DE'), fort = contre.st.DE;
+  return duel(a, fort - 1 + malusPression(Math.min(3, qui.length)), true, ['MA', 'DE'], true, [piece.st.MA, fort], false, contre);
 }
 /** Les bâtons qui couvrent la ligne d'une passe ou son receveur : chacun une fois. */
 function batonsSurLaLigne(m, piece, cible) {
@@ -1772,7 +1775,7 @@ export function modTir(m, piece, ou = piece) {
     return duel(att, 2 + placeGardien(m, piece, ou) + Math.max(0, d - PORTEE_TIR), false, ['TI', null], true, [piece.st.TI, null], d > PRES_NATUREL);
   }
   const ecran = ecranDe(m, piece, ou) ? ECRAN_MOD : 0;
-  const leTir = duel(piece.st.TI + signature + ecran + malusSouffle(m, piece) - gene, g.st.AR + placeGardien(m, piece, ou) + GARDIEN_PLUS, true, ['TI', 'AR'], TIR_AU_TIREUR, [piece.st.TI, g.st.AR], d > PRES_NATUREL);
+  const leTir = duel(piece.st.TI + signature + ecran + malusSouffle(m, piece) - gene, g.st.AR + placeGardien(m, piece, ou) + GARDIEN_PLUS, true, ['TI', 'AR'], TIR_AU_TIREUR, [piece.st.TI, g.st.AR], d > PRES_NATUREL, g);
   return gardienGene(m, piece, ou) ? { ...leTir, refuse: true } : leTir;
 }
 
@@ -1793,7 +1796,7 @@ function modEchec(m, piece, cible) {
   const bande = porteur(m) === cible && surLaBande(cible.r, cible.c) ? 1 : 0;
   const { pour, contre } = soutiensDe(m, piece, cible);
   return duel(piece.st.FO + (bonFrappeur(piece.p) ? 1 : 0) + malusSouffle(m, piece) + enMouvement(m, piece) + Math.min(SOUTIENS_MAX, pour.length),
-    cible.st.FO + Math.min(SOUTIENS_MAX, contre.length) - bande, true, ['FO', 'FO'], false, [piece.st.FO, cible.st.FO]);
+    cible.st.FO + Math.min(SOUTIENS_MAX, contre.length) - bande, true, ['FO', 'FO'], false, [piece.st.FO, cible.st.FO], false, cible);
 }
 /*
  * LES TROIS ISSUES DU CONTACT (V37). Gagné de deux ou plus : AU SOL ; de zéro
@@ -1822,7 +1825,7 @@ export function issuesDe(d) {
  */
 function modVol(m, piece, cible) {
   const pres = malusPression(pression(m, cible.eq, cible.r, cible.c).n);
-  return duel(piece.st.DE + (bonVoleur(piece.p) ? 1 : 0) + malusSouffle(m, piece) + enMouvement(m, piece), cible.st.MA - pres, true, ['DE', 'MA'], false, [piece.st.DE, cible.st.MA]);
+  return duel(piece.st.DE + (bonVoleur(piece.p) ? 1 : 0) + malusSouffle(m, piece) + enMouvement(m, piece), cible.st.MA - pres, true, ['DE', 'MA'], false, [piece.st.DE, cible.st.MA], false, cible);
 }
 
 /**
@@ -1833,7 +1836,7 @@ function modVol(m, piece, cible) {
  */
 function modDejouer(m, piece, cible) {
   const petit = piece.st.gb === GABARIT_PETIT ? 1 : 0;
-  return duel(piece.st.MA + petit + malusSouffle(m, piece) - malusPression(pressionDe(m, piece).n), cible.st.DE, true, ['MA', 'DE'], true, [piece.st.MA, cible.st.DE]);
+  return duel(piece.st.MA + petit + malusSouffle(m, piece) - malusPression(pressionDe(m, piece).n), cible.st.DE, true, ['MA', 'DE'], true, [piece.st.MA, cible.st.DE], false, cible);
 }
 
 /*
@@ -1863,7 +1866,7 @@ function jeter(m, quoi, d) {
   const de2 = d.opp ? d6(m) : null;
   const total = de + d.a, total2 = d.opp ? de2 + d.b : d.b;
   // `brut` : les deux nombres de la fiche, avant les soutiens, l'habileté et le souffle ; l'écran décompose le dé avec (la revue du 21 déc.).
-  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, brut: d.brut || null, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
+  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, brut: d.brut || null, contre: d.contre || null, refuse: !!d.refuse, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
 }
 /* Un contact a trois issues : il « réussit » tant qu'il n'est pas raté (au sol ou poussé), et le jet dit laquelle. */
 const issueDuJet = j => (j.quoi === 'echec' ? { ...j, issue: issueDe(j.de, j.total, j.de2, j.total2), reussi: issueDe(j.de, j.total, j.de2, j.total2) !== 'rate' } : j);
@@ -2291,8 +2294,8 @@ export const bataillePossible = (m, piece, vers) => {
 };
 export function modBataille(m, piece, vers) {
   const rivaux = eqDe(m, adverse(piece.eq)).pieces.filter(x => !x.gardien && !x.etourdi && dist(x, vers) === 1);
-  const fort = Math.max(...rivaux.map(x => x.st.FO));
-  return duel(piece.st.FO + (bonFrappeur(piece.p) ? 1 : 0) + malusSouffle(m, piece), fort, true, ['FO', 'FO'], false, [piece.st.FO, fort]);
+  const contre = lePlusFort(rivaux, 'FO'), fort = contre ? contre.st.FO : -Infinity;
+  return duel(piece.st.FO + (bonFrappeur(piece.p) ? 1 : 0) + malusSouffle(m, piece), fort, true, ['FO', 'FO'], false, [piece.st.FO, fort], false, contre);
 }
 export function appliquerBataille(m, piece, vers, jet) {
   if (!jet || !enJeu(m, piece)) return false;

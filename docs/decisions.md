@@ -20,6 +20,10 @@ Les adjoints ne changeaient rien : 91 victoires sur 128 avec eux comme sans eux.
 
 **Le moment vrai, l'effet de son style.** JP, sur carte. Une tendance garde la force et la fréquence d'un passif ordinaire ; les histoires écrites à la main et les légendes restent plus fortes.
 
+### Le duel d'un jet se montre, avec ses deux dés (1er janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. Sur table, le moment du dé était le plus mal servi du match : le dé se posait sur le gardien qu'on visait, celui d'en face ne se voyait pas, le compte était une ligne d'arithmétique, et les tuiles disaient « perdu » pendant que le dé roulait encore. Chaque club a maintenant son dé, sur une case libre à côté de son joueur ; le duel prend la place de la ligne et des tuiles : les deux visages, les deux dés, ce que la fiche ajoute, les deux totaux, puis ce qui arrive en mots. Rien ne sort avant l'arrêt des dés. « Accepter : ton tour finit » mentait quand le gardien laissait un retour : la phrase le dit. Un contact à égalité disait « elle va à qui défend : réussi » : il dit « poussé ». Le moteur nomme la pièce d'en face dans le duel (`contre`), aucune règle ne la lit. Le tour adverse prend la même vue ; son jet reste 1,3 s au lieu de 0,8, le temps de lire, et toucher la glace l'accélère toujours.
+
 ### Les onglets pendant le tournoi Sur table (31 déc. 2026)
 
 JP, sur maquette : *Oui, comme sur les images*. Pendant le tournoi, Lignes disait « figé » et rien d'autre, Joueurs montrait la vraie saison de tes joueurs et pas ce qu'ils faisaient sur le plateau, Équipes était une liste de texte, et à l'ordinateur la carte du match poussait les tableaux de la Ligue sous le pli. Lignes montre l'alignement qui saute au prochain match, tel que le plateau le bâtit : le remplaçant d'un absent est cerclé d'or, une tuile ouvre la fiche. Rien ne s'y change, les lignes restent figées. Les gardiens se classent au % d'arrêts, plus à la différence entre arrêts et buts, qui avantageait celui qui recevait le plus de tirs. Le classement à côté des boutons reste au Bureau seulement.
