@@ -1,0 +1,10 @@
+# 1er janv. 2027 — Sur glace : le joueur qui s'étire, la rondelle qu'on touche, la glace vide
+
+JP : « Pokecheck étire pas le bâton, mais animation que le joueur s'étire, aussi améliorer Puck physics, entre les période, caméra full arena sans joueurs », puis « Le jeu défensif doit être aussi le fun que offensif et responsive ».
+
+- **Le poke check.** La portée reste à 3,4 m. Avant, le manche s'allongeait jusqu'à la rondelle ; maintenant, il garde sa longueur et le joueur se fend : le bras, le dos qui se couche, les hanches sur la jambe de devant, l'autre jambe derrière, une main sur le bâton (`seFendre`, js/glace-nouveau.js). Ça sert aussi à la garde tenue et à la passe prise de loin. Lisse et Pixels n'ont qu'une image du harpon : tout le dessin se couche et avance d'un pas.
+- **La rondelle.** Trois défauts mesurés. Au poke check, elle partait à l'appui, la lame encore à 1,8 m ; elle attend que la lame soit à 40 cm (`HARPON.touche`), moins d'un dixième de seconde. Un patineur à 8 m/s passait dessus sans la bouger ; il la pousse. Elle passait au milieu d'un corps 59 fois par match ; elle longe les patins, sans perdre son erre, donc les passes arrivent pareil. La bande n'a pas bougé (35 %, le choix de JP).
+- **La défense.** La moitié de tes coups à portée partaient de biais et ne faisaient rien. Ton bâton va vers la rondelle, jusqu'à 40° de ton cap : environ 19 rondelles volées par match simulé, au lieu de 17. L'ordinateur n'a pas cette aide.
+- **L'entracte.** La caméra recule sur tout l'aréna, sans personne sur la glace. L'image se peint une fois : moins de travail pour le téléphone qu'avant.
+- `check_glace_fente` est neuf. Rien d'essayé sur un vrai téléphone.
+- **Le test des rivalités.** `check_glace_rivaux` était rouge à ses 6 matchs (1,06 fois les mises en échec, 1,1 au moins) et vert à 18 matchs, mêmes limites (1,19 ; main : 1,29). JP, sur carte : « Oui, publie avec 18 matchs ». Essayés sans succès : `CHALEUR.frappe` 2 à 2,4, un élan de plus loin. `HARPON.touche` est à 0,4 plutôt que 0,5 : `check_encadres` et `check_physique`, tout près de leurs limites sur 4 et 10 matchs, repassent au vert.

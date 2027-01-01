@@ -125,7 +125,7 @@ export function actionDuJeu(s,pose,etat,now,dos=0) {
   const amorti=t<1 && a.nom==='amorti' && !/^(tir|frappe|passe|charge|feinte)/.test(pose) && amortir(s,Math.max(0,t));
   if(s.tendu && !/^(tir|frappe|passe|charge)/.test(pose)) {
     const x=s.tendu.av*PAR_METRE+(amorti?.avance || 0),y=s.tendu.lat*PAR_METRE+(amorti?.cote || 0),d=Math.hypot(x,y),q=Math.min(1,22/(d || 1));
-    return {mains:[x*q,y*q,0,0,x*(1-q),y*(1-q)],uneMain:borne((d-14)/20),pli:6*borne(d/40)};
+    return {mains:[x*q,y*q,0,0,x*(1-q),y*(1-q)],uneMain:borne((d-26)/16),pli:5*borne(d/40),fente:borne((d-22)/20)};
   }
   if(amorti)return {mains:[amorti.avance*.6,amorti.cote*.6,0,0,amorti.avance*.4,amorti.cote*.4],pli:3+6*amorti.part};
   if(pose==='harpon' && s.petit>0 && !(s.harpon>0))return {mains:[5+4*Math.sin(Math.PI*s.petit/HARPON.duree),0,0]};

@@ -3,7 +3,7 @@
  * suit ce qui s'est passé, le calendrier ramène le rival sans changer le nombre de matchs de personne, la phrase dit vrai, et un match
  * chaud brasse plus, des deux côtés.
  *
- *   node scripts/check_glace_rivaux.mjs      (une demi-minute ; GLACE_MATCHS, 6 par défaut)
+ *   node scripts/check_glace_rivaux.mjs      (une minute et demie ; GLACE_MATCHS, 18 par défaut : à 6, le hasard décidait, JP, 1er janv. 2027)
  */
 import { exiger, borne, verdict } from './verdict.mjs';
 import { SAISON, jouerLeSoir, matchsDe, nouvelleSaison, prochain, tirerUnMatch } from '../js/glace-saison.js';
@@ -46,7 +46,7 @@ for (const [annee, n] of [['1976-77', 18], ['1978-79', 17], ['1995-96', 26], ['2
 }
 
 console.log('\nLe match chaud');
-const N = +(process.env.GLACE_MATCHS || 6), E = shard('1985-86'), club = t => clubDeGlace(t, E.byTeam[t], E.players), T = { 0: { A: 0, B: 0 }, 1: { A: 0, B: 0 } };
+const N = +(process.env.GLACE_MATCHS || 18), E = shard('1985-86'), club = t => clubDeGlace(t, E.byTeam[t], E.players), T = { 0: { A: 0, B: 0 }, 1: { A: 0, B: 0 } };
 for (const chaleur of [0, 1]) for (let g = 0; g < N; g++) {
   const e = nouveauMatch({ graine: `rival${g}`, A: club('EDM'), B: club('CGY'), periode: 60, humain: null, ia: decisionIA });
   e.match.chaleur = chaleur;
