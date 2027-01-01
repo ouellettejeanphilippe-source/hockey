@@ -80,6 +80,7 @@ scripts/rerate.mjs          l'étage 2 sur les shards existants : le temps de gl
 scripts/build_salaries.py   assemble data/salaries/<saison>.json depuis data/salaries/sources/
 scripts/fetch_markerzone.py dépose les salaires publiés par MarkerZone (1989-90+) dans sources/ ; manuel, jamais dans l'Action
 scripts/build_lancers.mjs   régénère SEASON_LANCERS de js/ratings.js depuis les shards (les constantes d'époque)
+scripts/build_histoires.mjs ce qui sort du lot chez un joueur sur une saison, compté sur tous les buts de la LNH depuis 1970-71 → data/histoires.json (CACHE)
 scripts/recrues.mjs         la vraie saison recrue de chaque joueur → data/recrues.json
 scripts/coachs.mjs          les vrais coachs, saison par saison → data/coachs.json (V21)
 scripts/logos.mjs           les écussons, chez nous (img/logos)
@@ -266,6 +267,7 @@ data/trophees.js            Selke, Norris, Vezina, Conn Smythe — gagnants et f
 data/reputations.js         les réputations curées
 data/mitaines.js           les gardiens qui attrapent de la droite, d'après la LNH (scripts/mitaines.mjs)
 data/portraits.json, data/actions.json   ce que img/mugs et img/actions contiennent
+data/histoires.json         les tendances des joueurs, saison par saison : nom, moment, fait (le passif du Rogue)
 data/recrues.json           la vraie saison recrue de chaque joueur
 data/coachs.json            les vrais coachs, saison par saison (V21)
 ```

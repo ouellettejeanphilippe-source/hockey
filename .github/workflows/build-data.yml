@@ -81,6 +81,7 @@ jobs:
           node scripts/roles_ref.mjs
           node scripts/rerate.mjs
           node scripts/recrues.mjs
+          node scripts/build_histoires.mjs "$saison"
           node scripts/fiches.mjs
           node scripts/coachs.mjs
           node scripts/origines.mjs

@@ -19,7 +19,13 @@ export function noterAction(etat,s,v,now) {
       break;
     case 'prise': if(v.passe)noter(s,'amorti',AMORTI.duree);break;
     case 'echec':
-      if(!v.fort && v.poids>0)noter(autre(),'vacille',350);
+      // D'où vient le coup : le corps frappé part de ce côté-là.
+      if(v.poids>0) {
+        const o=autre(),x=o ? o.x-s.x : 0,y=o ? o.y-s.y : 0,d=Math.hypot(x,y) || 1;
+        noter(o,'vacille',520);
+        const force=v.voulue || v.fort ? 1 : .6;   // un simple contact le dérange, une vraie mise en échec le plie
+        if(o)o.anim.coupRecu={x:x/d,y:y/d,force};
+      }
       break;
   }
 }
@@ -59,12 +65,42 @@ function porter(s,etat,now,dos) {
     suivi:true,pli:2+2*g.leve,rotation:.03*y/PAR_METRE};
 }
 
+// LES GESTES QUI SE RECONNAISSENT (JP, 1er janv. 2027 : *plus d'animation, plus réalistes et lisibles*). Le corps entier les fait :
+// `corps` le penche (vers l'avant, vers sa droite ; rad), `elan` le pousse devant ses patins (pixels), et le bâton quitte la glace.
+const enTravers=(avance,haut,plus=0)=>[avance,0,.95+plus,haut];   // le manche en travers du corps, à deux mains
+function gesteDuCorps(s,pose,now,t,nom) {
+  const k=Number(pose.at(-1)) || 1,souffle=Math.sin(now*.006+(s.numero || 0));
+  if(nom==='vacille' && t>=0 && t<1 && !/^(tir|frappe|passe|charge|epaule)/.test(pose)) {
+    // IL ENCAISSE : le coup le plie d'un trait, un bras lâche le bâton, puis il rattrape son équilibre et dépasse un peu.
+    const c=Math.cos(s.cap),n=Math.sin(s.cap),d=s.anim.coupRecu,av=d.x*c+d.y*n,co=d.y*c-d.x*n;
+    const w=d.force*(t<.14 ? t/.14 : Math.cos(Math.PI*.62*(t-.14)/.86)*(1-(t-.14)/.86)**.6),fort=Math.max(0,w);
+    return {corps:[.44*w*av,.44*w*co],elan:[11*w*av,11*w*co],pli:7*fort+2,pas:14*Math.sin(2*Math.PI*t)*(1-t),
+      mains:[-5*fort,0,.55*fort,17*fort],uneMain:fort,vif:true};
+  }
+  if(pose.startsWith('epaule'))   // LA MISE EN ÉCHEC : il se ramasse, il rentre l'épaule, il suit
+    return k===1 ? {corps:[-.1,0],elan:[-4,0],pli:12,mains:enTravers(-5,8),vif:true} :
+      {corps:[k===2 ? .42 : .26,0],elan:[k===2 ? 13 : 7,0],pli:k===2 ? 4 : 6,mains:enTravers(4,15,.15),vif:true};
+  if(pose.startsWith('freinage'))   // L'ARRÊT : les lames en travers, assis contre son erre
+    return {corps:[[0,-.14,-.26,-.1][k],0],pli:[0,7,12,5][k],mains:s.charge>0 ? null : [7,0,.1]};
+  if(/^(decu|souffle)/.test(pose)) {   // plié, le bâton en travers des genoux
+    const las=pose.startsWith('decu');
+    return {corps:[las ? .24 : .3,0],pli:(las ? 12 : 14)+2*souffle,mains:enTravers(3,0,.05)};
+  }
+  if(pose.startsWith('appel')) {   // il veut la rondelle : la palette se lève et claque sur la glace
+    const u=Math.abs(Math.sin(now*.0115));
+    return {corps:[-.05,0],pli:3,mains:[9,0,.7*u,9*u],vif:true};
+  }
+}
+
 // Les mains sont décrites dans le repère du patineur (avance, côté,
 // rotation, hauteur). La reprise les reprojette dans sa propre caméra.
 export function actionDuJeu(s,pose,etat,now,dos=0) {
-  if(s.auSol>0 || etat.arret || etat.mej || /^(boxe|coup|fete|leve|releve)/.test(pose))return;
+  if(s.auSol>0 || /^(boxe|coup|fete|leve|releve)/.test(pose))return;
   const a=s.anim?.actionNeuve;
   const t=a ? (now-a.debut)/a.duree : 1;
+  const geste=gesteDuCorps(s,pose,now,t,a?.nom);
+  if(geste)return geste;
+  if(etat.arret || etat.mej)return;
   const onde=Math.sin(Math.PI*t);
   if(t>=0 && t<1) {
     if(/^tir|^frappe/.test(pose)) {
@@ -79,7 +115,6 @@ export function actionDuJeu(s,pose,etat,now,dos=0) {
       case 'redirige': return {mains:[12*onde,9*(1-2*t),.22*onde,5*onde],pli:5*onde};
       case 'ricochet': return {mains:[-5*onde,3*onde,0],pli:2*onde};
       case 'bloc': return {pli:10*onde,rotation:-.13*onde,mains:[-8*onde,0,.2*onde]};
-      case 'vacille': return {pli:7*onde,rotation:.19*Math.sin(2*Math.PI*t)*(1-t),pas:12*onde};
       case 'ramene': case 'pied': return {pas:(a.nom==='ramene'?-1:1)*15*onde,pli:4*onde};
       case 'souleve': return {mains:[10*onde,0,.38*onde,15*onde],auSol:true};
       case 'perdBaton': return {mains:[-4*onde,0,.52*onde,19*onde],rotation:-.12*onde};

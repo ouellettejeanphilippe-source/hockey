@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### Les gestes de Sur glace qui se reconnaissent (1er janv. 2027)
+
+JP : *Plus d'animation, plus réalistes et lisibles*. Dans Nouveau, la mise en échec, le coup reçu, l'arrêt brusque, la fatigue et la déception se dessinaient presque comme un joueur qui attend, parce que la penche du corps était plafonnée à 12 degrés et que le bâton restait sur la glace. Le corps entier fait maintenant le geste (`gesteDuCorps`, js/glace-actions.js) : il penche jusqu'à 26 degrés, il part devant ses patins, et le manche monte en travers. Celui qui encaisse part du côté où le coup l'envoie et lâche une main. À l'arrêt, le corps se tourne en travers de son erre. Les jambes se tassent sous le corps qui descend ; avant, le chandail les coupait. Mesuré en silhouette contre le repos, au pire des huit directions : déçu de 156 à 535 pixels, à bout de souffle de 211 à 563, mise en échec de 293 à 542, arrêt de 365 à 696, coup reçu de 478 à 1271. Rien que de l'image : le moteur ne bouge pas.
+
 ### Un passif par joueur, à la place des adjoints (31 déc. 2026)
 
 JP : *Dans rogue, ajouter des passifs à chaque joueur*, *ça pourrait remplacer les adjoints genre*, *chaque catégorie de trait pourrait avoir une douzaine de passifs*, puis sur carte *Oui, choisis par sa vraie saison*, et *soit créatif avec les passifs, pis tu peux même chercher les joueurs par années, ce que les gens disaient ou ce qu'ils ont fait*.
@@ -11,6 +15,10 @@ Les adjoints ne changeaient rien : 91 victoires sur 128 avec eux comme sans eux.
 **La force est la même pour tous les badges, la fréquence monte.** 97 % des plombiers sont Bronze : une force par palier aurait vidé la catégorie. Un moment rare part plus souvent quand il vient (amincissement de Poisson), pour qu'un passif de fin de match vaille autant qu'un passif d'avantage.
 
 **Les histoires.** 83 exploits d'un joueur et d'une saison, et 9 surnoms, chacun lu dans sa source le 31 déc. 2026, gardée à côté et liée sur la fiche. Une citation ou un exploit sans source n'entre pas.
+
+**Une histoire, c'est une saison, pas un soir (1er janv. 2027).** JP : *Le 83 histoires de joueurs, on peut sûrement en trouver plusieurs par équipe par an*. Premier essai jeté : le plus gros match de chacun, 13 584 exploits tirés des feuilles de match. JP : *varier plus que ça, les prolongations, c'est juste cool si c'est genre Cole Caufield qui en score une chiée* ; *ce qui ressort dans les journaux, qui a créé des surnoms ou qui a été une storyline pour vrai* ; *ou qui statistiquement est visible même si pas vu par les médias*. Deux sources donc. Ce qui se racontait, écrit à la main avec sa source (js/passifs-histoires.js). Et les tendances (scripts/build_histoires.mjs) : chaque but depuis 1970-71, et pour chacun le compte comparé au hasard, loi binomiale ou de Poisson. Un compte trop ordinaire ne sort pas : 13 % des clubs-saisons n'en ont aucune, et c'est voulu.
+
+**Le moment vrai, l'effet de son style.** JP, sur carte. Une tendance garde la force et la fréquence d'un passif ordinaire ; les histoires écrites à la main et les légendes restent plus fortes.
 
 ### Les onglets pendant le tournoi Sur table (31 déc. 2026)
 

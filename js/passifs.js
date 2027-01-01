@@ -275,6 +275,19 @@ const groupe = p => (p.p === 'G' ? 'G' : estD(p) ? 'D' : 'F');
 const categorieDe = p => { const g = groupe(p), k = `${g}:${(badgesDe(p)[0] || {}).cle}`; return CATEGORIES[k] ? k : { F: 'F:energie', D: 'D:deuxsens', G: 'G:fer' }[g]; };
 const parHistoire = new Map(HISTOIRES.map(h => [`${h[0]}|${h[1]}`, h]));
 /*
+ * CE QUI SORT DU LOT CHEZ LUI CETTE SAISON-LÀ (data/histoires.json, scripts/build_histoires.mjs ; JP, 1er janv. 2027 : *statistiquement visible même si
+ * pas vu par les médias*) : la tendance donne le nom, le moment et le fait ; l'effet et la force restent ceux de son style. Chargé une fois avec le
+ * monde de la run ; sans le fichier, le joueur garde le passif de sa catégorie. `donnees` : la table déjà lue (les scripts).
+ */
+const EXPLOITS = new Map();
+export async function chargerExploits(donnees = null) {
+  if (EXPLOITS.size) return;
+  let table = donnees;
+  if (!table) try { const r = await fetch('data/histoires.json'); table = r.ok ? await r.json() : {}; } catch { return; }
+  for (const [saison, l] of Object.entries(table)) for (const [id, club, ...x] of l) EXPLOITS.set(`${id}|${saison}|${club}`, x);
+  RANGS.clear();
+}
+/*
  * LES RANGS D'UNE SAISON : pour chaque catégorie, ses porteurs d'au moins dix matchs et, par stat, leurs valeurs triées. Moins de huit porteurs, le
  * rang se lit parmi toute la position. Gardés le temps de la page, refaits si la liste de la saison a grossi.
  */
@@ -315,7 +328,9 @@ export function passifDe(p) {
   const pourquoi = t && (['SELKE', 'NORRIS', 'VEZINA'].includes(t[0]) && T.find(y => y.cle === t[0]).niveau < 2 ? `Finaliste au trophée ${TRAITS[t[0]].short}` : TRAITS[t[0]].desc);
   if (t) return poser({ nom: S ? S[0] : t[3], quand: t[1], fait: t[2] }, { trait: t[0], dit: S ? `Son surnom. ${pourquoi}.` : `${pourquoi}.`, source: S ? S[1] : null, legende: true, taux: TAUX_LEGENDE });
   const [x, r] = CATEGORIES[cat].map(y => { const [val, , ok] = STATS[y.stat], v = !ok || ok(p) ? val(p) : null; return [y, v == null ? -1 : rang(R, cat, y.stat, v)]; }).reduce((a, b) => (b[1] > a[1] ? b : a));
-  return poser(S ? { ...x, nom: S[0] } : x, { stat: x.stat, categorie: cat, rang: r, dit: `${STATS[x.stat][1](p).replace(/^./, l => l.toUpperCase())} : ${PLUS[x.stat] || 'plus que'} ${Math.min(99, Math.max(50, Math.round(100 * r)))} % ${SIENS[cat.slice(2)]} en ${p.s}.`, source: S ? S[1] : null });
+  const e = EXPLOITS.get(`${p.id}|${p.s}|${p.t}`);
+  if (e) return poser({ ...x, nom: e[0], quand: e[1] }, { exploit: true, stat: x.stat, categorie: cat, dit: e[2], source: `https://www.nhl.com/player/${p.id}` });
+  return poser(S ? { ...x, nom: S[0] } : x, { stat: x.stat, categorie: cat, rang: r, dit: `${S ? 'Son surnom. ' : ''}${STATS[x.stat][1](p).replace(/^./, l => l.toUpperCase())} : ${PLUS[x.stat] || 'plus que'} ${Math.min(99, Math.max(50, Math.round(100 * r)))} % ${SIENS[cat.slice(2)]} en ${p.s}.`, source: S ? S[1] : null });
 }
 
 /*
