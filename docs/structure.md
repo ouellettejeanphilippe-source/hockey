@@ -113,6 +113,8 @@ js/glace-angles.js    Sur glace, les angles d'une reprise et d'une stat, le file
 js/glace-scene.js Sur glace, l'aréna en relief peinte par la carte graphique (WebGL 2), pour « Derrière ton joueur » et « De côté » (25 déc. 2026)
 js/glace-officiels.js Sur glace, l'arbitre et les juges de lignes, du dessin seulement (25 déc. 2026), pur ; check_officiels
 js/glace-arene.js     Sur glace, l'aréna vue d'une caméra en perspective (25 déc. 2026), pure ; js/glace-arene-fil.js la peint dans un fil à part ; essai_glace_encadres
+js/glace-squelette.js Sur glace, le squelette des gestes : les os, les limites de chaque jointure, et le corps peint d'un seul morceau au grain de la planche
+js/glace-corps.js     Sur glace, les gestes du corps (tir, passe, mise en échec, poke check, fête…) : où vont le bassin, le dos, les mains et les pieds
 js/glace-bras.js      Sur glace, les bras de Nouveau pendant un geste du bâton : l'épaule, le coude, la manche rayée, le gant refermé, au grain de la planche
 js/glace-decor.js     Sur glace, l'aréna autour de la glace, pure : la bande et ses annonces, les baies, les marches, les bancs, au grain des joueurs
 js/glace-saison.js    Sur glace, la saison courte : la ligue, ses vingt soirs, le classement, les séries ; sans écran

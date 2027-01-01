@@ -14,7 +14,7 @@ export const GROUPES = {
     check_series_pas check_banque check_saison_unique check_accords check_revue_jouee check_palmares check_dire_plus
     check_chance_dite` },
   glace: { quand: ['glace'], juges: `check_formation check_physique check_passe check_cycle check_couverture check_encadres check_diffusion
-    check_glace_feuille check_effectifs check_camera check_glace_sauvegarde check_glace_saison check_glace_rivaux check_glace_accrocs check_glace_stats check_glace_fente check_glace_lisse check_arena_art check_foule
+    check_glace_feuille check_effectifs check_camera check_glace_sauvegarde check_glace_saison check_glace_rivaux check_glace_accrocs check_glace_stats check_glace_fente check_squelette check_glace_lisse check_arena_art check_foule
     check_pantin check_orgue check_doigt check_glace_lumiere check_tele check_officiels check_naturel check_lecons check_arena_props check_cotes100 check_fiche
     check_glace_des check_glace_appuis mesure_maniement` },
   moteur: { quand: [], juges: `check_graine check_parts LIGUES=1:check_feuilles check_ballottage check_commentaire check_ratings check_traits check_fiches` },

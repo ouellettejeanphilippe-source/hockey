@@ -2,7 +2,6 @@
  * LE POKE CHECK ET LA RONDELLE (JP, 1er janv. 2027 : « Pokecheck étire pas le bâton, mais animation que le joueur s'étire, aussi améliorer
  * Puck physics » ; « Le jeu défensif doit être aussi le fun que offensif et responsive »).
  *   1. le bâton dessiné garde sa longueur, le corps se fend, sous les huit angles ;
- *      … et le porteur qui promène la rondelle reste debout ;
  *   2. la rondelle part quand la lame la touche, vite, et ton poke check la trouve de biais ;
  *   3. un corps lancé la pousse, et elle n'en traverse aucun.
  */
@@ -17,7 +16,7 @@ import { borne, exiger, verdict } from './verdict.mjs';
 const reseau = globalThis.fetch;
 globalThis.fetch = async u => new Response(await readFile(u));
 const N = await ouvrirNouveau().finally(() => { globalThis.fetch = reseau; });
-const long = { repos: 0, tendu: 0, ecart: 0, fendus: 0 };
+const long = { repos: 0, os: 0, ecart: 0, fendus: 0 };
 for (let dir = 0; dir < 8; dir++) for (const main of [1, -1]) for (const loin of [0, 2.4]) {
   const cap = dir * Math.PI / 4, s = { id: 'x', equipe: 'A', x: 0, y: 0, vx: 0, vy: 0, cap, foulee: 0.3, auSol: 0, harpon: 0.1, av: 1 + loin, lat: 0, p: { main, agilite: 1, vMax: 9 }, anim: {} };
   if (loin) { s.tendu = { av: loin, lat: 0 }; s.palette = { x: 45 * s.av * Math.cos(cap), y: 45 * s.av * Math.sin(cap), plongee: 1 }; }
@@ -25,10 +24,12 @@ for (let dir = 0; dir < 8; dir++) for (const main of [1, -1]) for (const loin of
   let r;
   for (let i = 0; i < 40; i++) r = N.angle(N.choisir(s, loin ? 'harpon' : 'glisse', dir, false, 1 + i / 60, false, 1000 + i * 16, false, e), dir, main, s);
   if (!loin) { const x = (r.lameX - 112) * (r.miroir ? -1 : 1) - r.dx, y = r.lameY - 140 - r.dy; long.repos = Math.max(long.repos, Math.hypot(r.prise.hx - 112 - x, r.prise.hy - 140 + r.baisse - y)); continue; }
-  const t = r.tir; long.tendu = Math.max(long.tendu, Math.hypot(t.hx - t.x, t.hy - t.y)); long.fendus += t.fente.couche > 0.5;
-  if (Math.sin(cap) > -0.1) long.ecart = Math.max(long.ecart, Math.hypot(t.x + t.ex / 2 - s.palette.x * (r.miroir ? -1 : 1), t.y + t.ey / 2 - s.palette.y));
+  // Le même manche, en vrai : sur le squelette, sans le raccourci de la perspective ; la palette, au point que le joueur voit.
+  const P = r.squelette, d = (p, q) => Math.hypot(...p.map((v, i) => v - q[i])); if (!P) continue;
+  long.os = Math.max(long.os, d(P.brasG.bout, P.baton.talon)); long.fendus += Math.hypot(P.n[0], P.n[1]) > 0.5;
+  if (Math.sin(cap) > -0.1) long.ecart = Math.max(long.ecart, Math.hypot(r.px - 112 - s.palette.x, r.py - 140 - s.palette.y));
 }
-borne('Le bâton au plus loin du poke check, contre le bâton au repos', long.tendu / long.repos, 0.7, 1.1, ' fois');
+borne('Le bâton au plus loin du poke check, contre le bâton au repos', long.os / long.repos, 0.7, 1.1, ' fois');
 exiger('C\'est le corps qui se fend, sous les huit angles et des deux mains', long.fendus === 16, `${long.fendus} poses sur 16`);
 borne('La palette dessinée, à côté de la vraie lame (de face et de profil)', long.ecart, 0, 6, ' px de planche');
 
@@ -40,10 +41,10 @@ for (let dir = 0; dir < 8; dir++) {
   for (let i = 0; i < 90; i++) {
     s.lat = 0.9 * Math.sin(i / 12);
     const r = N.angle(N.choisir(s, 'glisse', dir, true, 1 + i / 60, false, 1000 + i * 16, false, e), dir, 1, s);
-    promene = Math.max(promene, Math.abs(r.mains?.[5] || 0)); agenouille = Math.max(agenouille, r.tir?.fente?.part || 0);
+    promene = Math.max(promene, Math.abs(r.mains?.[5] || 0)); agenouille += !!r.squelette;
   }
 }
-exiger('Le porteur qui promène la rondelle d\'un bord à l\'autre reste debout', promene > 10 && agenouille === 0, `fendu à ${Math.round(agenouille * 100)} %, la palette à ${Math.round(promene)} px`);
+exiger('Le porteur qui promène la rondelle d\'un bord à l\'autre reste debout', promene > 10 && agenouille === 0, `fendu dans ${agenouille} images, la palette à ${Math.round(promene)} px`);
 
 /* 2 et 3. Le moteur : deux joueurs seuls sur la glace. */
 const E = shard('1995-96'), club = t => clubDeGlace(t, E.byTeam[t], E.players);

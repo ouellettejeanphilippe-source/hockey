@@ -24,7 +24,8 @@ import { mouvementDeFoulee } from './glace-lisse.js';
 import { chandail, motif } from './glace-chandails.js';
 import { ouvrirGestes } from './glace-poses.js';
 import { BATON, POIGNET } from './physique.js';
-import { lesBras, lesJambes } from './glace-bras.js';
+import { lesBras } from './glace-bras.js';
+import { articuler, ecartDePose, enFile, enPose, peindreLeCorps, pieds, suivreLaPose, vigueur, viser } from './glace-squelette.js';
 import { planchePliee } from './glace-gestes.js';
 import { noterAction, actionDuJeu } from './glace-actions.js';
 
@@ -73,29 +74,35 @@ function balancier(s,pose,now) {
   return 1-courbe((ms-163)/157);
 }
 
-/*
- * LE BÂTON GARDE SA LONGUEUR, C'EST LE JOUEUR QUI S'ÉTIRE (JP, 1er janv. 2027 : *pokecheck étire pas le bâton, mais animation que le joueur
- * s'étire*). La palette va au point du moteur (`tendu`) ; le manche, `manche` pixels de planche du pommeau au talon, recule de là jusqu'à la main
- * du haut, et c'est le corps qui comble : le bras tendu d'abord (`bras`), puis le dos qui se couche (`couche` rad au plus), puis les hanches qui
- * avancent et descendent sur la jambe de devant, l'autre tendue derrière. Tout se calcule sur la glace, puis se projette : juste sous les huit angles.
- */
-const FENTE={manche:66,main:[50,28],bras:33,tronc:31,couche:.52,bassin:44,baisse:13,debut:4,plein:34,cote:.3,raide:420,frein:20};
-function seFendre(cap,X,Y,loin,plongee) {
-  const F=FENTE,c=Math.cos(cap),s=Math.sin(cap),a=X*c+Y/plongee*s,b=Y/plongee*c-X*s,D=Math.hypot(a,b) || 1,va=cap+Math.atan2(b,a);
-  const part=Math.max(0,Math.min(1,(loin-F.debut)/(F.plein-F.debut))),long=Math.max(0,Math.min(1,(D-70)/75));
-  const z=F.main[0]+(F.main[1]-F.main[0])*long,main=D-Math.sqrt(F.manche**2-z*z);
-  const manque=Math.max(0,main-F.bras),couche=Math.min(F.couche,Math.asin(Math.min(1,manque*.6/F.tronc)));
-  const hx=main*Math.cos(va),hy=main*plongee*Math.sin(va)-z,serre=Math.min(1,F.manche/Math.hypot(hx-X,hy-Y));   // vue de haut, la hauteur et la profondeur s'ajoutent à l'écran : jamais plus que le manche
-  return {part,cap:va,couche,plongee,bassin:Math.min(F.bassin,Math.max(0,manque-F.tronc*Math.sin(couche))),x:X+(hx-X)*serre,y:Y+(hy-Y)*serre};
+// LA PLANCHE ET LE SQUELETTE SE PASSENT LE JOUEUR : la posture d'où le geste part et où il revient est celle qu'elle montre, les deux mains et la
+// palette au même point de l'écran. Partis de là, ni le corps ni la rondelle ne sautent.
+const PLONGEE=.4;   // celle des planches, plus basse que la patinoire : un corps penché vers nous garde sa taille
+function postureDe(r,m) {
+  const c=Math.cos(r.miroir ? Math.PI-r.cap : r.cap),s=Math.sin(r.cap),sens=r.miroir ? -1 : 1;
+  const sol=(x,y,z)=>{const g=(y+z)/PLONGEE;return [x*c+g*s,g*c-x*s,z];};
+  // La planche ne dit pas la profondeur : sur la ligne de l'œil, le point le plus près de là où il tient son bâton pour vrai.
+  const pres=(x,y,vrai,max)=>{
+    const bas=sol(x,y,0),pente=sol(x,y,1).map((v,i)=>v-bas[i]),z=vrai.reduce((n,v,i)=>n+(v-bas[i])*pente[i],0)/pente.reduce((n,v)=>n+v*v,0);
+    return bas.map((v,i)=>v+pente[i]*Math.max(0,Math.min(max,z)));
+  };
+  const main=pres(r.prise.hx-112,r.prise.hy-140+r.baisse,[18,-7,50],70).map((v,i)=>(v+[16,-8,50][i])/2),lame=pres((r.lameX-112)*sens-r.dx,r.lameY-140-r.dy,[54,16,0],14);
+  return {bassin:[-3,0,43-.6*r.baisse],dos:.5+m.avant,cote:0,vrille:.12,nuque:0,roulis:Math.max(-.3,Math.min(.3,m.carre)),main,lame,manche:Math.hypot(...main.map((v,i)=>v-lame[i])),
+    posee:1,seule:0,libre:[4,8,-30],...pieds(m.u,m.foule),ouvreG:-.12,ouvreD:.3};
 }
-// Où va un point du haut du corps (le repère de la planche, les patins à zéro) quand il se fend : [a, b, c, d, e, f] d'un canevas. Il tourne
-// d'un bloc autour des hanches, sans s'écraser : de profil il se penche, de dos il s'ouvre à l'opposé du bâton, qu'on voit passer.
-function pencherLeHaut({part,cap,couche,bassin,plongee,suite}) {
-  const c=Math.cos(cap),s=Math.sin(cap),t=(couche*c-FENTE.cote*Math.max(0,-s)**2)*part*(1+suite),av=bassin*part;
-  const sin=Math.sin(t),cos=Math.cos(t),D=1-.1*part*Math.abs(s);
-  return [cos,sin,-sin*D,cos*D,av*c-sin*D*40,av*plongee*s+baisseDeFente(part,bassin)-40+cos*D*40];
+// Le corps du geste en cours, avancé une fois par image ; null dès qu'il est revenu à la planche.
+function animer(m,r) {
+  if(m.instantCorps===m.now)return m.corps?.pose;
+  const dt=Math.max(0,m.now-(m.instantCorps ?? m.now))/1000,base=postureDe(r,m);
+  m.instantCorps=m.now;
+  // Fendu, il va chercher un point de la glace : on le voit de la hauteur de la patinoire, sinon sa palette tomberait à côté.
+  m.fendu=(m.fendu || 0)+((m.geste?.fendu || 0)-(m.fendu || 0))*(1-Math.exp(-dt*16));m.plongee=PLONGEE+Math.max(0,(m.hauteur || .58)-PLONGEE)*m.fendu;
+  if(!m.geste && !m.corps)return null;
+  const cible=m.geste ? viser(m.geste,base) : enFile(base);
+  if(!m.corps || dt>.25)m.corps={pose:m.geste?.net || dt>.25 ? cible : enFile(base),elan:cible.map(()=>0)};
+  const reste=suivreLaPose(m.corps,cible,dt,vigueur(m.geste));
+  if(!m.geste && reste<2.5)m.corps=null;
+  return m.corps?.pose;
 }
-const baisseDeFente=(part,bassin)=>FENTE.baisse*part*Math.min(1,.35+bassin/FENTE.bassin);
 
 // Coordonnées dans le dessin avant miroir. Les deux gants et la lame
 // tournent ensemble, autour du milieu des mains.
@@ -113,19 +120,9 @@ function fouetter(r) {
     const dy=(avance*Math.sin(cap)+cote*Math.cos(cap))*.58-haut;
     const l=Math.hypot(x-mx,y-my),d=Math.hypot(f.hx-f.bx,f.hy-f.by)/2;
     if(plusLoin || plusACote) {   // la palette va plus loin que les mains (`tendu`) : le manche se couche et pointe vers elle
-      let X=mx+dx+ux*l+(plusLoin*Math.cos(cap)-plusACote*Math.sin(cap))*sens,Y=my+dy+uy*l+(plusLoin*Math.sin(cap)+plusACote*Math.cos(cap))*.58;
-      const vise=r.joueur?.palette,plongee=vise?.plongee || .58;
-      if(vise && r.joueur.tendu) {   // la planche tient la palette un peu à côté du point du moteur : plus il s'étire, plus elle y va pour vrai
-        const k=Math.min(1,Math.hypot(plusLoin,plusACote)/60)*(1-(plongee<.8 ? .85 : .3)*Math.max(0,-Math.sin(cap)));   // de dos, droit devant, son corps cacherait le bâton
-        X+=k*(vise.x*sens-r.dx-X);Y+=k*(vise.y-r.dy-Y);
-      }
-      const fente=seFendre(miroir ? Math.PI-cap : cap,X,Y,Math.hypot(plusLoin,plusACote),plongee);
-      // Seul un poke check le fend (`ressort`) : le porteur qui promène la rondelle loin de lui reste debout.
-      const q=fente.part=Math.min(fente.part,Math.max(0,(r.ressort || 0)*4));
-      fente.suite=(r.ressort || 0)-q;
-      const hx=(mx+dx-ux*d)*(1-q)+fente.x*q,hy=(my+dy-uy*d)*(1-q)+fente.y*q;
-      const lx=X-hx,ly=Y-hy,L=Math.hypot(lx,ly) || 1,vx=lx/L,vy=ly/L;
-      return {hx,hy,bx:hx+vx*d*2,by:hy+vy*d*2,x:X,y:Y,ux:vx,uy:vy,ex:r.dx*2,ey:r.dy*2,fente};
+      const X=mx+dx+ux*l+(plusLoin*Math.cos(cap)-plusACote*Math.sin(cap))*sens,Y=my+dy+uy*l+(plusLoin*Math.sin(cap)+plusACote*Math.cos(cap))*.58;
+      const hx=mx+dx-ux*d,hy=my+dy-uy*d,lx=X-hx,ly=Y-hy,L=Math.hypot(lx,ly) || 1,vx=lx/L,vy=ly/L;
+      return {hx,hy,bx:hx+vx*d*2,by:hy+vy*d*2,x:X,y:Y,ux:vx,uy:vy,ex:r.dx*2,ey:r.dy*2};
     }
     return {hx:mx+dx-ux*d,hy:my+dy-uy*d,bx:mx+dx+ux*d,by:my+dy+uy*d,
       x:mx+dx+ux*l,y:my+dy+uy*l,ux,uy,ex:r.dx*2,ey:r.dy*2};
@@ -356,9 +353,12 @@ function degagerLesBras(f,pixels,tons,modele,t) {
   // Le bord repeint retrouve son trait ; les miettes du bâton s'en vont.
   for(let i=w;i<w*(h-1);i++)if(pose[i] && (!pixels[i-1] || !pixels[i+1] || !pixels[i-w] || !pixels[i+w]))pose[i]=2;
   for(let i=0;i<w*h;i++)if(pose[i]===2)pixels[i]=tons[1];
-  // Un bout de trait du bâton, épais d'un pixel, resterait accroché au flanc.
+  // Un bout de trait du bâton, épais d'un à trois pixels, resterait accroché au flanc.
   const fils=[];
-  for(let i=Math.max(1,haut)*w;i<Math.min(h-1,bas+2)*w;i++)if(pixels[i] && (!pixels[i-w] && !pixels[i+w] || !pixels[i-1] && !pixels[i+1]))fils.push(i);
+  for(let x=0;x<w;x++)for(let y=Math.max(1,haut-2),n=0;y<Math.min(h,bas+4);y++) {
+    if(pixels[y*w+x])n++;
+    else {if(n && n<4)for(let k=1;k<=n;k++)fils.push((y-k)*w+x);n=0;}
+  }
   for(const i of fils)pixels[i]=0;
   const vu=new Uint8Array(w*h);
   for(let i=0;i<w*h;i++) {
@@ -546,11 +546,25 @@ function teindre({f,carte,gants,tete,jambes,torse},tenue,numero,club,vue,miroir,
       for(let j=Math.max(0,y);j<Math.min(h,y+m);j++)for(let i=Math.max(0,x);i<Math.min(w,x+l);i++)pixels[j*w+i]=ton;
     }},f,numero,miroir,modele);
   }
-  return {w,h,origineX:f.x,origineY:f.y,pixels,carte,gants,tons,jambes,toile:null};
+  return {w,h,origineX:f.x,origineY:f.y,pixels,carte,gants,tons,tete,jambes,toile:null};
+}
+// La tête d'une planche, sans le reste : le casque, le visage et les cheveux, rang par rang, et son milieu (js/glace-squelette.js la pose sur le cou).
+function teteSeule({w,pixels,tete:{casque,peau,barbe,courts}}) {
+  const rangs=new Map();
+  const milieu=[...casque].reduce((n,i)=>n+i%w,0)/casque.length;
+  for(const i of [...casque,...peau,...barbe,...courts]) {
+    const y=Math.floor(i/w),x=i%w,r=rangs.get(y);
+    if(Math.abs(x-milieu)>15)continue;   // un pixel égaré de la même couleur, sur une épaule
+    if(r){r[0]=Math.min(r[0],x);r[1]=Math.max(r[1],x);}else rangs.set(y,[x,x]);
+  }
+  const prises=[],ys=[...rangs.keys()],G=Math.min(...[...rangs.values()].map(r=>r[0])),D=Math.max(...[...rangs.values()].map(r=>r[1]));
+  for(const [y,[a,b]] of rangs)for(let x=a;x<=b;x++)if(pixels[y*w+x])prises.push(y*w+x);
+  return {w,image:pixels,pixels:prises,x:(G+D)/2,y:(Math.min(...ys)+Math.max(...ys))/2};
 }
 // LES CANEVAS SE REPRENNENT (JP, 29 déc. 2026 : *moins de lag sur tablette ou cell*). Un patineur change de dessin vingt fois par seconde :
 // un canevas neuf chaque fois en faisait plus de trois cents par seconde, et le téléphone passait son temps à les faire et à les jeter.
 // Tous en mémoire ordinaire (`willReadFrequently`) : ils sont remplis de pixels calculés, jamais dessinés par la carte graphique.
+const immobiles=new WeakMap();   // le dessin du squelette d'un joueur qui ne bouge presque plus (`peindre`)
 const libres=[],brouillons=new Map();
 function ecrire(l,h,remplir,toile=null) {
   l=Math.ceil(l/16)*16;h=Math.ceil(h/32)*32;
@@ -720,31 +734,22 @@ export async function ouvrirNouveau() {
     const lateral=carre*(.25+.032*vif)+feinte*.12+m.effort*.024*appui;
     const pliChoc=choc && extra ? extra.rot : 0;
     const jeu=!calme && etat && actionDuJeu(s,gesteEcran,etat,now,Math.max(0,-Math.sin(cap)));
-    // Un geste du corps (`gesteDuCorps`) remplace la penche : de profil il tourne, de face le haut du corps descend vers nous.
-    const [penche,deCote]=jeu?.corps || [],borne=jeu?.corps ? .45 : .21+.13*Math.max(Math.abs(carre),m.elan);
-    let inclinaison=jeu?.corps ? Math.max(-borne,Math.min(borne,penche*Math.cos(cap)-deCote*Math.sin(cap))) :
-      Math.max(-borne,Math.min(borne,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)+pliChoc+virage*.035*Math.cos(cap)+(jeu?.rotation || 0)));
-    if(jeu?.fente)inclinaison*=1-jeu.fente;   // fendu, c'est le dos qui se couche : tourner tout le dessin enfoncerait la palette dans la glace
-    if(jeu?.corps)plie=Math.min(15,(jeu.pli || 0)+26*Math.abs(penche*Math.sin(cap)+deCote*Math.cos(cap)));
-    const pousse2=jeu?.elan || [0,0],suitElan=1-Math.exp(-dt*(jeu?.vif ? 34 : 14));
-    m.elanX=(m.elanX || 0)+((calme ? 0 : pousse2[0]*Math.cos(cap)-pousse2[1]*Math.sin(cap))-(m.elanX || 0))*suitElan;
-    m.elanY=(m.elanY || 0)+((calme ? 0 : .58*(pousse2[0]*Math.sin(cap)+pousse2[1]*Math.cos(cap)))-(m.elanY || 0))*suitElan;
-    if(choc && extra && !jeu?.corps)plie+=Math.abs(extra.rot)*12+Math.abs(extra.corps?.[0] || 0)*2;
-    m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*(jeu?.vif ? 42 : 23)));
+    if(s.palette?.plongee)m.hauteur=s.palette.plongee;
+    m.geste=jeu?.geste || null;   // un geste du corps entier (js/glace-corps.js) : le squelette prend la place de la planche
+    m.carre=lateral*(main<0 ? -1 : 1);m.avant=avant;m.foule=pousse || virage ? m.effort : 0;
+    let inclinaison=Math.max(-.34,Math.min(.34,(avant+coup*.108)*Math.cos(cap)-lateral*Math.sin(cap)+pliChoc+virage*.035*Math.cos(cap)+(jeu?.rotation || 0)));
+    if(choc && extra)plie+=Math.abs(extra.rot)*12+Math.abs(extra.corps?.[0] || 0)*2;
+    m.penche+=(inclinaison-m.penche)*(1-Math.exp(-dt*23));
     m.transfert+=(1.2*m.effort*appui-m.transfert)*(1-Math.exp(-dt*26));
-    plie+=jeu?.corps ? 0 : jeu?.pli || 0;
+    plie+=jeu?.pli || 0;
     const suit=k=>calme || place && !action && !attente ? 1 : 1-Math.exp(-dt*k);
     m.plie=(m.plie || 0)+(plie-(m.plie || 0))*suit(SUITE.corps);
     m.flex+=m.plie;
     m.frappe=calme ? 0 : jeu?.frappe ?? balancier(s,pose,now);
-    m.mains=calme || jeu?.frappe!=null || m.frappe ? null : mainsSuivies(m.mains,jeu && 'mains' in jeu ? jeu.mains : mainsDuGeste(pose),pose,dt,jeu?.suivi || jeu?.vif);
+    m.mains=calme || jeu?.frappe!=null || m.frappe ? null : mainsSuivies(m.mains,jeu && 'mains' in jeu ? jeu.mains : mainsDuGeste(pose),pose,dt,jeu?.suivi);
     m.uneMain=(m.uneMain || 0)+((jeu?.uneMain || 0)-(m.uneMain || 0))*suit(SUITE.geste);
     if(!m.mains || m.uneMain<.02)m.uneMain=0;
     m.auSol=!!jeu?.auSol;
-    // Le bâton part d'un coup ; le dos et le bras libre le suivent comme un ressort, dépassent un peu et se posent : jamais figé au bout.
-    m.vif=(m.vif || 0)+(((jeu?.fente || 0)-(m.ressort || 0))*FENTE.raide-(m.vif || 0)*FENTE.frein)*dt;
-    m.ressort=(m.ressort || 0)+m.vif*dt;
-    if(!jeu?.fente && Math.abs(m.ressort)<.02 && Math.abs(m.vif)<.5)m.ressort=m.vif=0;
     if(jeu?.regard && !place) {m.regard=jeu.regard;m.fin=now+120;}   // il regarde venir la passe
     m.leve = porte || jeu || recoit || nom==='harpon' || nom==='frappe' ? 0 : Math.min(1,Math.max(0,m.leve+dt*(suivi ? 16 : pousse && !pivot && v<.86 ? 9 : -7)));
     // La projection de la vitesse sur le cap distingue le recul de la
@@ -818,7 +823,7 @@ export async function ouvrirNouveau() {
       }
       px=m.lame.x;py=m.lame.y;
     } else if(s?.lameNeuve && Math.abs((s.lameNeuve.pas-pas+144)%96-48)<2) {px+=s.lameNeuve.x;py+=s.lameNeuve.y;}
-    const penche=m?.penche ?? s?.pencheNeuf ?? 0, transfert=m ? -m.transfert*Math.sin(cap)+(m.elanX || 0) : s?.transfertNeuf || 0;
+    const penche=m?.penche ?? s?.pencheNeuf ?? 0, transfert=m ? -m.transfert*Math.sin(cap) : s?.transfertNeuf || 0;
     // Pencher sur le patin qui porte le poids. Reporter le même déplacement
     // sur la rondelle pour que la palette ne glisse pas sous elle.
     const appui=(gauche.appui+droite.appui*demi)/(1+demi);
@@ -831,7 +836,7 @@ export async function ouvrirNouveau() {
       m.assise=m.assise==null ? cible : m.assise+(cible-m.assise)*(1-Math.exp(-dt/48));
       m.instantAssise=m.now;
     }
-    const assise=m?.assise!=null ? m.assise+(m.elanY || 0) : s?.assiseNeuve ?? cible;
+    const assise=m?.assise!=null ? m.assise : s?.assiseNeuve ?? cible;
     const contactX=112+transfert+(px-112)*Math.cos(penche)-(py-140)*Math.sin(penche);
     const contactY=140+assise+(px-112)*Math.sin(penche)+(py-140)*Math.cos(penche);
     const frappe=m?.frappe ?? s?.balancier ?? 0;
@@ -839,9 +844,17 @@ export async function ouvrirNouveau() {
     r.retard={x:px-juste.x,y:py-juste.y,pas};
     r.mains=m?.mains ?? s?.mainsNeuves;
     r.uneMain=m?.uneMain ?? s?.uneMainNeuve ?? 0;
-    r.ressort=(m?.ressort ?? s?.ressortNeuf) || null;   // rien à suivre hors de la fente
     r.jambes=m?.jambes ?? s?.jambesNeuves;
     r.auSol=m?.auSol ?? s?.lameAuSol;
+    const corps=m ? animer(m,r) : s?.corpsNeuf;
+    if(corps) {
+      // Le corps entier se dessine à part : rien de la planche ne le penche ni ne le pousse, et la rondelle suit sa vraie palette.
+      const plongee=m?.plongee ?? s.plongeeNeuve ?? PLONGEE,c=miroir ? Math.PI-cap : cap;
+      Object.assign(r,{corps,penche:0,transfert:0,assise:0,plongee,squelette:articuler(enPose(corps))});
+      const {talon,bout}=r.squelette.baton,a=talon[0]*.45+bout[0]*.55,b=talon[1]*.45+bout[1]*.55,bas=Math.min(14,talon[2])*enPose(corps).posee;
+      r.px=112+(a*Math.cos(c)-b*Math.sin(c))*(miroir ? -1 : 1);r.py=140+plongee*(a*Math.sin(c)+b*Math.cos(c))-bas;
+      return r;
+    }
     if(frappe || r.mains)r.tir=fouetter(r);
     if(r.mains && !r.auSol) {
       // Pendant une feinte ou une protection, la rondelle suit la palette.
@@ -927,12 +940,31 @@ export async function ouvrirNouveau() {
     cx.imageSmoothingEnabled=true;
     const sol=niveau-140;
     cx.fillStyle='#13265136'; cx.beginPath();
-    if(r.tir?.fente?.part>0) {   // fendu, son ombre va d'un patin à l'autre
-      const {part,cap,bassin,plongee}=r.tir.fente,a=(bassin-9)*part,c=Math.cos(cap),q=Math.sin(cap);
-      cx.ellipse(a*c,a*plongee*q+2,33+16*part*Math.abs(c),7+13*part*Math.abs(q)*plongee,0,0,Math.PI*2);cx.fill();
+    if(r.squelette) {
+      const {jambeG,jambeR}=r.squelette,c=Math.cos(r.cap),q=Math.sin(r.cap),a=(jambeG.bout[0]+jambeR.bout[0])/2,l=(jambeG.bout[1]+jambeR.bout[1])/2*sens;
+      cx.ellipse((a*c-l*q)*sens,r.plongee*(a*q+l*c),33,10,0,0,Math.PI*2);cx.fill();
     } else {
       cx.ellipse(r.appui*.35,Math.min(2,sol),33,7,0,0,Math.PI*2);cx.fill();
       cx.beginPath();cx.ellipse(r.appui+r.transfert*sens,sol,10,2.5,0,0,Math.PI*2);cx.fill();
+    }
+    const peindreEntier=quoi=>{   // tout le corps d'un seul morceau : rien de la planche, sauf sa tête
+      const F=peindreLeCorps({...quoi,tons,modele,tete:im.seule ||= teteSeule(im),numero,chiffres,miroir:r.miroir,blason:club.ecusson && blasonDe(tenue,club,r.miroir)});
+      cx.drawImage(F.c,F.sx,F.sy,F.w,F.h,F.x,F.y,F.w,F.h);cx.restore();
+      return F;
+    };
+    if(r.squelette) {
+      // Presque immobile (le souffle au sifflet), son dessin se garde : on ne repeint que ce qui a bougé d'un demi-pixel.
+      let g=immobiles.get(r.joueur);
+      if(!g)immobiles.set(r.joueur,g={fixe:false,toile:null});
+      const ecart=g.cle===cle && Math.abs(g.cap-r.cap)<.02 ? ecartDePose(g.pose,r.corps) : 9;
+      if(g.fixe && ecart<.5){const {c,x,y}=g.toile;cx.drawImage(c,x,y);cx.restore();return;}
+      const F=peindreEntier({cap:r.miroir ? Math.PI-r.cap : r.cap,plongee:r.plongee,pose:r.squelette});
+      if(g.fixe=ecart<.2) {
+        const c=g.toile?.c || document.createElement('canvas');c.width=F.w;c.height=F.h;
+        c.getContext('2d').drawImage(F.c,-F.sx,-F.sy);g.toile={c,x:F.x,y:F.y};
+      }
+      g.cle=cle;g.cap=r.cap;g.pose=[...r.corps];
+      return;
     }
     cx.translate(r.transfert*sens,r.assise);
     cx.rotate(r.penche*sens);
@@ -940,23 +972,11 @@ export async function ouvrirNouveau() {
     // La palette, le manche et l'ombre ne font jamais partie de l'image mémorisée.
     const joueur=r.joueur;
     const {w,h}=im,X0=im.origineX-112,Y0=im.origineY-140;
-    const fente=r.tir?.fente,M=fente?.part>0 && im.jambes && pencherLeHaut(fente);
     const trait=(w,col,x0,y0,x1,y1)=>{
       cx.beginPath(); cx.strokeStyle=col; cx.lineWidth=w;
       cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke();
     };
     function corps(devant) {
-      if(M) {
-        const haut=im.jambes.haut;
-        const j=lesJambes({...fente,hanche:38-baisseDeFente(fente.part,fente.bassin),tons});
-        cx.drawImage(j.c,j.x,j.y);
-        cx.save();cx.transform(...M);
-        cx.drawImage(toileDe(im).c,0,0,w,haut-8,X0,Y0+r.baisse,w,haut-8);   // jusqu'à l'ourlet : la culotte vient avec les jambes
-        const rang=im.pixels.subarray((haut-9)*w,(haut-8)*w),a=rang.findIndex(Boolean),b=rang.findLastIndex(Boolean);
-        if(b>a)trait(2,'#100d23',X0+a+1,Y0+r.baisse+haut-8,X0+b,Y0+r.baisse+haut-8);
-        cx.restore();
-        return;
-      }
       if(!devant && r.jambes && im.jambes) {
         const haut=im.jambes.haut;
         dessinerJambes(cx,im,X0,r);
@@ -986,33 +1006,31 @@ export async function ouvrirNouveau() {
       cx.drawImage(toileDe(im).c,0,devant?h+2:0,w,h,X0,Y0,w,h);
     }
     const dos=Math.sin(r.cap)<-.36;
-    if (!dos) corps(false);
     const x=(r.lameX-112)*sens,y=r.lameY-140,dx=r.dx,dy=r.dy;
     const X=x-dx,Y=y-dy;
     cx.lineCap='round';
     if(r.tir) {
-      const {hx,hy,bx,by,x:tx,y:ty,ux,uy,ex,ey}=r.tir;
-      let reposX=(r.prise.bx-112)*.8,reposY=-47+r.baisse;
-      if(M) {   // l'autre bras s'ouvre derrière lui, pour l'équilibre
-        const c=Math.cos(fente.cap),s=Math.sin(fente.cap),a=fente.bassin*fente.part-6-22*Math.abs(c),l=30;
-        reposX+=(a*c-l*s-reposX)*fente.part;reposY+=(fente.plongee*(a*s+l*c)-36-22*fente.suite-reposY)*fente.part;
-      }
+      const {hx,hy,bx,by,x:tx,y:ty,ux,uy,ex,ey}=r.tir,encre='#100d23';
+      const lancer=bout=>{
+        trait(5,encre,hx-ux*bout,hy-uy*bout,tx,ty);
+        trait(2.5,'#ffbb72',hx-ux*bout,hy-uy*bout,tx,ty);
+        trait(7,encre,tx,ty,tx+ex,ty+ey);
+        trait(4,'#403a5c',tx,ty,tx+ex,ty+ey);
+      };
+      if (!dos) corps(false);
+      const reposX=(r.prise.bx-112)*.8,reposY=-47+r.baisse;
       const libreX=bx+r.uneMain*(reposX-bx);
       const libreY=by+r.uneMain*(reposY-by);
-      const encre='#100d23';
-      const gestes={M,cap:r.miroir ? Math.PI-r.cap : r.cap,mains:{h:{x:hx,y:hy},b:{x:libreX,y:libreY}},ux,uy,baisse:r.baisse,tons,modele};
+      const gestes={cap:r.miroir ? Math.PI-r.cap : r.cap,mains:{h:{x:hx,y:hy},b:{x:libreX,y:libreY}},ux,uy,baisse:r.baisse,tons,modele};
       const poserLesBras=etage=>{const b=lesBras(etage,gestes);cx.drawImage(b.c,b.x,b.y);};
       poserLesBras('manches');
-      const bout=6-3*r.uneMain;
-      trait(5,encre,hx-ux*bout,hy-uy*bout,tx,ty);
-      trait(2.5,'#ffbb72',hx-ux*bout,hy-uy*bout,tx,ty);
-      trait(7,encre,tx,ty,tx+ex,ty+ey);
-      trait(4,'#403a5c',tx,ty,tx+ex,ty+ey);
+      lancer(6-3*r.uneMain);
       poserLesBras('gants');
       if(dos)corps(false);
       cx.restore();
       return;
     }
+    if (!dos) corps(false);
     const hx=r.prise.hx-112,hy=r.prise.hy-140+r.baisse,bx=r.prise.bx-112,by=r.prise.by-140+r.baisse;
     // Pondérer les deux prises par leur distance au talon quand la lame monte.
     const l=Math.hypot(hx-X,hy-Y);
