@@ -145,6 +145,12 @@ const POIDS_DU_JOUEUR = {
   D: { defense: 20, jeu: 15, plusMoins: 15, desavantage: 12, tir: 11, robustesse: 3, avantage: 3, minutes: 3, echecs: 3, blocs: 3, vols: 3, revirements: 3, provoquees: 3 },
   G: { arrets: 75, moyenne: 9, presence: 7, charge: 3, victoires: 3, blanchissages: 3 },
 };
+/*
+ * L'ATTAQUANT DÉFENSIF (JP, 1er janv. 2027 : *un attaquant défensif comme Danault et autres […] les rapprocher des vedettes sans trop
+ * les rapprocher*). Ses stats de défense, à part : meilleures que sa moyenne, elles lui rendent `PART_DEFENSE` de l'écart (sur
+ * carte : « Plus franchement », 40 % ; un quart proposé).
+ */
+const DEFENSE_D_UN_AVANT = { defense: 35, desavantage: 35, misesAuJeu: 10, blocs: 10, vols: 10 }, PART_DEFENSE = 0.4;
 /* Les stats que les cotes ne lisent pas, le plus haut le mieux. Le +/- et les victoires d'une courte saison se retiennent vers zéro. */
 const parMatch = (x, p, de = 0) => (x != null ? x / Math.max(1, (p.gp || 0) + de) : null);
 const moins = x => (x != null ? -x : null);
@@ -243,9 +249,7 @@ function saisonDe(joueurs) {
   // L'OV (`POIDS_DU_JOUEUR`) : la moyenne pesée de ses cotes et de ses autres stats, puis son rang parmi les réguliers de son poste, en
   // cloche lui aussi. Une stat que moins de dix réguliers ont ne se range pas.
   const deplus = {}, listeDePlus = (g, k) => (deplus[g + k] ||= uniques.filter(x => groupeDuJoueur(x) === g && regulier(x)).map(STATS_DE_PLUS[g][k]).filter(x => x != null).sort((a, b) => a - b));
-  const brutes = {}, brute = p => {
-    const g = groupeDuJoueur(p), w = POIDS_DU_JOUEUR[g], a = axes(p);
-    if (!a) return null;
+  const moyenneDe = (p, g, w, a) => {
     let t = 0, n = 0;
     for (const k in w) {
       let c = a[k];
@@ -253,6 +257,12 @@ function saisonDe(joueurs) {
       if (c != null) { t += w[k] * c; n += w[k]; }
     }
     return n ? t / n : null;
+  };
+  const brutes = {}, brute = p => {
+    const g = groupeDuJoueur(p), a = axes(p);
+    if (!a) return null;
+    const m = moyenneDe(p, g, POIDS_DU_JOUEUR[g], a);
+    return g === 'F' && m != null ? m + PART_DEFENSE * Math.max(0, (moyenneDe(p, g, DEFENSE_D_UN_AVANT, a) ?? 0) - m) : m;
   };
   const ov = p => {
     const g = groupeDuJoueur(p), m = brute(p);
