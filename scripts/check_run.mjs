@@ -244,9 +244,9 @@ function jouer(relireA) {
           const buts = F => F.buts.map(b => [b.cote, b.instant, b.marqueur && getPlayerKey(b.marqueur), (b.passeurs || []).map(getPlayerKey), !!b.an, !!b.dn, !!b.fusillade]);
           if (JSON.stringify(buts(f)) !== JSON.stringify(buts(M.f))) faute('archives', `${dit} : les buts`);
           if (JSON.stringify([f.tirs, f.arrets.A, f.arrets.B, f.vainqueur, !!f.ot, f.gfA, f.gfB]) !== JSON.stringify([M.f.tirs, M.f.arrets.A, M.f.arrets.B, M.f.vainqueur, M.f.ot, M.f.gfA, M.f.gfB])) faute('archives', `${dit} : les tirs, les arrêts ou le pointage`);
-          // « (12e) » : avant ce match, chaque pointeur du soir avait ce que le dernier match dit de lui.
+          // « (12e) » : avant ce match, chaque pointeur du soir avait ce que le dernier match dit de lui, de son côté (la même clé peut jouer des deux bords).
           const avant = dernierMatch(S).avant, pointeurs = new Set(f.buts.flatMap(b => [b.marqueur, ...(b.passeurs || [])]).filter(Boolean));
-          for (const p of pointeurs) { const a = avant.get(p), b = [...M.avant].find(([q]) => getPlayerKey(q) === getPlayerKey(p)); if (a && (!b || b[1].g !== a.g || b[1].a !== a.a)) faute('archives', `${dit} : avant, ${p.n}`); }
+          for (const p of pointeurs) { const a = avant.get(p), cote = F => q => F.alignes.A.includes(q) || q === F.gardienA, chezA = cote(f)(p), b = [...M.avant].find(([q]) => getPlayerKey(q) === getPlayerKey(p) && cote(M.f)(q) === chezA); if (a && (!b || b[1].g !== a.g || b[1].a !== a.a)) faute('archives', `${dit} : avant, ${p.n}`); }
           if ((M.e.cote === 'A' ? M.A : M.B) !== S.toi || M.e.gf !== x.gf || M.e.ga !== x.ga) faute('archives', `${dit} : sa tête`);
           vu.archives = (vu.archives || 0) + 1;
         }
@@ -505,7 +505,7 @@ exiger('une histoire sort à son moment : un gros match annoncé, le premier mat
 exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonter ne fait jamais déborder le plafond', !!A.vu.ecole && A.vu.ecole[0], A.vu.ecole ? A.vu.ecole[1] : 'aucun match vu');
 // Le paquet de la run · bêta (JP, 12 déc. 2026 : la force ne passe pas d'une run à l'autre), sur la copie d'un soir ordinaire
 // passée en bêta : il part du lot de départ, chaque carte gardée y entre (une seule de la même : un deck a
-// six cartes différentes), prend une place du deck, et le match les a toutes. Une charge d'adjoint va à la run, jamais à la collection (V36, tranche 2 : la force repart à zéro ; check_repart).
+// six cartes différentes), prend une place du deck, et le match les a toutes. Plus de charge d'adjoint nulle part (31 déc. 2026 : les passifs les remplacent).
 {
   const G = A.vu.gardes;
   let ok = false, dit = 'aucun soir ordinaire gardé';
@@ -514,22 +514,13 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
     S.R.cartes = true; delete S.R.paquet; delete S.R.achetees; S.R.jetons = 5000; S.R.quart.pochettes = [];
     // Huit pochettes mixtes d'affilée, chaque carte gardée : le prix monte, deux joueurs au plus.
     const n0 = nombreDeCartes(S.R), prix = [], cartes = [];
-    // En bêta le soir gardé peut déjà porter des charges. Chaque pochette ajoute les siennes au bon adjoint.
-    const attendues = { ...S.R.charges };
-    const compteExact = () => Object.keys(S.R.charges || {}).length === Object.keys(attendues).length
-      && Object.entries(attendues).every(([cle, n]) => S.R.charges[cle] === n);
-    let charges = 0;
     let joueurs = 0, regle = true;
     for (let k = 0; k < 8; k++) {
       const du = prixDeLaPochette(S, 'j:bronze'), avant = S.R.jetons;
       if (!acheterLaPochette(S, 'j:bronze', S.ligue[k].pool.slice(0, 3), J)) { regle = false; break; }
       prix.push(avant - S.R.jetons); if (avant - S.R.jetons !== du) regle = false;
       joueurs = Math.max(joueurs, S.R.portes.joueurs.length);
-      for (const { adjoint } of S.R.portes.cartes) if (adjoint) {
-        attendues[adjoint] = (attendues[adjoint] || 0) + 1;
-        charges++;
-      }
-      if (!compteExact()) regle = false;
+      if (S.R.portes.cartes.some(c => !CARTES[c.cle])) regle = false;
       S.R.portes.cartes.forEach((c, i) => { if (c.cle) { garderLaCarte(S, i); cartes.push(c); } });
       if (k === 7) { // la dernière : une carte gardée puis laissée ne reste pas à la run
         const i = S.R.portes.cartes.findIndex(c => c.cle), c = S.R.portes.cartes[i], a0 = S.R.achetees[c.cle];
@@ -542,12 +533,12 @@ exiger('le club-école : un réserviste n\'y compte qu\'en partie, et le remonte
     const M = preparerAuxCartes(S), miennes = M[M.humain].paquet.map(x => x.cle), cle = cartes[0].cle;
     S.R.deck = { idee: 'feu', cartes: [{ cle }] };
     const posee = preparerAuxCartes(S)[M.humain].deck.cartes[0].cle === cle;
-    const match = cartesDeLaRun(S.R).every(x => miennes.includes(x.cle)) && cartes.every(c => miennes.includes(c.cle)), aLaRun = compteExact() && Object.keys(J).sort().join() === 'cartes,jetons';
+    const match = cartesDeLaRun(S.R).every(x => miennes.includes(x.cle)) && cartes.every(c => miennes.includes(c.cle)), aLaRun = !('charges' in S.R) && Object.keys(J).sort().join() === 'cartes,jetons';
     const monte = prix.length === 8 && prix.every((p, k) => p === Math.round(RUN.MIXTE['j:bronze'].base * (1 + RUN.MIXTE.PAS * k)));
     ok = regle && monte && joueurs <= RUN.MIXTE['j:bronze'].joueurs && n0 === depart && n > n0 && borne && entrees && posee && match && aLaRun;
-    dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${n} à la run ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; ${CARTES[cle].nom} au deck${posee ? '' : ' : NON'} ; ${charges} charge(s) à la run${aLaRun ? '' : ', pas à la collection : NON'}${match ? '' : ' ; le match n\'a pas toutes ces cartes'}${regle ? '' : ' ; une pochette se règle mal'}`;
+    dit = `le lot ${n0}, ${cartes.length} cartes gardées, ${n} à la run ; les prix ${prix.join(' ')} ; ${joueurs} joueurs au plus ; ${CARTES[cle].nom} au deck${posee ? '' : ' : NON'} ; ${aLaRun ? 'aucune charge' : 'aucune charge, la collection intacte : NON'}${match ? '' : ' ; le match n\'a pas toutes ces cartes'}${regle ? '' : ' ; une pochette se règle mal'}`;
   }
-  exiger('la pochette mixte et les cartes de la run : le prix monte, deux joueurs au plus, chaque carte gardée est à la run (une seule de la même), prend une place du deck et part au match, une charge va à la run', ok, dit);
+  exiger('la pochette mixte et les cartes de la run : le prix monte, deux joueurs au plus, chaque carte gardée est à la run (une seule de la même), prend une place du deck et part au match, plus aucune charge d\'adjoint', ok, dit);
 }
 // Le pont des jetons vers le plafond (V35, mécanique 11 ; JP, 12 déc. : alléger un salaire, jamais le plafond), sur des
 // copies de portes ouvertes : le boni allège l'arrivant contre ses jetons, l'adoucissant ne laisse que le quart de celui qui sort,

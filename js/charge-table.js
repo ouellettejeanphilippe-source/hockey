@@ -18,11 +18,11 @@ export function chargerTable(suite = 'table') {
     promesse = Promise.all([import('./table.js'), import('./tournoi.js'), import('./modes-table.js')])
       .then(([
         { statsDeTable, AXE_MOT, GABARITS, TIRS, HABILETES, habileteDe },
-        { CLUBS, etatDuTournoi },
+        { CLUBS, etatDuTournoi, etatAuTournoi, habiletesAuTournoi, lignesDuTournoi, rosterDe, statsDuTournoi },
         { lancerTournoi, reprendreTournoi, jouerExhibition, remplirReglesDuPlateau },
       ]) => Object.assign(MT, {
         statsDeTable, AXE_MOT, GABARITS, TIRS, HABILETES, habileteDe,
-        CLUBS_TOURNOI: CLUBS, etatDuTournoi,
+        CLUBS_TOURNOI: CLUBS, etatDuTournoi, etatAuTournoi, habiletesAuTournoi, lignesDuTournoi, rosterDe, statsDuTournoi,
         lancerTournoi, reprendreTournoi, jouerExhibition, remplirReglesDuPlateau,
         pret: true,
       }))

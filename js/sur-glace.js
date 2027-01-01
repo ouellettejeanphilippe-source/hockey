@@ -36,6 +36,7 @@ import { grainDeGlace } from './arena-art.js';
 import { COUPE, accrocher, bannieresDe, commencerLaFete, dureeDeLaFete, rassembler } from './glace-coupe.js';
 import { SERIES, jouerLeSoir, nouvelleSaison, prochain, relireLaSaison } from './glace-saison.js';
 import { chaleurDe, compteARegler, RIVAUX } from './glace-rivaux.js';
+import { noterLesJoueurs } from './glace-stats.js';
 import { C, ecranDeLaSaison, ecranDesClubs, ecranDuChoix, ecranDuMenu, motDeLaSaison, poserLesSaisons } from './glace-menus.js';
 import { LIEUX, flocons, lieuDuMatch } from './glace-lieux.js';
 import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glace-rondelle.js';
@@ -626,7 +627,7 @@ const peutChanger = k => k === 'A' || !!choix.deux;
 
 let pas = 'menu', chemin = [];   // l'écran du menu, et ceux d'où l'on vient
 let coteChoisi = 'A';     // au choix d'un club, lequel des deux
-let entier = false;       // à la saison, le classement au complet
+let vueSaison = '';       // à la saison : '' en court, 'classement' au complet, 'meneurs'
 let vuTrios = 'A';        // l'alignement qu'on lit aux trios
 let tenuTrio = null;      // aux trios, le premier joueur touché : { k, place } (une place de 0 à 13, ou 'b:' et sa clé au banc)
 let avertirLeGarde = false;   // « Mise au jeu » touchée une fois avec un match gardé : le mot qui le dit, avant d'effacer
@@ -757,15 +758,17 @@ async function commencerLaSaison() {
   for (const code of codes) clubs.push({ code, ov: (await alignementDe(annee, code)).cotes.ov });
   saison = nouvelleSaison({ graine: nouvelleGraine(), annee, toi, clubs, series: choix.longueur });
   garderLaSaison(); poserLeSoir();
-  pas = 'saison'; chemin = ['menu']; entier = false;
+  pas = 'saison'; chemin = ['menu']; vueSaison = '';
 }
-const pasDeLaSaison = () => ecranDeLaSaison(saison, surnom, entier);
+const pasDeLaSaison = () => ecranDeLaSaison(saison, surnom, vueSaison, mug);
 /* Le match fini : s'il jouait ce soir-ci, son pointage entre dans la saison. Rend le mot du sommaire, null hors de la saison. */
 function compterLeSoir(M) {
   if (!choix.soir || !saison) return null;
   if (choix.soir !== cleDuSoir(saison)) { choix.soir = null; return 'Ta saison a avancé'; }   // joué sur l'autre appareil pendant que celui-ci attendait
   const compte = !saison.series && M.pointage.A > M.pointage.B && compteARegler(saison, choix.B.club);
   const { avant, apres } = jouerLeSoir(saison, { pour: M.pointage.A, contre: M.pointage.B, dp: !!(M.prolongation || M.fusillade), coups: M.echecs.B, gants: M.bagarres.length > 0 });
+  const vrais = ALIGNES.get(`${saison.annee}|${saison.toi}`)?.tous;
+  noterLesJoueurs(saison, etat, 'A', id => { const p = vrais?.find(x => x.id === id); return p?.gp && p.g != null ? [p.gp, p.g, p.pt] : null; });
   choix.soir = null; choix.bannieres = accrocher(choix.bannieres, saison); garderLaSaison(); ecrire(choix);
   if (saison.fin) return saison.fin.coupe === saison.toi ? 'La Coupe est à toi' : 'Ta saison est finie';
   if (saison.series) return saison.series.passes.length || saison.tiens.at(-1).ronde ? 'Les séries continuent' : `${ord(apres)} : tu vas en séries`;
@@ -1023,11 +1026,11 @@ function brancherLAccueil() {
       else if (q === 'entrainement' || q === 'lecons') { chemin = ['menu']; pas = 'lecons'; finDeLecon = null; }
       else if (q === 'choisir') { coteChoisi = k; aller('choix'); }
       else if (q === 'prendre') { if (v !== choix[k].club) { changerDeClub(k, { saison: choix[k].saison, club: v }); if (pareil(choix.A, choix.B)) await tirer(enFace(k)); } if (!pourLaSaison()) reculer(); }
-      else if (q === 'saison' && saison) { poserLeSoir(); entier = false; aller('saison'); }
+      else if (q === 'saison' && saison) { poserLeSoir(); vueSaison = ''; aller('saison'); }
       else if (q === 'saison' || q === 'nouvelle-saison') { mettreDeCote(); coteChoisi = 'A'; chemin = ['menu']; pas = 'choix'; }
       else if (q === 'commencer-saison') await commencerLaSaison();
       else if (q === 'longueur') choix.longueur = v;
-      else if (q === 'classement') entier = !entier;
+      else if (q === 'classement' || q === 'meneurs') vueSaison = vueSaison === q ? '' : q;
       else if (q === 'hasard') await tirerLesDeux();
       else if (q === 'de') await tirer(k);
       else if (q === 'cote') changerDeCote();

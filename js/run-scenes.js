@@ -51,9 +51,11 @@ import {
   porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, seriesPerdues,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
-import { CARTES as CARTES_JEU, ADJOINTS as ADJOINTS_JEU } from './combat.js';
+import { passifDe } from './passifs.js';
+import { adresseDe } from './passifs-histoires.js';
+import { CARTES as CARTES_JEU } from './combat.js';
 import { deckHtml, placeHtml, placeOuverte } from './deck.js';
-import { faceDeJeu, bilanDeLaCarte } from './carte-jeu.js';
+import { bilanDeLaCarte } from './carte-jeu.js';
 
 /* ---------- les petites briques ---------- */
 const ROMAINS = ['I', 'II', 'III', 'IV'];
@@ -617,7 +619,7 @@ function planDeMatch(S, V) {
     <div class="rn-gris">${esc(R.coach.n || coach.nom)}${R.coach.n ? ` · ${esc(coach.nom)}` : ''}${regle ? ` · +${regle.jetons} jetons pour ${esc(regle.dit)}` : ''}</div></header>
     ${groupe('Tes avantages ce soir', actives)}${groupe('À activer', autres)}
     ${libres ? rien(`${pluriel(libres, 'case')} libre${libres > 1 ? 's' : ''} : un rival battu, une élite, le marché du quart.`) : ''}
-    ${sousLeBanc(R)}${inviteDe(['banc'], V.carnet || []) ? inviteHtml(S, 'banc') : ''}</div>`;
+    ${sousLeBanc(S)}${inviteDe(['banc'], V.carnet || []) ? inviteHtml(S, 'banc') : ''}</div>`;
   const plan = boite('banc', liste), fiche = boite(`apports-${choix}`, detail);
   if (etroit(V) && V.ficheBanc && detail) return milieu(fiche, 'rn-tables') + bas(bt(V.detailBureau ? 'Retour aux joueurs' : 'Retour au plan de match', 'fermer-plan'));
   return milieu(vuesDAlignement(R, 'banc') + (etroit(V) || !detail ? plan : cote(plan, fiche)), 'rn-tables rn-banc-plan');
@@ -670,12 +672,21 @@ export function scenePlan(S, V, M = V.plan) {
   const choix = sequence ? choixSequenceHtml(S, V.vu, true) : placeHtml(M, i, headshotHtml, true);
   return tete + milieu(vues + cote(colonne('plan', deckHtml(M, headshotHtml, sequence ? -1 : i), seq), colonne(`choix-${sequence ? 'sequence' : i}`, choix)), 'rn-plan-cartes') + jouer;
 }
-/* Ce qui joue hors du deck, sous ton banc : tes charges d'adjoint, ta règle de saison, ta carte de run et tes bonis. */
-function sousLeBanc(R) {
-  const charges = Object.entries(R.charges || {}).filter(([cle, n]) => n > 0 && ADJOINTS_JEU[cle]), regle = R.regles.saison ? regleDeSaison(R) : null, run = R.cartes && carteDeRun(R) ? CARTES_DE_RUN[carteDeRun(R)] : null;
+/* UN PASSIF PAR JOUEUR (js/passifs.js) : sur sa ligne, son nom, quand il part et ce qu'il fait ; sur sa fiche, pourquoi c'est le sien, et la source de son histoire. */
+const lignePassif = (p, x) => `<li class="ps-ligne fam-${x.famille}"><span class="pm-vis">${headshotHtml(p)}</span><span><small>${nomQuiOuvre(p, esc(court(p)))} ${esc(p.s)}</small><b>${esc(x.nom)}</b><span>${esc(x.texte)}</span></span></li>`;
+function passifsHtml(S) {
+  const L = SLOTS.filter(s => !s.scratch && S.roster[s.i]).map(s => S.roster[s.i]).map(p => [p, passifDe(p)]).filter(([, x]) => x);
+  return L.length ? `<section class="ps"><h3>Tes passifs</h3><p>Ils partent tout seuls quand leur moment arrive.</p><ul>${L.map(([p, x]) => lignePassif(p, x)).join('')}</ul></section>` : '';
+}
+function passifDeLaFiche(p) {
+  const x = passifDe(p);
+  return x ? `<div class="section-label">Son passif</div><div class="ps-ligne fam-${x.famille}"><span><b>${esc(x.nom)}</b><span>${esc(x.texte)}</span><small>${esc(x.dit)}${x.source ? ` <a href="${esc(adresseDe(x.source))}" target="_blank" rel="noopener">Source</a>` : ''}</small></span></div>` : '';
+}
+/* Ce qui joue hors du deck, sous ton banc : les passifs de tes habillés, ta règle de saison, ta carte de run et tes bonis. */
+function sousLeBanc(S) {
+  const R = S.R, regle = R.regles.saison ? regleDeSaison(R) : null, run = R.cartes && carteDeRun(R) ? CARTES_DE_RUN[carteDeRun(R)] : null;
   const dits = [regle ? `${regle.ico} <b>${esc(regle.nom)}</b> · la saison` : '', run ? `${run.ico} <b>${esc(run.nom)}</b> · ta run` : '', ...Object.entries(R.bonus || {}).filter(([, n]) => n > 0).map(([cle, n]) => `<span class="rn-vert">${esc(BONUS_JEU[cle].nom)} ×${n}</span>`)].filter(Boolean);
-  return charges.map(([cle, n]) => `<div class="rn-panneau rn-piece-ligne">${faceDeJeu({ cle, sorte: 'adjoint', charges: n })}<div class="rn-t"><b>${esc(ADJOINTS_JEU[cle].nom)}</b> · ${pluriel(n, 'charge')}<br><span class="rn-gris">${esc(ADJOINTS_JEU[cle].texte)}</span></div></div>`).join('')
-    + (dits.length ? `<div class="rn-panneau rn-t rn-regles">${dits.map(r => `<span>${r}</span>`).join('')}</div>` : '');
+  return (dits.length ? `<div class="rn-panneau rn-t rn-regles">${dits.map(r => `<span>${r}</span>`).join('')}</div>` : '') + (R.cartes ? passifsHtml(S) : '');
 }
 /* Ce qu'il a fait chez toi, en un chiffre : ses points ; un gardien, ses victoires. */
 const pointsChezToi = (S, p) => { const x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0; return p.p === 'G' ? `${n(STATS_G.V)} v` : n(STATS.B) + n(STATS.A); };
@@ -1079,12 +1090,12 @@ export function ficheDuJoueur(S, cle) {
     return p ? { p, opts: { apercu: true } } : null;
   }
   const { p, club } = x, R = S.R, s = (statsDe(S, R.series ? 'saison' : null) || {})[cle] || [], n = i => s[i] || 0, td = v => `<td>${v}</td>`;
-  const G = p.p === 'G';
+  const G = p.p === 'G', passif = R.cartes ? passifDeLaFiche(p) : '';
   if (club) {
     // Dans un autre club : ce que la ligue compte de lui (`LIGUEUR` ; un gardien, `STATS_G`), sous le nom de son club.
     const [b = 0, a = 0, pj = 0, t = 0, pm = 0, pun = 0] = (R.ligue && R.ligue.pts[cle]) || [], g = (R.ligue && (R.ligue.gardiens || {})[cle]) || [], ng = i => g[i] || 0;
     const sim = G ? { GP: ng(STATS_G.D), W: ng(STATS_G.V), L: ng(STATS_G.P), OTL: ng(STATS_G.DP), GA: ng(STATS_G.BC), SA: ng(STATS_G.TR), SV: ng(STATS_G.TR) - ng(STATS_G.BC), SO: ng(STATS_G.BL) } : { GP: pj, G: b, A: a, PTS: b + a, PM: pm, SH: t, PIM: pun };
-    return { p, opts: { sim, team: clubNo(S, club).team, titreSim: 'Sa saison dans ta ligue', rar: editionDe(p) } };
+    return { p, opts: { sim, team: clubNo(S, club).team, titreSim: 'Sa saison dans ta ligue', rar: editionDe(p), suite: passif } };
   }
   const J = derniersMatchsDe(S, p);
   const sim = G ? { GP: n(STATS_G.D), W: n(STATS_G.V), L: n(STATS_G.P), OTL: n(STATS_G.DP), GA: n(STATS_G.BC), SA: n(STATS_G.TR), SV: n(STATS_G.TR) - n(STATS_G.BC), SO: n(STATS_G.BL), DQ: n(STATS_G.DQ) }
@@ -1098,7 +1109,7 @@ export function ficheDuJoueur(S, cle) {
   const place = c ? `<div class="section-label">Dans tes lignes</div>
     <div class="jr-scroll"><table class="jr-table"><thead><tr><th class="jr-col-nom">Accord</th><th>Jambes</th></tr></thead>
     <tbody><tr><td class="jr-col-nom">${avec.map(x => `${esc(x.aff.nom)}, avec ${esc(court(x.a === p ? x.b : x.a))}`).join('<br>') || 'Aucun'}</td>${td(jambesDe(p))}</tr></tbody></table></div>` : '';
-  const suite = place + series + (J.length ? `<div class="section-label">Ses ${J.length > 1 ? `${J.length} derniers matchs` : 'derniers matchs'} chez toi</div>
+  const suite = passif + place + series + (J.length ? `<div class="section-label">Ses ${J.length > 1 ? `${J.length} derniers matchs` : 'derniers matchs'} chez toi</div>
     <div class="jr-scroll"><table class="jr-table"><thead><tr><th class="jr-col-nom">Match</th><th>Pointage</th>${(G ? ['BC'] : ['B', 'A', 'PTS']).map(k => `<th>${k}</th>`).join('')}</tr></thead>
     <tbody>${J.map(m => `<tr><td class="jr-col-nom">${m.n} · ${logo(m.adv.tag, 16, m.adv)} ${esc(surnom(m.adv.tag))}</td>${td(`<b class="${m.gagne ? 'rn-vert' : 'rn-rg'}">${m.gf}-${m.ga}</b>`)}${(G ? [m.bc] : [m.b, m.a, m.b + m.a]).map(td).join('')}</tr>`).join('')}</tbody></table></div>` : '');
   return { p, opts: { sim, team: S.toi, titreSim: 'Sa saison chez toi', rar: editionDe(p), salaire: [money(prixDe(S, p)), `Son salaire dans ta run · ${p.isReal && p.realSal ? `${esc(p.s)} : ${money(p.realSal)}` : `${esc(p.s)} : aucun salaire publié`}`], suite } };
@@ -1548,12 +1559,11 @@ function commandesDesOffres(S, choisi) {
 }
 /*
  * LES CARTES D'UNE POCHETTE MIXTE (docs/refonte-v35-paquet.md § 3.5) : chacune dit ce qu'elle fait et se touche pour la garder
- * ou la laisser ; gardée, elle est à toi jusqu'à la fin de la run, et peut entrer dans ton deck. Une charge d'adjoint va à ton banc.
+ * ou la laisser ; gardée, elle est à toi jusqu'à la fin de la run, et peut entrer dans ton deck.
  */
 function cartesDeLaPochette(S) {
   const P = S.R.portes;
   const une = (c, i) => {
-    if (c.adjoint) { const A = ADJOINTS_JEU[c.adjoint]; return `<div class="rn-carte-p rn-on"><span class="rn-entete"><b>${A.ico} ${esc(A.nom)}</b><span class="rn-gris">Adjoint</span></span><span class="rn-t">${esc(A.texte)}</span><em class="rn-vert">Une charge, à ton banc</em></div>`; }
     const C = CARTES_JEU[c.cle], g = P.gardees.includes(i), q = porteurChezToi(S, c.cle);
     return `<button type="button" class="rn-carte-p${g ? ' rn-on' : ''}" aria-pressed="${g}" data-a="garder-carte" data-v="${i}"><span class="rn-entete"><b>${C.ico} ${esc(C.nom)}</b><span class="rn-or">${'◆'.repeat(C.niveau || 1)}</span></span><span class="rn-t">${esc(C.texte)}</span>${q ? `<span class="rn-t ${q.personne ? 'rn-gris' : 'rn-vert'}">Chez toi : ${esc(q.texte)}</span>` : ''}<em class="${g ? 'rn-vert' : 'rn-gris'}">${g ? 'Gardée · à toi' : 'Touche pour la garder'}</em></button>`;
   };

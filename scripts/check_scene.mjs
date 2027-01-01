@@ -1118,14 +1118,6 @@ async function verifierResultat(source) {
   await p.keyboard.press('Escape');
   exiger('Mon club : la première feuille, un joueur parti, les étoiles et les gardiens à gauche, retour à la ligne', premier && ordre && !!parti && cote &&
     (await place(boite('matchs'))).join() === liste.join() && intact === await lire(), `${parti?.n} · ${[premier, ordre, cote]}`);
-  for (const gagne of [false, true]) {
-    const i = R.matchs.findIndex((x, j) => x.gagne === gagne && x.ot && matchPasse(S, j)?.f.fusillade);
-    const m = R.matchs[i];
-    if (m) await toucher('match-vu', i);
-    exiger(`Tirs de barrage : ${gagne ? 'gagné' : 'perdu'}, le but de plus sans faux marqueur`, !!m && await accord(m) &&
-      (await p.locator('.rn-issue').innerText()).includes(`${gagne ? 'Gagné' : 'Perdu'} en tirs de barrage`) && await p.locator('.som-but.but-eq').count() === m.gf + m.ga - 1);
-    if (m) await toucher('fermer-match-vu');
-  }
   await p.close();
 }
 const commandesDuMatch = page => page.locator('.rn-resultat + .rn-bas button').evaluateAll(l => {
@@ -1143,6 +1135,15 @@ async function verifierSoirs() {
     await mesurer(page, `Après le match · ${nom}`, { garde: false });
     const suite = await page.locator('[data-a=continuer]').innerText();
     exiger(`Les trois vues et « ${suite} » sur une rangée à 320 px`, await commandesDuMatch(page) && (nom !== 'bilan' || suite === 'Le bilan du proprio'));
+    // Un tir de barrage gagné et un perdu, relus à Mon club : chacun de son soir témoin, pas du hasard d'une seule saison.
+    if (nom === 'gagne' || nom === 'perdu') {
+      const lue = await ouvrir({ ...R, suite: [] });
+      await geste(lue, 'continuer'); await geste(lue, 'onglet', 'club'); await geste(lue, 'seg-c', 'matchs');
+      const ouverte = await geste(lue, 'match-vu', R.matchs.length - 1), score = ouverte && (await lue.locator('.rn-pointage .som-ligne > span:nth-child(2)').allTextContents()).join();
+      exiger(`Tirs de barrage : ${nom === 'gagne' ? 'gagné' : 'perdu'}, le but de plus sans faux marqueur`, ouverte && score === (m.visiteur ? [m.ga, m.gf] : [m.gf, m.ga]).join() &&
+        (await lue.locator('.rn-issue').innerText()).includes(`${nom === 'gagne' ? 'Gagné' : 'Perdu'} en tirs de barrage`) && await lue.locator('.som-but.but-eq').count() === m.gf + m.ga - 1, ouverte ? score : 'la feuille ne s\'ouvre pas');
+      await lue.close();
+    }
     if (R.series) {
       const X = R.series, gagne = nom === 'ronde', x = gagne ? X.faites.at(-1) : X.moi;
       const ronde = ['Première ronde', 'Deuxième ronde', 'Demi-finale', 'La finale'][X.ronde - Number(gagne)];

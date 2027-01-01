@@ -48,6 +48,8 @@ js/reprises.js        les buts du Rogue en reprise : de la feuille du match à l
 js/mise-en-scene.js   la mise en scène d'un but par la physique de Sur glace : placer les dix, leurs rôles, recommencer la prise jusqu'au bon marqueur et aux bonnes passes ; rien n'en sort que l'image
 js/mise-en-scene-fil.js  ces prises tournées dans un fil à part, un but à la fois
 js/deck.js            le deck, partagé par l'essai du menu (js/match-cartes.js) et le Rogue (js/run-jeu.js) : avant, l'idée, ses six cartes et ce qui peut prendre une place (`deckHtml`, `placeHtml`, `gestesDuDeck`) ; pendant, la carte partie, l'idée et les pastilles sous la glace (`suivreLeDeck`) — `check_deck`, `essai_deck`
+js/passifs.js         un passif par joueur (le Rogue) : les seize catégories, les traits des légendes, celui que sa vraie saison choisit (`passifDe`) ; pur
+js/passifs-histoires.js  les vraies histoires d'un joueur et d'une saison, et quelques surnoms, chacun avec sa source
 js/collection.js      la collection du match à cartes (V35, partie 5) : le lot de départ, les pochettes qui versent, le paquet bâti dans la collection, les bonus ; pure, gardée au cartable (js/cartable.js `jeuDuCartable`, `garderLeJeu`)
 js/glace.js           la patinoire où les tirs apparaissent : la position d'un tir (illustrative) lue de la feuille — le danger, les icônes du tireur, l'accord de son trio, le texte du sommaire — `check_glace`
 js/commentaire.js     le commentateur du direct
@@ -115,6 +117,7 @@ js/glace-bras.js      Sur glace, les bras de Nouveau pendant un geste du bâton 
 js/glace-decor.js     Sur glace, l'aréna autour de la glace, pure : la bande et ses annonces, les baies, les marches, les bancs, au grain des joueurs
 js/glace-saison.js    Sur glace, la saison courte : la ligue, ses vingt soirs, le classement, les séries ; sans écran
 js/glace-coupe.js     Sur glace, la fête de la Coupe : le tour de glace, les porteurs, la photo ; les bannières gagnées ; sans écran
+js/glace-stats.js     Sur glace, les stats de tes joueurs dans ta saison : buts, passes, tirs et arrêts additionnés, tes meneurs, le plus chaud, les trophées de ton club à la fin ; sans écran
 js/glace-rivaux.js    Sur glace, les rivalités de ta saison : la chaleur entre toi et chaque club, le calendrier qui ramène le rival, la phrase du compte à régler ; sans écran
 js/glace-menus.js     Sur glace, le HTML des menus posés sur l'aréna : l'accueil, les clubs, le choix, la saison
 js/glace-lieux.js     Sur glace, où l'on joue : le vieux forum, l'aréna, l'aréna moderne, dehors ; ses tons, ses annonces, sa foule, sa neige

@@ -412,7 +412,7 @@ export function diffuserMatch({ feuille: f, A, B, titre = '', sousTitre = '', et
   const appliquer = e => {
     // Au match à cartes, une entrée de carte (deux cartes jouées, une tentative) entre dans le même fil ; ta carte se lit sous la glace (js/deck.js).
     if (e.type === 'carte') {
-      ligne(`jeu-carte ${e.cote === 'A' ? 'a' : e.cote === 'B' ? 'b' : 'deux'}${e.fort ? ' fort' : ''}`, `<span class="live-tps">${tempsDeJeu(Math.min(e.instant, 64.999))}</span>${e.cote ? ctx.logo(equipe(e.cote).tag, 13, equipe(e.cote)) : ''}<span>${e.html}</span>`, e.cote ? couleurs(e.cote) : '');
+      ligne(`${e.passif ? 'jeu-passif' : 'jeu-carte'} ${e.cote === 'A' ? 'a' : e.cote === 'B' ? 'b' : 'deux'}${e.fort ? ' fort' : ''}`, `<span class="live-tps">${tempsDeJeu(Math.min(e.instant, 64.999))}</span>${e.cote ? ctx.logo(equipe(e.cote).tag, 13, equipe(e.cote)) : ''}<span>${e.html}</span>`, e.cote ? couleurs(e.cote) : '');
       return muet ? 0 : e.pause || 0;
     }
     // Un moment que la glace joue en entier (un but, un arrêt dangereux, une mise en échec, une punition) : elle se pose d'abord sur la seconde d'avant, pour que ses acteurs y soient.
