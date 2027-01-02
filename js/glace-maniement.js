@@ -27,7 +27,7 @@ export function maniement(s, porte, now, calme = false) {
  * pause ; lancé (`file` m/s), il la pousse devant et la rattrape. Sa cote Jeu fait la cadence et l'ampleur.
  * Rend, en m : `cote` (du coup droit vers le revers) et `loin` (devant) de la palette, `leve` (0 à 1), et ce que la rondelle a d'avance sur elle.
  */
-const TOUCHES = { large: 0.85, cadence: [1.05, 1.6], serie: 2, pose: 0.9, file: 8, pousse: 0.4, avance: 0.55 };
+const TOUCHES = { large: 0.6, cadence: [1.05, 1.6], serie: 2, pose: 0.9, file: 8, pousse: 0.4, avance: 0.55 };
 const touches = new WeakMap();   // par patineur : { t, phi, ampleur, devant, repos }
 export function toucher(s, now, presse, tient) {
   const m = touches.get(s) || touches.set(s, { t: now, phi: 0, ampleur: 0, devant: 0, repos: 0.25 }).get(s), T = TOUCHES, jeu = s.p?.maniement ?? 0.5;

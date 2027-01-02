@@ -16,6 +16,18 @@ JP, sur maquette : *Oui, comme sur l'image*. Le panneau disait « Punition, mise
 
 `check_glace_rivaux` a rougi sur main après le gardien à 32 % : 1,098 fois les mises en échec d'un match ordinaire, pour 1,1 exigé. Rejoué sur 54 matchs, 1,15 avant ce changement et 1,26 après : le gardien n'y est pour rien, c'est le hasard de 18 matchs autour d'un effet d'environ 20 %, trop près de la borne. JP, sur carte : « Brasser plus les matchs rivaux » (l'autre choix : 54 matchs au test, quatre minutes de plus). `CHALEUR.frappe` passe de 1,8 à 2,6 : 1,33 sur 54 matchs. À 3,2, rien de plus (1,32). Le test n'a pas bougé.
 
+### La rondelle de Sur glace ne saute plus (2 janv. 2027)
+
+JP : *La puck se teleporte, pis le magnétisme wdt weird, les arrêts aussi*. Mesuré sur des matchs simulés (`check_glace_saut`), cinq causes :
+
+- **`contourner`** (PR 911, la veille) poussait de côté la rondelle qui longe un corps, jusqu'à 15 cm d'un coup : 8 fois plus de sauts qu'avant. Elle s'écarte maintenant dès `LE_LONG.tot` m, d'un tiers de son chemin au plus.
+- **La lame en garde** (29 déc.) renvoyait la rondelle à des centaines de m/s, parfois des milliers : la normale du contact se prenait à la lame au repos, pas au bâton sorti.
+- **L'aimant** : la rondelle prise à bout de bâton courbait de 3,3 m/s avant que la lame la touche. La lame va deux fois plus vite, la rondelle est guidée cinq fois moins (`TEND`) : 0,4 m/s.
+- **À l'écran**, la rondelle portée se dessinait à 55 cm de la vraie, collée au bâton du dessin ; c'est le bâton qui va à elle maintenant (21 cm).
+- **Les arrêts** : la mitaine montait vide pendant que la rondelle tombait sur la glace, le papillon n'arrivait qu'après l'arrêt (le dessin relançait la descente à chaque image), et le gardien se retournait de profil deux images quand la rondelle touchait ses jambières.
+
+**Deux tests de `check_physique` ajustés** (JP, sur carte : « Oui, publie et ajuste les tests »). L'enclave occupée passe de 19 à 17 % du temps exigé : sur 60 matchs, main faisait 18,9 % et ce changement 18,4, le test passait ou cassait au tirage. Le défenseur battu : les huit autres patineurs se rangent au loin ; l'un d'eux avait harponné la rondelle dans l'image même de l'accrochage, une fois sur 1500 (0 sur 36 000 avec 24 autres graines).
+
 ### Le gardien de Sur glace pèse environ 32 % d'un match (2 janv. 2027)
 
 JP voulait « vers 30 % » en match (29 déc.) ; il en faisait encore 39 (600 matchs). Trois façons de faire peser moins sa cote Arrêts, mesurées en opposant un 15 à un 5, chaque graine jouée des deux bords : sa réaction et sa largeur (`GARDIEN.pese` 0,2 à 0,05), sa sortie au défi (`cote` 0,05 à 0,035), sa vitesse quand il suit une passe (`surPasseCote` 0,015 à 0,003). `peseFeinte` monte de 0,5 à 0,75 : un grand gardien mord encore moins aux feintes qu'un ordinaire. Il pèse environ 32 %, à 6 points près ; 1,64 but par club, contre 1,72.

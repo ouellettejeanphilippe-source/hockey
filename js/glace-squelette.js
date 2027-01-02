@@ -266,12 +266,13 @@ export function viser(geste, base) {
 export const vigueur = geste => (geste ? geste.raide || (geste.vif ? 40 : 13) : 14);
 /* De combien deux poses diffèrent, au pire de leurs membres, en pixels. */
 export const ecartDePose = (a, b) => { let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i] - b[i]) * POIDS[i]); return m; };
-/* Un pas de temps vers la cible ; rend ce qui reste à faire, en pixels. */
-export function suivreLaPose(etat, cible, dt, raide) {
+/* Un pas de temps vers la cible ; rend ce qui reste à faire, en pixels. `porte` : la palette tient la rondelle, elle la suit de près, à ses `PORTE` par seconde au moins. */
+const PORTE = 45, TIENT = CHAMPS.flatMap(([nom, n]) => Array(n).fill(/^(lame|sens|manche)$/.test(nom)));
+export function suivreLaPose(etat, cible, dt, raide, porte = false) {
   for (let t = Math.min(dt, 0.1); t > 1e-6; t -= 1 / 120) {
     const h = Math.min(t, 1 / 120);
     for (let i = 0; i < cible.length; i++) {
-      const w = raide * ELAN[i];
+      const w = porte && TIENT[i] ? Math.max(raide, PORTE) : raide * ELAN[i];
       etat.elan[i] += (w * w * (cible[i] - etat.pose[i]) - 1.7 * w * etat.elan[i]) * h;
       etat.pose[i] += etat.elan[i] * h;
     }

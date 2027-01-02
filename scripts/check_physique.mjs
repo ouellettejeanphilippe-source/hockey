@@ -1610,8 +1610,8 @@ borne('le hors-jeu des mêlées : au plus deux par match de 6 min (4,3 à 5,9 av
   // plus longtemps en zone, donc plus souvent loin du filet (mesuré 0,235) ; à reprendre avec le placement.
   // 0,19 depuis le 19 déc. 2026 (le bas du lot 2) : la mise en échec chronométrée renverse moins les défenseurs devant le filet,
   // l'attaquant y est moins souvent seul (0,277 sur la #554, 0,282 après le point des échappées, 0,209 avec la mise en échec).
-  // Troisième baisse de cette borne : à trancher par JP.
-  borne('en zone offensive, un joueur dans l\'enclave (19 à 25 % du temps au lot 2)', S.ozFilet / Math.max(1, S.oz), 0.19, 0.8);
+  // 0,17 depuis le 2 janv. 2027 (JP, sur carte : « Oui, publie et ajuste les tests ») : sur 60 matchs, main à 0,189 et la rondelle qui ne saute plus à 0,184, au hasard du tirage.
+  borne('en zone offensive, un joueur dans l\'enclave (19 à 25 % du temps au lot 2)', S.ozFilet / Math.max(1, S.oz), 0.17, 0.8);
   borne('… et des buts, mais pas une pluie (5 par match au plus, environ)', S.buts / N, 2, 7, ' par match');
   // 0 à 1,5 depuis le 20 déc. 2026 (0,2 à 1,5 avant) : une punition est rare (0,5 par match sur 40 matchs, avec comme sans le temps
   // de lecture de l'IA), et 10 matchs en comptent 2 à 8 au tirage ; main y tombait pile à 0,2, la lecture y en voyait 0. Le haut
@@ -2251,6 +2251,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
       M.enAttente = null; M.penalites = []; e.arret = null; e.enJeu = true; e.mej = null; e.controles.A = p.id;
       const a = e.equipes.A.attaque, cap = a > 0 ? 0 : Math.PI;
       for (const s of [p, h]) Object.assign(s, { surGlace: true, boxe: false, auSol: 0, elan: 0, harpon: 0, harponRepos: 9, lachee: 0, protege: false, feinte: 0, devantT: -9, lat: s.p.main * BATON.cote, av: BATON.lame[0] });
+      for (const [k, s] of e.patineurs.filter(s => s.surGlace && s !== p && s !== h).entries()) Object.assign(s, { x: -a * 20, y: -8 + k * 2, vx: 0, vy: 0 });   // les autres au loin : un passant harponnait la rondelle dans la même image (2 janv. 2027)
       Object.assign(p, { x: -a * 1.5, y: 0, cap, vx: a * 9, vy: 0 }); Object.assign(h, { x: 0, y: 1.5, cap, vx: 0, vy: 0 });
       const lm = lame(p); Object.assign(e.rondelle, { x: lm.x, y: lm.y, z: 0, vx: p.vx, vy: 0, porteur: p.id, passeDe: null, passeVers: null });
       for (let k = 0; k < 20; k++) if (avancer(e, { ...im, [p.id]: { x: a, y: 0 }, [h.id]: { x: 0, y: 0 } }, DT).some(x => x.type === 'punition' && x.qui === h.id && x.genre === 'accrochage')) { n++; if (e.rondelle.porteur === p.id) garde++; break; }

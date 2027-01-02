@@ -60,6 +60,24 @@ function mainsSuivies(avant,cible,pose,dt,suivi) {
   return cible || Math.max(Math.abs(mains[0]),Math.abs(mains[1]),Math.abs(mains[2])*30,Math.abs(mains[3]),Math.abs(mains[4]),Math.abs(mains[5]))>SUITE.fini ? mains : null;
 }
 
+// LA PALETTE DESSINÉE VA OÙ EST LA VRAIE (JP, 2 janv. 2027 : *la puck se téléporte, le magnétisme est weird*) : la planche la tenait à 55 cm de là, et la
+// rondelle faisait ce bout de chemin à chaque prise et à chaque départ. Vu de dos, moins : son corps la cacherait.
+function caler(m,s,r) {
+  if(m.instantCale!==m.now) {
+    const dt=Math.max(0,m.now-(m.instantCale ?? m.now))/1000,p=s?.palette,c=Math.cos(r.cap),n=Math.sin(r.cap),av=m.cale || [0,0];
+    const x=p ? p.x-(r.px-112) : 0,y=p ? (p.y-(r.py-140))/.58 : 0,k=1-.75*Math.max(0,-n);
+    const but=[(x*c+y*n)*k,(y*c-x*n)*k],part=1-Math.exp(-dt*SUITE.geste);
+    m.cale=s?.tendu && !p ? av : av.map((v,i)=>v+(but[i]-v)*part);m.instantCale=m.now;
+  }
+  const [a,b]=m.cale;
+  if(Math.hypot(a,b)<SUITE.fini)return m.mains;
+  const q=[0,1,2,3,4,5,6,7].map(i=>m.mains?.[i] || 0);
+  // Étirée, `tendu` compte depuis le repos du moteur : le décalage s'y ajoute sans le compter deux fois.
+  q[4]=a+(s?.tendu ? 0 : q[4]);q[5]=b+(s?.tendu ? 0 : q[5]);
+  if(s?.tendu)q[0]=q[1]=0;
+  return q;
+}
+
 // Le moteur lâche la rondelle à l'événement tir. Pendant l'armé la rondelle
 // reste à son point de contact sur la glace, même quand la palette monte.
 function balancier(s,pose,now) {
@@ -85,7 +103,7 @@ function postureDe(r,m) {
     const bas=sol(x,y,0),pente=sol(x,y,1).map((v,i)=>v-bas[i]),z=vrai.reduce((n,v,i)=>n+(v-bas[i])*pente[i],0)/pente.reduce((n,v)=>n+v*v,0);
     return bas.map((v,i)=>v+pente[i]*Math.max(0,Math.min(max,z)));
   };
-  const main=pres(r.prise.hx-112,r.prise.hy-140+r.baisse,[18,-7,50],70).map((v,i)=>(v+[16,-8,50][i])/2),lame=pres((r.lameX-112)*sens-r.dx,r.lameY-140-r.dy,[54,16,0],14);
+  const main=pres(r.prise.hx-112,r.prise.hy-140+r.baisse,[18,-7,50],70).map((v,i)=>(v+[16,-8,50][i])/2),lame=viserLaVraie(r,m,c,s,sens) || pres((r.lameX-112)*sens-r.dx,r.lameY-140-r.dy,[54,16,0],14);
   // La tête reste où la planche la montre : le bassin monte ou descend de ce qu'il faut, les pieds ne bougent pas.
   const dos=.5+m.avant,bassin=[-3,0,43-.6*r.baisse],T=m.tete;
   if(T) {
@@ -96,13 +114,21 @@ function postureDe(r,m) {
   return {bassin,dos,cote:0,vrille:.12,nuque:0,roulis:Math.max(-.3,Math.min(.3,m.carre)),main,lame,manche:Math.hypot(...main.map((v,i)=>v-lame[i])),
     posee:1,seule:0,libre:[4,8,-30],...pieds(m.u,m.foule),ouvreG:-.12,ouvreD:.3};
 }
+// Le porteur, lui, a sa palette où est la vraie (`caler`), plus la touche qui promène la rondelle ; pas plus loin que son bâton.
+function viserLaVraie(r,m,c,s,sens) {
+  const p=r.joueur?.palette;
+  if(!p || r.joueur.tendu)return null;
+  const P=m.plongee || PLONGEE,x=p.x*sens,y=p.y/P,q=m.mains || [],a=x*c+y*s+(q[0] || 0)+(q[4] || 0),l=y*c-x*s+((q[1] || 0)+(q[5] || 0))*sens,d=Math.hypot(a,l) || 1,k=Math.min(1,LOIN/d)*(1-8/Math.max(20,d));
+  return [a*k,l*k,0];
+}
+const LOIN=78;
 // Le corps du geste en cours, avancé une fois par image ; null dès qu'il est revenu à la planche.
 function animer(m,r) {
   if(m.instantCorps===m.now)return m.corps?.pose;
   const dt=Math.max(0,m.now-(m.instantCorps ?? m.now))/1000,base=postureDe(r,m);
   m.instantCorps=m.now;
   // Fendu, il va chercher un point de la glace : on le voit de la hauteur de la patinoire, sinon sa palette tomberait à côté.
-  m.fendu=(m.fendu || 0)+((m.geste?.fendu || 0)-(m.fendu || 0))*(1-Math.exp(-dt*16));m.plongee=PLONGEE+Math.max(0,(m.hauteur || .58)-PLONGEE)*m.fendu;
+  m.fendu=(m.fendu || 0)+((m.geste?.fendu || (r.joueur?.palette ? .6 : 0))-(m.fendu || 0))*(1-Math.exp(-dt*16));m.plongee=PLONGEE+Math.max(0,(m.hauteur || .58)-PLONGEE)*m.fendu;
   if(!m.geste && !m.corps)return null;
   const repos=enFile(base);
   if(!m.geste) {
@@ -118,7 +144,7 @@ function animer(m,r) {
   const cible=viser(m.geste,base);
   if(!m.corps || dt>.25)m.corps={pose:m.geste.net || dt>.25 ? cible : repos,elan:cible.map(()=>0)};
   m.corps.ecart=null;m.repos=repos;
-  suivreLaPose(m.corps,cible,dt,vigueur(m.geste));
+  suivreLaPose(m.corps,cible,dt,vigueur(m.geste),!!r.joueur?.palette);
   return m.corps.pose;
 }
 
@@ -868,7 +894,7 @@ export async function ouvrirNouveau() {
     const frappe=m?.frappe ?? s?.balancier ?? 0;
     const r={frappe,demi,prise,regard:(m?.regard ?? s?.regardNeuf ?? 0)*(miroir?-1:1),cle,vue,cap,dir,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse,assise,appui};
     r.retard={x:px-juste.x,y:py-juste.y,pas};
-    r.mains=m?.mains ?? s?.mainsNeuves;
+    r.mains=m ? caler(m,s,r) : s?.mainsNeuves;
     r.uneMain=m?.uneMain ?? s?.uneMainNeuve ?? 0;
     r.jambes=m?.jambes ?? s?.jambesNeuves;
     r.auSol=m?.auSol ?? s?.lameAuSol;

@@ -358,7 +358,7 @@ export const CHUTE = { seuil: 300, bande: 1.5 };   // l'écart d'élan, kg·m/s,
  * inverse d'un bras à une seule allonge : `bras` m du corps au plus, à `vite` m/s, `sorti` au poke check), et la rondelle garde son erre jusqu'à `pres` m d'elle ; elle n'est
  * guidée que d'`accel` m/s² au plus, pendant `duree` s. Puis les deux reviennent ensemble devant lui, à `retour` m/s. `voit` : m du corps d'où la lame s'avance déjà.
  */
-const TEND = { bras: 2.4, vite: 12, sorti: 30, retour: 5, pres: 0.35, duree: 0.45, accel: 130, mini: 4, voit: 3.6 };
+const TEND = { bras: 2.4, vite: 26, sorti: 30, retour: 5, pres: 0.35, duree: 0.45, accel: 25, mini: 4, voit: 3.6 };
 /*
  * LA GARDE (JP, 29 déc. 2026 : *poke check plus similaire aux jeux modernes, c'est aussi outil de spacing*) : le bouton du poke check tenu sans la
  * rondelle, à eux ou libre, garde le bâton sorti à `loin` m, vers où le pouce pointe, sinon vers la rondelle (`cone` rad du cap au plus). La
@@ -1014,11 +1014,12 @@ export function bander(o, r, rest, mu = 0, colle = 0) {
  * un patineur lancé à 8 m/s passait sur une rondelle arrêtée sans lui donner d'élan. `pousse` : ce que rend le corps qui la ramasse en chemin,
  * presque rien (elle part devant ses patins, pas au tir).
  */
-const CORPS = { rend: 0.3, pousse: 0.05, vive: 3 };
+const CORPS = { rend: 0.3, pousse: 0.05, vive: 3, sort: 0.07 };   // `sort` : prise dans un corps, elle en sort de ça par pas, m, pas d'un coup
 function contreCorps(R, s, rayon, rend = CORPS.rend) {
   const q = hyp(R.vx, R.vy) > CORPS.vive ? rend : CORPS.pousse;
   R.vx -= s.vx; R.vy -= s.vy;
-  const choc = contreCercle(R, RONDELLE.rayon, s.x, s.y, rayon, q);
+  const x = R.x, y = R.y, choc = contreCercle(R, RONDELLE.rayon, s.x, s.y, rayon, q), d = hyp(R.x - x, R.y - y), k = Math.min(1, (CORPS.sort + hyp(R.vx, R.vy) * PAS) / (d || 1));
+  R.x = x + (R.x - x) * k; R.y = y + (R.y - y) * k;
   R.vx += s.vx; R.vy += s.vy;
   return choc;
 }
@@ -1027,13 +1028,13 @@ function contreCorps(R, s, rayon, rend = CORPS.rend) {
  * ou qu'on n'a pas su couper, glisse le long des patins au lieu de passer dedans : poussée de côté, `glisse` fois son chemin au plus, sa vitesse
  * intacte, donc elle arrive quand même.
  */
-const LE_LONG = { glisse: 1, marge: 0.05 };
+const LE_LONG = { glisse: 0.35, tot: 1.35, marge: 0.05 };
 function contourner(R, s) {
-  const v = hyp(R.vx, R.vy), dx = R.x - s.x, dy = R.y - s.y, large = s.rayon + LE_LONG.marge;
-  if (!v || R.z > 1 || hyp(dx, dy) > large) return;
+  const v = hyp(R.vx, R.vy), dx = R.x - s.x, dy = R.y - s.y, large = s.rayon + LE_LONG.marge, d = hyp(dx, dy);
+  if (!v || R.z > 1 || d > LE_LONG.tot || (d > large && dx * (R.vx - s.vx) + dy * (R.vy - s.vy) > 0)) return;
   const nx = -R.vy / v, ny = R.vx / v, e = dx * nx + dy * ny, cote = Math.sign(e) || 1;
   const pas = Math.min(large - Math.abs(e), LE_LONG.glisse * v * PAS);
-  R.x += nx * cote * pas; R.y += ny * cote * pas;
+  if (pas > 0) { R.x += nx * cote * pas; R.y += ny * cote * pas; }
 }
 
 /* Un cercle contre un cercle fixe (un poteau, le gardien). Rend la vitesse d'approche perdue (0 si rien n'a touché). */
@@ -2009,7 +2010,8 @@ function rondelle(etat, entrees, ev) {
       }
       // La lame sur la glace la dévie si elle rase le sol (une passe soulevée passe par-dessus) ; un lancer adverse, c'est un bloc.
       if (R.z < 0.3) {
-        const nx = (R.x - lm.x) / (dl || 1e-9), ny = (R.y - lm.y) / (dl || 1e-9);
+        // la normale part du point du bâton qu'elle touche : en garde, celle de la lame au repos n'était plus une normale, et la rondelle repartait à des milliers de m/s (2 janv. 2027)
+        const t = garde ? surLaLigne(R.x, R.y, lm.x, lm.y, garde.x, garde.y, true).t : 0, ex = R.x - lm.x - (garde ? t * (garde.x - lm.x) : 0), ey = R.y - lm.y - (garde ? t * (garde.y - lm.y) : 0), e = hyp(ex, ey) || 1e-9, nx = ex / e, ny = ey / e;
         const vn = R.vx * nx + R.vy * ny;
         if (vn < 0) {
           R.vx -= 1.4 * vn * nx; R.vy -= 1.4 * vn * ny; R.vx *= 0.4; R.vy *= 0.4; R.vz = Math.min(R.vz, 0);
