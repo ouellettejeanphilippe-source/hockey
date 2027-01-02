@@ -63,12 +63,12 @@ exiger('table : au dé, 2 de plus au maximum (l\'habileté ne s\'ajoute pas)', j
 // SUR GLACE
 {
   const e = shard('1992-93'), L = Object.keys(e.byTeam).sort().filter(t => habilleUnMatch(e.byTeam[t]));
-  const ouvrir = (passifs = true) => nouveauMatch({ graine: 'pm', A: clubDeGlace('MTL', e.byTeam.MTL, e.players), B: clubDeGlace(L.find(t => t !== 'MTL'), e.byTeam[L.find(t => t !== 'MTL')], e.players), periode: 60, humain: null, ia: decisionIA, passifs });
+  const ouvrir = (passifs = true, graine = 'pm') => nouveauMatch({ graine, A: clubDeGlace('MTL', e.byTeam.MTL, e.players), B: clubDeGlace(L.find(t => t !== 'MTL'), e.byTeam[L.find(t => t !== 'MTL')], e.players), periode: 60, humain: null, ia: decisionIA, passifs });
   const jouer = (x, max = Infinity, voir = () => {}) => { for (let k = 0; !x.match.fini && k < Math.min(max, 60 * 60 * 20); k++) voir(avancer(x, {}, 1 / 60) || [], x); return x; };
   const fin = x => `${x.match.pointage.A}-${x.match.pointage.B} ${x.match.tirs.A}-${x.match.tirs.B} ${x.rondelle.x.toFixed(6)}`;
   const trio = (x, s) => x.patineurs.filter(y => y.equipe === s.equipe && y.poste !== 'D' && y.ligne === s.ligne);
   let passes = 0, malPasses = 0, pareils = 0, evs = 0, trop = 0, monte = 0, vus = new Map(), pasRendus = 0;
-  const x = jouer(ouvrir(), Infinity, (ev, x) => {
+  const voir = (ev, x) => {
     for (const v of ev) if (v.type === 'passif') {
       evs++; vus.set(v.qui, (vus.get(v.qui) || 0) + 1);
       const s = x.patineurs.find(y => y.id === v.qui), par = v.servi && x.patineurs.find(y => y.id === v.servi), M = s && s.p.passif.metier;
@@ -77,8 +77,11 @@ exiger('table : au dé, 2 de plus au maximum (l\'habileté ne s\'ajoute pas)', j
     }
     for (const eq of ['A', 'B']) if (x.patineurs.filter(s => s.equipe === eq && s.passifActif).length > 1) trop++;
     for (const s of x.patineurs) { if (s.avecPassif && JSON.stringify(s.p) !== JSON.stringify(s.pBase)) monte++; if (!s.avecPassif && !s.passifActif && s.p.passif && s.situ === 'ev' && JSON.stringify(s.p) !== JSON.stringify(s.pBase)) pasRendus++; }
-  });
-  exiger('glace : il en part, une fois chacun, un seul à la fois par club', evs > 0 && !trop && [...vus.values()].every(v => v === 1), `${evs} partis`);
+  };
+  const x = jouer(ouvrir(), Infinity, voir), parMatch = [...vus.values()];
+  exiger('glace : il en part, une fois chacun, un seul à la fois par club', evs > 0 && !trop && parMatch.every(v => v === 1), `${evs} partis`);
+  // Un match peut n'en avoir aucun : on en joue jusqu'à en voir un.
+  for (let k = 1; !passes && k < 8; k++) { vus.clear(); jouer(ouvrir(true, `pm-${k}`), Infinity, voir); }
   exiger('glace : le relais va au métier suivant du même trio ; de deux pareils, un seul part', passes > 0 && !malPasses && !pareils, `${passes} relais, ${malPasses} mal, ${pareils} pareils`);
   exiger('glace : ses paramètres montent, puis reviennent', monte > 0 && !pasRendus, `${pasRendus} image(s) pas rendues`);
   exiger('glace : éteints, il n\'en part aucun', !jouer(ouvrir(false)).match.passifs, '');
