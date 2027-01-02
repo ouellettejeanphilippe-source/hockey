@@ -550,16 +550,15 @@ function chiffresDuTenu(S, p) {
   if (p.p === 'G') return [['OV', coteDe(S, p), v => v], ['Victoires chez toi', n(STATS_G.V), v => v], ['% arr. chez toi', n(STATS_G.TR) ? 1 - n(STATS_G.BC) / n(STATS_G.TR) : 0, v => (v ? pct3(v) : '—')], ['% arr., sa carte', p.sv || 0, pct3], ['Jambes', jambesDe(p), v => v]];
   return [['OV', coteDe(S, p), v => v], ['Points chez toi', n(STATS.B) + n(STATS.A), v => v], ['+/− chez toi', n(STATS.PM), signe], ['Glace par match', n(STATS.PJ) ? n(STATS.TG) / n(STATS.PJ) : 0, v => (v ? virgule(v) : '—')], ['Pts / m, sa carte', ...statsDuJoueur(p)[0].slice(1)], ['Jambes', jambesDe(p), v => v]];
 }
-/* Les trios que touche un échange de deux cases : [son rang, son relais après, son relais avant] (`lireLeTrio`, js/passifs.js). */
+/* Les trios que touche un échange de deux cases : [son rang, lui après, lui avant] (`lireLeTrio`, js/passifs.js). */
 function triosApres(S, i, j) {
   const apres = { ...S.roster, [i]: S.roster[j], [j]: S.roster[i] }, lire = (r, u) => lireLeTrio(SLOTS.filter(s => !s.scratch && s.group === 'F' && s.unit === u).map(s => r[s.i]));
   return [...new Set([i, j].map(k => SLOTS[k]).filter(s => !s.scratch && s.group === 'F').map(s => s.unit))].sort().map(u => [u, lire(apres, u), lire(S.roster, u)]);
 }
-const relaisGagnes = (S, i, j) => triosApres(S, i, j).reduce((n, [, a, b]) => n + (['relais', 'vrais'].includes(a.sorte)) - (['relais', 'vrais'].includes(b.sorte)), 0);
 /* Les quatre comptes viennent de la même permutation que la liste par trio. Un déplacement ne paie pas deux fois. */
 function apercuDesCases(S, V, p, si) {
   if (si) {
-    const { plus, moins, deplaces, modifies } = si, trios = S.R.cartes ? triosApres(S, V.tenu, V.vise).map(([u, apres]) => `${ord(u + 1)} trio : ${apres.dit}`) : [];
+    const { plus, moins, deplaces, modifies } = si, trios = S.R.cartes ? triosApres(S, V.tenu, V.vise).map(([u, apres]) => `${ord(u + 1)} trio : ${apres.nom}`) : [];
     return [...trios, plus.length && `+${pluriel(plus.length, 'accord')}`, moins.length && `−${pluriel(moins.length, 'accord')}`,
       deplaces.length && `${pluriel(deplaces.length, 'accord')} déplacé${deplaces.length > 1 ? 's' : ''}`,
       modifies.length && `${pluriel(modifies.length, 'duo')} modifié${modifies.length > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'Aucun accord ne change.';
@@ -682,7 +681,7 @@ export function scenePlan(S, V, M = V.plan) {
 const lignePassif = (p, x) => `<li class="ps-ligne fam-${x.famille}"><span class="pm-vis">${headshotHtml(p)}</span><span><small>${nomQuiOuvre(p, esc(court(p)))} ${esc(p.s)}</small><b>${esc(x.nom)}</b><span>${esc(x.texte)}</span></span></li>`;
 function passifsHtml(S) {
   const L = SLOTS.filter(s => !s.scratch && S.roster[s.i]).map(s => S.roster[s.i]).map(p => [p, passifDe(p)]).filter(([, x]) => x);
-  return L.length ? `<section class="ps"><h3>Tes passifs</h3><p>Ils partent tout seuls quand leur moment arrive. Dans un trio, celui qui récupère appelle celui qui passe, qui appelle celui qui tire. Deux pareils se nuisent.</p><ul>${L.map(([p, x]) => lignePassif(p, x)).join('')}</ul></section>` : '';
+  return L.length ? `<section class="ps"><h3>Tes passifs</h3><p>Ils partent tout seuls quand leur moment arrive. Dans un trio, celui qui récupère appelle celui qui passe, qui appelle celui qui tire. Deux du même métier donnent son type au trio.</p><ul>${L.map(([p, x]) => lignePassif(p, x)).join('')}</ul></section>` : '';
 }
 /* Ce qui joue hors du deck, sous ton banc : les passifs de tes habillés, ta règle de saison, ta carte de run et tes bonis. */
 function sousLeBanc(S) {
@@ -777,8 +776,8 @@ function alignementDuSoir(S, V) {
     if (bl) return ['rn-rg', `blessé · ${bl}${pourLui.has(p) ? ` · ${pour ? `${esc(court(pour))} joue` : 'un remplaçant'}` : ''}`];
     if (s.extra) return ['rn-gris', `Prêt${ilRemplace.has(p) ? ` · pour ${esc(court(ilRemplace.get(p)))}` : ''}`];
     if (ilRemplace.has(p)) return ['rn-or', `joue pour ${esc(court(ilRemplace.get(p)))}`];
-    // À la run à cartes, tenir un avant dit les relais que l'échange fait ou défait ; les accords se lisent dans « Comparer ».
-    if (si && S.R.cartes && s.group === 'F' && SLOTS[V.tenu].group === 'F') { const d = relaisGagnes(S, V.tenu, s.i); return d ? [d > 0 ? 'rn-vert' : 'rn-rg', `${d > 0 ? '+' : '−'}${Math.abs(d)} relais`] : metier(s, p); }
+    // À la run à cartes, tenir un avant dit le type que prendrait le trio où il irait, quand ça le change (en civil, le trio qui le perd) ; les accords se lisent dans « Comparer ».
+    if (si && S.R.cartes && s.group === 'F' && SLOTS[V.tenu].group === 'F') { const ici = s.scratch ? SLOTS[V.tenu] : s, duo = ici.scratch ? null : triosApres(S, V.tenu, s.i).find(([u]) => u === ici.unit); if (!duo) return metier(s, p); const [, apres, avant] = duo; return apres.cle !== avant.cle ? [apres.cle ? 'rn-or' : 'rn-rg', apres.nom] : metier(s, p); }
     if (si?.moins.length) return ['rn-rg', `${si.plus.length ? `<span class="rn-vert">+${si.plus.length}</span> ` : ''}−${pluriel(si.moins.length, 'accord')}`];
     if (si?.plus.length) return ['rn-vert', `+ ${esc(si.plus[0].nom)}${si.plus.length > 1 ? ` +${si.plus.length - 1}` : ''}`];
     if (c) return ['rn-rg', esc(CLOCHE_DITE[c.sorte](c))];
@@ -786,9 +785,9 @@ function alignementDuSoir(S, V) {
     if (!s.scratch && p._dette && p._dette.n > 0) return ['rn-vert', p.p === 'G' ? `vole le filet · ${p._dette.n} d` : `séquence · ${p._dette.n} m`];
     return !s.scratch && lanceeDe(p, p._recents) === 'lancee' ? ['rn-vert', 'sur sa lancée'] : null;
   };
-  // LE RELAIS (js/passifs.js) : à la run à cartes, un avant dit le métier de son passif et son trio dit s'il tient ; le remplaçant du soir y compte pour son blessé.
+  // LE RELAIS (js/passifs.js) : à la run à cartes, un avant dit le métier de son passif et son trio dit son type ; le remplaçant du soir y compte pour son blessé.
   const ceSoir = p => (pourLui.has(p) ? pourLui.get(p) : p), trioDuSoir = u => lireLeTrio(SLOTS.filter(s => !s.scratch && s.group === 'F' && s.unit === u).map(s => ceSoir(S.roster[s.i])));
-  const metier = (s, p) => (S.R.cartes && !s.scratch && s.group === 'F' ? [{ aide: 'rn-vert', nuit: 'rn-rg' }[trioDuSoir(s.unit).de(p)] || '', METIER_DIT[metierDe(p)]] : null);
+  const metier = (s, p) => (S.R.cartes && !s.scratch && s.group === 'F' ? [trioDuSoir(s.unit).en(p) ? 'rn-vert' : '', METIER_DIT[metierDe(p)]] : null);
   const poste = s => (s.scratch ? 'Rés' : s.group === 'G' ? 'G' : s.role);
   const etat = s => {
     if (tenu === s.i || V.vise === s.i || V.bouge?.includes(s.i)) return 'rn-on';
@@ -808,9 +807,9 @@ function alignementDuSoir(S, V) {
   const unite = (nom, groupe, u) => {
     const places = SLOTS.filter(s => groupe ? !s.scratch && s.group === groupe && (u == null || s.unit === u) : s.scratch && (!s.extra || S.roster[s.i]));
     const acc = unites[u] || [];
-    const relais = S.R.cartes && groupe === 'F' ? trioDuSoir(u) : null;
-    const dit = relais ? `<em class="${relais.sorte ? (relais.sorte === 'doublon' ? 'rn-rg' : 'rn-vert') : ''}">${relais.dit}</em>` : acc.length ? `<em>${esc(acc[0].aff.nom)}${acc.length > 1 ? ` +${acc.length - 1}` : ''}</em>` : '';
-    return `<section class="al-unite"><h5><span>${nom}</span>${dit}</h5><div style="--n:${Math.min(3, places.length)}">${places.map(tuile).join('')}</div></section>`;
+    const type = S.R.cartes && groupe === 'F' ? trioDuSoir(u) : null;
+    const dit = type ? `<em class="al-type"><b class="rn-vert">${type.plus}</b>${type.moins ? `<b class="rn-rg">${type.moins}</b>` : ''}</em>` : acc.length ? `<em>${esc(acc[0].aff.nom)}${acc.length > 1 ? ` +${acc.length - 1}` : ''}</em>` : '';
+    return `<section class="al-unite"><h5><span>${nom}${type ? ` · <b class="${type.cle ? 'rn-or' : 'rn-gris'}">${type.nom}</b>` : ''}</span>${dit}</h5><div style="--n:${Math.min(3, places.length)}">${places.map(tuile).join('')}</div></section>`;
   };
   const glace = () => {
     const devant = [0, 1, 2, 3].map(u => unite(`${ord(u + 1)} trio`, 'F', u)).join('');

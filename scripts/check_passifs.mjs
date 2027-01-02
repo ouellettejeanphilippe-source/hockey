@@ -17,7 +17,7 @@ import { soirsDuMalin, rouvrir } from './lib/run_robot.mjs';
 import { preparerAuxCartes } from '../js/run.js';
 import { jouerLeMatchACartes, CARTES } from '../js/combat.js';
 import { getPlayerKey } from '../js/sim.js';
-import { passifDe, metierDe, lireLeTrio, doublonsDe, appelDe, CATEGORIES, DES_TRAITS, MOMENTS, EFFETS } from '../js/passifs.js';
+import { passifDe, metierDe, typeDeTrio, poidsDuTrio, TYPES, appelDe, CATEGORIES, DES_TRAITS, MOMENTS, EFFETS } from '../js/passifs.js';
 import { HISTOIRES, SURNOMS, adresseDe } from '../js/passifs-histoires.js';
 
 const dire = (l, bon) => l.slice(0, 4).join(' ; ') || bon;
@@ -97,9 +97,15 @@ exiger('un passif n\'appelle que le suivant de son trio', !horsTrio.length && ap
 const avants = [...new Map(soirs.flatMap(R => { const P = preparerAuxCartes(rouvrir(R)); return ['A', 'B'].flatMap(c => P[c].U.F.flat()); }).map(p => [getPlayerKey(p), p])).values()];
 const seuls = avants.filter((p, i) => avants.findIndex(q => q.t === p.t && q.s === p.s) === i), de = m => seuls.filter(p => metierDe(p) === m);
 const [R1, P1, T1] = ['recupere', 'passe', 'tire'].map(m => de(m)[0]), T = de('tire'), memeClub = p => avants.filter(q => q.t === p.t && q.s === p.s), club = memeClub(avants.find(p => memeClub(p).length > 2)), libre = () => true;
-exiger('un trio de trois métiers fait le relais, trois tireurs se nuisent, de vrais coéquipiers s\'entendent', lireLeTrio([R1, P1, T1]).sorte === 'relais' && appelDe([R1, P1, T1], R1, libre)[0] === P1 && appelDe([R1, P1, T1], P1, libre)[0] === T1
-  && !appelDe([R1, P1, T1], T1, libre) && doublonsDe([R1, P1, T1], T1) === 1 && lireLeTrio(T.slice(0, 3)).sorte === 'doublon' && doublonsDe(T.slice(0, 3), T[0]) === 3 && !appelDe(T.slice(0, 3), T[0], libre)
-  && lireLeTrio(club.slice(0, 3)).sorte === 'vrais' && appelDe(club.slice(0, 3), club[0], libre)[1] === 1 && lireLeTrio(club.slice(0, 3), false).sorte !== 'vrais', `${seuls.length} avants de clubs différents`);
+const [R2, P2, T2, V1, V2] = [de('recupere')[1], de('passe')[1], T[1], ...avants.filter(p => metierDe(p) === 'reveille')];
+exiger('un trio de trois métiers fait le relais, de vrais coéquipiers s\'entendent, chez toi seulement', appelDe([R1, P1, T1], R1, libre)[0] === P1 && appelDe([R1, P1, T1], P1, libre)[0] === T1
+  && !appelDe([R1, P1, T1], T1, libre) && !appelDe(T.slice(0, 3), T[0], libre) && appelDe(club.slice(0, 3), club[0], libre)[1] === 1 && !(appelDe(club.slice(0, 3), club[0], libre, false)?.[1] === 1 && !passifDe(club[0]).legende), `${seuls.length} avants de clubs différents`);
+// Les cinq types (JP, 2 janv. 2027) : deux du même métier suffisent, un de chaque fait le relais, l'ordre ne compte pas, un trio sans paire n'en a pas.
+const cas = [[[R1, P1, T1], 'relais'], [[T1, R1, T2], 'tire'], [[T1, T2, V1], 'tire'], [[P1, P2, T1], 'passe'], [[R1, R2, P1], 'recupere'], [[V1, V2, T1], 'reveille'], [[V1, T1, P1], null], [[T1, null, T2], 'tire'], [[T1], null]];
+const faux = cas.filter(([l, cle]) => [l, l.slice().reverse()].some(x => typeDeTrio(x) !== cle));
+exiger('cinq types de trios, lus des trois métiers seulement', !faux.length && Object.keys(TYPES).length === 5, dire(faux.map(([l, cle]) => `${cle} : ${typeDeTrio(l)}`), Object.values(TYPES).map(x => x.nom).join(', ')));
+const pc = x => `${x > 1 ? '+' : '−'}${Math.round(100 * Math.abs(x - 1))} %`, menteurs = Object.values(TYPES).filter(x => !Object.values(x.k).every(k => `${x.plus} ${x.moins}`.includes(pc(k))));
+exiger('chaque type a un plus et un moins, et l\'écran dit les vrais chiffres', !menteurs.length && Object.entries(TYPES).every(([k, x]) => x.plus && (k === 'relais' || (x.moins && Object.keys(x.k).length === 2))) && poidsDuTrio([R1, P1, T1], 'tirs') === 1, menteurs.map(x => x.nom).join(', '));
 exiger('un passif part une fois par match au plus', !deux.length, dire(deux, `${partis} partis en ${matchs} matchs`));
 exiger('un passif qui part se lit dans le fil, avec celui qui l\'a', !muets.length, dire(muets, `${partis} lignes`));
 exiger('la même graine redonne le même match', !pareil.length, dire(pareil, `${soirs.length} soirs rejoués`));

@@ -20,7 +20,7 @@ import { SLOTS, PART_UNITE, createTeam, activeLineup, getPlayerKey, profilMatch,
   energieDe, fits, BLESSURES, joueursDeLaSaison, PROFILS, COMBAT_MOTEUR as MOTEUR } from './sim.js';
 import { deNom, generateur, gauss, estD, hache, nomCourt as nomDeFamille, pluriel } from './util.js';
 import { niveauDe, ETOILE, axes20, cote20 } from './niveaux.js';
-import { passifDe, MOMENTS, FORCE_LEGENDE, doublonsDe, appelDe } from './passifs.js';
+import { passifDe, MOMENTS, FORCE_LEGENDE, appelDe, poidsDuTrio } from './passifs.js';
 
 export const REGLE = {
   // Passe 3 : le moteur joue le tour en huit présences ; l'unité qu'on envoie contre leur tête en prend trois (2 min 30),
@@ -940,7 +940,7 @@ function passifsDuMoment(M, c, quand) {
   for (const p of [...S.U.F.flat(), ...S.U.D.flat(), S.G]) {
     const x = p && passifDe(p);
     if (!x || x.quand !== quand || S.passifs.has(p) || estAssis(M, p, t + EPS) || !peutFaire(M, S, p, x)) continue;
-    const seuil = Math.min(0.9, x.taux * M.passifs(c, x) / MOMENTS[quand].fois / doublonsDe(trioDe(S, p), p, c === M.humain)), de = hache(M.graine, 'passif', n, c, getPlayerKey(p)) / seuil;
+    const seuil = Math.min(0.9, x.taux * M.passifs(c, x) / MOMENTS[quand].fois), de = hache(M.graine, 'passif', n, c, getPlayerKey(p)) / seuil;
     if (de < 1 && (!choisi || de < choisi.de)) choisi = { p, x, de };
   }
   if (!choisi) return;
@@ -1139,7 +1139,7 @@ function clorePresence(M, P, t, fin) {
   if (P.A.sit !== 'FE') return;
   for (const e of M.effets) if (e.unite && e.glace > 0 && surLaGlace(P[e.unite.cote], e.unite)) e.glace = arrondi(Math.max(0, e.glace - (t - P.t0)));
   const dt = (t - P.t0) / REGLE.DUREE_PRESENCE;
-  for (const S of cotes(M)) for (const [g, sur, cout] of [['F', P[S.c].u, REGLE.COUT_F], ['D', P[S.c].pd, REGLE.COUT_D]])
+  for (const S of cotes(M)) for (const [g, sur, cout] of [['F', P[S.c].u, REGLE.COUT_F * poidsDuTrio(S.U.F[P[S.c].u] || [], 'fatigue')], ['D', P[S.c].pd, REGLE.COUT_D]])
     for (const p of S.U[g][sur] || []) perdreJambes(p, cout * dt * enduranceDe(p));
   M.livre.push({ t, sorte: 'presence', n: P.n });
   // Le crédit de glace : chaque unité gagne sa part (PART_UNITE) du temps qui passe, celle qui joue le dépense.
@@ -1282,7 +1282,9 @@ function presenceEgale(M) {
   }
   const P = ouvrirPresence(M, a, R);
   P.b = b; P.auSifflet = auSifflet; C.tMax = 0;
-  const unites = c => { const p = C.profil[c]; return { F: [uniteDe(p.unites.F.find(x => x.rang === R[c].u), R[c].F, R[c].aBout ? REGLE.Q_A_BOUT : 1)], D: [uniteDe(p.unites.D.find(x => x.rang === R[c].pd), R[c].D)] }; };
+  // Le type du trio qui saute (js/passifs.js `TYPES`) : ses tirs, leur danger, et ce qu'il laisse à l'autre bord.
+  const duTrio = (c, quoi) => poidsDuTrio(M[c].U.F[R[c].u] || [], quoi), volume = { A: duTrio('A', 'tirs') * duTrio('B', 'eux'), B: duTrio('B', 'tirs') * duTrio('A', 'eux') };
+  const unites = c => { const p = C.profil[c]; return { F: [uniteDe(p.unites.F.find(x => x.rang === R[c].u), R[c].F, (R[c].aBout ? REGLE.Q_A_BOUT : 1) * duTrio(c, 'danger'))], D: [uniteDe(p.unites.D.find(x => x.rang === R[c].pd), R[c].D)] }; };
   const U = { A: unites('A'), B: unites('B') };
   // Les événements posés par un choix : rendus s'ils ont passé leur temps, joués si leur acteur est sur la glace.
   const pretes = [];
@@ -1307,7 +1309,7 @@ function presenceEgale(M) {
     // Ce que les taux annonçaient pour le temps réellement joué (scripts/des.mjs le compare à ce qui est arrivé).
     const compter = tf => { for (const c of ['A', 'B']) if (!M[autre(c)].six) M.attendu.tirs[c] += rt[c] * (tf - x); M.attendu.punitions += (rp.A + rp.B) * (tf - x); };
     for (const c of ['A', 'B']) {
-      rt[c] = tx.tirs[c](R[c].u, R[c].pd) * multTirs(M, c, x, R) * (M[c].six ? REGLE.K_SIX : 1) * fat[c];
+      rt[c] = tx.tirs[c](R[c].u, R[c].pd) * multTirs(M, c, x, R) * (M[c].six ? REGLE.K_SIX : 1) * fat[c] * volume[c];
       const n = MOTEUR.poisson(rt[c] * (e - x));
       for (let i = 0; i < n; i++) tirs.push([x + de() * (e - x), c]);
     }
