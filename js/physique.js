@@ -414,7 +414,7 @@ export const RUDESSE = { portee: 1.5, recul: 0.4, ia: 0.02 };
  */
 export const PLONGE = { duree: 1.1, long: 1.7, epais: 0.2, haut: 0.35 };
 /* UN COMPTE À RÉGLER (js/glace-rivaux.js) : `match.chaleur`, de 0 à 1, brasse le match des deux côtés pareil : l'IA frappe plus souvent, les gants tombent plus facilement. */
-export const CHALEUR = { frappe: 1.8, gants: 2 };
+export const CHALEUR = { frappe: 2.6, gants: 2 };   // `frappe` 1,8 avant le 2 janv. 2027 : 20 % de mises en échec de plus seulement, et check_glace_rivaux tombait au hasard (JP, sur carte : « Brasser plus les matchs rivaux »)
 export const BAGARRE = { gros: 3, chance: 0.75, robuste: 11, pim: 1.0, pimMin: 0.3, pimMax: 3, duree: 3.5, cadence: 5, minutes: 5 };
 /*
  * LA VISÉE DE LA MISE EN ÉCHEC (JP, 19 déc. 2026, au téléphone : au doigt, l'élan part souvent à côté). Comme la visée des
