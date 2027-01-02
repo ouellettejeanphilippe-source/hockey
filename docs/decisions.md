@@ -4,6 +4,14 @@
 
 JP, sur maquette : *Oui, comme sur l'image*. Le panneau disait « Punition, mise au jeu en fond de zone » ; le nom était dans la petite pastille du haut, et rien ne disait que tu joues à 5 contre 4. La carte du puni prend le panneau deux secondes, par la même mécanique que le but (`momentVu`) : son visage en gris, ses tours (le même compte que la pastille), à combien on joue (`patineursEnJeu`, juste aussi en prolongation) et ce qui le libère. La règle ne change pas.
 
+### Le gardien de Sur glace pèse environ 32 % d'un match (2 janv. 2027)
+
+JP voulait « vers 30 % » en match (29 déc.) ; il en faisait encore 39 (600 matchs). Trois façons de faire peser moins sa cote Arrêts, mesurées en opposant un 15 à un 5, chaque graine jouée des deux bords : sa réaction et sa largeur (`GARDIEN.pese` 0,2 à 0,05), sa sortie au défi (`cote` 0,05 à 0,035), sa vitesse quand il suit une passe (`surPasseCote` 0,015 à 0,003). `peseFeinte` monte de 0,5 à 0,75 : un grand gardien mord encore moins aux feintes qu'un ordinaire. Il pèse environ 32 %, à 6 points près ; 1,64 but par club, contre 1,72.
+
+**Écarté** : `surPasseCote` à 0,01. Les tests passaient tels quels, mais le gardien restait à 39 %.
+
+**Deux tests de `check_physique` jouent plus**, à la même exigence (JP, sur carte : « Oui, avec plus d'essais »). Sur 100 tirs, le grand et l'ordinaire se séparaient de 4 points à la passe transversale (5 exigés) ; sur 300, de 10. Sur 10 matchs, l'enclave tombait de 0,18 à 0,20 selon le tirage ; sur 30, 0,194 avec le réglage et 0,196 sans (0,19 exigé). Le test prend environ deux minutes de plus.
+
 ### Un but de Sur table se regarde (1er janv. 2027)
 
 JP, sur maquette : *Oui, comme sur l'image*. Un but était une mince bande au texte pâle sur la couleur du club ; pour le tien, le bas de l'écran disait « rien à jouer » sous tes cinq. Il tient maintenant deux secondes : la glace reste comme au moment du tir, la lumière rouge s'allume derrière le filet, la vue y va au téléphone et à la tablette, et la carte du buteur prend le panneau (son visage, son compte du match, qui l'a servi, les deux totaux, le pointage). Toucher la glace passe à la suite sans accélérer le reste du tour ; en accéléré, un but reste une seconde au moins. Le mot du sifflet raccourcit d'autant. Aucune règle ne lit `m.dernierBut.passeur` ni `jet`.
