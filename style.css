@@ -6047,6 +6047,10 @@ body.sur-glace { overflow: hidden; }
 .sg-segs .sg-seg.sg-ici { background: var(--eq-bg); color: var(--eq-ink); }
 .sg-titre-u { display: flex; justify-content: space-between; margin: 2px 0 0; font: 800 var(--t-1)/1 var(--display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--encre-3); }
 .sg-titre-u small { font: inherit; }
+.sg-relais { font: 600 var(--t-1)/1 var(--corps); letter-spacing: 0; text-transform: none; color: var(--bon); }
+.sg-relais-doublon { color: var(--mauvais); }
+.sg-j.sg-aide:not(.sg-tenu) { box-shadow: inset 0 -3px 0 var(--bon); }
+.sg-j.sg-nuit:not(.sg-tenu) { box-shadow: inset 0 -3px 0 var(--mauvais); }
 .sg-unite { display: grid; gap: 6px; }
 .sg-u3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sg-u2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -8411,6 +8415,9 @@ button.t-tuile { cursor: pointer; }
 
 /* ---- Le banc des trios et des paires ---- */
 .t-unites { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--filet-2); }
+.t-relais { flex-basis: 100%; display: grid; gap: 2px; margin: 0; font-size: var(--t-1); color: var(--encre-2); }
+.t-relais .bien { color: var(--bon); }
+.t-relais .mal { color: var(--mauvais); }
 .t-unites-t { font: 800 var(--t-1)/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--or); }
 .t-seg { display: inline-flex; border: 1px solid var(--filet); border-radius: var(--r-1); overflow: hidden; }
 .t-seg button { border: 0; background: var(--fond-1); color: var(--encre-2); font: 700 var(--t-1)/1.3 var(--display); padding: 4px 8px; cursor: pointer; }

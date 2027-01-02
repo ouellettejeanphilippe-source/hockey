@@ -45,7 +45,7 @@ import {
 } from './table.js';
 import { archetypeKey, ARCHETYPES } from './ratings.js';
 import { TRAITS } from './traits.js';
-import { momentDit, texteDuMode } from './passifs.js';
+import { momentDit, texteDuMode, lireLeTrio } from './passifs.js';
 import { jouerSon, sonsActifs } from './sons.js';
 import { ouvrirChoix } from './gerant.js';
 import { pointage, motDePeriode, onglets, comparer, etoiles, titreDeFin, bascule, porte } from './pointage.js';
@@ -91,7 +91,7 @@ export function rondelleVue(m, pilote = null) {
  * haut) et `B` l'adversaire ; `onTermine(resultat)` reçoit la feuille à la
  * fin. Le tournoi s'en sert pour chacun de tes matchs.
  */
-export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES, tours, avecFil = false, passifs = true }) {
+export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onTermine, periodes = PERIODES, tours, avecFil = false, passifs = 'relais' }) {
   const modal = document.getElementById('tableModal');
   if (!modal) { onTermine(null); return; }
   const $ = s => modal.querySelector(s);
@@ -878,7 +878,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       : `<div class="t-duel-camp seul"><b>${j.quoi === 'tir' ? 'Filet désert' : 'Personne'}</b><small>un seul dé</small></div>`;
     const finit = attente && attente.coupe && !j.reussi, retour = j.quoi === 'tir' && c ? ', sauf s\'il laisse un retour' : '';
     const cout = finit ? (!j.relance && A.relance ? `Sans ta relance, ton tour finit${retour}.` : `Ton tour finit${retour}.`) : attente ? '' : perdusTexte;
-    const passifs = [j.passif, j.passifFace].filter(Boolean).map(y => `${nomCourt(y.piece.p)}, «\u00a0${y.x.nom}\u00a0»\u00a0: +2.`).join(' ');   // un passif a joué (js/table.js)
+    const passifs = [j.passif, j.passifFace].filter(Boolean).map(y => `${nomCourt(y.piece.p)}, «\u00a0${y.x.nom}\u00a0»\u00a0: +2${y.par ? `, servi par ${nomCourt(y.par)}` : ''}.`).join(' ');   // un passif a joué (js/table.js)
     const total = x => `<b class="roule"><span>?</span><span>${x}</span></b>`;
     const dit = `${n} : ${partDuDe(j.de, j.mod, mots[0], brut[0])} ${j.opp ? `contre ${c} : ${partDuDe(j.de2, j.mod2, mots[1], brut[1])}` : `· il faut ${seuil}`}`;
     return `<div class="t-duel" data-jet="${d.n}">
@@ -1294,7 +1294,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
           <span class="t-tag" title="${esc(tir.desc)}">${tir.icon} ${esc(tir.nom)}</span>
           ${h ? `<span class="t-tag ${sel.habDispo ? 'on' : 'usee'}" title="${esc(h.desc)}">${h.icon} ${esc(h.nom)}${sel.habDispo ? ' +2' : ' · utilisée'}</span>` : ''}
           ${sel.hab2 ? `<span class="t-tag t-tag-gagnee ${sel.habDispo ? 'on' : 'usee'}" title="${esc(HABILETES[sel.hab2].desc)} Gagnée au tournoi : il était le joueur d'un match. Une seule utilisation par période, pour ses deux habiletés.">★ ${HABILETES[sel.hab2].icon} ${esc(HABILETES[sel.hab2].nom)} · gagnée</span>` : ''}
-          ${pa ? `<span class="t-tag ${pa.parti ? 'usee' : 'on'}" title="${esc(texteDuMode(pa.x, false))}">${esc(pa.x.nom)} · ${pa.parti ? 'déjà parti' : esc(momentDit(pa.x))}</span>` : ''}
+          ${pa ? `<span class="t-tag ${pa.parti ? 'usee' : 'on'}" title="${esc(texteDuMode(pa.x, sel.p))}">${esc(pa.x.nom)} · ${pa.parti ? 'déjà parti' : pa.par ? `servi par ${esc(nomCourt(pa.par))}, +2 à son prochain dé` : esc(momentDit(pa.x))}</span>` : ''}
           ${avecFil && fragiliteDe(sel.p) ? `<span class="t-tag t-tag-${fragiliteDe(sel.p)}" title="${fragiliteDe(sel.p) === 'solide' ? 'Il a joué presque toute sa saison : mis au sol, il se blesse une fois sur 16.' : 'Il a manqué beaucoup de matchs cette saison-là : mis au sol, il se blesse une fois sur 6.'}">${fragiliteDe(sel.p) === 'solide' ? 'Solide' : 'Fragile'}</span>` : ''}
           ${etat === 'vide' ? '<span class="t-tag alerte" title="Il n\'a plus de souffle : change de trio au début de ton tour, c\'est gratuit.">😮‍💨 Vidé</span>' : etat === 'fatigue' ? '<span class="t-tag" title="Sous la moitié de son souffle : une case de patin en moins.">💨 Fatigué</span>' : ''}
         </div>
@@ -1425,6 +1425,12 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     };
     const p = porteur(m);
     const porteRole = p && p.eq === 'A' ? p.role : null;
+    // Les trios où les passifs se relaient, et ceux où ils se nuisent (js/passifs.js).
+    const motDesTrios = de => {
+      const l = m.relais ? [0, 1, 2, 3].map(i => [i, lireLeTrio(de(i), m.suivi.A.bati)]).filter(([, x]) => x.sorte) : [];
+const dit = (mot, l, ton) => (l.length ? `<span class="${ton}">${mot} : ${l.map(([i, x]) => `${i + 1}<sup>${i ? 'e' : 'er'}</sup> trio (${esc(x.dit.replace(' se nuisent', '').toLowerCase())})`).join(', ')}</span>` : '');
+      return l.length ? `<p class="t-relais">${dit('S\'aident', l.filter(([, x]) => x.sorte !== 'doublon'), 'bien')}${dit('Se nuisent', l.filter(([, x]) => x.sorte === 'doublon'), 'mal')}</p>` : '';
+    };
     const trio = i => uniteDe(eq.roster, i, 0).slice(0, 3).map(x => x.p);
     const paire = i => uniteDe(eq.roster, 0, i).slice(3).map(x => x.p);
     const seg = (quoi, n, mot, courant, joueursDe) => `<span class="t-seg" data-u="${quoi}">${
@@ -1439,6 +1445,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         <span class="t-unites-t">Qui saute ?</span>
         ${seg('tri', 4, 'trio', A.tri, trio)}
         ${seg('pai', 3, 'paire', A.pai, paire)}
+        ${motDesTrios(trio)}
         ${peutRetirerGardien(m, 'A') && aMoi() ? '<button type="button" class="t-desert" title="Mené d\'un ou deux buts à la fin de la troisième : un sixième patineur, et ton filet reste ouvert.">🥅 Sortir le gardien</button>' : ''}
       </div>`;
   }

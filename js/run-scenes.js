@@ -51,7 +51,7 @@ import {
   porteurChezToi, tonDuRang, cartesDUnePochette, cranDeLaLigue, ficheAuxCartes, missionDuMoment, INVITES, inviteDe, renfortDu, seriesPerdues,
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
-import { passifDe, metierDe, lireLeTrio, METIER_DIT } from './passifs.js';
+import { passifDe, metierDe, metierDit, lireLeTrio, METIER_DIT } from './passifs.js';
 import { passifDeLaFiche } from './fiche.js';
 import { CARTES as CARTES_JEU } from './combat.js';
 import { deckHtml, placeHtml, placeOuverte } from './deck.js';
@@ -1098,7 +1098,7 @@ export function ficheDuJoueur(S, cle) {
     return p ? { p, opts: { apercu: true } } : null;
   }
   const { p, club } = x, R = S.R, s = (statsDe(S, R.series ? 'saison' : null) || {})[cle] || [], n = i => s[i] || 0, td = v => `<td>${v}</td>`;
-  const G = p.p === 'G', passif = R.cartes ? passifDeLaFiche(p, x => `${x.texte}${groupeDe(p) === 'F' ? ` Dans son trio, il ${METIER_DIT[metierDe(p)]}.` : ''}`) : '';
+  const G = p.p === 'G', passif = R.cartes ? passifDeLaFiche(p, x => x.texte + metierDit(p)) : '';
   if (club) {
     // Dans un autre club : ce que la ligue compte de lui (`LIGUEUR` ; un gardien, `STATS_G`), sous le nom de son club.
     const [b = 0, a = 0, pj = 0, t = 0, pm = 0, pun = 0] = (R.ligue && R.ligue.pts[cle]) || [], g = (R.ligue && (R.ligue.gardiens || {})[cle]) || [], ng = i => g[i] || 0;

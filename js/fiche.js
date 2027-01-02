@@ -401,7 +401,7 @@ function grilleSim(p, S) {
 }
 
 /* SON PASSIF (js/passifs.js) : son nom, ce qu'il fait Sur table, pourquoi c'est le sien et la source de son histoire. Le Rogue donne le sien (`texte`). */
-export function passifDeLaFiche(p, texte = x => texteDuMode(x, p.p === 'G')) {
+export function passifDeLaFiche(p, texte = x => texteDuMode(x, p)) {
   const x = passifDe(p);
   return x ? `<div class="section-label">Son passif</div><div class="ps-ligne fam-${x.famille}"><span><b>${esc(x.nom)}</b><span>${esc(texte(x))}</span><small>${esc(x.dit)}${x.source ? ` <a href="${esc(adresseDe(x.source))}" target="_blank" rel="noopener">Source</a>` : ''}</small></span></div>` : '';
 }

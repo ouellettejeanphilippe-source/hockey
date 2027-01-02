@@ -62,7 +62,7 @@ import { axes20 } from './niveaux.js';
 import { generateur } from './util.js';
 import { archetypeKey, GABARIT_PETIT, GABARIT_MOYEN, GABARIT_MATADOR } from './ratings.js';
 import { getTraits } from './traits.js';
-import { passifDe, genreDuPassif } from './passifs.js';
+import { passifDe, genreDuPassif, appelDe, tropPareils } from './passifs.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, ROLES } from './formation.js';
 import { deNom, ordF as ordP, borne, adverse } from './util.js';
 
@@ -661,12 +661,15 @@ const bonusDe = (piece, geste) => ((HABILETES_DU_GESTE[geste].includes(piece.hab
  *   defense             au harponnage ; contre la feinte qu'on tente sur lui ; contre la passe que son bâton couvre ; contre le tir d'un adversaire collé à lui ;
  *   arret               celui du gardien, contre un tir ;
  *   souffle             pas un dé : ses coéquipiers sur la glace reprennent `PASSIF_SOUFFLE` au début de la ronde.
+ * LE RELAIS (JP, 2 janv. 2027, sur carte : *Oui, dans les deux*) : la règle du Rogue (`appelDe`, js/passifs.js), sans dé. Un passif qui part appelle le suivant de
+ * son trio, dont le +2 va à son prochain dé, quel que soit le geste, sans attendre son moment ; de deux du même métier dans un trio, un seul part. De vrais coéquipiers s'entendent dans un
+ * club que tu as bâti (`bati`), pas dans un vrai club, où tous le sont.
  * Les moments se lisent dans `m.suivi`, que le match tient ronde par ronde.
  */
 export const PASSIF_BONUS = 2, PASSIF_SOUFFLE = 2;
 const RECENT = 3, SANS_TIR = 6, DOMINE = { eux: 3, toi: 0, rondes: 4 }, FIN = 5, COUP_DUR = 6;
 const GESTE_DU_GENRE = { tir: ['tir'], passe: ['passe'], echec: ['echec'], defense: ['vol'] };
-const suiviVierge = () => ({ quand: {}, tirs: [], contre: [], partis: new Set(), moments: new Set() });
+const suiviVierge = eq => ({ bati: bati(eq), quand: {}, tirs: [], contre: [], partis: new Set(), moments: new Set(), appele: null });
 const ronde = m => m.tours || 0;
 /* Un moment qui arrive d'un coup (un but, une mise au jeu, un contact) dure sa ronde et les `RECENT` suivantes. */
 const arrive = (m, cote, quand) => { m.suivi[cote].quand[quand] = ronde(m); };
@@ -691,19 +694,29 @@ function estLeMoment(m, cote, quand) {
 /* Le passif de cette pièce, s'il peut partir là, maintenant ; null sinon. */
 function passifPret(m, piece) {
   const x = m.passifs && piece.p ? passifDe(piece.p) : null, S = x && m.suivi[piece.eq];
-  return x && !S.partis.has(piece.p) && !S.moments.has(x.quand) && estLeMoment(m, piece.eq, x.quand) ? x : null;
+  if (!x || S.partis.has(piece.p) || (m.relais && tropPareils(trioSurLaGlace(m, piece), piece.p, S.partis, m.suivi[piece.eq].bati))) return null;
+  return appelPour(m, piece) || (!S.moments.has(x.quand) && estLeMoment(m, piece.eq, x.quand)) ? x : null;
 }
+const trioSurLaGlace = (m, piece) => (CASES_F.includes(piece.role) ? eqDe(m, piece.eq).pieces.filter(y => y.p && CASES_F.includes(y.role)).map(y => y.p) : []);
+/* Un club bâti : moins de la moitié des siens viennent du même club, la même saison. */
+function bati(eq) {
+  const n = {}, l = Object.values(eq.roster).filter(Boolean);
+  for (const p of l) n[`${p.s}${p.t}`] = (n[`${p.s}${p.t}`] || 0) + 1;
+  return Math.max(...Object.values(n)) < l.length / 2;
+}
+/* Qui l'a appelé : l'appel tient jusqu'à son prochain dé. */
+const appelPour = (m, piece) => { const a = m.suivi[piece.eq].appele; return a && a.p === piece.p ? a.par : null; };
 /* Ce que le geste de `piece` reçoit : son passif, sinon son habileté. Le duel le porte (`passif`), et le dé jeté le dépense (`jeter`). */
 function avecLesSiens(m, d, piece, geste) {
   const x = passifPret(m, piece);
-  return x && ((GESTE_DU_GENRE[genreDuPassif(x)] || []).includes(geste) || (x.fait === 'echappee' && geste === 'dejouer')) ? { ...d, a: d.a + PASSIF_BONUS, passif: { piece, x } } : avec(d, bonusDe(piece, geste));
+  return x && (appelPour(m, piece) || (GESTE_DU_GENRE[genreDuPassif(x)] || []).includes(geste) || (x.fait === 'echappee' && geste === 'dejouer')) ? { ...d, a: d.a + PASSIF_BONUS, passif: { piece, x, par: appelPour(m, piece) } } : avec(d, bonusDe(piece, geste));
 }
 /* … et ce que l'autre camp lui oppose : celui de la première de ces pièces qui a le bon genre. Un dé sans adversaire n'en a pas. */
 function avecLesLeurs(m, d, pieces) {
   if (!d.opp) return d;
   for (const y of pieces) {
     const x = passifPret(m, y), g = x && genreDuPassif(x, !!y.gardien);
-    if (x && (y.gardien ? g === 'arret' : g === 'defense')) return { ...d, b: d.b + PASSIF_BONUS, passifFace: { piece: y, x } };
+    if (x && (y.gardien ? g === 'arret' : g === 'defense')) return { ...d, b: d.b + PASSIF_BONUS, passifFace: { piece: y, x, par: appelPour(m, y) } };
   }
   return d;
 }
@@ -711,8 +724,12 @@ const devantLeTir = (m, piece, ou) => { const eux = eqDe(m, adverse(piece.eq)); 
 /* Il part : une fois par match, et son club n'en aura pas d'autre à ce moment-là. */
 function partir(m, { piece, x }, quoi) {
   const S = m.suivi[piece.eq];
-  S.partis.add(piece.p); S.moments.add(x.quand);
-  dire(m, `${x.nom} : ${nomDe(piece)}, ${quoi}.`, 'passif');
+  const par = appelPour(m, piece);
+  S.partis.add(piece.p);
+  if (par) S.appele = null; else S.moments.add(x.quand);
+  dire(m, `${x.nom} : ${nomDe(piece)}, ${quoi}${par ? `, servi par ${nomJoueur(par)}` : ''}.`, 'passif');
+  const trio = trioSurLaGlace(m, piece), reunis = m.suivi[piece.eq].bati, suite = m.relais && appelDe(trio, piece.p, q => passifDe(q) && !S.partis.has(q) && !tropPareils(trio, q, S.partis, reunis), reunis);
+  if (suite) S.appele = { p: suite[0], par: piece.p };
 }
 /* Les jambes : au début d'une ronde, si ses coéquipiers sur la glace en ont besoin. Un seul par club et par ronde. */
 function passifsDeSouffle(m) {
@@ -728,7 +745,7 @@ function passifsDeSouffle(m) {
 /** Le passif d'une pièce, pour sa fiche : { x, parti, pret }, ou null. */
 export function passifDeLaPiece(m, piece) {
   const x = m.passifs && piece.p ? passifDe(piece.p) : null;
-  return x && { x, parti: m.suivi[piece.eq].partis.has(piece.p), pret: !!passifPret(m, piece) };
+  return x && { x, parti: m.suivi[piece.eq].partis.has(piece.p), pret: !!passifPret(m, piece), par: appelPour(m, piece) };
 }
 
 const HABILETE_PAR_ARCHETYPE = {
@@ -1208,7 +1225,7 @@ function poser(eq, evite = null, point = MJ_CENTRE, permis = null) {
  * `recrue` (S75) : le camp que l'IA joue au niveau RECRUE — celui d'en face
  * quand tu joues en Recrue, personne sinon (voir `NIVEAU_RECRUE_MOTS`).
  */
-export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES, tours = toursDuFormat(periodes), fil = false, passifs = true } = {}) {
+export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES, tours = toursDuFormat(periodes), fil = false, passifs = 'relais' } = {}) {
   const de = generateur(graine);
   const m = {
     A, B, de,
@@ -1218,7 +1235,8 @@ export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES,
      * `casse` : les blessés et les morts du match, dans l'ordre ({ p, cote, mort }).
      */
     // Les passifs (js/passifs.js), et ce qu'il faut suivre pour savoir quand ils partent. Un tournoi commencé avant eux se finit sans eux.
-    passifs, suivi: { A: suiviVierge(), B: suiviVierge() },
+    // `passifs` : 'relais', ou `true` pour un tournoi commencé avant le relais, que la reprise doit rejouer pareil.
+    passifs, relais: passifs === 'relais', suivi: { A: suiviVierge(A), B: suiviVierge(B) },
     jetFil: fil ? generateur(`${graine}·fil`) : null,
     casse: fil ? [] : null,
     recrue,                // S75 : 'A', 'B' ou null — le camp que l'IA joue en recrue
@@ -4078,7 +4096,7 @@ export function relanceIA(m, cote, jet) {
  * matchs du tournoi auxquels tu n'assistes pas. Même moteur, même graine,
  * mêmes règles — juste personne pour regarder.
  */
-export function jouerMatchAuto(A, B, graine, { periodes = PERIODES, tours = toursDuFormat(periodes), fil = false, passifs = true } = {}) {
+export function jouerMatchAuto(A, B, graine, { periodes = PERIODES, tours = toursDuFormat(periodes), fil = false, passifs = 'relais' } = {}) {
   const m = nouveauMatch(A, B, graine, { periodes, tours, fil, passifs });
   let garde = 0;
   // Quatorze tours chacun par période, trois périodes et la prolongation : 4000 est large.
@@ -4368,6 +4386,7 @@ export function reglesDuPlateau() {
         `Le tir signature : ${Object.values(TIRS).map(t => `${t.icon} ${t.nom.toLowerCase()}`).join(', ')} — chacun vaut plus dans sa situation.`,
         'L\'habileté (+2 sur un geste) sert une fois par période. Les traits du repêchage valent +1.',
         `Le passif d'un joueur part tout seul quand son moment arrive : +${PASSIF_BONUS} à son dé, ou +${PASSIF_SOUFFLE} de souffle à ceux qui sont sur la glace. Une fois par match, jamais en plus de l'habileté.`,
+        'Dans un trio, le passif de celui qui récupère appelle celui qui passe, et celui qui passe appelle celui qui tire : +2 à son prochain dé, sans attendre son moment. Deux pareils se nuisent : un seul des deux part.',
       ],
     },
     {

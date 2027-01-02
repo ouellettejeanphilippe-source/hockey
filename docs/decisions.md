@@ -20,6 +20,16 @@ Le même jour encore, devant la vidéo de ces gestes : *Ça bouge aucunement nat
 - **Mesuré après** : environ 23 packs et 44 joueurs par saison. Neuf carrières : 32e, 29e, 24e et 22e au départ des runs 1 à 4 ; 68, 68, 84 et 88 points. Soixante-quatre premières runs : 77 points, les séries 14 fois, congédié 3 fois, aucune Coupe. Les bornes approuvées tiennent, aucune n'a bougé.
 - **Réparé en passant** : `mesure_carriere` mesurait encore l'ancien Rogue sans cartes ; il joue maintenant celui du menu (`BETA=0` : l'ancien).
 
+### Le relais, Sur table et Sur glace (2 janv. 2027)
+
+JP, sur carte : *Oui, dans les deux*. La règle du Rogue (js/passifs.js), sans dé, puisque ces deux modes se rejouent pareil.
+
+- **Deux pareils : un seul part.** Au Rogue chacun part deux fois moins souvent ; sans dé, c'est le premier parti qui prend la place. Un +1 au lieu de +2 aurait rendu un passif plus faible que l'habileté qu'il remplace.
+- **Sur glace, l'anneau saute à l'autre à mi-temps** (dix secondes, puis vingt) : toujours un seul passif à la fois par club. Mesuré sur 16 matchs : 2,8 passifs par club au lieu de 2,5, dont 0,3 servi.
+- **Sur table, celui qu'on sert a +2 à son prochain dé, quel que soit le geste.** Essayé d'abord avec son geste à lui, dans les trois rondes : 34 appels en 45 matchs, 4 servis. Maintenant un club de relais fait partir 2,1 passifs par match, un club de pareils 1,5 ; les victoires ne bougent pas (18 et 19 sur 45).
+- **Les vrais coéquipiers, dans un club bâti seulement** : un vrai club n'a que de vrais trios, la règle ne dirait plus rien.
+- **Un tournoi commencé avant le relais finit sans lui** (`passifs: true` au lieu de `'relais'`) : sa reprise rejoue les matchs, elle doit donner les mêmes.
+
 ### Le relais : les passifs d'un trio s'aident ou se nuisent (1er janv. 2027)
 
 JP : *certains synergisent, mais d'autres se nuisent, genre quatre passeurs qui se cherchent et tirent pas, ou juste des tireurs, ou qq'un qui récupère la pucky* ; *pas juste les traits de base, mais aussi les passifs supplémentaires*. Trois façons proposées (le relais, le relais et les vrais trios, des duos écrits à la main) ; JP : *le relais et les vrais trios*.

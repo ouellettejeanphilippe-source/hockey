@@ -44,6 +44,7 @@ import { jauge } from './glace-engagement.js';
 import { motifs,cleTenue,chandail,clubEnBlanc } from './glace-chandails.js';
 import { RONDELLE } from './physique.js';
 import { passifAllume, aConnaitre } from './glace-passifs.js';
+import { lireLeTrio } from './passifs.js';
 import { maniement, couler } from './glace-maniement.js';
 import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.js';
 import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, versLeFilet, MANCHE, axeDuBaton, poserLeBaton, bougerLeBaton, mainsDuBaton } from './glace-doigt.js';
@@ -865,7 +866,8 @@ function pasDesTrios(cotes) {
     const poste = sorte === 'F' ? ['AG', 'C', 'AD'][i % 3] : sorte === 'D' ? 'D' : i === DEBUT_G ? 'Partant' : 'Auxiliaire';
     const traits = traitsDeGlace(p);
     const tenuIci = tenuTrio && tenuTrio.k === k && tenuTrio.place === i;
-    return `<button type="button" class="sg-j${tenuIci ? ' sg-tenu' : ''}" data-sg="place" data-v="${i}" data-focus="place-${i}"${i === (ongletDesTrios === 'defense' ? DEBUT_D : 0) ? ' data-focus-premier' : ''}${change ? '' : ' disabled'} aria-label="${esc(poste)} ${esc(p.n)}, OV ${c.ov}${c.cotes.map(([m, n]) => `, ${m} ${n}`).join('')}${traits.map(t => `, ${esc(t.nom)}`).join('')}"><span class="sg-j-p"><span>${poste}</span> ${traits.map(t => t.ico).join('')}</span><b class="sg-j-ov">${c.ov}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span><span class="sg-j-c">${c.cotes.map(([, n]) => `<span>${n}</span>`).join('')}</span></button>`;
+    const lui = sorte === 'F' ? { aide: ' sg-aide', nuit: ' sg-nuit' }[lireLeTrio(placesDe(al).slice(i - i % 3, i - i % 3 + 3), false).de(p)] || '' : '';   // son passif dans son trio
+    return `<button type="button" class="sg-j${tenuIci ? ' sg-tenu' : ''}${lui}" data-sg="place" data-v="${i}" data-focus="place-${i}"${i === (ongletDesTrios === 'defense' ? DEBUT_D : 0) ? ' data-focus-premier' : ''}${change ? '' : ' disabled'} aria-label="${esc(poste)} ${esc(p.n)}, OV ${c.ov}${c.cotes.map(([m, n]) => `, ${m} ${n}`).join('')}${traits.map(t => `, ${esc(t.nom)}`).join('')}"><span class="sg-j-p"><span>${poste}</span> ${traits.map(t => t.ico).join('')}</span><b class="sg-j-ov">${c.ov}</b><span class="sg-j-nom">${esc(nomCourt(p.n))}</span><span class="sg-j-c">${c.cotes.map(([, n]) => `<span>${n}</span>`).join('')}</span></button>`;
   };
   const places = placesDe(al);
   const auBanc = p => {
@@ -877,7 +879,8 @@ function pasDesTrios(cotes) {
   let corps;
   if (ongletDesTrios !== 'unites') {
     // les deux colonnes sont toujours là : debout, l'onglet n'en montre qu'une ; couché, l'alignement entier tient côte à côte
-    const trio = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 'er'} trio${l ? '' : '<small>OV · TIR · JEU · VIT · DÉF</small>'}</h3><div class="sg-unite sg-u3">${[0, 1, 2].map(j => tuile(places[l * 3 + j], l * 3 + j)).join('')}</div>`;
+    const relais = l => { const x = lireLeTrio(places.slice(l * 3, l * 3 + 3), false); return x.sorte ? ` <em class="sg-relais sg-relais-${x.sorte}">${esc(x.dit)}</em>` : ''; };   // les passifs du trio (js/passifs.js)
+    const trio = l => `<h3 class="sg-titre-u"><span>${l + 1}${l ? 'e' : 'er'} trio${relais(l)}</span>${l ? '' : '<small>OV · TIR · JEU · VIT · DÉF</small>'}</h3><div class="sg-unite sg-u3">${[0, 1, 2].map(j => tuile(places[l * 3 + j], l * 3 + j)).join('')}</div>`;
     const paire = l => `<h3 class="sg-titre-u">${l + 1}${l ? 'e' : 're'} paire${l ? '' : '<small>OV · DÉF · ROB · JEU · VIT</small>'}</h3><div class="sg-unite sg-u2">${[0, 1].map(j => tuile(places[DEBUT_D + l * 2 + j], DEBUT_D + l * 2 + j)).join('')}</div>`;
     const colonne = (o, html) => `<div class="sg-colonne${o === ongletDesTrios ? ' sg-vue' : ''}">${html}</div>`;
     corps = `<div class="sg-alignement">${colonne('avants', Array.from({ length: NB_TRIOS }, (_, l) => trio(l)).join('') + banc(al.banc.F))}${colonne('defense', Array.from({ length: NB_PAIRES }, (_, l) => paire(l)).join('')
@@ -2270,7 +2273,7 @@ function boucle(now) {
       sortieR={...v.vol,arret:etat.arret,t0:now};
     }
     else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · 2 min${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
-    else if (v.type === 'passif') { if (flash.reste <= 0) flash = { mot: `${v.nom} · ${nomDe(v.qui)}`, reste: 2 }; }
+    else if (v.type === 'passif') { if (flash.reste <= 0) flash = { mot: `${v.servi ? 'Relais · ' : ''}${v.nom} · ${nomDe(v.qui)}`, reste: 2 }; }
     else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'bloc' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecRecu');
     else if (v.type === 'rudesse') secousse = { t0: now, dur: 120, amp: 2 };

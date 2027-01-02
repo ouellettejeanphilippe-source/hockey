@@ -54,7 +54,7 @@ const ficheVierge = () => ({ V: 0, D: 0, BP: 0, BC: 0, PTS: 0, PJ: 0 });
  * Joue tout le tournoi SAUF tes matchs, qui restent à jouer sur table. Rend
  * la structure ; l'écran la révèle journée par journée.
  */
-export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null, { avecFil = true, passifs = true } = {}) {
+export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null, { avecFil = true, passifs = 'relais' } = {}) {
   const journees = calendrierRondRobin(clubs.length).map((matchs, j) =>
     matchs.map(([a, b], k) => ({ a, b, j, k, graine: `${graine}-j${j}-${k}`, r: null })));
   return {
@@ -81,7 +81,7 @@ export function nouveauTournoi(clubs, graine, periodes = PERIODES, tours = null,
      */
     avecFil: !!avecFil,
     // Les passifs des joueurs (js/passifs.js ; 1er janv. 2027) : de même, un tournoi commencé avant eux se finit sans eux.
-    passifs: !!passifs,
+    passifs,
   };
 }
 
@@ -519,7 +519,7 @@ export function etatDuTournoi(T) {
     choix: Object.fromEntries(T.fil.choix),
     // Un tournoi d'avant le fil le reste d'une reprise à l'autre.
     ...(T.avecFil ? {} : { sansFil: true }),
-    ...(T.passifs ? { passifs: true } : {}),
+    ...(T.passifs ? { passifs: T.passifs } : {}),
   };
 }
 
@@ -536,7 +536,7 @@ export function relireTournoi(etat, clubs) {
    * fil), ou marquée `sansFil`, est un tournoi qui se finit avec ses anciennes règles.
    */
   const avecFil = !etat.sansFil && !!etat.tours && !!etat.choix;
-  const T = nouveauTournoi(clubs, etat.graine, etat.periodes, etat.tours || TOURS_PAR_PERIODE, { avecFil, passifs: !!etat.passifs });
+  const T = nouveauTournoi(clubs, etat.graine, etat.periodes, etat.tours || TOURS_PAR_PERIODE, { avecFil, passifs: etat.passifs || false });
   // La table clé -> joueur de chaque club : c'est elle qui rend leurs objets
   // aux feuilles, et son échec qui refuse la reprise.
   const parCle = clubs.map(c => {

@@ -10,7 +10,7 @@
  *                    sort au prochain arrêt : l'auxiliaire est au filet, ses arrêts et ses buts à lui ;
  *   les vraies positions (JP, 23 déc. 2026 : *Joueurs à leurs vraies positions*) : sur tous les clubs-saisons, la part des
  *                    habillés hors de leur position (`getPositionPenalty`) ; à la mise en jeu, le défenseur de gauche à gauche ;
- *   le temps de glace  sur quatre matchs, le 4e trio et la 3e paire jouent moins que les autres, mais jouent (`ROTATION`).
+ *   le temps de glace  sur huit matchs, le 4e trio et la 3e paire jouent moins que les autres, mais jouent (`ROTATION`).
  *
  *   node scripts/check_effectifs.mjs      (vingt secondes)
  */
@@ -44,12 +44,12 @@ exiger('un club complet : 12 avants en 4 trios, 6 défenseurs en 3 paires, un au
   for (const [role, max] of [['AG', 0.08], ['C', 0.03], ['AD', 0.14], ['DG', 0.04], ['DD', 0.1]]) borne(`hors de sa position, les ${role} de tous les clubs`, hors[role] / mis[role], 0, max);
 }
 
-// LES UNITÉS, sur quatre matchs au moins (jusqu'à douze, tant qu'aucune punition n'a donné deux mises en jeu à forces inégales :
+// LES UNITÉS, sur huit matchs au moins (jusqu'à douze, tant qu'aucune punition n'a donné deux mises en jeu à forces inégales :
 // le 20 déc. 2026, les quatre premiers matchs n'en avaient plus aucune) : chaque mise en jeu jouée à forces inégales
 let vues = 0, fautes = [], paires = 0, croisees = 0, imposes = 0;
 const tg = { F: [0, 0, 0, 0], D: [0, 0, 0] };
 let g = 0;
-for (; g < 4 || (vues < 2 && g < 12); g++) {
+for (; g < 8 || (vues < 2 && g < 12); g++) {
   const e = nouveauMatch({ graine: `effectifs-${g}`, A, B, periode: 120, humain: null, ia: decisionIA });
   let mej = null, k = 0, dernier = null, auLancer = [];
   while (!e.match.fini && k++ < 120 * 60 * 20) {

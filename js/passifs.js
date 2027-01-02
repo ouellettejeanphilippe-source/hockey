@@ -43,7 +43,9 @@ export const EFFETS = {
  */
 const METIERS = { tir: 'tire', echappee: 'tire', forte: 'tire', passe: 'passe', plus: 'recupere', moins: 'recupere', ombre: 'recupere', surveille: 'recupere', mur: 'recupere', bulle: 'recupere', calme: 'recupere',
   coup: 'recupere', punition: 'recupere' };
-const SUIVANT = { recupere: 'passe', passe: 'tire' }, RELAIS = 0.5;
+export const SUIVANT = { recupere: 'passe', passe: 'tire' }, RELAIS = 0.5;
+/* Ce qu'un avant fait dans son trio, en une phrase pour sa fiche ; un défenseur et un gardien jouent seuls. */
+export const metierDit = p => (p.p === 'F' ? ` Dans son trio, il ${METIER_DIT[metierDe(p)]}.` : '');
 export const METIER_DIT = { tire: 'tire', passe: 'passe', recupere: 'récupère', reveille: 'réveille' };
 const PLURIEL = { tire: 'tireurs', passe: 'passeurs', recupere: 'récupérateurs' };
 export const metierDe = p => { const x = passifDe(p); return x && (METIERS[x.fait] || 'reveille'); };
@@ -62,6 +64,8 @@ export function doublonsDe(trio, p, reunis = true) {
   const m = metierDe(p);
   return !trio.includes(p) || !METIERS[passifDe(p)?.fait] ? 1 : trio.filter(q => q && (q === p || (metierDe(q) === m && !(reunis && vraisCoequipiers(p, q))))).length;
 }
+/* Dans les autres modes, sans dé, la congestion se joue au premier parti : de deux pareils dans un trio, un seul part (js/table.js, js/glace-passifs.js). */
+export const tropPareils = (trio, p, partis, reunis) => doublonsDe(trio.filter(q => q === p || partis.has(q)), p, reunis) > 1;
 /* Qui il appelle : un vrai coéquipier d'abord, puis le métier qui suit le sien. [le joueur, sa chance] ; rien : personne. */
 export function appelDe(trio, p, libre, reunis = true) {
   const ami = reunis && trio.find(q => q && vraisCoequipiers(p, q) && libre(q));
@@ -376,7 +380,7 @@ const GENRES = { tir: ['tir', 'echappee', 'forte'], passe: ['passe', 'plus'], ec
 export const genreDuPassif = (x, gardien = false) => { const g = Object.keys(GENRES).find(k => GENRES[k].includes(x.fait)); return gardien && g === 'defense' ? 'arret' : g; };
 /* Le moment, sans parler de cartes ; et ce que le passif fait Sur table, sur sa fiche. */
 export const momentDit = x => (x.quand === 'rate' ? 'Après un tir arrêté' : MOMENTS[x.quand].dit);
-export function texteDuMode(x, gardien) {
-  const g = genreDuPassif(x, gardien);
-  return `${momentDit(x)} : ${g === 'souffle' ? '+2 de souffle aux siens' : `+2 à ${{ tir: 'son tir', passe: 'sa passe', echec: 'sa mise en échec', defense: 'sa défense', arret: 'son arrêt' }[g]}`}, une fois par match.`;
+export function texteDuMode(x, p) {
+  const g = genreDuPassif(x, p.p === 'G');
+  return `${momentDit(x)} : ${g === 'souffle' ? '+2 de souffle aux siens' : `+2 à ${{ tir: 'son tir', passe: 'sa passe', echec: 'sa mise en échec', defense: 'sa défense', arret: 'son arrêt' }[g]}`}, une fois par match.${metierDit(p)}`;
 }
