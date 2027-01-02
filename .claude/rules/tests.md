@@ -181,3 +181,5 @@ Depuis le 22 déc. 2026 : `node scripts/essai_glace_travail.mjs http://localhost
 Depuis le 1er janv. 2027 : `node scripts/check_squelette.mjs` (cinq secondes, au CI de Sur glace) : chaque geste du corps, image par image, reste un corps possible, les jointures dans leurs limites.
 
 Depuis le 1er janv. 2027 : `node scripts/check_glace_fente.mjs` (quelques secondes, au CI de Sur glace) : le bâton garde sa longueur au poke check et le corps se fend, la rondelle part quand la lame la touche, ton coup la trouve de biais, un corps la pousse et elle n'en traverse aucun.
+
+Depuis le 2 janv. 2027 : `node scripts/check_glace_saut.mjs` (une quinzaine de secondes, au CI de Sur glace) : la rondelle libre ne change pas de place sans que sa vitesse le dise, ne prend pas la vitesse d'un tir sans qu'on tire, et ne courbe pas vers le bâton avant que la lame la touche.

@@ -46,6 +46,21 @@ for (let dir = 0; dir < 8; dir++) {
 }
 exiger('Le porteur qui promène la rondelle d\'un bord à l\'autre reste debout', promene > 10 && agenouille === 0, `fendu dans ${agenouille} images, la palette à ${Math.round(promene)} px`);
 
+/* Le geste fini, il redevient la planche, même en pleine foulée : pris dans le squelette, son corps courait après ses pieds (JP, 2 janv. 2027 : *élastiques*). */
+let traine = 0;
+for (let dir = 0; dir < 8; dir++) {
+  const cap = dir * Math.PI / 4, s = { id: 'g', equipe: 'A', x: 0, y: 0, vx: 7 * Math.cos(cap), vy: 7 * Math.sin(cap), cap, foulee: 0, pousse: 1, auSol: 0, harpon: 0.1, av: 3.4, lat: 0, tendu: { av: 2.4, lat: 0 }, p: { main: 1, agilite: 1, vMax: 9 }, anim: {} };
+  const e = { rondelle: { x: 9, y: 9 }, patineurs: [s], t: 1 };
+  let fin = 0;
+  for (let i = 0; i < 120; i++) {
+    if (i === 30) Object.assign(s, { tendu: null, harpon: 0, av: 1 });
+    s.foulee = i / 42 % 1;
+    if (N.angle(N.choisir(s, i < 30 ? 'harpon' : 'patin1', dir, false, 1 + i / 60, false, 1000 + i * 1000 / 60, false, e), dir, 1, s).squelette) fin = i;
+  }
+  traine = Math.max(traine, (fin - 29) / 60);
+}
+borne('Après un poke check en pleine foulée, le temps avant de redevenir la planche', traine, 0.05, 0.6, ' s');
+
 /* 2 et 3. Le moteur : deux joueurs seuls sur la glace. */
 const E = shard('1995-96'), club = t => clubDeGlace(t, E.byTeam[t], E.players);
 function scene(graine, mise) {

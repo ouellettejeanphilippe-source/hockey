@@ -120,13 +120,13 @@ function sansRondelle(s, etat, now) {
  * part devant, l'autre traîne sur la glace, le bassin avance entre les deux et le dos se couche ; l'épaule suit la main, l'autre bras balance derrière.
  */
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
-const PAR_METRE = 45, FENTE = { debut: 10, plein: 75 };   // pixels de planche
+const PAR_METRE = 45, FENTE = { debut: 18, plein: 90 };   // pixels de planche
 function fendre(s, main) {
   const loin = s.tendu ? Math.hypot(s.tendu.av, s.tendu.lat) * PAR_METRE : 0;
   if (loin < FENTE.debut) return null;
   const q = doux(Math.min(1, (loin - FENTE.debut) / (FENTE.plein - FENTE.debut))), a = (s.av || 0) * PAR_METRE, l = (s.lat || 0) * PAR_METRE * main, d = Math.hypot(a, l) || 1, vers = borne(l / d, -1, 1), k = (d - 8) / d;   // 8 : du talon au milieu de la palette
-  return { raide: 27, fendu: q, bassin: [25 * q, 9 * vers * q, -15 * q], dos: 0.55 + 0.53 * q, cote: 0.4 * vers * q, vrille: 0.12 + 0.55 * q, nuque: -0.5 * q, glace: [a * k, l * k],
-    seule: doux(borne((loin - 20) / 18, 0, 1)), libre: [17, 11, -19], piedG: [7 + 33 * q, -11 + 4 * q + 8 * vers * q, 0], piedD: [-7 - 10 * q, 12 - 5 * q, 0], ouvreG: 0, ouvreD: 0.3 + 0.5 * q };
+  return { raide: s.harpon > 0 || s.garde ? 27 : 13, fendu: q, bassin: [25 * q, 9 * vers * q, -15 * q], dos: 0.55 + 0.53 * q, cote: 0.4 * vers * q, vrille: 0.12 + 0.55 * q, nuque: -0.5 * q, glace: [a * k, l * k],
+    seule: doux(borne((loin - 20) / 18, 0, 1)), libre: [17, 11, -19], piedG: [7 + 33 * q, -11 + 4 * q + 8 * vers * q, 0], piedD: [-7 - 8 * q, 12 - 5 * q, 0], ouvreG: 0, ouvreD: 0.3 + 0.5 * q };
 }
 export function gesteDuCorps(s, pose, etat, now, t, nom) {
   const a = s.anim || {}, k = Number(pose.at(-1)) || 1, souffle = Math.sin(now * 0.006 + (s.numero || 0)), main = s.p?.main || -1;   // `main` : de la gauche et de la droite du joueur au côté de sa palette
@@ -166,12 +166,12 @@ export function gesteDuCorps(s, pose, etat, now, t, nom) {
     case 'passeRevers': if (a.passe) return film(now - a.passe, ...revers(0.7)); break;
     case 'feinteD': case 'feinteG': {   // tout le corps part d'un bord, la rondelle de l'autre
       const q = Math.sin(Math.PI * Math.max(0, Math.min(1, (0.3 - (s.feinte || 0)) / 0.3))), c = geste === 'feinteD' ? 1 : -1;
-      return { bassin: [2, 8 * c * q, -5 - 4 * q], dos: 0.56, cote: 0.3 * c * q, vrille: -0.4 * c * q, roulis: 0.08 * c * q, lame: [5 * q, -13 * c * q, 0], piedG: [7, -12 - (c < 0 ? 12 * q : 0), 0], piedD: [-5, 12 + (c > 0 ? 12 * q : 0), 0], vif: true };
+      return { bassin: [2, 8 * c * q, -5 - 4 * q], dos: 0.56, cote: 0.3 * c * q, vrille: -0.4 * c * q, roulis: 0.08 * c * q, piedG: [7, -12 - (c < 0 ? 12 * q : 0), 0], piedD: [-5, 12 + (c > 0 ? 12 * q : 0), 0], vif: true };
     }
     case 'fige': return { ...aMoitie({ bassin: [-4, -5, -6], dos: 0.18, cote: -0.25, vrille: -0.35, nuque: -0.3, seule: 1, libre: [10, 27, 2], main: [-4, -4, 5], lame: [-9, 6, 5], piedG: [5, -19, 0], piedD: [2, 15, 3] }, [0, 0.7, 1, 0.5][k]), vif: true };   // battu : les bras cherchent l'équilibre
     case 'protege': {   // LA PROTECTION : le dos au défenseur, le bras libre qui le tient loin s'il est de ce bord-là
       const o = voisin(s, etat, PRES.corps), cote = o ? main * Math.sign((o.y - s.y) * Math.cos(s.cap) - (o.x - s.x) * Math.sin(s.cap)) || 1 : 0, pousse = o ? Math.sin(now * 0.012) : 0;
-      return { bassin: [-3, 3 * cote, -9 + pousse], dos: 0.74, cote: 0.12 * cote, vrille: -0.35 * cote, lame: [4, -9 * cote, 0], piedG: [8, -16, 0], piedD: [-6, 16, 0], ...(cote > 0 && { seule: 1, libre: [-5, 29, -9 + 2 * pousse] }) };
+      return { bassin: [-3, 3 * cote, -9 + pousse], dos: 0.74, cote: 0.12 * cote, vrille: -0.35 * cote, piedG: [8, -16, 0], piedD: [-6, 16, 0], ...(cote > 0 && { seule: 1, libre: [-5, 29, -9 + 2 * pousse] }) };
     }
     case 'leve': { const q = Math.max(0, 1 - (now - (a.leve ?? now)) / 240); return { ...aMoitie({ ...A_GENOU, dos: 0.75, nuque: 0.3, seule: 1, libre: [17, -6, -27] }, doux(q)), net: true }; }   // il pousse sur son genou
     case 'mej': return { bassin: [-7, 0, -13 - souffle], dos: 1.02, vrille: 0.1, nuque: -0.3, tient: [17, -8, -22], glace: [62, 10], piedG: [5, -20, 0], piedD: [-3, 20, 0] };   // LA MISE AU JEU : le nez au-dessus du point

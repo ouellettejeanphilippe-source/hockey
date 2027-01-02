@@ -25,7 +25,7 @@ import { chandail, motif } from './glace-chandails.js';
 import { ouvrirGestes } from './glace-poses.js';
 import { BATON, POIGNET } from './physique.js';
 import { lesBras } from './glace-bras.js';
-import { articuler, ecartDePose, enFile, enPose, peindreLeCorps, pieds, suivreLaPose, vigueur, viser } from './glace-squelette.js';
+import { OS, articuler, ecartDePose, enFile, enPose, peindreLeCorps, pieds, suivreLaPose, vigueur, viser } from './glace-squelette.js';
 import { planchePliee } from './glace-gestes.js';
 import { noterAction, actionDuJeu } from './glace-actions.js';
 
@@ -60,6 +60,24 @@ function mainsSuivies(avant,cible,pose,dt,suivi) {
   return cible || Math.max(Math.abs(mains[0]),Math.abs(mains[1]),Math.abs(mains[2])*30,Math.abs(mains[3]),Math.abs(mains[4]),Math.abs(mains[5]))>SUITE.fini ? mains : null;
 }
 
+// LA PALETTE DESSINÉE VA OÙ EST LA VRAIE (JP, 2 janv. 2027 : *la puck se téléporte, le magnétisme est weird*) : la planche la tenait à 55 cm de là, et la
+// rondelle faisait ce bout de chemin à chaque prise et à chaque départ. Vu de dos, moins : son corps la cacherait.
+function caler(m,s,r) {
+  if(m.instantCale!==m.now) {
+    const dt=Math.max(0,m.now-(m.instantCale ?? m.now))/1000,p=s?.palette,c=Math.cos(r.cap),n=Math.sin(r.cap),av=m.cale || [0,0];
+    const x=p ? p.x-(r.px-112) : 0,y=p ? (p.y-(r.py-140))/.58 : 0,k=1-.75*Math.max(0,-n);
+    const but=[(x*c+y*n)*k,(y*c-x*n)*k],part=1-Math.exp(-dt*SUITE.geste);
+    m.cale=s?.tendu && !p ? av : av.map((v,i)=>v+(but[i]-v)*part);m.instantCale=m.now;
+  }
+  const [a,b]=m.cale;
+  if(Math.hypot(a,b)<SUITE.fini)return m.mains;
+  const q=[0,1,2,3,4,5,6,7].map(i=>m.mains?.[i] || 0);
+  // Étirée, `tendu` compte depuis le repos du moteur : le décalage s'y ajoute sans le compter deux fois.
+  q[4]=a+(s?.tendu ? 0 : q[4]);q[5]=b+(s?.tendu ? 0 : q[5]);
+  if(s?.tendu)q[0]=q[1]=0;
+  return q;
+}
+
 // Le moteur lâche la rondelle à l'événement tir. Pendant l'armé la rondelle
 // reste à son point de contact sur la glace, même quand la palette monte.
 function balancier(s,pose,now) {
@@ -85,23 +103,49 @@ function postureDe(r,m) {
     const bas=sol(x,y,0),pente=sol(x,y,1).map((v,i)=>v-bas[i]),z=vrai.reduce((n,v,i)=>n+(v-bas[i])*pente[i],0)/pente.reduce((n,v)=>n+v*v,0);
     return bas.map((v,i)=>v+pente[i]*Math.max(0,Math.min(max,z)));
   };
-  const main=pres(r.prise.hx-112,r.prise.hy-140+r.baisse,[18,-7,50],70).map((v,i)=>(v+[16,-8,50][i])/2),lame=pres((r.lameX-112)*sens-r.dx,r.lameY-140-r.dy,[54,16,0],14);
-  return {bassin:[-3,0,43-.6*r.baisse],dos:.5+m.avant,cote:0,vrille:.12,nuque:0,roulis:Math.max(-.3,Math.min(.3,m.carre)),main,lame,manche:Math.hypot(...main.map((v,i)=>v-lame[i])),
+  const main=pres(r.prise.hx-112,r.prise.hy-140+r.baisse,[18,-7,50],70).map((v,i)=>(v+[16,-8,50][i])/2),lame=viserLaVraie(r,m,c,s,sens) || pres((r.lameX-112)*sens-r.dx,r.lameY-140-r.dy,[54,16,0],14);
+  // La tête reste où la planche la montre : le bassin monte ou descend de ce qu'il faut, les pieds ne bougent pas.
+  const dos=.5+m.avant,bassin=[-3,0,43-.6*r.baisse],T=m.tete;
+  if(T) {
+    const p=r.penche*sens,x=T.x,y=T.y+r.baisse,a=bassin[0]+OS.dos*Math.sin(dos)+3,z=bassin[2]+OS.dos*Math.cos(dos)+12*Math.cos(dos)+4;
+    const dx=r.transfert*sens+x*Math.cos(p)-y*Math.sin(p)-(a+12*Math.sin(dos))*c,dy=r.assise+x*Math.sin(p)+y*Math.cos(p)-(PLONGEE*(a+12*Math.sin(dos))*s-z);
+    const av=Math.max(-9,Math.min(9,dx*c));bassin[0]+=av;bassin[2]=Math.max(28,Math.min(49,bassin[2]+PLONGEE*av*s-dy));
+  }
+  return {bassin,dos,cote:0,vrille:.12,nuque:0,roulis:Math.max(-.3,Math.min(.3,m.carre)),main,lame,manche:Math.hypot(...main.map((v,i)=>v-lame[i])),
     posee:1,seule:0,libre:[4,8,-30],...pieds(m.u,m.foule),ouvreG:-.12,ouvreD:.3};
 }
+// Le porteur, lui, a sa palette où est la vraie (`caler`), plus la touche qui promène la rondelle ; pas plus loin que son bâton.
+function viserLaVraie(r,m,c,s,sens) {
+  const p=r.joueur?.palette;
+  if(!p || r.joueur.tendu)return null;
+  const P=m.plongee || PLONGEE,x=p.x*sens,y=p.y/P,q=m.mains || [],a=x*c+y*s+(q[0] || 0)+(q[4] || 0),l=y*c-x*s+((q[1] || 0)+(q[5] || 0))*sens,d=Math.hypot(a,l) || 1,k=Math.min(1,LOIN/d)*(1-8/Math.max(20,d));
+  return [a*k,l*k,0];
+}
+const LOIN=78;
 // Le corps du geste en cours, avancé une fois par image ; null dès qu'il est revenu à la planche.
 function animer(m,r) {
   if(m.instantCorps===m.now)return m.corps?.pose;
   const dt=Math.max(0,m.now-(m.instantCorps ?? m.now))/1000,base=postureDe(r,m);
   m.instantCorps=m.now;
   // Fendu, il va chercher un point de la glace : on le voit de la hauteur de la patinoire, sinon sa palette tomberait à côté.
-  m.fendu=(m.fendu || 0)+((m.geste?.fendu || 0)-(m.fendu || 0))*(1-Math.exp(-dt*16));m.plongee=PLONGEE+Math.max(0,(m.hauteur || .58)-PLONGEE)*m.fendu;
+  m.fendu=(m.fendu || 0)+((m.geste?.fendu || (r.joueur?.palette ? .6 : 0))-(m.fendu || 0))*(1-Math.exp(-dt*16));m.plongee=PLONGEE+Math.max(0,(m.hauteur || .58)-PLONGEE)*m.fendu;
   if(!m.geste && !m.corps)return null;
-  const cible=m.geste ? viser(m.geste,base) : enFile(base);
-  if(!m.corps || dt>.25)m.corps={pose:m.geste?.net || dt>.25 ? cible : enFile(base),elan:cible.map(()=>0)};
-  const reste=suivreLaPose(m.corps,cible,dt,vigueur(m.geste));
-  if(!m.geste && reste<2.5)m.corps=null;
-  return m.corps?.pose;
+  const repos=enFile(base);
+  if(!m.geste) {
+    // Le geste fini, c'est l'ÉCART avec la planche qui fond, jamais le corps qui court après : en patinant, il restait en retard sur sa propre
+    // foulée, comme un élastique, et ne revenait jamais à la planche (JP, 2 janv. 2027 : *les corps sont étrangement élastiques*).
+    const c=m.corps;
+    c.ecart||=c.pose.map((v,i)=>v-m.repos[i]);
+    const e={pose:c.ecart,elan:c.elan},reste=suivreLaPose(e,repos.map(()=>0),dt,vigueur(null));
+    c.pose=repos.map((v,i)=>v+c.ecart[i]);m.repos=repos;
+    if(reste<2.5 || dt>.25)m.corps=null;
+    return m.corps?.pose;
+  }
+  const cible=viser(m.geste,base);
+  if(!m.corps || dt>.25)m.corps={pose:m.geste.net || dt>.25 ? cible : repos,elan:cible.map(()=>0)};
+  m.corps.ecart=null;m.repos=repos;
+  suivreLaPose(m.corps,cible,dt,vigueur(m.geste),!!r.joueur?.palette);
+  return m.corps.pose;
 }
 
 // Coordonnées dans le dessin avant miroir. Les deux gants et la lame
@@ -598,6 +642,7 @@ function toileDe(im) {
   return {c:im.toile.c,w};
 }
 
+const ARRET={vite:3.5,tenu:110};   // m/s en plantant ses lames ; ms
 export async function ouvrirNouveau() {
   planches ||= ouvrir().catch(e => { planches = null; throw e; });
   const cases = await planches, clubs = new WeakMap(), mouvements = new WeakMap(), precedents = new WeakMap();
@@ -605,12 +650,19 @@ export async function ouvrirNouveau() {
     let vue = (Math.round(dir)+2)%8;
     if (s.dessinNeuf != null && s.dessinNeuf>=0)
       return vue*TEMPS+s.dessinNeuf%TEMPS;
+    const vitesseGlace=Math.hypot(s.vx,s.vy);
+    // L'ordinateur lève le pied sans arrêt, souvent six images ou moins : s'accroupir chaque fois le faisait rebondir. Un arrêt se montre
+    // quand il en est un : lancé, et tenu.
+    const a=s.anim;
+    if(a?.frein && pose.startsWith('freinage')) {
+      if(a.freinVu!==a.frein){a.freinVu=a.frein;a.freinVite=vitesseGlace;}
+      if(a.freinVite<ARRET.vite || now-a.frein<ARRET.tenu)pose='glisse';
+    }
     // Les gestes d'attente gardent le corps et les appuis de repos.
     const gesteEcran=pose;
     const attente=/^(ajuste|etire|souffle)(\d)$/.exec(pose);
     if (attente) pose='repos';
     const centre=/^mej\d$/.test(pose);
-    const vitesseGlace=Math.hypot(s.vx,s.vy);
     const place=centre || (arret && vitesseGlace<.35);
     // Garder le corps et les gants du patineur pendant les gestes courts.
     const action=/^(passeRevers|tirRevers|tir|frappe|charge|passe|harpon|epaule|encaisse|bouscule|fige|feinte[DG]|appel|mejTape|mej)(\d*)$/.exec(pose);
@@ -842,7 +894,7 @@ export async function ouvrirNouveau() {
     const frappe=m?.frappe ?? s?.balancier ?? 0;
     const r={frappe,demi,prise,regard:(m?.regard ?? s?.regardNeuf ?? 0)*(miroir?-1:1),cle,vue,cap,dir,miroir,leve,px:contactX,py:contactY,lameX:px,lameY:py,dx,dy,joueur:s,penche,transfert,baisse,assise,appui};
     r.retard={x:px-juste.x,y:py-juste.y,pas};
-    r.mains=m?.mains ?? s?.mainsNeuves;
+    r.mains=m ? caler(m,s,r) : s?.mainsNeuves;
     r.uneMain=m?.uneMain ?? s?.uneMainNeuve ?? 0;
     r.jambes=m?.jambes ?? s?.jambesNeuves;
     r.auSol=m?.auSol ?? s?.lameAuSol;
@@ -931,11 +983,14 @@ export async function ouvrirNouveau() {
       if(patrons.size>GARDES.patrons)patrons.delete(patrons.keys().next().value);
       im=teindre(patron,tenue,numero,club,r.vue,r.miroir,r.tir,allure);
     }
+    im.seule ||= teteSeule(im);
     teintes.set(cle,im);
     if(teintes.size>GARDES.teintes) {
       const [vieille,{toile}]=teintes.entries().next().value;
       teintes.delete(vieille);if(toile)libres.push(toile);
     }
+    const m=mouvements.get(r.joueur);
+    if(m)m.tete={x:im.origineX-112+im.seule.x,y:im.origineY-140+im.seule.y};
     cx.save(); cx.translate(p.x,p.y); cx.scale(sx*sens,sy);
     cx.imageSmoothingEnabled=true;
     const sol=niveau-140;
@@ -948,7 +1003,7 @@ export async function ouvrirNouveau() {
       cx.beginPath();cx.ellipse(r.appui+r.transfert*sens,sol,10,2.5,0,0,Math.PI*2);cx.fill();
     }
     const peindreEntier=quoi=>{   // tout le corps d'un seul morceau : rien de la planche, sauf sa tête
-      const F=peindreLeCorps({...quoi,tons,modele,tete:im.seule ||= teteSeule(im),numero,chiffres,miroir:r.miroir,blason:club.ecusson && blasonDe(tenue,club,r.miroir)});
+      const F=peindreLeCorps({...quoi,tons,modele,tete:im.seule,numero,chiffres,miroir:r.miroir,blason:club.ecusson && blasonDe(tenue,club,r.miroir)});
       cx.drawImage(F.c,F.sx,F.sy,F.w,F.h,F.x,F.y,F.w,F.h);cx.restore();
       return F;
     };

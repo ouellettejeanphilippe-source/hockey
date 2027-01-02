@@ -2504,8 +2504,9 @@ function animer(v, now) {
     if (v.type === 'arret') { const R = etat.rondelle; anims.push({ type: 'eclat', x: R.x, y: R.y, z: R.z || 0.3, t0: now, dur: 150 + 90 * envol.force, force: envol.force }); if (envol.force > 0.3) neigeDuChoc(R, now); }
     const Gd = etat.gardiens.find(g => g.equipe === v.equipe) || etat.gardiens[0];
     // L'ARRÊT se voit (JP : *gardiens qui bougent et font des saves*) : la mitaine ou le bouclier en haut, le papillon en bas.
-    if (Gd && (v.type === 'gel' || v.gele) && !GESTE_DE_LARRET[v.part]) Gd.couvreT = now;   // il la couvre, jusqu'au prochain jeu
-    else if (Gd) { Gd.couvreT = 0; Gd.anim = now; Gd.animPose = GESTE_DE_LARRET[v.part] || 'papillon'; }
+    if (Gd) Gd.couvreT = (v.type === 'gel' || v.gele) && !GESTE_DE_LARRET[v.part] ? now : 0;   // il la couvre, jusqu'au prochain jeu
+    if (Gd) Gd.gant = v.type === 'gel' || v.gele || Gd.tient > 0 ? { t0: now, pris: v.part === 'mitaine', cote: Math.sign(etat.rondelle.y - Gd.y) || 1 } : null;
+    if (Gd && !Gd.couvreT) { Gd.anim = now; Gd.animPose = GESTE_DE_LARRET[v.part] || 'papillon'; }
   } else if (v.type === 'poteau') { const R = etat.rondelle; anims.push({ type: 'eclat', x: R.x, y: R.y, z: R.z || 0.3, t0: now, dur: 260, force: 1, or: true });
   } else if (v.type === 'punition') {
     anims.push({ type: 'signalArbitre', pose: 7, t0: now, dur: 1400 });
@@ -3762,10 +3763,10 @@ function poseNouvelle(s,pose,now) {
   const index = nouveau.choisir(s,pose,dir,porteLaRondelle(s),avant.instant ?? etat.t,calme,now,!!(etat.mej || etat.arret),etat);
   const g = gabaritDe(s), k = cam.k*GROSSEUR.joueur/56;
   const sx=g.sx*k, sy=g.sy*k;
-  if (s.tendu) {   // où le moteur a sa palette, en pixels de planche depuis ses patins, et de combien cette caméra écrase la profondeur : il se fend jusque-là
-    const p=ecran(s.x,s.y), b=lame(s), q=ecran(b.x,b.y), u=ecran(s.x+1,s.y), v=ecran(s.x,s.y+1);
+  if (s.tendu || porteLaRondelle(s)) {   // où le moteur a sa palette, en pixels de planche depuis ses patins, et de combien cette caméra écrase la profondeur : il se fend jusque-là
+    const p=ecran(s.x,s.y), b=porteLaRondelle(s) && !s.tend ? etat.rondelle : lame(s), q=ecran(b.x,b.y), u=ecran(s.x+1,s.y), v=ecran(s.x,s.y+1);
     s.palette={x:(q.x-p.x)/sx, y:(q.y-p.y)/sy, plongee:clampN(Math.hypot(u.y-p.y,v.y-p.y)/Math.max(1,Math.hypot(u.x-p.x,v.x-p.x)),.4,1)};
-  }
+  } else s.palette=null;
   let pli=0;
   if (pose==='leve1') {
     const age=now-(s.anim?.leve ?? now);
@@ -3782,10 +3783,25 @@ function poseNouvelle(s,pose,now) {
  * (`tend`, js/physique.js), on la voit où elle est ; et à chaque changement de main, l'écart entre ce qu'on voyait et ce qu'on doit voir fond en `REJOINT` s
  * (le lissage des jeux en réseau : corriger sans claquer).
  */
-const REJOINT = 0.16;
+const REJOINT = 0.16, BRUSQUE = 0.06;   // `BRUSQUE` : m, moins que ça ne se voit pas
 let suivie = null;   // { cle, t, x, y, ex, ey, t0 } : la main qui la tient, où on l'a suivie, l'écart à fondre et depuis quand
+/*
+ * ELLE RESTE DANS LE GANT (JP, 2 janv. 2027 : *les arrêts aussi* sont bizarres) : attrapée, la rondelle retombait sur la glace devant lui pendant que
+ * sa mitaine montait vide ; couverte, elle restait à la vue. Elle file au gant (`va` ms, à `loin` m de lui, à `haut` m), ou sous lui, et n'en sort qu'au
+ * jeu suivant. Rien que de l'image.
+ */
+const GANT = { va: 90, loin: 0.6, haut: 1.3, bas: 0.9 };
+const quiLaTient = () => (etat.mej ? null : etat.gardiens?.find(g => g.gant && (etat.arret ? !etat.arret.fete : g.tient > 0)));
+function auGant(g, V, now) {
+  const P = g.gant, q = 1 - (1 - clampN((now - P.t0) / GANT.va, 0, 1)) ** 2, de = P.de ||= { x: suivie?.x ?? V.x, y: suivie?.y ?? V.y, z: P.pris ? Math.max(0.45, V.z) : V.z };
+  const a = { x: g.x - g.sens * (P.pris ? 0.3 : 0.1), y: g.y + (P.pris ? P.cote * GANT.loin : 0), z: P.pris ? (g.papillon > 0 ? GANT.bas : GANT.haut) : 0 };
+  return { ...V, x: de.x + (a.x - de.x) * q, y: de.y + (a.y - de.y) * q, z: de.z + (a.z - de.z) * q, cachee: q >= 1 };
+}
 function rondelleVue(R, now) {
-  const s = R.porteur && etat.patineurs.find(q => q.id === R.porteur), V = s?.tend ? R : rondelleAuBaton(R, now), cle = `${R.porteur}${s?.tend ? '+' : ''}`, t = etat.t;
+  const g = quiLaTient();
+  if (g) { const V = auGant(g, R, now); suivie = null; return V; }
+  for (const q of etat.gardiens || []) if (q.gant && !(etat.arret && !etat.mej)) q.gant = null;
+  const s = R.porteur && etat.patineurs.find(q => q.id === R.porteur), V = s?.tend ? R : tenue(R, rondelleAuBaton(R, now)), cle = `${R.porteur}${s?.tend ? '+' : ''}`, t = etat.t;
   if (!suivie || t < suivie.t || t - suivie.t > 0.1 || etat.mej) suivie = { cle, ex: 0, ey: 0, t0: t };
   const reste = () => { const q = clampN((t - suivie.t0) / REJOINT, 0, 1); return 1 - q * q * (3 - 2 * q); };
   if (cle !== suivie.cle) {   // ce qu'elle a avancé depuis l'image d'avant n'est pas un écart
@@ -3793,9 +3809,28 @@ function rondelleVue(R, now) {
     suivie = { cle, ex, ey, t0: t };
     if (Math.hypot(ex, ey) > 3) suivie.ex = suivie.ey = 0;   // une remise en jeu, pas une passe
   }
+  // Libre, tout ce qui la déplace sans que sa vitesse le dise (le gardien qui la ramène devant lui, un corps d'où elle sort) fond pareil.
+  else if (!R.porteur && t > suivie.t) {
+    const d = t - suivie.t, ex = suivie.rx + (suivie.vx + R.vx) / 2 * d - R.x, ey = suivie.ry + (suivie.vy + R.vy) / 2 * d - R.y, e = Math.hypot(ex, ey);
+    if (e > BRUSQUE + Math.hypot(R.vx - suivie.vx, R.vy - suivie.vy) * d / 2 && e < 3) { const k = reste(); Object.assign(suivie, { ex: suivie.ex * k + ex, ey: suivie.ey * k + ey, t0: t }); }
+  }
+  Object.assign(suivie, { rx: R.x, ry: R.y, vx: R.vx, vy: R.vy });
   const k = reste(), x = V.x + suivie.ex * k, y = V.y + suivie.ey * k;
   suivie.t = t; suivie.x = x; suivie.y = y;
   return suivie.ex || suivie.ey ? { ...V, x, y } : V;
+}
+/*
+ * LA RONDELLE PORTÉE EST OÙ LE MOTEUR LA PORTE (JP, 2 janv. 2027 : *la puck se téléporte*), à `loin` m au plus : ce que la palette dessinée a d'écart,
+ * elle le prend en glissant (`suit`, par seconde), jamais d'un coup quand le corps change de pose.
+ */
+const LAISSE = { loin: 0.5, suit: 9 };
+let ecartTenu = null;   // { qui, t, x, y }
+function tenue(R, V) {
+  if (!R.porteur || etat.mej) { ecartTenu = null; return V; }
+  const t = etat.t, E = ecartTenu?.qui === R.porteur && t >= ecartTenu.t && t - ecartTenu.t < 0.1 ? ecartTenu : { qui: R.porteur, t, x: 0, y: 0 };
+  const x = V.x - R.x, y = V.y - R.y, k = Math.min(1, LAISSE.loin / (Math.hypot(x, y) || 1)), part = 1 - Math.exp(-(t - E.t) * LAISSE.suit);
+  ecartTenu = { qui: R.porteur, t, x: E.x + (x * k - E.x) * part, y: E.y + (y * k - E.y) * part };
+  return { ...V, x: R.x + ecartTenu.x, y: R.y + ecartTenu.y };
 }
 function rondelleAuBaton(R, now) {
   const s = R.porteur && (!reprise?.images || nouveau) && etat.patineurs.find(q => q.id === R.porteur);
@@ -4005,7 +4040,7 @@ function gardien(Gd, now) {
   const R = etat.rondelle;
   // LE PAPILLON : les jambières à plat sur un arrêt, un demi-seconde ; sinon la garde, tourné vers la rondelle.
   // collé au poteau, il reste face au jeu : tourné vers une rondelle derrière le filet, il montrait son dos
-  const pose = Gd.pose || poseDuGardien(Gd, now), cap = pose.startsWith('poteau') || nouveau && /^(plonge|glissade)/.test(pose) ? Math.atan2(0, -(Gd.sens || Math.sign(Gd.x))) : Math.atan2(R.y - Gd.y, R.x - Gd.x), dir = 2 * directionDe(cap, 4), miroir = attrapeADroite(Gd);
+  const pose = Gd.pose || poseDuGardien(Gd, now), cap = pose.startsWith('poteau') || nouveau && /^(plonge|glissade)/.test(pose) ? Math.atan2(0, -(Gd.sens || Math.sign(Gd.x))) : faceALaRondelle(Gd, R), dir = 2 * directionDe(cap, 4), miroir = attrapeADroite(Gd);
   if (lisse) {
     // au même agrandi que les patineurs : son papillon y couvre les 2 m qu'il couvre au moteur (`GARDIEN.demi`)
     lisse.officiel(cx, Gd, 'g' + Gd.equipe, Gd.lisse || lisse.gardien(Gd, pose, now, (Gd.vy * Math.cos(cap) - Gd.vx * Math.sin(cap)) * (miroir ? -1 : 1)), { miroir, k: cam.k * GROSSEUR.joueur, cuit: tailleCuite(), dpr: taille.dpr, p: ecran(Gd.x, Gd.y), angle: angleEcran(cap) });
@@ -4053,10 +4088,17 @@ const GESTE_GARDIEN = {
   mitaine: { planche: t => (t === 1 ? 'garde' : 'mitaine'), penche: (Gd, t) => ({ rot: [0.06, 0.1, 0.03][t - 1] * versLaRondelle(Gd), tasse: t === 1 ? 0.03 : 0 }) },
   bloqueur: { planche: t => (t === 1 ? 'garde' : 'bloqueur'), penche: (Gd, t) => ({ rot: [0.06, 0.1, 0.03][t - 1] * versLaRondelle(Gd), tasse: t === 1 ? 0.03 : 0 }) },
 };
+/* Où il fait face. Dans ses jambières, la rondelle change d'angle d'un coup : il se retournait de profil deux images à chaque arrêt. Il la juge à `FACE` m au moins. */
+const FACE = 2.5;
+function faceALaRondelle(Gd, R) {
+  const s = Gd.sens || Math.sign(Gd.x), devant = (Gd.x - R.x) * s;
+  return Math.atan2(R.y - Gd.y, devant > -0.6 ? -s * Math.max(devant, FACE) : R.x - Gd.x);
+}
 function poseDuGardien(Gd, now) {
+  if (Gd.gant?.pris && !(Gd.papillon > 0) && quiLaTient() === Gd) return `mitaine${now - Gd.gant.t0 < GARDIEN_TEMPS.elan ? 1 : now - Gd.gant.t0 < 700 ? 2 : 3}`;   // il la montre, dans son gant
   const P = GARDIEN.papillon, T = GARDIEN_TEMPS, dePlus = gesteDuGardien(Gd, etat, now, LIGNE_BUT, Gd.vy * -Gd.sens);
   if (dePlus) return attrapeADroite(Gd) ? dePlus.replace(DE_COTE, (_, g, c) => g + (c === 'D' ? 'G' : 'D')) : dePlus;
-  if (Gd.papillon > 0) return `papillon${P.duree - Gd.papillon < T.descente ? 1 : Gd.papillon < T.remontee ? 3 : 2}`;
+  if (Gd.papillon > 0) return `papillon${etat.t - (Gd.papillonT ?? -9) < T.descente ? 1 : Gd.papillon < T.remontee ? 3 : 2}`;
   if (Gd.anim && now - Gd.anim < 450) {
     const quoi = Gd.animPose || 'papillon', t = now - Gd.anim;
     return quoi === 'papillon' ? 'papillon2' : `${quoi}${t < T.elan ? 1 : t < T.extension ? 2 : 3}`;
@@ -4077,7 +4119,7 @@ function garderImage(now) {
   const R = rondelleVue(etat.rondelle, now);
   images.push({
     t: etat.t, instantNeuf:now, controles: { ...etat.controles }, officiels: officiels?.map(o => ({ ...o })), bancs: auxBancs(etat.patineurs),
-    rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur },
+    rondelle: { x: R.x, y: R.y, z: R.z, vx: R.vx, vy: R.vy, porteur: R.porteur, cachee: R.cachee },
     patineurs: etat.patineurs.filter(s => s.surGlace).map(s => ({ id: s.id, numero: s.numero, allure: s.allure, foulee: s.foulee, equipe: s.equipe, nom: s.nom, x: s.x, y: s.y, vx: s.vx, vy: s.vy, cap: s.cap, auSol: s.auSol, couche: s.couche, coucheCap: s.coucheCap, rayon: s.rayon, surGlace: true, charge: 0, pose: poseDe(s, now), ageChute: now - (s.anim?.tombe || now), av: s.av, lat: latVu(s, now), tendu: s.tendu, tend: s.tend, cote: coteDeLame(s),
       ...(nouveau && fouleeEnReprise(s,now)),
       ...(lisse && { lisse: lisse.image(s, poseDe(s, now), now, latVu(s, now), porteLaRondelle(s)) }) })),
@@ -4577,7 +4619,7 @@ function dessiner(now) {
   if (!fete) for (const s of etat.patineurs) if (s.surGlace) marques(s);
   const enMain = rondelleEnMain && etat.arret && !reprise?.images;   // le juge de lignes la porte au point
   const dehors=etat.arret && (etat.arret.genre==='vitre' || sortieR?.arret===etat.arret) && !reprise?.images;
-  if (!enMain && !dehors && !fete) surPlace(R.x, R.y, () => {
+  if (!enMain && !dehors && !fete && !R.cachee) surPlace(R.x, R.y, () => {
   // LE HALO DE LA RONDELLE (JP, 16 déc. 2026 : *visibilité… rondelles*) : un rond jaune au sol sous elle, plein quand elle n'est à personne.
   const halo=MARQUE.halo*tailleRondelle;
   rondAuSol(R.x, R.y, halo, COULEURS.passe, { alpha: R.porteur ? 0.4 : 0.75 });
