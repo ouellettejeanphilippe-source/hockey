@@ -269,7 +269,7 @@ export const GARDIEN = {
   // CE QUE SA COTE PÈSE (JP, 29 déc. 2026 : *les goaler comptent trop* ; sur carte : « En match et dans l'OV, vers 30 % »). `pese` : l'écart de sa cote
   // Arrêts à 10, dans sa réaction, sa largeur, ses retours et son suivi ; `peseFeinte` : ce qui le garde, au-dessus de 10, de mordre aux feintes et aux passes
   // transversales (un faible y mord autant qu'avant). Entiers, avec un trait « Mur » de 8 % de largeur, le gardien faisait 53 % de la victoire.
-  pese: 0.2, peseFeinte: 0.5,
+  pese: 0.05, peseFeinte: 0.75,
   reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
   demi: 1.0,        // la demi-largeur qu'il couvre, à une cote de 10, m (1,0 jusqu'au 23 déc. 2026 : les tirs plus justes sortaient moins du cadre et entraient plus, 3,2 → 4 buts par club ; docs/decisions.md). JP, 20 déc. 2026, sur carte : *gardien large comme avant* (essayé à 0,88 le
                      // même jour : le tir droit en échappée à 17 %, mais deux à trois buts de plus par match ; à 1,0, c'est la feinte qui le bat). CE QU'IL DESSINE (20 déc. 2026 : 2 m, entre son dessin en garde, 1,88 m,
@@ -277,7 +277,7 @@ export const GARDIEN = {
   // `haut` et `cinq` 0,03 du 23 au 30 déc. 2026 ; `haut` 0,07 : le joueur marquait 3,1 buts par match au lieu de 2, et le tir de loin rentrait
   trous: { haut: 0.045, cinq: 0.045, corps: 0, bas: 0.02, basGlisse: 0.15, glisse: 1.5 },   // haut 0,08 et cinq 0,05 jusqu'au 23 déc. 2026 (les tirs plus justes et la hauteur choisie montaient les buts de 3,2 à 3,9 par club)   // bas, basGlisse (23 déc. 2026, la hauteur choisie) : le tir au ras de la glace, lui debout, le long des jambières ; et sous lui quand il glisse de côté à plus de `glisse` m/s   // ce qui passe quand même, un dé par tir : le coin du haut (la mitaine, le bloqueur), entre les jambières, sur le corps (0,30, 0,20 et 0,04 avant le 19 déc. 2026 : la géométrie décide, le dé presque plus)
   surTir: 0.25,      // un tir qui vient sur lui, il n'y glisse qu'à cette part de sa vitesse : c'est où il est quand le tir part qui décide (NHL 94, mesuré le 18 déc. 2026 : il y glisse lentement) ; sinon, le plongeon
-  surPasse: 0.5, surPasseCote: 0.015,   // la part de sa vitesse quand il suit une passe en route, et ce que sa cote y ajoute (JP, 18 déc. 2026 : le tir sur réception, l'arme reine) ; 0,7 pour tous jusqu'au 30 déc. 2026 : la glace plus large et les défenseurs qui montent ôtaient des buts, le beau jeu les rend
+  surPasse: 0.5, surPasseCote: 0.003,   // la part de sa vitesse quand il suit une passe en route, et ce que sa cote y ajoute (JP, 18 déc. 2026 : le tir sur réception, l'arme reine) ; 0,7 pour tous jusqu'au 30 déc. 2026 : la glace plus large et les défenseurs qui montent ôtaient des buts, le beau jeu les rend
   sortie: 1.1,       // jusqu'où il sort devant sa ligne, m, d'autant plus que la rondelle est loin (le porteur seul : `defi.sortie`)
   rebond: 0.35,      // ce qu'un rebond garde de la vitesse
   // CE QUI L'ARRÊTE (JP, 26 déc. 2026 : *gants, plus de chance d'arrêt de jeu, bloquer vers le coin, pad vers l'enclave* ; `partTouchee`) : `gele`, la part
@@ -321,7 +321,7 @@ export const GARDIEN = {
   papillon: { pres: 7, glisse: 3.2, duree: 0.6, lent: 0.6, haut: 0.45, tete: 0.15, trou: 0.22, descente: 0.1, basDebout: 0.9 },   // trou 0,35 jusqu'au 23 déc. 2026 (le haut se choisit maintenant ; 0,22 : check_physique veut le haut nettement meilleur au sol) ; descente (23 déc. 2026) : le temps qu'il met à tomber, debout encore (il tombait d'un coup, et le tir bas ne battait jamais un gardien qui le voyait venir) ; basDebout : debout, au ras de la glace, il ne couvre que cette part de sa largeur, les jambières serrées (en papillon, tout le bas)
   // LA COTE ARRÊTS se sent : par point au-dessus de 10, `cote` de moins de sortie au défi, et son `accel` divisée d'autant (un
   // gardien ordinaire s'engage trop et se laisse emporter, un grand se reprend), en plus de sa réaction et de sa largeur.
-  cote: 0.05,
+  cote: 0.035,
   jouer: { lente: 5, derriere: 0.3, avance: 0.3, portee: 0.9, couloir: 1.6, bande: 16, repos: 2, trapeze: [9 * PIED, 14 * PIED] },
 };
 /*
