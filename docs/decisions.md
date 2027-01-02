@@ -1,5 +1,21 @@
 # Décisions et règles fermes — l'historique complet
 
+### La feuille d'un match de Sur table le raconte (2 janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. L'onglet Étoiles était vide aux deux tiers et rien ne disait qui avait marqué quand ; Joueurs nommait deux fois les mêmes gens, sous des colonnes sans titre. Étoiles devient Résumé : les trois étoiles, puis chaque but par période, à la couleur du club, avec qui l'a servi et le pointage. Le moteur les garde dans une liste (`m.lesButs`), l'écran ne relit pas le texte du fil. Joueurs devient un seul tableau par club, à quatre titres, aussi à la pause.
+
+### La fin d'un match de Sur table se dit (2 janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. Le match finissait sur la dernière phrase du fil au-dessus de « Voir le résultat », et rien ne disait gagné ou perdu ; une fin de période était une ligne en plein tour adverse. La fin prend maintenant la carte du but, à la couleur du club qui gagne : « Victoire » ou « Défaite », le pointage, son meilleur (le même calcul que les étoiles de la feuille, `meilleursDuMatch`). Après des tirs de barrage, elle attend le dernier tir pour ne pas vendre la mèche, et remplace la ligne qui nommait le gagnant. Une fin de période se regarde deux secondes, comme un but (`momentVu`), après celui du dernier jeu s'il y en a un : les lancers et les mises en échec depuis le début du match, ton meilleur, et l'annonce de la prolongation.
+
+### Une punition de Sur table dit qui et pour combien de temps (1er janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. Le panneau disait « Punition, mise au jeu en fond de zone » ; le nom était dans la petite pastille du haut, et rien ne disait que tu joues à 5 contre 4. La carte du puni prend le panneau deux secondes, par la même mécanique que le but (`momentVu`) : son visage en gris, ses tours (le même compte que la pastille), à combien on joue (`patineursEnJeu`, juste aussi en prolongation) et ce qui le libère. La règle ne change pas.
+
+### Un match entre rivaux brasse plus (2 janv. 2027)
+
+`check_glace_rivaux` a rougi sur main après le gardien à 32 % : 1,098 fois les mises en échec d'un match ordinaire, pour 1,1 exigé. Rejoué sur 54 matchs, 1,15 avant ce changement et 1,26 après : le gardien n'y est pour rien, c'est le hasard de 18 matchs autour d'un effet d'environ 20 %, trop près de la borne. JP, sur carte : « Brasser plus les matchs rivaux » (l'autre choix : 54 matchs au test, quatre minutes de plus). `CHALEUR.frappe` passe de 1,8 à 2,6 : 1,33 sur 54 matchs. À 3,2, rien de plus (1,32). Le test n'a pas bougé.
+
 ### Le gardien de Sur glace pèse environ 32 % d'un match (2 janv. 2027)
 
 JP voulait « vers 30 % » en match (29 déc.) ; il en faisait encore 39 (600 matchs). Trois façons de faire peser moins sa cote Arrêts, mesurées en opposant un 15 à un 5, chaque graine jouée des deux bords : sa réaction et sa largeur (`GARDIEN.pese` 0,2 à 0,05), sa sortie au défi (`cote` 0,05 à 0,035), sa vitesse quand il suit une passe (`surPasseCote` 0,015 à 0,003). `peseFeinte` monte de 0,5 à 0,75 : un grand gardien mord encore moins aux feintes qu'un ordinaire. Il pèse environ 32 %, à 6 points près ; 1,64 but par club, contre 1,72.
