@@ -262,7 +262,7 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
     const tb = await page.evaluate(() => ({
       tours: document.querySelectorAll('#tableModal .t-barrage-tours li').length,
       fin: document.querySelector('#tableModal .t-barrage-fin')?.textContent || '',
-      mot: document.querySelector('#tableModal .t-panneau .t-barrage-mot')?.textContent || '',
+      mot: document.querySelector('#tableModal .t-panneau .t-fin-carte')?.textContent || '',
       periode: document.querySelector('#tableModal .pt-per')?.textContent || '',
     }));
     await page.click('#tableModal .t-barrage');   // toucher montre tout
@@ -272,10 +272,10 @@ await page.waitForSelector('#tableModal .t-glace', { timeout: 30000 });
     const rangsTB = feuilleTB ? await page.$$eval('#tableModal .tf-barrage tr', l => l.length) : 0;
     await page.click('#tableModal .t-feuille-suite');
     const r = await page.evaluate(() => window.__tb);
-    console.log(`   tirs de barrage (graine ${attendu.graine}) : ${tb.tours} tours, « ${tb.fin.trim()} », la barre dit « ${tb.mot.replace(/\s+/g, ' ').trim()} », la feuille en montre ${rangsTB}`);
+    console.log(`   tirs de barrage (graine ${attendu.graine}) : ${tb.tours} tours, « ${tb.fin.trim()} », la carte dit « ${tb.mot.replace(/\s+/g, ' ').trim()} », la feuille en montre ${rangsTB}`);
     if (tb.tours !== attendu.tours || !tb.fin.includes(attendu.tag) || !tb.fin.includes(attendu.compte)) errors.push(`le panneau de la fusillade dit ${tb.tours} tours et « ${tb.fin} » au lieu de ${attendu.tours} et ${attendu.tag} ${attendu.compte}`);
     if (!/barrage/i.test(tb.periode)) errors.push(`le tableau indicateur dit « ${tb.periode} » après une fusillade`);
-    if (!tb.mot.includes(attendu.tag)) errors.push('la barre du bas ne dit pas qui a gagné la fusillade');
+    if (!tb.mot.startsWith(attendu.vainqueur === 'A' ? 'Victoire' : 'Défaite') || !tb.mot.includes(`${attendu.compte.replace(/\D+/, ' à ')} aux tirs`)) errors.push(`la carte de la fin dit « ${tb.mot} » après une fusillade ${attendu.compte}`);
     if (rangsTB !== attendu.tours) errors.push(`la feuille du match montre ${rangsTB} tour(s) de fusillade au lieu de ${attendu.tours}`);
     if (!r || r.vainqueur !== attendu.vainqueur || !r.fusillade) errors.push('le match de la fusillade ne rend pas son vainqueur');
   }

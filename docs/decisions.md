@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### La fin d'un match de Sur table se dit (2 janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. Le match finissait sur la dernière phrase du fil au-dessus de « Voir le résultat », et rien ne disait gagné ou perdu ; une fin de période était une ligne en plein tour adverse. La fin prend maintenant la carte du but, à la couleur du club qui gagne : « Victoire » ou « Défaite », le pointage, son meilleur (le même calcul que les étoiles de la feuille, `meilleursDuMatch`). Après des tirs de barrage, elle attend le dernier tir pour ne pas vendre la mèche, et remplace la ligne qui nommait le gagnant. Une fin de période se regarde deux secondes, comme un but (`momentVu`), après celui du dernier jeu s'il y en a un : les lancers et les mises en échec depuis le début du match, ton meilleur, et l'annonce de la prolongation.
+
 ### Une punition de Sur table dit qui et pour combien de temps (1er janv. 2027)
 
 JP, sur maquette : *Oui, comme sur l'image*. Le panneau disait « Punition, mise au jeu en fond de zone » ; le nom était dans la petite pastille du haut, et rien ne disait que tu joues à 5 contre 4. La carte du puni prend le panneau deux secondes, par la même mécanique que le but (`momentVu`) : son visage en gris, ses tours (le même compte que la pastille), à combien on joue (`patineursEnJeu`, juste aussi en prolongation) et ce qui le libère. La règle ne change pas.

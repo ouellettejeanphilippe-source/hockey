@@ -8479,6 +8479,16 @@ button.t-tuile { cursor: pointer; }
 .t-puni-carte em { grid-column: 3; grid-row: 1 / 3; font: 800 var(--t-7)/0.85 var(--display); text-align: center; color: var(--or); }
 .t-puni-carte em i { display: block; font-family: var(--corps); font-size: var(--t-1); font-style: normal; font-weight: 700; line-height: 1.3; color: var(--encre); }
 .t-puni-carte small { grid-column: 1 / -1; padding-top: 4px; font-size: var(--t-2); font-weight: 600; line-height: 1.35; }
+/* La fin d'une période : les deux comptes face à face, ton meilleur. */
+.t-periode-carte { display: grid; grid-template-columns: 1fr auto 1fr; gap: 4px 12px; align-items: center; min-height: 122px; padding: 10px 14px; border-radius: var(--r-2); background: var(--fond-2); text-align: center; animation: t-but-entre 240ms ease-out; }
+.t-periode-carte strong { grid-column: 1 / -1; font: 800 var(--t-5)/1.1 var(--display); color: var(--or); }
+.t-periode-carte b { font: 800 var(--t-4)/1 var(--display); font-variant-numeric: tabular-nums; }
+.t-periode-carte i { font-size: var(--t-2); font-style: normal; color: var(--encre-2); }
+.t-periode-carte small { grid-column: 1 / -1; font-size: var(--t-2); font-weight: 600; line-height: 1.3; }
+/* La fin du match reprend la carte du but ; après des tirs de barrage, elle attend le dernier tir (`--fin`). */
+.t-fin-carte { margin-bottom: var(--esp-2); }
+.t-fin-carte[style] { animation: t-de-attend 0s linear var(--fin) backwards; }
+.t-fin-carte strong { font-size: var(--t-6); }
 @keyframes t-but-entre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ---- Le dé, l'éclat du verdict et le sifflet sur la glace : des formes, jamais des mots (V37, tranche 2) ---- */
@@ -8535,10 +8545,7 @@ button.t-tuile { cursor: pointer; }
 .t-barrage-fin.bon { color: var(--bon); }
 .t-barrage-fin.mauvais { color: var(--mauvais); }
 @keyframes tbg-montre { from { opacity: 0; visibility: hidden; translate: 0 -4px; } }
-.t-barrage-mot { font: 700 var(--t-2)/1.3 var(--display); letter-spacing: 0.03em; animation: t-de-attend 0s linear var(--fin, 0s) backwards; }
-.t-barrage-mot.bon b { color: var(--bon); }
-.t-barrage-mot.mauvais b { color: var(--mauvais); }
-.t-barrage.tout .tbg-tir, .t-barrage.tout .t-barrage-fin, .t-barrage-mot.tout { animation: none; }
+.t-barrage.tout .tbg-tir, .t-barrage.tout .t-barrage-fin, .t-fin-carte.tout { animation: none; }
 
 /* ---- La feuille du match sur table : une tête collante, des blocs séparés d'un filet, les trois étoiles en tête ---- */
 .tf-cotes { display: grid; gap: var(--esp-4); }
@@ -8698,6 +8705,7 @@ button.t-tuile { cursor: pointer; }
   .t-but-carte { grid-template-columns: 64px minmax(0, 1fr) auto; min-height: 92px; padding: 8px 10px; }
   .t-but-carte .t-visage { width: 60px; height: 60px; }
   .t-but-carte strong { font-size: var(--t-6); }
+  .t-periode-carte { min-height: 92px; padding: 6px 10px; row-gap: 1px; }
   .t-puni-carte { grid-template-columns: 50px minmax(0, 1fr) auto; min-height: 92px; padding: 6px 10px; }
   .t-puni-carte .t-visage { width: 46px; height: 46px; }
   .t-panneau { gap: 4px; padding-top: 4px; padding-bottom: 6px; }
@@ -8763,7 +8771,7 @@ button.t-tuile { cursor: pointer; }
 .table-sheet > .t-bas.plein:not(.t-page) { padding-inline: var(--esp-4); }
 /* Qui préfère l'immobilité la garde : rien ici ne porte d'information, le bon chiffre est déjà à sa place. */
 @media (prefers-reduced-motion: reduce) {
-  .t-trace .jouee, .t-jeton[data-neuf], .t-but-carte, .t-puni-carte, .t-lumiere::before, .t-dg, .t-dg-tambour, .t-sifflet::before, .tbg-tir, .t-barrage-fin, .t-barrage-mot, .t-case.t-arme, .t-tuile.etat-enjeu { animation: none; }
+  .t-trace .jouee, .t-jeton[data-neuf], .t-but-carte, .t-puni-carte, .t-lumiere::before, .t-dg, .t-dg-tambour, .t-sifflet::before, .tbg-tir, .t-barrage-fin, .t-periode-carte, .t-fin-carte, .t-case.t-arme, .t-tuile.etat-enjeu { animation: none; }
   .t-duel-totaux .roule > span, .t-duel-mot.avant, .t-duel-mot.apres, .t-de button { animation: none; }
   .t-jeton, .t-rondelle-libre-jeton, .t-bas, .t-glace { transition: none; }
   .t-jeton.visee { animation: none; box-shadow: 0 0 0 2px var(--pl), 0 0 0 5px var(--mauvais); }

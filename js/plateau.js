@@ -152,8 +152,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   let gestesVus = [];      // les gestes de la pièce choisie, calculés une fois par rendu (`gestesDe`) : la glace, la ligne et les boutons les lisent
   let perdusTexte = '';    // après un tour coupé : qui n'a pas joué, lu pendant le tour d'en face
   let flash = null;        // { r, c, texte, ton } — le verdict, là où il tombe
-  let momentVu = null;     // ce qu'on regarde : un but { piece, passeur, jet, A, B, r, c, n } (`butHtml`) ou une punition { cote, pen } (`punitionHtml`)
+  let momentVu = null;     // ce qu'on regarde : un but { piece, passeur, jet, A, B, r, c, n } (`butHtml`) une punition { cote, pen } (`punitionHtml`) ou la fin d'une période { mot, tirs, echecs, meilleur } (`periodeHtml`)
   let punitionLue = m.dernierePunition;
+  let periodeLue = m.periode;
   let minuteurFlash = 0;
   /*
    * LA LIGNE DU DÉPLACEMENT (S44). JP : *ajouter « ligne » qui montre
@@ -1037,6 +1038,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const but = (A.buts > vu.A || B.buts > vu.B) && m.dernierBut;
     const punition = m.dernierePunition !== punitionLue && m.dernierePunition;
     punitionLue = m.dernierePunition;
+    const periode = m.periode !== periodeLue && finDePeriode(periodeLue);
+    periodeLue = m.periode;
     // Le point de départ est ce que l'écran montre DÉJÀ : sans ça, le premier
     // rendu poserait tout à l'arrivée, et la lecture repartirait de là.
     if (etapes.length) pilotes.set('rondelle', { r: etapes[0].de.r, c: etapes[0].de.c, libre: rondelleLibreVue, tenue: !rondelleLibreVue });
@@ -1069,7 +1072,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     for (const e of etapes) {
       if (e.genre === 'mj') {
         if (impact < 0) impact = pas.length;
-        pousser(but || punition ? APRES_MOMENT : SIFFLET_TIENT, () => {
+        pousser(but || punition || periode ? APRES_MOMENT : SIFFLET_TIENT, () => {
           clearTimeout(minuteurSifflet);
           // LE MOT NE COUVRE PAS LES DEUX CENTRES (S75) : ils se font face sur les rangées collées au point ;
           // il se pose deux rangées plus loin, du côté qui s'éloigne du filet le plus proche.
@@ -1131,11 +1134,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       if (flashAuBut) montrerFlash(flashAuBut);
     } });
     // UN BUT SE REGARDE (JP, 1er janv. 2027, sur maquette) : la glace tient, la vue va au filet, la carte prend le panneau ; puis la suite.
-    // Une punition aussi (même jour) : qui sort, pour combien de temps, à combien on joue.
-    if (but || punition) {
-      const lu = but ? { ...but, A: A.buts, B: B.buts, r: eqDe(m, but.piece.eq).but, c: BUT_COL, n: ++noJet } : punition;
+    // Une punition aussi (même jour), et la fin d'une période (2 janv.) : après le but ou la punition du dernier jeu, s'il y en a un.
+    const moments = [but ? { ...but, A: A.buts, B: B.buts, r: eqDe(m, but.piece.eq).but, c: BUT_COL, n: ++noJet } : punition, periode].filter(Boolean);
+    if (moments.length) {
       const montrer = x => () => { momentVu = x; if (!x) deGlace = null; if (!regles) rendre(); };   // le duel est lu : il ne revient pas après
-      pas.splice(impact + 1, 0, { duree: MOMENT_TIENT, minimum: MOMENT_MINIMUM, attend: true, faire: montrer(lu) }, { duree: 0, faire: montrer(null) });
+      pas.splice(impact + 1, 0, ...moments.map(x => ({ duree: MOMENT_TIENT, minimum: MOMENT_MINIMUM, attend: true, faire: montrer(x) })), { duree: 0, faire: montrer(null) });
     }
     const tImpact = pas.slice(0, impact).reduce((s, x) => s + dureeDe(x), 0);
     fileLecture = pas;
@@ -1193,7 +1196,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     lectureFinie();
   }
 
-  /** Un toucher pendant la lecture : accélérer d'abord, poser ensuite. Devant un but ou une punition, il passe à la suite, au même rythme. */
+  /** Un toucher pendant la lecture : accélérer d'abord, poser ensuite. Devant un but, une punition ou une fin de période, il passe à la suite, au même rythme. */
   function toucherLecture() {
     if (momentVu) { clearTimeout(minuteurLecture); finLecture = Date.now() + dureeQuiReste(); enchainer(); return; }
     if (!accelerer()) sauterLecture();
@@ -1497,26 +1500,27 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   // Les blocs de `resultatDe` portent le JOUEUR, pas son nom : `nomDe` attend
   // une pièce et non un joueur ; un joueur se nomme par `nomJoueur`.
 
-  function etoilesDuMatch(r) {
+  const miseEnEchec = n => `${n} mise${n > 1 ? 's' : ''} en échec`;
+  function meilleursDuMatch(r) {
     const gens = [];
     for (const [f, eq] of [[r.A, A], [r.B, B]]) {
       const phys = new Map((f.physique || []).map(x => [x.p, x]));
       for (const x of f.marqueurs) {
         const e = phys.get(x.p) || { echecs: 0, vols: 0 };
-        gens.push({ p: x.p, nom: nomJoueur(x.p), tag: eq.tag, note: x.buts * 3 + x.passes * 2,
+        gens.push({ p: x.p, nom: nomJoueur(x.p), eq, note: x.buts * 3 + x.passes * 2,
           quoi: [x.buts ? `${x.buts} but${x.buts > 1 ? 's' : ''}` : '', x.passes ? `${x.passes} passe${x.passes > 1 ? 's' : ''}` : '',
-            e.echecs ? `${e.echecs} en échec` : ''].filter(Boolean).join(', ') });
+            e.echecs ? miseEnEchec(e.echecs) : ''].filter(Boolean).join(', ') });
       }
       const g = f.gardien;
       const vus = g ? g.arrets + g.alloues : 0;
       if (vus) {
         const gagne = gagnantDuMatch(r) === (eq === A ? 'A' : 'B');
         const note = (g.arrets - ARRETS_ORDINAIRES * vus) * 1.5 + (gagne ? 1.5 : 0) + (g.alloues ? 0 : 2);
-        gens.push({ p: g.p, nom: nomJoueur(g.p), tag: eq.tag, note,
+        gens.push({ p: g.p, nom: nomJoueur(g.p), eq, note,
           quoi: `${g.arrets} arrêt${g.arrets > 1 ? 's' : ''} sur ${vus}` });
       }
     }
-    return gens.filter(x => x.note > 0).sort((x, y) => y.note - x.note).slice(0, 3);
+    return gens.filter(x => x.note > 0).sort((x, y) => y.note - x.note);
   }
 
   /* ---------- les tirs de barrage ----------
@@ -1548,7 +1552,6 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       <div class="t-barrage-fin ${g === A ? 'bon' : 'mauvais'}" style="--k:${2 * fs.tours.length}">${esc(cap(phraseDeClubs('{le V} {V:gagne|gagnent}', { V: g.nom })))} ${Math.max(fs.A, fs.B)}-${Math.min(fs.A, fs.B)}</div>
     </div>`;
   }
-  const barrageMot = () => `<div class="t-barrage-mot ${vainqueurBarrage() === A ? 'bon' : 'mauvais'}" style="--fin:${barrageFin()}s">Tirs de barrage : <b>${esc(phraseDeClubs('{le V}', { V: vainqueurBarrage().nom }))}</b> ${phraseDeClubs('{V:gagne|gagnent}', { V: vainqueurBarrage().nom })} ${Math.max(m.fusillade.A, m.fusillade.B)}-${Math.min(m.fusillade.A, m.fusillade.B)}</div>`;
   const barrageFeuille = () => `<section class="tf-barrage"><h4>Tirs de barrage <b>${m.fusillade.A} – ${m.fusillade.B}</b></h4>
       <table class="tf-table"><tbody>${m.fusillade.tours.map((t, i) => `<tr><td class="tf-rond">${i + 1}</td>
         <td class="tf-nom">${esc(nomJoueur(t.a))} <span class="${t.ra ? 'tf-oui' : 'tf-non'}">${t.ra ? 'but' : 'arrêté'}</span></td>
@@ -1572,7 +1575,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     }).join('')}</div>`;
     const L = feuille ? [['etoiles', 'Étoiles'], ['match', 'Chiffres'], ['joueurs', 'Joueurs'], ['fil', 'Le fil']] : [['match', 'Match'], ['joueurs', 'Joueurs'], ['fil', 'Le fil'], ['reglages', 'Réglages']];
     const quoi = {
-      etoiles: () => `${etoiles(etoilesDuMatch(r).map(x => ({ visage: visage(x.p), nom: esc(x.nom), dit: `${esc(x.tag)} · ${esc(x.quoi)}` })))}${m.fusillade ? barrageFeuille() : ''}`,
+      etoiles: () => `${etoiles(meilleursDuMatch(r).slice(0, 3).map(x => ({ visage: visage(x.p), nom: esc(x.nom), dit: `${esc(x.eq.tag)} · ${esc(x.quoi)}` })))}${m.fusillade ? barrageFeuille() : ''}`,
       match: () => chiffres, joueurs: () => joueurs, fil: () => fil(40),
       reglages: () => (ctx.basculerSons ? bascule('sons', 'Sons', 'le dé, la sirène, le sifflet', sonsActifs()) : '') + porte('regles', 'Règles du plateau', 'les gestes, le dé, la loupe'),
     };
@@ -1775,14 +1778,14 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   }
 
   function panneau() {
-    if (momentVu) return [momentVu.jet ? butHtml(momentVu) : punitionHtml(momentVu), ''];
+    if (momentVu) return [momentVu.jet ? butHtml(momentVu) : momentVu.pen ? punitionHtml(momentVu) : periodeHtml(momentVu), ''];
     if (deGlace && !coupDeSifflet && !vu.fini) return [duelHtml(deGlace), attente ? de() : ''];
     const [haut, bas, ton] = ligne();
     const la = `<div class="t-ligne${ton ? ` ton-${ton}` : ''}" role="status" aria-live="polite"><b>${esc(haut)}</b><span>${esc(bas)}</span></div>`;
     let milieu = '';
     if (m.fini) {
-      milieu = vu.fini ? `${m.fusillade ? `<div class="t-barrage">${barrageHtml()}</div>${barrageMot()}` : ''}<div class="t-gestes"><button type="button" class="t-resultat t-evident">Voir le résultat</button></div>` : '';
-      return [la, `${tuiles()}${milieu}`];
+      if (!vu.fini) return [la, tuiles()];
+      return [finHtml(), `${m.fusillade ? `<div class="t-barrage">${barrageHtml()}</div>` : ''}<div class="t-gestes"><button type="button" class="t-resultat t-evident">Voir le résultat</button></div>`];
     }
     if (aMoi() && sel) {
       const annuler = '<button type="button" class="t-annuler">Annuler</button>';
@@ -1837,6 +1840,26 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const moi = cote === 'A', n = pen.tours, deux = eqDe(m, cote).penalites.length > 1;
     return `<div class="t-puni-carte" role="status" aria-live="polite" style="--pl:${couleurDe(cote)}">${visage(pen.p)}<strong>Punition</strong><em>${n}<i>tour${n > 1 ? 's' : ''}</i></em>
         <b>${esc(nomCourt(pen.p))} au cachot</b><small>Tu joues à ${patineursEnJeu(m, A)} contre ${patineursEnJeu(m, B)}. Un but ${moi ? 'contre toi' : 'de ton club'} ${deux ? 'libère le premier puni' : 'le libère'}.</small></div>`;
+  }
+
+  /* La fin de la période `n`, photographiée avant que la suivante commence : les lancers et les mises en échec depuis le début, ton meilleur. */
+  function finDePeriode(n) {
+    // Ni but, ni passe, ni gros gardien : c'est celui qui frappe le plus.
+    const dur = [...A.fiches.values()].filter(f => f.echecs).sort((x, y) => y.echecs - x.echecs).map(f => ({ p: f.p, quoi: miseEnEchec(f.echecs) }))[0];
+    return { mot: `Fin de la ${motDePeriode(n)} période`, tirs: [A.tirs, B.tirs], echecs: [A.echecs, B.echecs], meilleur: meilleursDuMatch(resultatDe(m)).find(x => x.eq === A) || dur };
+  }
+
+  function periodeHtml({ mot, tirs, echecs, meilleur: x }) {
+    const rang = ([a, b], quoi) => `<b>${a}</b><i>${quoi}</i><b>${b}</b>`;
+    return `<div class="t-periode-carte" role="status" aria-live="polite"><strong>${mot}</strong>${rang(tirs, 'lancers')}${rang(echecs, 'mises en échec')}${x ? `<small>Ton meilleur : ${esc(nomCourt(x.p))}, ${x.quoi}</small>` : ''}${m.prolongation ? '<small>Égalité : en prolongation, le premier but gagne.</small>' : ''}</div>`;
+  }
+
+  /* La fin du match, à la couleur du club qui gagne : gagné ou perdu, le pointage, son meilleur (le même calcul que les étoiles de la feuille). */
+  function finHtml() {
+    const r = resultatDe(m), cote = gagnantDuMatch(r), x = meilleursDuMatch(r).find(y => y.eq === eqDe(m, cote)), fs = m.fusillade;
+    const comment = fs ? `${fs.A} à ${fs.B} aux tirs` : m.prolongation ? 'en prolongation' : '';
+    return `<div class="t-but-carte t-fin-carte de-${cote}" role="status" aria-live="polite"${fs ? ` style="--fin:${barrageFin()}s"` : ''}>${x ? visage(x.p) : ''}<strong>${cote === 'A' ? 'Victoire' : 'Défaite'}</strong><em>${A.buts} – ${B.buts}${comment ? `<i>${comment}</i>` : ''}</em>
+        ${x ? `<b>${esc(nomCourt(x.p))}</b>` : ''}<small>${x ? `${x.quoi}<br>` : ''}Lancers ${A.tirs} à ${B.tirs}</small></div>`;
   }
 
   /* La carte d'un but, à la couleur du club qui marque : le buteur, son compte, qui l'a servi, les deux totaux, le pointage. */
@@ -2137,7 +2160,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      */
     if (t.closest('.t-resultat')) { feuille = true; onglet = null; rendre(); return; }
     // Toucher la fusillade la montre d'un coup : on a le droit d'être pressé.
-    if (t.closest('.t-barrage')) { t.closest('.t-barrage').classList.add('tout'); const mot = $('.t-panneau .t-barrage-mot'); if (mot) mot.classList.add('tout'); return; }
+    if (t.closest('.t-barrage')) { t.closest('.t-barrage').classList.add('tout'); $('.t-fin-carte').classList.add('tout'); return; }
     if (t.closest('.t-volet-btn')) { volet = !volet; rendre(); return; }
     if (t.closest('.t-volet-fermer')) { volet = false; rendre(); return; }
     if (t.closest('.t-feuille-suite')) { fermer(); return; }
