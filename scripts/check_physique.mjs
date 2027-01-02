@@ -1531,9 +1531,9 @@ const ailierDe = (e, eq) => surGlace(e, eq).filter(s => s.poste === 'AG' || s.po
   exiger('l\'IA envoie un avant au filet, sur la ligne de la rondelle au gardien : l\'écran', auFilet.ecart < GARDIEN.ecranLarge + PATIN.rayon && auFilet.t > GARDIEN.ecranPres && auFilet.t < 3.5, `${auFilet.s.poste} à ${auFilet.t.toFixed(1)} m devant le gardien, ${auFilet.ecart.toFixed(2)} m de la ligne (le poste : ${ECRAN_D.distance} m)`);
 }
 {
-  // LES MATCHS DE L'IA CONTRE L'IA, mesurés (GLACE_MATCHS, 10 par défaut — à 6, la part du temps dans l'enclave flottait de ±0,04 d'une graine à l'autre, le 7 nov. ; 24 pour le rapport) : le hors-jeu, la passe, la
+  // LES MATCHS DE L'IA CONTRE L'IA, mesurés (GLACE_MATCHS, 30 par défaut depuis le 2 janv. 2027, JP sur carte : « Oui, avec plus d'essais », même exigence : à 10, l'enclave tombait de 0,18 à 0,20 au tirage ; à 6, la part du temps dans l'enclave flottait de ±0,04 d'une graine à l'autre, le 7 nov. ; 24 pour le rapport) : le hors-jeu, la passe, la
   // sortie de zone, l'enclave, les buts.
-  const N = +(process.env.GLACE_MATCHS || 10);
+  const N = +(process.env.GLACE_MATCHS || 30);
   const S = { hj: 0, passes: 0, passesOk: 0, sortT: 0, sortOk: 0, oz: 0, ozFilet: 0, buts: 0, tirs: 0, fonds: 0, masques: 0, cycles: 0, trop: 0, revers: 0, volees: 0, punitions: 0, leves: 0, gants: 0, auBut: 0, ecarts: [], joue: 0, refuses: 0, obstrue: 0, contours: 0, rudesses: 0, doubles: 0, plonges: 0, blocs: 0, plongeons: 0, parBande: 0, snaps: 0, bottes: 0 };
   for (let g = 0; g < N; g++) {
     const e = nouveauMatch({ graine: `serie-${g}`, A: club('AAA', 100), B: club('BBB', 200), periode: 120, humain: null, ia: decisionIA });
@@ -2878,10 +2878,10 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     exiger('foncer au filet avec la rondelle sans tirer ne marque pas : elle s\'arrête dans ses jambières, il la couvre (145 sur 200 avant le 20 déc. 2026)', buts === 0, `${buts} buts sur 200 ; ${jambieres} fois dans ses jambières`);
   }
   // LA TRANSVERSALE : la passe d'un côté à l'autre, le tir sur réception du côté qu'il doit traverser ; contre le tir du même point.
-  const transversale = (avecPasse, arrets = 10) => {
+  const transversale = (avecPasse, arrets = 10, essais = 100) => {
     // la réception qui sautille (tranche 3) n'est pas le gardien : ces essais-là ne comptent pas ; des buts pour 100 tirs reçus
     let buts = 0, n = 0;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < essais; i++) {
       const e = glaceVide(`trans-${avecPasse}-${arrets}-${i}`), [toi, plot] = e.patineurs;
       e.gardien.p = parametresDuGardien({ arrets });
       Object.assign(toi, { x: LIGNE_BUT - 7, y: -4, cap: Math.PI / 2, vx: 0, vy: 0 });
@@ -2897,7 +2897,7 @@ const immobilesDe = e => Object.fromEntries(e.patineurs.filter(s => s.surGlace).
     }
     return Math.round(buts / Math.max(1, n) * 100);
   };
-  const tr = transversale(true), sans = transversale(false), tr18 = transversale(true, 18), tr8 = transversale(true, 8);
+  const tr = transversale(true), sans = transversale(false), tr18 = transversale(true, 18, 300), tr8 = transversale(true, 8, 300);   // 300 tirs pour deux gardiens qui se ressemblent (JP, 2 janv. 2027, sur carte ; même exigence)
   exiger('la transversale et le tir sur réception le prennent à contre-pied : nettement plus de buts que le même tir sans passe (NHL 94 : 3 sur 30 contre 0 sur 10)', tr >= sans + 20, `${tr} contre ${sans} sur 100`);
   exiger('… moins contre un grand gardien (Arrêts 18) que contre un ordinaire (8)', tr18 + 5 <= tr8, `${tr18} contre ${tr8}`);
   // AU SOL (le papillon) : le même tir à côté de sa tête, haut contre bas ; debout, le tir haut passe moins.
