@@ -268,7 +268,8 @@ export const LAISSEE = { arriere: 2.2, cone: 1.0, portee: 6, suit: 2.5, vitesse:
 export const GARDIEN = {
   // CE QUE SA COTE PÈSE (JP, 29 déc. 2026 : *les goaler comptent trop* ; sur carte : « En match et dans l'OV, vers 30 % »). `pese` : l'écart de sa cote
   // Arrêts à 10, dans sa réaction, sa largeur, ses retours et son suivi ; `peseFeinte` : ce qui le garde, au-dessus de 10, de mordre aux feintes et aux passes
-  // transversales (un faible y mord autant qu'avant). Entiers, avec un trait « Mur » de 8 % de largeur, le gardien faisait 53 % de la victoire.
+  // transversales (un faible y mord autant qu'avant). Entiers, avec un trait « Mur » de 8 % de largeur, le gardien faisait 53 % de la victoire ;
+  // à `pese` 0,2, `cote` 0,05 et `surPasseCote` 0,015, encore 39 % ; depuis le 2 janv. 2027, environ 32 % (docs/decisions.md).
   pese: 0.05, peseFeinte: 0.75,
   reaction: 0.06, vMax: 5, accel: 30, profondeur: 0.3,   // `reaction` : le retard d'un gardien de cote 10, s (sa cote Arrêts l'ôte ou l'ajoute) : il part presque tout de suite et suit en filtre (`suivi`), comme NHL 94 (0,21 avant le 18 déc. 2026) ; `accel` : ce que son filtre peut demander
   demi: 1.0,        // la demi-largeur qu'il couvre, à une cote de 10, m (1,0 jusqu'au 23 déc. 2026 : les tirs plus justes sortaient moins du cadre et entraient plus, 3,2 → 4 buts par club ; docs/decisions.md). JP, 20 déc. 2026, sur carte : *gardien large comme avant* (essayé à 0,88 le
