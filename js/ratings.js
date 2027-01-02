@@ -209,6 +209,8 @@ export function mesuresDeSaison(players) {
     for (const p of groupe) {
       out.set(p, {
         def: moyenne([rDiff.get(p), rDN ? rDN.get(p) : null, rTOI ? rTOI.get(p) : null].filter(x => x != null)),
+        // la même, sans des minutes estimées de ses points (`toiE`, avant 1997-98) : ce que lit la cote Défense (js/niveaux.js)
+        defVue: moyenne([rDiff.get(p), rDN ? rDN.get(p) : null, rTOI && !p.toiE ? rTOI.get(p) : null].filter(x => x != null)),
         rob: moyenne([rPIM.get(p), rHT ? rHT.get(p) : null].filter(x => x != null)),
         diff82: diffRel(p) * 82,
         dn82: aDN ? parMatch(p, 'shp') * 82 : null,

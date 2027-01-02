@@ -123,9 +123,9 @@ export const AXES = {
   D: [...Object.keys(FAMILLES), 'avantage', 'desavantage'],
   G: ['arrets', 'charge', 'presence'],
 };
-function valeursDesAxes(p) {
+function valeursDesAxes(p, defVue) {
   if (p.p === 'G') return { arrets: p.sv != null ? p.sv : null, charge: p.sa > 0 && p.gp > 0 ? p.sa / p.gp : null, presence: matchsPleins(p) };
-  const b = famillesBrutes(p);
+  const b = famillesBrutes(p, defVue);
   if (!b) return {};
   const c = clesSpeciales(p);
   return { ...b, avantage: c.an, desavantage: c.dn };
@@ -134,15 +134,15 @@ function valeursDesAxes(p) {
 /*
  * L'OV, LA MÊME DANS TOUS LES MODES (JP, 31 déc. 2026 : *Utiliser mêmes stats partout* ; docs/decisions.md), SUR TOUTES SES STATS (JP,
  * le même jour : *les ov des joueurs devraient être sur toutes leurs Stats*) : ses cotes (`AXES`), puis ce qu'elles ne lisent pas
- * (`STATS_DE_PLUS`), chacune son rang sur 20 à son poste. Les poids, en %, viennent d'une régression sur les vraies différences de buts
- * de 1384 clubs-saisons, sous trois bornes : chaque stat pèse au moins 3 % ; le +/-, 15 % au plus (il se répète peu d'une saison à
- * l'autre, et il dit surtout le club) ; ce qu'un gardien doit à son club (victoires, moyenne, blanchissages), 15 % aussi ; les minutes, 3 %
- * (à 12 %, un club qui roule ses quatre trios y perdait, sans rien prédire de mieux).
+ * (`STATS_DE_PLUS`), chacune son rang sur 20 à son poste. Les poids, en %, de trois régressions sur 1354 clubs-saisons : la différence de
+ * buts de la saison, celle d'après, et surtout ce que gagne ou perd un club quand ses joueurs changent (JP, 2 janv. 2027 : *assurer qu'ils
+ * prédisent bien l'impact d'un joueur*) : là, le +/- suit le club et pesait trop (15 %, à 10), le temps de glace et le tir d'un défenseur,
+ * pas assez. Chaque stat pèse au moins 3 % ; ce qu'un gardien doit à son club (victoires, moyenne, blanchissages), 15 % au plus.
  * Une stat que la ligue ne tenait pas (les mises en échec avant 2005-06…) ne pèse pas : les autres prennent sa part.
  */
 const POIDS_DU_JOUEUR = {
-  F: { avantage: 19, jeu: 18, tir: 17, plusMoins: 15, desavantage: 4, defense: 3, robustesse: 3, minutes: 3, echecs: 3, blocs: 3, vols: 3, revirements: 3, provoquees: 3, misesAuJeu: 3 },
-  D: { defense: 20, jeu: 15, plusMoins: 15, desavantage: 12, tir: 11, robustesse: 3, avantage: 3, minutes: 3, echecs: 3, blocs: 3, vols: 3, revirements: 3, provoquees: 3 },
+  F: { jeu: 17, tir: 15, avantage: 14, plusMoins: 10, minutes: 8, provoquees: 7, defense: 5, vols: 5, desavantage: 4, robustesse: 3, echecs: 3, blocs: 3, revirements: 3, misesAuJeu: 3 },
+  D: { tir: 17, defense: 16, jeu: 11, plusMoins: 10, minutes: 10, desavantage: 9, avantage: 6, vols: 4, revirements: 4, provoquees: 4, robustesse: 3, echecs: 3, blocs: 3 },
   G: { arrets: 75, moyenne: 9, presence: 7, charge: 3, victoires: 3, blanchissages: 3 },
 };
 /*
@@ -186,7 +186,8 @@ function saisonDe(joueurs) {
   // Une copie (un joueur de ta run) n'est plus dans la liste de sa saison : elle y lit la mesure de sa fiche, mêmes stats. Une liste
   // passée à la main (un shard : Sur glace, ses calibrages) garde la lecture d'avant, par l'objet seulement.
   const parCle = estUneListeDeSaison(joueurs) ? new Map(joueurs.map(x => [getPlayerKey(x), x])) : null;
-  const defDe = p => { const m = mes.get(p) || (parCle && mes.get(parCle.get(getPlayerKey(p)))); return m && m.def != null ? m.def : null; };
+  const mesureDe = p => mes.get(p) || (parCle && mes.get(parCle.get(getPlayerKey(p)))) || null;
+  const defDe = p => mesureDe(p)?.def ?? null, axesDe = p => valeursDesAxes(p, mesureDe(p)?.defVue ?? p.md ?? 0.5);
   const seuilsSur = (g, f) => {
     const r = uniques.filter(p => groupeDuJoueur(p) === g && regulier(p)).map(f).filter(x => x != null).sort((a, b) => b - a);
     return NIVEAUX.map(N => (r.length ? r[Math.max(0, Math.ceil(r.length * N.haut) - 1)] : Infinity));
@@ -233,12 +234,12 @@ function saisonDe(joueurs) {
   const listes = {};
   const listesDe = g => {
     if (listes[g]) return listes[g];
-    const valeurs = uniques.filter(p => groupeDuJoueur(p) === g && regulier(p)).map(valeursDesAxes);
+    const valeurs = uniques.filter(p => groupeDuJoueur(p) === g && regulier(p)).map(axesDe);
     listes[g] = Object.fromEntries(AXES[g].map(k => [k, valeurs.map(v => v[k]).filter(x => x != null).sort((a, b) => a - b)]));
     return listes[g];
   };
   const axes = p => {
-    const g = groupeDuJoueur(p), v = valeursDesAxes(p), out = {}, duPoste = listesDe(g);
+    const g = groupeDuJoueur(p), v = axesDe(p), out = {}, duPoste = listesDe(g);
     for (const k of AXES[g]) {
       const L = duPoste[k];
       if (v[k] == null || !L.length) continue;

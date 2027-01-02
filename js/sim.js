@@ -1080,8 +1080,11 @@ function melange(termes) {
   for (const [poids, z] of termes) { wTot += Math.abs(poids); if (z == null) continue; s += poids * z; w += Math.abs(poids); }
   return w ? s * (wTot / w) : 0;
 }
-/* Les écarts bruts de chaque rôle, avant leur décalage (`DECALAGE_ROLES`) : scripts/roles_calibre.mjs les lit. */
-export function rolesBruts(p) {
+/*
+ * Les écarts bruts de chaque rôle, avant leur décalage (`DECALAGE_ROLES`) : scripts/roles_calibre.mjs les lit. Avec `defense` (sa mesure
+ * `defVue`, js/ratings.js), la lecture de la cote Défense : ni les points d'un défenseur ni des minutes estimées, tirées de ses points.
+ */
+export function rolesBruts(p, defense = null) {
   if (!p || p.p === 'G') return null;
   const g = estD(p) ? 'D' : 'F';
   const gp = Math.max(1, p.gp || 1);
@@ -1093,11 +1096,11 @@ export function rolesBruts(p) {
   const zPIM = z('pimpg', (p.pim || 0) / gp);
   const zPPP = p.ppp == null ? null : z('ppppg', p.ppp / gp);
   const zSHP = p.shp == null ? null : z('shppg', p.shp / gp);
-  const zTOI = p.toi > 0 ? z('toi', p.toi) : null;
+  const zTOI = p.toi > 0 && !(defense != null && p.toiE) ? z('toi', p.toi) : null;
   const zHT = p.ht == null ? null : z('ht', p.ht);
   const zBL = p.bl == null ? null : z('bl', p.bl);
   const zGB = p.gb == null ? null : z('gb', Number(p.gb));
-  const md = cz(p.md), mr = cz(p.mr);
+  const md = cz(defense ?? p.md), mr = cz(p.mr);
   const tr = new Set(getTraits(p).map(t => t.cle));
   const t = (...k) => (k.some(x => tr.has(x)) ? 1 : 0);
   const brut = g === 'F' ? {
@@ -1116,7 +1119,7 @@ export function rolesBruts(p) {
     offensif: melange([[0.45, zPT], [0.3, zG], [0.25, zSH]]) + t('TIR'),
     manieur: melange([[0.55, zA], [0.25, zTOI], [0.2, zPPP]]) + t('CREATEUR', 'VITESSE') * 0.6,
     physique: melange([[0.4, mr], [0.3, zHT ?? zPIM], [0.3, zGB]]) + t('COLOSSE'),
-    deuxsens: melange([[0.45, md], [0.35, zPT], [0.2, zTOI]]) + t('NORRIS', 'BIDIR'),
+    deuxsens: melange([[0.45, md], [0.35, defense != null ? null : zPT], [0.2, zTOI]]) + t('NORRIS', 'BIDIR'),
   };
   return brut;
 }
@@ -1156,9 +1159,10 @@ export const FAMILLES = {
   robustesse: { nom: 'Robustesse', roles: { F: ['power', 'bagarreur', 'energie'], D: ['physique'] } },
 };
 /* Les familles brutes d'un joueur (le meilleur de leurs rôles) et l'écart réduit de ses points par match : scripts/check_familles.mjs les lit. */
-export function famillesBrutes(p) {
+export function famillesBrutes(p, defense = null) {
   const b = rolesBruts(p);
   if (!b) return null;
+  if (defense != null) { const d = rolesBruts(p, defense); for (const F of ['deuxsens', 'checker', 'defensif']) if (F in b) b[F] = d[F]; }
   const g = estD(p) ? 'D' : 'F';
   const out = { zpt: zSaison(p, g, 'ptpg', (p.pt ?? ((p.g || 0) + (p.a || 0))) / Math.max(1, p.gp || 1)) ?? 0 };
   for (const [k, F] of Object.entries(FAMILLES)) out[k] = Math.max(...F.roles[g].map(r => b[r] + (DECALAGE_ROLES[g][r] || 0)));
