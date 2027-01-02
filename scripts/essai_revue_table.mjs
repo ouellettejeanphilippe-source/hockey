@@ -145,6 +145,7 @@ async function ouvrir(scene, [saison, ta, tb] = ['1976-77', 'MTL', 'BOS']) {
       feuille: m => {
         let g = 0;
         while (!m.fini && g++ < 4000) T.iaTour(m);
+        window.__m = m;
         Object.assign(m.A, { tirs: 1, echecs: 1, revirements: 1 });
         window.__scene = { fini: m.fini };
       },
@@ -188,6 +189,30 @@ await capture('revue-2-feuille');
 const fautes = lf.chiffres.filter(t => /^[01] \S+s\b/.test(t) || /^(?:[2-9]|\d\d+) (?:but|passe|lancer|arrêt|revirement|mise|punition)\b(?!s)/.test(t));
 exiger('la feuille : sept stats côte à côte, et aux étoiles « 1 but », « 1 lancer » (le pluriel suit le nombre)', lf.rangs === 7 && lf.chiffres.length >= 3 && !fautes.length, fautes.length ? fautes.join(' · ') : lf.chiffres.slice(0, 4).join(' · '));
 exiger('la feuille : « Continuer » fait 44 px au moins', !!lf.bouton && Math.min(...lf.bouton) >= 44, lf.bouton ? `${lf.bouton[0]} × ${lf.bouton[1]} px` : 'introuvable');
+
+/* ---------- 4 bis. Le résumé raconte chaque but, et chaque joueur n'a qu'une rangée (JP, 2 janv. 2027, sur maquette) ---------- */
+for (const [width, height] of [[1366, 768], [844, 390], [360, 640], [390, 844]]) {
+  await page.setViewportSize({ width, height });
+  const lus = {};
+  for (const o of ['etoiles', 'joueurs']) {
+    await page.click(`#tableModal [data-onglet="${o}"]`);
+    await page.waitForTimeout(150);
+    if (width === 390 || width === 1366) await capture(`revue-2-${o}-${width}`);
+    lus[o] = await page.evaluate(o => {
+      const P = document.querySelector(`#mt-p-${o}`), m = window.__m, T = [...P.querySelectorAll('.tf-table')];
+      const coupe = [...P.querySelectorAll('b, small, em, h4, th, td')].filter(e => e.scrollWidth > e.clientWidth + 1).length + (P.scrollWidth > P.clientWidth + 1 ? 1 : 0);
+      if (o === 'etoiles') {
+        const buts = [...P.querySelectorAll('.tf-buts li')];
+        return { buts: buts.length, attendus: m.A.buts + m.B.buts, dernier: (buts.at(-1) || { querySelector: () => ({}) }).querySelector('em').textContent, final: `${m.A.buts} – ${m.B.buts}`, periodes: P.querySelectorAll('h5').length, visages: buts.every(b => b.querySelector('.t-visage')), coupe };
+      }
+      const rang = t => [...t.querySelectorAll('tbody tr')].map(x => [x.querySelector('th').textContent, ...[...x.querySelectorAll('td')].map(y => +y.textContent)]);
+      return { titres: T.map(t => t.querySelector('thead').innerText.replace(/\s+/g, ' ').trim()), buts: T.map(t => rang(t).reduce((n, x) => n + x[1], 0)), attendus: [m.A.buts, m.B.buts], rangs: T.map(t => rang(t).length), fiches: [m.A, m.B].map(e => [...e.fiches.values()].filter(f => f.buts || f.passes || f.echecs || f.vols).length), coupe };
+    }, o);
+  }
+  const { etoiles: e, joueurs: j } = lus;
+  exiger(`le résumé à ${width} × ${height} : chaque but, sa période, et le pointage finit au final`, e.buts > 0 && e.buts === e.attendus && e.dernier === e.final && e.periodes >= 3 && e.visages && !e.coupe, JSON.stringify(e));
+  exiger(`les joueurs à ${width} × ${height} : un tableau par club, ses quatre titres, chacun une fois`, j.titres.length === 2 && j.titres.every(t => t === 'Joueur Buts Passes Échecs Vols') && `${j.buts}` === `${j.attendus}` && `${j.rangs}` === `${j.fiches}` && !j.coupe, JSON.stringify(j));
+}
 
 /* ---------- 6. Le dé se décompose : « dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » ---------- */
 // Pendant un jet, [ce que le duel dit au lecteur d'écran, le mot qui suit] ; sinon les deux lignes sous la glace.

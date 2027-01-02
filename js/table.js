@@ -1236,6 +1236,7 @@ export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES,
     possesseur: null,      // le camp qui a eu la rondelle en dernier (S41)
     possessions: 0,        // les changements de camp de la période (pour la mesure)
     fil: [],               // les événements, le plus récent en tête
+    lesButs: [],
     trajet: [],            // S74 : chaque déplacement de la rondelle, dans l'ordre, avec la règle qui l'a fait
     ici: null,             // S74 : où la rondelle est VRAIMENT (au fond du filet après un but, par exemple)
     fini: false,
@@ -2518,6 +2519,7 @@ export function appliquerTir(m, piece, jet) {
     const passeur = piece.derniere && piece.derniere !== piece ? piece.derniere : null;
     if (passeur) fiche(eq, passeur.p).passes++;
     dire(m, `BUT — ${nomDe(piece)}${passeur ? ` (${nomDe(passeur)})` : ''}. ${m.A.buts} – ${m.B.buts}`, 'but');
+    m.lesButs.push({ p: piece.p, passeur: passeur ? passeur.p : null, cote: piece.eq, periode: m.periode, A: m.A.buts, B: m.B.buts });   // la feuille du match les raconte
     m.dernierBut = { piece, passeur, jet };   // `passeur` et `jet` : pour la carte du but à l'écran
     const eux = m.suivi[adverse(piece.eq)];
     arrive(m, piece.eq, 'clou'); arrive(m, adverse(piece.eq), 'apres');

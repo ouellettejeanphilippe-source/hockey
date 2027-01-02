@@ -1,5 +1,9 @@
 # Décisions et règles fermes — l'historique complet
 
+### La feuille d'un match de Sur table le raconte (2 janv. 2027)
+
+JP, sur maquette : *Oui, comme sur l'image*. L'onglet Étoiles était vide aux deux tiers et rien ne disait qui avait marqué quand ; Joueurs nommait deux fois les mêmes gens, sous des colonnes sans titre. Étoiles devient Résumé : les trois étoiles, puis chaque but par période, à la couleur du club, avec qui l'a servi et le pointage. Le moteur les garde dans une liste (`m.lesButs`), l'écran ne relit pas le texte du fil. Joueurs devient un seul tableau par club, à quatre titres, aussi à la pause.
+
 ### La fin d'un match de Sur table se dit (2 janv. 2027)
 
 JP, sur maquette : *Oui, comme sur l'image*. Le match finissait sur la dernière phrase du fil au-dessus de « Voir le résultat », et rien ne disait gagné ou perdu ; une fin de période était une ligne en plein tour adverse. La fin prend maintenant la carte du but, à la couleur du club qui gagne : « Victoire » ou « Défaite », le pointage, son meilleur (le même calcul que les étoiles de la feuille, `meilleursDuMatch`). Après des tirs de barrage, elle attend le dernier tir pour ne pas vendre la mèche, et remplace la ligne qui nommait le gagnant. Une fin de période se regarde deux secondes, comme un but (`momentVu`), après celui du dernier jeu s'il y en a un : les lancers et les mises en échec depuis le début du match, ton meilleur, et l'annonce de la prolongation.

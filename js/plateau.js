@@ -1557,6 +1557,20 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
         <td class="tf-nom">${esc(nomJoueur(t.a))} <span class="${t.ra ? 'tf-oui' : 'tf-non'}">${t.ra ? 'but' : 'arrêté'}</span></td>
         <td class="tf-nom">${esc(nomJoueur(t.b))} <span class="${t.rb ? 'tf-oui' : 'tf-non'}">${t.rb ? 'but' : 'arrêté'}</span></td></tr>`).join('')}</tbody></table></section>`;
 
+  /* Les buts, période par période : le club à sa couleur, le buteur et son compte, qui l'a servi, le pointage. */
+  function butsDuMatch() {
+    const comptes = new Map(), periodes = Array.from({ length: m.periodes + (m.prolongation || 0) }, (_, i) => i + 1);
+    const ligne = b => {
+      const n = (comptes.get(b.p) || 0) + 1;
+      comptes.set(b.p, n);
+      return `<li style="--pl:${couleurDe(b.cote)}">${visage(b.p)}<span><b>${esc(nomCourt(b.p))}${n > 1 ? ` (${n})` : ''}</b><small>${b.passeur ? `Passe ${esc(deNom(nomCourt(b.passeur)))}` : 'Sans aide'}</small></span><em>${b.A} – ${b.B}</em></li>`;
+    };
+    return `<section class="tf-buts"><h4>Les buts</h4>${periodes.map(n => {
+      const l = m.lesButs.filter(b => b.periode === n);
+      return `<h5>${n > m.periodes ? 'Prolongation' : `${motDePeriode(n)} période`}</h5>${l.length ? `<ol>${l.map(ligne).join('')}</ol>` : '<p class="tf-rien">Aucun but.</p>'}`;
+    }).join('')}</section>`;
+  }
+
   /*
    * LA PAUSE ET LA FEUILLE, comme dans tous les modes (js/pointage.js) : les mêmes onglets, « Quitter » et « Reprendre », ou « Continuer ».
    * Tous les onglets sont dans la page, un seul se voit.
@@ -1566,16 +1580,18 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const stat = (cle, mot) => [r.A[cle] || 0, mot, r.B[cle] || 0];
     const chiffres = comparer([[vu.A, 'Buts', vu.B], stat('tirs', 'Lancers'), stat('echecs', 'Mises en échec'), stat('revirements', 'Revirements'), stat('punitions', 'Punitions'),
       [...deux(f => `${f.gardien.arrets} sur ${f.gardien.arrets + f.gardien.alloues}`)].toSpliced(1, 0, 'Arrêts'), [...deux(f => esc(nomJoueur(f.gardien.p)))].toSpliced(1, 0, 'Devant le filet')]);
-    const table = (l, a, b) => `<table class="tf-table"><tbody>${l.map(x => `<tr><td class="tf-nom">${esc(nomJoueur(x.p))}</td><td>${x[a] || '—'}</td><td>${x[b] || '—'}</td></tr>`).join('')}</tbody></table>`;
-    const joueurs = `<div class="tf-cotes">${deux((f, eq) => {
-      const marque = f.marqueurs.slice().sort((x, y) => y.buts - x.buts || y.passes - x.passes), phys = (f.physique || []).slice().sort((x, y) => (y.echecs + y.vols) - (x.echecs + x.vols));
-      return `<section class="tf-cote"><h4>${logo(eq.tag, 18, eq)} ${esc(eq.nom)}</h4>
-        <h5>Buts et passes</h5>${marque.length ? table(marque, 'buts', 'passes') : '<p class="tf-rien">Personne encore.</p>'}
-        <h5>Mises en échec et vols</h5>${phys.length ? table(phys, 'echecs', 'vols') : '<p class="tf-rien">Personne encore.</p>'}</section>`;
+    // Un seul tableau par club : chacun une fois, ses quatre comptes sous leur titre ; les pointeurs d'abord, puis qui a le plus frappé et volé.
+    const joueurs = `<div class="tf-cotes">${[A, B].map(eq => {
+      const gens = [...eq.fiches.values()].filter(f => f.buts || f.passes || f.echecs || f.vols)
+        .sort((x, y) => y.buts - x.buts || y.passes - x.passes || (y.echecs + y.vols) - (x.echecs + x.vols));
+      const cellule = n => `<td${n ? '' : ' class="tf-zero"'}>${n}</td>`;
+      return `<section class="tf-cote"><h4>${logo(eq.tag, 18, eq)} ${esc(eq.nom)}</h4>${gens.length ? `<table class="tf-table"><thead><tr><th scope="col">Joueur</th><th scope="col">Buts</th><th scope="col">Passes</th><th scope="col">Échecs</th><th scope="col">Vols</th></tr></thead>
+        <tbody>${gens.map(f => `<tr><th scope="row">${esc(nomCourt(f.p))}</th>${[f.buts, f.passes, f.echecs, f.vols].map(cellule).join('')}</tr>`).join('')}</tbody></table>` : '<p class="tf-rien">Personne encore.</p>'}</section>`;
     }).join('')}</div>`;
-    const L = feuille ? [['etoiles', 'Étoiles'], ['match', 'Chiffres'], ['joueurs', 'Joueurs'], ['fil', 'Le fil']] : [['match', 'Match'], ['joueurs', 'Joueurs'], ['fil', 'Le fil'], ['reglages', 'Réglages']];
+    const L = feuille ? [['etoiles', 'Résumé'], ['match', 'Chiffres'], ['joueurs', 'Joueurs'], ['fil', 'Le fil']] : [['match', 'Match'], ['joueurs', 'Joueurs'], ['fil', 'Le fil'], ['reglages', 'Réglages']];
     const quoi = {
-      etoiles: () => `${etoiles(meilleursDuMatch(r).slice(0, 3).map(x => ({ visage: visage(x.p), nom: esc(x.nom), dit: `${esc(x.eq.tag)} · ${esc(x.quoi)}` })))}${m.fusillade ? barrageFeuille() : ''}`,
+      etoiles: () => `<div class="tf-resume"><section><h4>Les étoiles</h4>${etoiles(meilleursDuMatch(r).slice(0, 3).map(x => ({ visage: visage(x.p), nom: esc(x.nom), dit: `${esc(x.eq.tag)} · ${esc(x.quoi)}` })))}</section>
+        <div>${butsDuMatch()}${m.fusillade ? barrageFeuille() : ''}</div></div>`,
       match: () => chiffres, joueurs: () => joueurs, fil: () => fil(40),
       reglages: () => (ctx.basculerSons ? bascule('sons', 'Sons', 'le dé, la sirène, le sifflet', sonsActifs()) : '') + porte('regles', 'Règles du plateau', 'les gestes, le dé, la loupe'),
     };
