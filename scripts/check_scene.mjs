@@ -1015,6 +1015,56 @@ async function verifierPret(source) {
     await geste(page, 'case', 3) && await page.locator('[data-a=echanger]').isEnabled(), joueur.n);
   await page.close();
 }
+/* D'un joueur à l'autre du doigt (JP, 2 janv. 2027), dans la fiche et dans le détail, et la couleur de son club sous son visage. */
+async function verifierVoisins(source) {
+  const S = rouvrir(source), page = await ouvrir(S.R, null, null, [390, 844]), doigt = await page.context().newCDPSession(page);
+  const balayer = async (de, a, pendant) => {
+    const touche = (type, x) => doigt.send('Input.dispatchTouchEvent', { type, touchPoints: x == null ? [] : [{ x, y: 430 }] });
+    await touche('touchStart', de);
+    for (let i = 1; i <= 5; i++) await touche('touchMove', de + (a - de) * i / 5);
+    const vu = pendant && await pendant();
+    await touche('touchEnd');
+    await page.waitForTimeout(80);
+    return vu;
+  };
+  await geste(page, 'continuer');
+  await geste(page, 'onglet', 'alignement');
+  const ordre = () => page.locator('.rn-vers-fiche').evaluateAll(l => l.map(b => b.dataset.v));
+  const nom = k => Object.values(S.roster).find(p => p && getPlayerKey(p) === k).n, titre = () => page.locator('#ficheTitre').textContent();
+  const ouvrirLa = async i => { await page.locator('.rn-vers-fiche').nth(i).tap(); await page.waitForSelector('#hockeyCardModal .fiche-carte', { timeout: 5000 }); };
+  const teintes = await page.locator('.al-case[style*="--eq"]').count(), L = await ordre();
+  exiger('Alignement : presque chaque tuile porte la couleur du club de sa carte', teintes >= L.length - 3, `${teintes} sur ${L.length}`);
+  await ouvrirLa(0);
+  await page.locator('#hockeyCardModal .fc-tourner').tap();
+  const indice = await balayer(300, 80, () => page.locator('.glisse-indice').evaluate(x => { const r = x.getBoundingClientRect(); x.style.pointerEvents = 'auto'; return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === x && x.textContent; }));
+  const suivant = await titre() === nom(L[1]) && await page.locator('#hockeyCardModal .au-verso').count() === 1;
+  await balayer(80, 300);
+  const retour = await titre() === nom(L[0]);
+  await balayer(80, 300);
+  const tour = await titre() === nom(L.at(-1));
+  await page.keyboard.press('Escape');
+  const suivi = await page.locator('.al-observe .rn-vers-fiche').getAttribute('data-v') === L.at(-1);
+  exiger('La fiche : le doigt passe au voisin, le nom sort du bord, le verso reste, la liste fait le tour et suit', !!indice && suivant && retour && tour && suivi, `${indice} · ${[suivant, retour, tour, suivi]}`);
+  await geste(page, 'chiffres', 'tout');
+  await geste(page, 'tri-effectif', 2);
+  const T = await ordre();
+  await ouvrirLa(0);
+  await balayer(300, 80);
+  const trie = await titre() === nom(T[1]);
+  await page.keyboard.press('Escape');
+  await geste(page, 'detail-bureau');
+  await balayer(300, 80);
+  const detail = (await page.locator('.al-identite b').textContent()).startsWith(nom(T[2]));
+  exiger('L’Effectif trié : la fiche et le détail suivent son ordre', T.join() !== L.join() && trie && detail, `${[trie, detail]}`);
+  await geste(page, 'fermer-detail');
+  await geste(page, 'chiffres', '');
+  await geste(page, 'case', 0);
+  await ouvrirLa(1);
+  await balayer(300, 80);
+  await page.keyboard.press('Escape');
+  exiger('Un joueur tenu le reste pendant qu’on lit les autres', await page.locator('[data-a=case][aria-pressed=true]').getAttribute('data-v') === '0');
+  await page.close();
+}
 /* Le pointage est celui de la glace ; les patineurs du gérant passent devant sur la feuille seulement. */
 async function verifierResultat(source) {
   const S = rouvrir(source), R = S.R, M = dernierMatch(S), p = await ouvrir(source);
@@ -1188,6 +1238,7 @@ if (saves.resultat) {
   await verifierSoirs();
   await verifierComparaisons(saves.resultat);
   await verifierLignes(saves.resultat);
+  await verifierVoisins(saves.resultat);
 }
 await verifierPret(pretCible);
 async function verifierMarche(source) {
