@@ -16,7 +16,7 @@ import { applyTeamColors, headshotHtml, poserLeClub } from './game.js';
 import { getShard } from './repechage.js';
 import { actionsDisponibles } from './actions.js';
 import { avecHasardIsole, getPersonKey, getPlayerKey, joueursDeLaSaison, nouvelleGraine } from './sim.js';
-import { axes20, groupeDuJoueur } from './niveaux.js';
+import { axes20, groupeDuJoueur, niveauDe } from './niveaux.js';
 import { leurJeuEnStats, poserClubLu } from './impact.js';
 import { chargerCoachs, carteDuCoach, lotoDesCoachs } from './coachs-reels.js';
 import { ecrireMeta, lireMeta, payerEcussons, rangDePrestige, voiesOuvertes, cranOuvert, projeterVoie, ouvrirUneVoie, solderLesDeblocages, acheterUneAmelioration, activerUneAmelioration, verrouillerUneCarte, controleDuMeta, prochaineMarche } from './rogue.js';
@@ -42,7 +42,7 @@ import { RATINGS_VERSION } from './ratings.js';
 import {
   VERSION_DE_LA_RUN, creerLaRun, ouvrirSeance, figer, medaillesDe, forcesDUneSaison, reglesDe, prendreLaPiece, pieceReglee, vestiaireDuRepechage, repecher, relancerLaRoulette, lireLeQuart,
   ouvrirLeBallottage, ouvrirLeRenfort, retourAuTableau, poserLAffiche, encercler, mettreLEnjeu, ecrireLaChance, choisirLeFilet, chanceCeSoir, intentionCeSoir, jouerLeMatch, conclure, continuer, signer, passerLesPortes,
-  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, SEQUENCES, sequencesPour, poserLaSequence, apresLeBilan, acheterLaPiece, monterAuMarche, quitterLeMarche, acheterLaPochette, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
+  relancerLesPortes, apresLesPortes, faireLEchangeDuSiecle, dechirer, SEQUENCES, sequencesPour, poserLaSequence, apresLeBilan, acheterLaPiece, monterAuMarche, quitterLeMarche, acheterLaPochette, ouvrirSansJetons, donnables, prendSaPlace, RUN, echangerDeuxCases, rangerAuMieux, offresVues, reclamer, histoireDuJour,
   repondre, allerAuMatchDeSerie, finir, effectifDe, dernierMatch, piecesDuDepart, peutRetirer, siTenu, estUnDuel as enDuel,
   preparerAuxCartes, matchACartes, resDuMatchACartes, garderLaCarte, heriterDeLaCollection, convertirLaRun,
   seriesPerdues, pasDuSaut, CHANCE_DU_SOIR,
@@ -55,7 +55,7 @@ import { collectionNeuve, relireLaCollection } from './collection.js';
 import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, choixDeSignature, sceneSignature,
-  scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, duelsDuSoirHtml, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
+  scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneDon, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, duelsDuSoirHtml, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
   scenePlan, sceneOuverture, ceQuiSort, sceneFinir, leClub,
 } from './run-scenes.js';
 
@@ -566,6 +566,7 @@ function rendre() {
     if (V.ouverture) return [sceneOuverture(S, V), 'ouverture'];
     if (V.ecran === 'direct') return [sceneAttente('Le match se joue…')];
     if (V.ecran === 'etal') return [sceneEtal(S), 'etal'];
+    if (V.ecran === 'don') return [sceneDon(S, V), 'don'];
     if (V.ecran === 'histoire') return [sceneHistoire(S, V), 'histoire'];
     if (V.ecran === 'plan') return [scenePlan(S, V, matchDuSoir()), 'plan'];
     if (V.ecran === 'finir') return [sceneFinir(S), 'finir'];
@@ -1047,6 +1048,12 @@ const GESTES = {
   etal: () => { V.ecran = 'etal'; },
   'fermer-etal': () => { V.ecran = null; },
   pochette: v => { ouvrirLaPochette(v); return false; },
+  // Le pack gratuit, et un de tes joueurs contre un pack (JP, 1er janv. 2027).
+  'pack-gratuit': () => { ouvrirLaPochette('j:gratuit'); return false; },
+  'vers-don': () => { V.ecran = 'don'; V.don = null; },
+  'fermer-don': () => { V.ecran = 'etal'; V.don = null; },
+  'choisir-don': v => { V.don = V.don === v ? null : v; },
+  donner: v => { const p = joueurDe(v); if (!p || !donnables(S).includes(p)) { jouerSon('refus'); return; } ouvrirLaPochette('j:echange', p); return false; },
   'ouvrir-histoire': () => { const h = histoireDuJour(S); if (h) { V.ecran = 'histoire'; V.histoire = histoireVue(h); } },
   'fermer-histoire': () => { V.ecran = null; V.histoire = null; },
   // Finir la saison (JP, 22 déc. 2026) : offert une fois les séries hors d'atteinte ; d'abord ce que le saut fera, puis le saut.
@@ -1162,14 +1169,17 @@ const GESTES = {
   },
   'quitter-marche': () => { quitterLeMarche(S); return suivre(); },
 };
-async function ouvrirLaPochette(cle) {
-  const R = S.R, vus = new Set(R.vus);
+async function ouvrirLaPochette(cle, donne = null) {
+  const R = S.R, vus = new Set(R.vus), libre = p => !vus.has(getPersonKey(p)) && (!donne || prendSaPlace(S, donne, p));
+  const params = donne ? { poste: groupeDuJoueur(donne), niveau: Math.max(0, niveauDe(donne, SHARDS.get(donne.s)?.players)) } : cle === 'j:gratuit' ? {} : { poste: 'F' };
   montrer(sceneAttente('On ouvre la pochette…'));
-  const r = await tirerJoueursDuPack(cle, { graine: `${R.graine}:pochette`, n: R.achats, params: { poste: 'F' }, saisons: [...SHARDS.keys()], shard: shardCharge, libre: p => !vus.has(getPersonKey(p)) }).catch(() => null);
+  const r = await tirerJoueursDuPack(cle, { graine: `${R.graine}:pochette`, n: R.achats, params, saisons: [...SHARDS.keys()], shard: shardCharge, libre }).catch(() => null);
   // La pochette est mixte : ses cartes vont à ta collection (l'album), qui se garde tout de suite.
   const J = R.cartes ? V.J || collectionNeuve() : null;
-  if (!r || !r.cartes.length || !acheterLaPochette(S, cle, r.cartes.map(x => x.p), J)) { jouerSon('refus'); return rendre(); }
-  if (J) garderLeJeu(J);
+  const joueurs = r ? r.cartes.map(x => x.p) : [], mixte = !!RUN.POCHETTES[cle];
+  if (!joueurs.length || !(mixte ? acheterLaPochette(S, cle, joueurs, J) : ouvrirSansJetons(S, joueurs, donne))) { jouerSon('refus'); return rendre(); }
+  V.don = null;
+  if (J && mixte) garderLeJeu(J);
   jouerSon('donne');
   garder();
   entrer();

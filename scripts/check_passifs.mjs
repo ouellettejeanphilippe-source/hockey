@@ -16,7 +16,8 @@ import { SAISONS, shard } from './lib/shards.mjs';
 import { soirsDuMalin, rouvrir } from './lib/run_robot.mjs';
 import { preparerAuxCartes } from '../js/run.js';
 import { jouerLeMatchACartes, CARTES } from '../js/combat.js';
-import { passifDe, CATEGORIES, DES_TRAITS, MOMENTS, EFFETS } from '../js/passifs.js';
+import { getPlayerKey } from '../js/sim.js';
+import { passifDe, metierDe, lireLeTrio, doublonsDe, appelDe, CATEGORIES, DES_TRAITS, MOMENTS, EFFETS } from '../js/passifs.js';
 import { HISTOIRES, SURNOMS, adresseDe } from '../js/passifs-histoires.js';
 
 const dire = (l, bon) => l.slice(0, 4).join(' ; ') || bon;
@@ -70,11 +71,11 @@ borne('clubs-saisons avec au moins une tendance', 100 * avecUn, 80, 100, ' %');
 informer('par club et par saison', `${(exploits / parClub.size).toFixed(1)} en moyenne, de ${nParClub[0]} à ${nParClub.at(-1)}`);
 
 /* ---------- au match ---------- */
-const GRAINES = (process.env.GRAINES || '7,11').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 12), FOIS = Number(process.env.FOIS || 4);
+const GRAINES = (process.env.GRAINES || '7,11').split(',').map(Number), SOIRS = Number(process.env.SOIRS || 12), FOIS = Number(process.env.FOIS || 10);
 const soirs = []; for (const g of GRAINES) soirs.push(...await soirsDuMalin(g, SOIRS));
 const jouer = (R, i, passifs) => { const P = preparerAuxCartes(rouvrir(R)); P.graine += `:p${i}`; if (passifs) P.passifs = passifs; return [jouerLeMatchACartes(P), P.humain]; };
 const issue = M => JSON.stringify([M.pointage, M.lignes.map(l => [l.t, l.texte, l.passif && l.passif.nom])]);
-let partis = 0, clubs = 0, tirs = 0, buts = 0, avec = 0, sansEux = 0, matchs = 0, plus = 0; const deux = [], pareil = [], muets = [];
+let partis = 0, clubs = 0, tirs = 0, buts = 0, avec = 0, sansEux = 0, matchs = 0, plus = 0; const deux = [], pareil = [], muets = [], horsTrio = []; let appeles = 0;
 soirs.forEach((R, k) => { for (let i = 0; i < FOIS; i++) {
   const [M, h] = jouer(R, i), [N] = jouer(R, i, () => 0); matchs++;
   avec += M.vainqueur === h; sansEux += N.vainqueur === h; plus += M.pointage.A + M.pointage.B - N.pointage.A - N.pointage.B;
@@ -83,9 +84,22 @@ soirs.forEach((R, k) => { for (let i = 0; i < FOIS; i++) {
     const L = M[c].passifsDuSoir; clubs++; partis += L.length;
     if (new Set(L.map(x => x.p)).size !== L.length) deux.push(`soir ${k}`);
     for (const x of L) { if (['tir', 'passe', 'echappee'].includes(x.fait)) { tirs++; buts += !!x.but; } if (!M.lignes.some(l => l.passif && l.passif.p === x.p)) muets.push(`${x.nom} (${x.fait}), soir ${k}`); }
+    // Le relais : l'appelé fait le métier qui suit (`appelDe` ne cherche que dans le trio) ; un vrai coéquipier se trouve sans ça, chez toi seulement.
+    for (const x of L.filter(y => y.appele)) {
+      const q = x.appele, suit = { recupere: 'passe', passe: 'tire' }[metierDe(q)] === metierDe(x.p), ami = c === h && q.t === x.p.t && q.s === x.p.s;
+      appeles++; if (!(suit || ami)) horsTrio.push(`${q.n} appelle ${x.p.n}, soir ${k}`);
+    }
     if (N[c].passifsDuSoir.length) deux.push('un passif part quand ils sont coupés');
   }
 } });
+exiger('un passif n\'appelle que le suivant de son trio', !horsTrio.length && appeles > 0, dire(horsTrio, `${appeles} relais`));
+/* Lu sur de vrais joueurs d'une saison : un de chaque métier, trois du même, deux d'un même club. */
+const avants = [...new Map(soirs.flatMap(R => { const P = preparerAuxCartes(rouvrir(R)); return ['A', 'B'].flatMap(c => P[c].U.F.flat()); }).map(p => [getPlayerKey(p), p])).values()];
+const seuls = avants.filter((p, i) => avants.findIndex(q => q.t === p.t && q.s === p.s) === i), de = m => seuls.filter(p => metierDe(p) === m);
+const [R1, P1, T1] = ['recupere', 'passe', 'tire'].map(m => de(m)[0]), T = de('tire'), memeClub = p => avants.filter(q => q.t === p.t && q.s === p.s), club = memeClub(avants.find(p => memeClub(p).length > 2)), libre = () => true;
+exiger('un trio de trois métiers fait le relais, trois tireurs se nuisent, de vrais coéquipiers s\'entendent', lireLeTrio([R1, P1, T1]).sorte === 'relais' && appelDe([R1, P1, T1], R1, libre)[0] === P1 && appelDe([R1, P1, T1], P1, libre)[0] === T1
+  && !appelDe([R1, P1, T1], T1, libre) && doublonsDe([R1, P1, T1], T1) === 1 && lireLeTrio(T.slice(0, 3)).sorte === 'doublon' && doublonsDe(T.slice(0, 3), T[0]) === 3 && !appelDe(T.slice(0, 3), T[0], libre)
+  && lireLeTrio(club.slice(0, 3)).sorte === 'vrais' && appelDe(club.slice(0, 3), club[0], libre)[1] === 1 && lireLeTrio(club.slice(0, 3), false).sorte !== 'vrais', `${seuls.length} avants de clubs différents`);
 exiger('un passif part une fois par match au plus', !deux.length, dire(deux, `${partis} partis en ${matchs} matchs`));
 exiger('un passif qui part se lit dans le fil, avec celui qui l\'a', !muets.length, dire(muets, `${partis} lignes`));
 exiger('la même graine redonne le même match', !pareil.length, dire(pareil, `${soirs.length} soirs rejoués`));

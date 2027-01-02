@@ -76,14 +76,25 @@ console.log(`\n  Les pochettes selon le niveau des joueurs — ${PACKS} pochette
 /* 2. Les taux et le barème font 100 %. */
 exiger('les taux de joueur du métal et le barème de ses éditions font 100 %', Math.abs(NIVEAUX.reduce((a, N) => a + (METAL.niveaux[N.cle] || 0), 0) - 100) < 1e-9 && Math.abs(EDITIONS.reduce((a, e) => a + (METAL.cotes[e] || 0), 0) - 100) < 1e-9,
   `${NIVEAUX.map(N => METAL.niveaux[N.cle]).join(' / ')} · ${EDITIONS.map(e => METAL.cotes[e]).join(' / ')}`);
-exiger('deux pochettes, celles que le marché vend : le Bronze à trois joueurs, l\'Époque à un seul', Object.keys(PACKS_TOUS).join() === 'j:bronze,j:epoque' && PACKS_TOUS['j:bronze'].n === 3 && PACKS_TOUS['j:epoque'].n === 1);
+// Deux vendues, et deux sans jetons depuis le 1er janv. 2027 (JP, sur carte : « Les deux »).
+exiger('deux pochettes vendues et deux sans jetons : le Bronze, le gratuit et l\'échange à trois joueurs, l\'Époque à un seul', Object.keys(PACKS_TOUS).join() === 'j:bronze,j:gratuit,j:echange,j:epoque' && Object.values(PACKS_TOUS).map(x => x.n).join() === '3,3,3,1');
+{
+  // L'échange tend le niveau et le groupe de celui qu'on donne.
+  let courts = 0, faux = 0, n = 0;
+  for (const poste of ['F', 'D', 'G']) for (let niveau = 0; niveau < NIVEAUX.length; niveau++) for (let k = 0; k < 8; k++) {
+    const r = await tirer('j:echange', k, { params: { poste, niveau } }); n++;
+    if (r.cartes.length !== 3) courts++;
+    faux += r.cartes.filter(x => x.niveau !== niveau || groupeDuJoueur(x.p) !== poste).length;
+  }
+  exiger('l\'échange : trois joueurs, tous du niveau et du groupe du joueur donné', !courts && !faux, `${n} packs, ${courts} court(s), ${faux} joueur(s) à côté`);
+}
 
 /* 3. Une pochette est pure. */
 {
   const empreinte = r => r.cartes.map(x => `${getPlayerKey(x.p)}:${x.niveau}:${x.rar}:${x.num || ''}`).join('|');
   let impurs = 0;
   for (const cle of Object.keys(PACKS_TOUS)) for (let n = 0; n < 40; n++) if (empreinte(await tirer(cle, n)) !== empreinte(await tirer(cle, n))) impurs++;
-  exiger('une pochette est pure (la graine, la pochette, le numéro de l\'achat)', !impurs, `${impurs} impure(s) sur 80, tirées deux fois`);
+  exiger('une pochette est pure (la graine, la pochette, le numéro de l\'achat)', !impurs, `${impurs} impure(s) sur ${40 * Object.keys(PACKS_TOUS).length}, tirées deux fois`);
   exiger('un autre numéro d\'achat, une autre pochette', empreinte(await tirer('j:bronze', 3, { graine: 'g' })) !== empreinte(await tirer('j:bronze', 4, { graine: 'g' })));
 }
 
