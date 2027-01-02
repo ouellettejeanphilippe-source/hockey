@@ -14,6 +14,7 @@
  *
  *   le dé                     le duel au complet (1er janv. 2027) : deux visages, deux dés, deux totaux ; rien avant l'arrêt du dé
  *   le but                    sa carte prend le panneau, le filet s'allume, la vue va au filet ; toucher la glace passe (1er janv. 2027)
+ *   la punition               sa carte dit qui sort, pour combien de tours, et à combien on joue (1er janv. 2027)
  *   le tour adverse           chaque geste dit qui fait quoi et son compte, puis son dé décomposé
  *   les camps                 Tampa - Los Angeles 1997-98 : le visiteur cerné de tirets ; la rondelle à 11 px
  *   le tournoi                le hub dit l'enjeu et un rapport d'éclaireur ; le bilan, ton parcours en une phrase
@@ -119,12 +120,32 @@ async function ouvrir(scene, [saison, ta, tb] = ['1976-77', 'MTL', 'BOS']) {
       },
       /* Le but : le même tir, le tireur jette un 6 et le gardien un 1. */
       but: m => { SCENES.tir(m); const de = m.de, forces = [0.99, 0]; m.de = () => (forces.length ? forces.shift() : de()); },
+      /* La punition : ta pièce collée à un adversaire le frappe, sort un 1, et l'arbitre siffle. */
+      punition: m => {
+        if (m.tour !== 'A') T.iaTour(m);
+        const p = T.eqDe(m, 'A').pieces.find(x => x !== T.porteur(m)), x = T.eqDe(m, 'B').pieces.find(y => y !== T.porteur(m));
+        for (let r = 10; r < T.RANGS - 3; r++) for (let c = 2; c < T.COLS - 2; c++) {
+          if (!libre(m, r, c) || !libre(m, r - 1, c)) continue;
+          p.r = r; p.c = c; x.r = r - 1; x.c = c;
+          const de = m.de, forces = [0, 0.9, 0];
+          m.de = () => (forces.length ? forces.shift() : de());
+          window.__scene = { piece: p.role, nom: p.p.n }; return;
+        }
+        window.__scene = null;
+      },
+      /* La fin : le moteur joue jusqu'au dernier tour de la 1re période, ou du match, et c'est à toi de le finir. */
+      periode: m => { const dernier = m.toursParPeriode - 1; let g = 0; while (!(m.toursJoues.A >= dernier && m.toursJoues.B >= dernier && m.tour === 'A') && g++ < 4000) T.iaTour(m); window.__m = m; },
+      fin: m => { const dernier = m.toursParPeriode - 1; let g = 0; while (!m.fini && !(m.periode === m.periodes && m.toursJoues.A >= dernier && m.toursJoues.B >= dernier && m.tour === 'A') && g++ < 4000) T.iaTour(m); m.A.buts += 3; window.__m = m; },
+      perdu: m => { SCENES.fin(m); m.B.buts += 6; },
+      /* Le même tour, à égalité : la prolongation s'annonce. */
+      egalite: m => { SCENES.fin(m); m.A.buts = m.B.buts; },
       /* Le tour adverse : ton tour, prêt à finir ; on regarde ce que dit la ligne pendant le sien. */
       adverse: m => { if (m.tour !== 'A') T.iaTour(m); window.__scene = { ok: true }; },
       /* La feuille : le match joué jusqu'au bout, et un club à un lancer, une mise en échec, un revirement. */
       feuille: m => {
         let g = 0;
         while (!m.fini && g++ < 4000) T.iaTour(m);
+        window.__m = m;
         Object.assign(m.A, { tirs: 1, echecs: 1, revirements: 1 });
         window.__scene = { fini: m.fini };
       },
@@ -168,6 +189,30 @@ await capture('revue-2-feuille');
 const fautes = lf.chiffres.filter(t => /^[01] \S+s\b/.test(t) || /^(?:[2-9]|\d\d+) (?:but|passe|lancer|arrêt|revirement|mise|punition)\b(?!s)/.test(t));
 exiger('la feuille : sept stats côte à côte, et aux étoiles « 1 but », « 1 lancer » (le pluriel suit le nombre)', lf.rangs === 7 && lf.chiffres.length >= 3 && !fautes.length, fautes.length ? fautes.join(' · ') : lf.chiffres.slice(0, 4).join(' · '));
 exiger('la feuille : « Continuer » fait 44 px au moins', !!lf.bouton && Math.min(...lf.bouton) >= 44, lf.bouton ? `${lf.bouton[0]} × ${lf.bouton[1]} px` : 'introuvable');
+
+/* ---------- 4 bis. Le résumé raconte chaque but, et chaque joueur n'a qu'une rangée (JP, 2 janv. 2027, sur maquette) ---------- */
+for (const [width, height] of [[1366, 768], [844, 390], [360, 640], [390, 844]]) {
+  await page.setViewportSize({ width, height });
+  const lus = {};
+  for (const o of ['etoiles', 'joueurs']) {
+    await page.click(`#tableModal [data-onglet="${o}"]`);
+    await page.waitForTimeout(150);
+    if (width === 390 || width === 1366) await capture(`revue-2-${o}-${width}`);
+    lus[o] = await page.evaluate(o => {
+      const P = document.querySelector(`#mt-p-${o}`), m = window.__m, T = [...P.querySelectorAll('.tf-table')];
+      const coupe = [...P.querySelectorAll('b, small, em, h4, th, td')].filter(e => e.scrollWidth > e.clientWidth + 1).length + (P.scrollWidth > P.clientWidth + 1 ? 1 : 0);
+      if (o === 'etoiles') {
+        const buts = [...P.querySelectorAll('.tf-buts li')];
+        return { buts: buts.length, attendus: m.A.buts + m.B.buts, dernier: (buts.at(-1) || { querySelector: () => ({}) }).querySelector('em').textContent, final: `${m.A.buts} – ${m.B.buts}`, periodes: P.querySelectorAll('h5').length, visages: buts.every(b => b.querySelector('.t-visage')), coupe };
+      }
+      const rang = t => [...t.querySelectorAll('tbody tr')].map(x => [x.querySelector('th').textContent, ...[...x.querySelectorAll('td')].map(y => +y.textContent)]);
+      return { titres: T.map(t => t.querySelector('thead').innerText.replace(/\s+/g, ' ').trim()), buts: T.map(t => rang(t).reduce((n, x) => n + x[1], 0)), attendus: [m.A.buts, m.B.buts], rangs: T.map(t => rang(t).length), fiches: [m.A, m.B].map(e => [...e.fiches.values()].filter(f => f.buts || f.passes || f.echecs || f.vols).length), coupe };
+    }, o);
+  }
+  const { etoiles: e, joueurs: j } = lus;
+  exiger(`le résumé à ${width} × ${height} : chaque but, sa période, et le pointage finit au final`, e.buts > 0 && e.buts === e.attendus && e.dernier === e.final && e.periodes >= 3 && e.visages && !e.coupe, JSON.stringify(e));
+  exiger(`les joueurs à ${width} × ${height} : un tableau par club, ses quatre titres, chacun une fois`, j.titres.length === 2 && j.titres.every(t => t === 'Joueur Buts Passes Échecs Vols') && `${j.buts}` === `${j.attendus}` && `${j.rangs}` === `${j.fiches}` && !j.coupe, JSON.stringify(j));
+}
 
 /* ---------- 6. Le dé se décompose : « dé 4 + TI 5 = 9 contre dé 3 + AR 6 = 9 » ---------- */
 // Pendant un jet, [ce que le duel dit au lecteur d'écran, le mot qui suit] ; sinon les deux lignes sous la glace.
@@ -268,6 +313,54 @@ for (const [width, height] of [[390, 844], [360, 640], [844, 390], [1366, 768]])
   await page.waitForTimeout(60);
   const apres = await page.evaluate(() => ({ carte: !!document.querySelector('#tableModal .t-but-carte'), duel: !!document.querySelector('#tableModal .t-duel') }));
   exiger('toucher la glace devant un but passe tout de suite à la suite, et le duel du tir ne revient pas', !apres.carte && !apres.duel, JSON.stringify(apres));
+}
+await page.setViewportSize({ width: 390, height: 844 });
+
+/* ---------- 6 quater. Une punition dit qui, combien de temps, et à combien on joue (JP, 1er janv. 2027, sur maquette) ---------- */
+for (const [width, height] of [[390, 844], [360, 640], [844, 390], [1366, 768]]) {
+  await page.setViewportSize({ width, height });
+  await ouvrir('punition');
+  const s = await page.evaluate(() => window.__scene);
+  await page.click(`#tableModal .t-tuile[data-tuile="${s.piece}"]`);
+  await page.waitForTimeout(300);
+  await page.click('#tableModal [data-geste="echec"]');
+  await page.click('#tableModal .t-suite');
+  await page.waitForSelector('#tableModal .t-puni-carte', { timeout: 4000 }).catch(() => null);
+  await page.waitForTimeout(350);
+  const b = await page.evaluate(() => {
+    const q = x => document.querySelector(`#tableModal ${x}`), c = q('.t-puni-carte');
+    return c && { dit: c.innerText.replace(/\s+/g, ' '), pastille: (q('.tb-cachot') || {}).innerText || '', visage: !!c.querySelector('.t-visage'), tient: c.getBoundingClientRect().bottom <= innerHeight,
+      coupe: [...c.querySelectorAll('strong, b, small, em')].filter(e => e.scrollWidth > e.clientWidth + 1).length };
+  });
+  if (width === 390) await capture('revue-4d-punition');
+  const lu = b && b.dit.match(/^PUNITION (\d) tours? (\S+) au cachot Tu joues à 4 contre 5\. Un but contre toi le libère\.$/);
+  exiger(`une punition à ${width} × ${height} : la carte dit qui sort, le même compte que la pastille, et à combien on joue`,
+    !!lu && s.nom.endsWith(lu[2]) && b.pastille.includes(`${lu[2]} · ${lu[1]}`) && b.visage && b.tient && !b.coupe, JSON.stringify(b));
+}
+await page.setViewportSize({ width: 390, height: 844 });
+
+/* ---------- 6 quinquies. La fin d'une période se résume, la fin du match dit gagné ou perdu (JP, 2 janv. 2027, sur maquette) ---------- */
+const TAILLES = [[390, 844], [360, 640], [844, 390], [1366, 768]];
+for (const [scene, carte, tailles] of [['periode', '.t-periode-carte', TAILLES], ['egalite', '.t-periode-carte', [[360, 640]]], ['fin', '.t-fin-carte', TAILLES], ['perdu', '.t-fin-carte', [[390, 844]]]]) {
+  for (const [width, height] of tailles) {
+    await page.setViewportSize({ width, height });
+    await ouvrir(scene);
+    // Finir le tour, puis toucher la glace jusqu'à la carte : ce que fait un joueur pressé.
+    const b = await page.evaluate(async carte => {
+      const q = x => document.querySelector(`#tableModal ${x}`);
+      for (let i = 0; i < 300 && !q(carte); i++) { (q('.t-suite') || q('.t-finir'))?.click(); await new Promise(f => setTimeout(f, 50)); }
+      await new Promise(f => setTimeout(f, 300));
+      const c = q(carte), m = window.__m, suite = q('.t-resultat');
+      return c && { dit: c.innerText.replace(/\s+/g, ' ').trim(), buts: `${m.A.buts} – ${m.B.buts}`, tirs: [m.A.tirs, m.B.tirs], visage: !!c.querySelector('.t-visage'), gagne: m.A.buts > m.B.buts,
+        tient: (suite || c).getBoundingClientRect().bottom <= innerHeight, coupe: [...c.querySelectorAll('strong, b, small, em')].filter(e => e.scrollWidth > e.clientWidth + 1).length };
+    }, carte);
+    if (width === 390 || scene === 'egalite') await capture(`revue-4e-${scene}`);
+    const fini = carte === '.t-fin-carte';
+    const juste = b && (fini ? b.dit.startsWith(`${b.gagne ? 'Victoire' : 'Défaite'} ${b.buts} `) && b.gagne === (scene === 'fin') && b.dit.endsWith(`Lancers ${b.tirs[0]} à ${b.tirs[1]}`) && b.visage
+      : /^Fin de la \de période \d+ lancers \d+ \d+ mises en échec \d+ Ton meilleur : /.test(b.dit.replace('1re', '1e')) && b.dit.includes('prolongation') === (scene === 'egalite'));
+    exiger(`${fini ? 'la fin du match' : 'la fin d’une période'} (${scene}) à ${width} × ${height} : la carte dit ${fini ? 'gagné ou perdu, le pointage et le meilleur' : 'les lancers, les mises en échec et ton meilleur'}`,
+      !!juste && b.tient && !b.coupe, JSON.stringify(b));
+  }
 }
 await page.setViewportSize({ width: 390, height: 844 });
 
