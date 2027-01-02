@@ -49,7 +49,7 @@ import { momentDit, texteDuMode } from './passifs.js';
 import { jouerSon, sonsActifs } from './sons.js';
 import { ouvrirChoix } from './gerant.js';
 import { pointage, motDePeriode, onglets, comparer, etoiles, titreDeFin, bascule, porte } from './pointage.js';
-import { avecArticle, cap, deNom, nomCourt as nomDeFamille, ordF as ordP, phraseDeClubs } from './util.js';
+import { avecArticle, cap, deNom, nomCourt as nomDeFamille, ord, ordF as ordP, phraseDeClubs } from './util.js';
 
 const nomCourt = p => nomDeFamille(nomJoueur(p));
 
@@ -152,9 +152,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   let gestesVus = [];      // les gestes de la pièce choisie, calculés une fois par rendu (`gestesDe`) : la glace, la ligne et les boutons les lisent
   let perdusTexte = '';    // après un tour coupé : qui n'a pas joué, lu pendant le tour d'en face
   let flash = null;        // { r, c, texte, ton } — le verdict, là où il tombe
-  let eclat = null;        // la bannière d'un but : { eq, texte }
+  let butVu = null;        // le but qu'on regarde : { piece, passeur, jet, A, B, r, c, n } (`butHtml`)
   let minuteurFlash = 0;
-  let minuteurEclat = 0;
   /*
    * LA LIGNE DU DÉPLACEMENT (S44). JP : *ajouter « ligne » qui montre
    * déplacement*. Deux moments, un seul trait. `survol` est l'APERÇU : la
@@ -215,7 +214,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   /*
    * CE QUE L'ÉCRAN A MONTRÉ, PAS CE QUE LE MOTEUR SAIT DÉJÀ (S75). Le moteur
    * joue un geste d'un coup ; l'écran le raconte ensuite, le dé puis la
-   * rondelle. Le pointage, la bannière du but et le fil lisaient le MOTEUR :
+   * rondelle. Le pointage, le but et le fil lisaient le MOTEUR :
    * le but était au tableau pendant que le dé roulait encore et que la
    * rondelle n'avait pas quitté la palette. `vu` est ce qui a été montré :
    * le pointage monte quand la rondelle ARRIVE (là où éclate le verdict), le
@@ -492,7 +491,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     html += '<div class="t-pieces" aria-hidden="true"></div>';
     html += '<div class="t-rondelle-libre-jeton" hidden></div>';
     // Le dé et l'éclat du verdict vivent SUR la glace, posés sur la case du geste ; leurs mots, sous elle.
-    html += '<div class="t-de-glace" role="status" hidden></div>';
+    html += '<div class="t-de-glace t-de-lance" aria-hidden="true" hidden></div><div class="t-de-glace t-de-en-face" aria-hidden="true" hidden></div>';
+    html += '<div class="t-lumiere" aria-hidden="true" hidden></div>';   // la lumière rouge derrière le filet
     html += '<div class="t-flash" role="status" aria-live="polite" hidden></div>';
     // Le sifflet : sur le point de mise au jeu, le mot de l'arbitre (S74).
     html += '<div class="t-sifflet" role="status" aria-live="polite" hidden></div>';
@@ -721,7 +721,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // Sans transition, la nouvelle case doit être PRISE avant que le rendu suivant rende la transition : on force le calcul.
     if (coupe) void grille.offsetWidth;
 
-    // 4. Le dé, posé sur la case du geste, et le verdict qui suit.
+    // 4. Les deux dés, chacun à côté de celui qui le jette, et le verdict qui suit.
     /*
      * LES GESTES NE SONT PLUS SUR LA GLACE (1.0, oct.). JP : *popup le menu
      * sous le jeu en boutons emoji, pour pas être par-dessus le jeu*. La carte
@@ -731,49 +731,30 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      * (`dock`), en boutons emoji, tous dans le même ordre, chacun avec sa cote
      * ou sa raison.
      */
-    poserSurGlace(grille.querySelector('.t-de-glace'), deGlace, deGlaceHtml);
+    const des = butVu ? null : deGlace;
+    poserSurGlace(grille.querySelector('.t-de-lance'), des && { ...deGlace, ...deGlace.lance }, deGlaceHtml);
+    poserSurGlace(grille.querySelector('.t-de-en-face'), des && deGlace.enFace && { ...deGlace, ...deGlace.enFace, sien: true }, deGlaceHtml);
+    poserSurGlace(grille.querySelector('.t-lumiere'), butVu, siffletHtml);
     poserSurGlace(grille.querySelector('.t-flash'), flash, flashHtml);
     poserSurGlace(grille.querySelector('.t-sifflet'), coupDeSifflet, siffletHtml);
   }
 
   /*
-   * LE DÉ NE COUVRE PAS CE QU'IL VISE (S75). Il se pose au-dessus de la case
-   * du geste, donc sur les rangées d'au-dessus — et c'est souvent là qu'est
-   * la cible d'un duel : on frappait un ailier qu'on ne voyait plus. Quand la
-   * cible est dans les deux rangées d'au-dessus, à trois colonnes près (la
-   * largeur de la boîte), le dé se pose dessous — sauf tout en bas de la
-   * glace, où dessous n'existe pas.
+   * LES DEUX DÉS NE COUVRENT PERSONNE (JP, 1er janv. 2027, sur maquette). Le dé se posait au-dessus de la case du geste, donc sur le
+   * gardien qu'on visait, et celui d'en face ne se voyait pas. Chacun pose le sien sur une case libre à côté de lui : vers le centre
+   * de la glace d'abord, jamais sur une pièce ni sur l'autre dé. `places` : où les pièces sont à l'écran quand le dé tombe.
    */
-  const dessousDe = (ici, vise) => ici.r <= 1
-    || (!!vise && ici.r < RANGS - 2 && vise.r < ici.r && ici.r - vise.r <= 2 && Math.abs(vise.c - ici.c) <= 3);
-
-  /*
-   * LA BOÎTE NE SORT PAS DE LA GLACE, ET C'EST MESURÉ (S75). Trois ancrages
-   * choisis par la colonne (`bord-g` jusqu'à la deuxième, `bord-d` dès
-   * l'onzième) ne suffisaient pas : un dé de 170 px centré sur la dixième
-   * colonne sortait encore à droite et se faisait couper — le testeur l'a
-   * vu. On pose la boîte, on lit où le navigateur l'a mise, et on la ramène
-   * dans la glace (`--dx`) : c'est ce qui est DESSINÉ qui décide, comme pour
-   * la carte de commandes.
-   */
-  function garderDedans(el) {
-    const boite = el.firstElementChild;
-    if (!boite) return;
-    /*
-     * La LARGEUR DE MISE EN PAGE, pas le rectangle dessiné : l'animation
-     * d'entrée part à 60 % de sa taille (le verdict) ou à 90 % (le dé), donc
-     * le rectangle lu à l'insertion est trop petit — « AU FOND » sortait
-     * encore à gauche. Les trois boîtes sont CENTRÉES sur leur case : leurs
-     * bords se déduisent du centre de la case et de `offsetWidth`, que ni
-     * `transform` ni `scale` ne touchent.
-     */
-    const g = el.parentElement.getBoundingClientRect(), cel = el.getBoundingClientRect();
-    const w = boite.offsetWidth;
-    if (!w) return;
-    const cx = cel.left + cel.width / 2, marge = 3;
-    const gauche = cx - w / 2, droite = cx + w / 2;
-    const dx = gauche - marge < g.left ? g.left + marge - gauche : droite + marge > g.right ? g.right - marge - droite : 0;
-    el.style.setProperty('--dx', `${Math.round(dx)}px`);
+  const AUTOUR = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  function placeDuDe(ici, prises) {
+    const sens = ici.c < COLS / 2 ? 1 : -1;
+    const voisines = AUTOUR.map(([r, c]) => ({ r: ici.r + r, c: ici.c + c * sens })).filter(v => v.r >= 0 && v.r < RANGS && v.c >= 0 && v.c < COLS);
+    return voisines.find(v => !estFilet(v.r, v.c) && !prises.some(x => x.r === v.r && x.c === v.c)) || voisines[0];
+  }
+  const placesDesPieces = () => new Map(surLaGlace(m).map(x => [x, { r: x.r, c: x.c }]));
+  function poserLesDes(jet, cote, piece, ici, places) {
+    const prises = [...places.values(), ici], la = jet.contre && (places.get(jet.contre) || { r: jet.contre.r, c: jet.contre.c });   // le gardien n'est pas des cinq
+    const lance = placeDuDe(ici, prises);
+    deGlace = { jet, cote, piece, n: ++noJet, lance, enFace: la ? placeDuDe(la, [...prises, lance]) : null };
   }
 
   /* ======================================================================
@@ -787,9 +768,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      du moteur (BUT !, ARRÊT, REVIREMENT, VOLÉE !) éclate sur la case où la
      chose est arrivée : le filet pour un tir, la victime pour un contact.
 
-     Trois précautions. Le dé se pose AU-DESSUS de sa case, sauf en haut de
-     la glace où il se pose dessous (`dessous`) : sinon il sort du plateau.
-     Il n'intercepte aucun clic (`pointer-events: none`) — la case dessous
+     Deux précautions. Il n'intercepte aucun clic (`pointer-events: none`) — la case dessous
      reste jouable. Et il porte une clé (`data-cle`) : sans elle, deux jets
      de suite réutilisaient le même élément et l'animation ne repartait pas,
      donc le deuxième dé apparaissait déjà arrêté.
@@ -802,15 +781,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (!x) { el.dataset.cle = ''; el.innerHTML = ''; return; }
     el.style.setProperty('--tr', x.r);
     el.style.setProperty('--tc', x.c);
-    /*
-     * ON NE SORT JAMAIS DE LA GLACE. La rangée du haut n'a rien au-dessus
-     * d'elle : la boîte s'y pose dessous (ou là où la chose le demande,
-     * `x.dessous`). Sur les côtés, c'est la mesure qui décide (`garderDedans`).
-     */
-    el.classList.toggle('dessous', x.dessous ?? x.r <= 1);
     const cle = html(x, true);
     const neuf = el.dataset.cle !== cle;
-    if (neuf) { el.dataset.cle = cle; el.innerHTML = html(x); garderDedans(el); }
+    if (neuf) { el.dataset.cle = cle; el.innerHTML = html(x); }
   }
 
   /*
@@ -838,30 +811,6 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    */
   const parLesTotaux = j => gagneAuxTotaux(j.total, j.total2, j.rondelle);
   /*
-   * ET LE DÉ ADVERSE SE LIT DE TON CÔTÉ (S75b). Le jet de l'adversaire
-   * disait « WSH 6 contre toi 6 · Bataille · 1 d'en face : réussi », en
-   * vert : une mauvaise nouvelle pour toi, écrite et colorée comme une
-   * bonne. Son jet dit maintenant ce qu'IL fait — « il passe », « il
-   * rate » — et le naturel qui a tranché est « ton 1 » ou « son 6 » ; la
-   * couleur est la tienne : vert quand ça t'arrange, rouge sinon.
-   */
-  const REUSSITE_SIENNE = { tir: 'il marque', passe: 'il passe', fond: 'il passe', esquive: 'il passe', dejouer: 'il passe', echec: 'il frappe', vol: 'il te la prend', bataille: 'il gagne' };
-  function motDuJet(j, moi = true) {
-    const ok = moi ? (j.reussi ? 'réussi' : 'raté') : (j.reussi ? REUSSITE_SIENNE[j.quoi] || 'il réussit' : 'il rate');
-    const sien = moi ? 'naturel' : 'son';
-    const tien = moi ? 'd\'en face' : 'ton';
-    if (parLesTotaux(j) !== j.reussi) {
-      // Le naturel qui a tranché : celui qui lance d'abord, sinon celui d'en face.
-      if (j.de === 6 && j.reussi) return moi ? `6 naturel : ${ok}` : `${sien} 6 : ${ok}`;
-      if (j.de === 1 && !j.reussi) return moi ? `1 naturel : ${ok}` : `${sien} 1 : ${ok}`;
-      if (j.opp && j.de2 === 6 && !j.reussi) return moi ? `6 ${tien} : ${ok}` : `${tien} 6 : ${ok}`;
-      if (j.opp && j.de2 === 1 && j.reussi) return moi ? `1 ${tien} : ${ok}` : `${tien} 1 : ${ok}`;
-    }
-    // L'ÉGALITÉ DIT QUI LA GAGNE ET POURQUOI (la revue du 21 déc.) : la règle `gagneAuxTotaux` — à qui joue la rondelle, sinon à qui défend.
-    if (j.opp && j.total === j.total2) return `égalité, ${j.rondelle ? 'elle va à qui joue la rondelle' : 'elle va à qui défend'} : ${ok}`;
-    return ok;
-  }
-  /*
    * LE DÉ SE DÉCOMPOSE, DES DEUX CÔTÉS (la revue du 21 déc. 2026). « Toi 7
    * contre 11 » ne montrait qu'un total, jamais le dé d'en face : on ne
    * savait pas si l'on avait perdu au dé ou à la fiche. La ligne dit
@@ -881,19 +830,64 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const POINTS = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [0, 2], [2, 0], [2, 2]], 5: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]], 6: [[0, 0], [1, 0], [2, 0], [0, 2], [1, 2], [2, 2]] };
   const face = n => `<svg class="t-face" viewBox="0 0 3 3" aria-hidden="true">${POINTS[n].map(([x, y]) => `<circle cx="${x + 0.5}" cy="${y + 0.5}" r="0.32"/>`).join('')}</svg>`;
   const FACES = [0, 1, 2].map(() => [1, 2, 3, 4, 5, 6].map(face).join('')).join('');
+  // Le tambour porte TROIS fois les six faces : l'animation le fait défiler jusqu'à la bonne face du troisième bloc. Après une relance, le dé d'en face ne roule plus.
+  const tambour = (n, pose) => `<span class="t-dg-fenetre${pose ? ' pose' : ''}"><span class="t-dg-tambour" style="--face:${n - 1}">${FACES}</span></span>`;
+  const couleurDe = cote => (cote === 'A' ? vA : lB);
+  const autreCamp = cote => (cote === 'A' ? 'B' : 'A');
   function deGlaceHtml(d, cleSeule) {
     if (cleSeule) return `${d.n}`;
-    // Le tambour porte TROIS fois les six faces : l'animation le fait défiler jusqu'à la bonne face du troisième bloc.
-    const pourToi = d.cote === 'A' ? d.jet.reussi : !d.jet.reussi;
-    return `<span class="t-dg ${pourToi ? 'ok' : 'rate'}"><span class="t-dg-fenetre"><span class="t-dg-tambour" style="--face:${d.jet.de - 1}">${FACES}</span></span></span>`;
+    const j = d.jet, cote = d.sien ? autreCamp(d.cote) : d.cote;
+    return `<span class="t-dg" style="--pl:${couleurDe(cote)}">${tambour(d.sien ? j.de2 : j.de, d.sien && j.relance)}</span>`;
   }
-  /* Ce que le dé dit, en mots, dans la ligne sous la glace : qui contre qui, le geste, et le verdict. */
-  function motsDuDe(d) {
-    const passifs = [d.jet.passif, d.jet.contre].filter(Boolean).map(y => `${nomCourt(y.piece.p)}, « ${y.x.nom} » +2 · `).join('');   // un passif a joué (js/table.js) : son nom, devant
-    const j = d.jet, moi = d.cote === 'A';
-    const mots = j.mots || [], brut = j.brut || [];
-    const face = j.opp ? `contre ${moi ? '' : 'toi : '}${partDuDe(j.de2, j.mod2, mots[1], brut[1])}` : `· il faut ${j.rondelle ? j.total2 : j.total2 + 1}`;
-    return { passifs, calcul: `${moi ? 'Toi' : B.tag} : ${partDuDe(j.de, j.mod, mots[0], brut[0])} ${face}`, total: j.opp ? `${j.total} contre ${j.total2}` : `${j.total}, il faut ${j.rondelle ? j.total2 : j.total2 + 1}`, mot: `${MOT_JET[j.quoi] || 'Jet'}${j.relance ? ' relancé' : ''} · ${motDuJet(j, moi)}`, bon: moi ? j.reussi : !j.reussi };
+
+  /*
+   * LE DUEL SE MONTRE (JP, 1er janv. 2027, sur maquette : *Oui, comme sur l'image*) : les deux visages, les deux dés, ce que la fiche
+   * ajoute, les deux totaux ; puis ce qui arrive, en mots. La ligne disait « Toi : dé 3 + TI 4 + 2 = 9 contre dé 6 + AR 2 = 8 », et les
+   * tuiles « perdu » pendant que le dé roulait encore. Le duel prend leur place le temps du jet, et tait le résultat jusqu'à l'arrêt.
+   */
+  const AVANT_LE_DE = { tir: (n, c, j) => (j.devie ? `${n} tire, ${nomCourt(j.devie.p)} dévie` : `${n} tire`), passe: n => `${n} passe`, fond: n => `${n} l'envoie au fond`, esquive: n => `${n} esquive`,
+    echec: (n, c) => `${n} frappe ${c}`, vol: (n, c) => `${n} harponne ${c}`, dejouer: (n, c) => `${n} feinte ${c}`, bataille: n => `${n} se bat pour la rondelle` };
+  const APRES_LE_DE = {
+    tir: (n, c, j) => (!j.reussi ? (c ? `Arrêté par ${c}` : `${n} rate le filet désert`) : j.refuse ? 'But refusé' : `But ${deNom(j.devie ? nomCourt(j.devie.p) : n)} !`),
+    passe: (n, c, j) => (j.reussi ? 'Passe réussie' : 'Passe ratée'),
+    fond: (n, c, j) => (j.reussi ? 'Au fond' : 'Dégagement raté'),
+    esquive: (n, c, j) => (j.reussi ? `${n} passe` : 'Esquive ratée'),
+    echec: (n, c, j) => (j.issue === 'sol' ? `${c} est au sol` : j.issue === 'pousse' ? `${c} est poussé` : `${n} manque ${c}`),
+    vol: (n, c, j) => (j.reussi ? `${n} prend la rondelle` : `${n} manque ${c}`),
+    dejouer: (n, c, j) => (j.reussi ? `${n} déjoue ${c}` : 'Feinte ratée'),
+    bataille: (n, c, j) => `${n} ${j.reussi ? 'gagne' : 'perd'} la bataille`,
+  };
+  /* Pourquoi, quand les totaux ne le disent pas : un naturel les renverse, ou ils sont égaux. */
+  function pourquoi(j) {
+    if (parLesTotaux(j) !== j.reussi) {
+      if (j.de === 6 && j.reussi) return 'Un 6 gagne toujours.';
+      if (j.de === 1 && !j.reussi) return 'Un 1 perd toujours.';
+      if (j.opp && j.de2 === 6 && !j.reussi) return j.quoi === 'tir' ? 'Un 6 du gardien bloque toujours.' : 'Un 6 d\'en face gagne toujours.';
+      if (j.opp && j.de2 === 1 && j.reussi) return 'Un 1 d\'en face perd toujours.';
+    }
+    if (j.issue === 'pousse') return `${j.total === j.total2 ? 'Égalité : il' : 'Il'} recule d'une case.`;
+    if (j.opp && j.total === j.total2) return `Égalité : elle va à qui ${j.rondelle ? 'joue la rondelle' : 'défend'}.`;
+    return '';
+  }
+  function duelHtml(d) {
+    const j = d.jet, moi = d.cote === 'A', n = nomCourt(d.piece.p), c = j.contre ? nomCourt(j.contre.p) : '';
+    const mots = j.mots || [], brut = j.brut || [], bon = (j.reussi && !j.refuse) === moi, seuil = j.rondelle ? j.total2 : j.total2 + 1;
+    const plus = (mod, base, mot) => { const b = Number.isFinite(base) ? base : mod, x = mod - b; return `+${b} ${mot || ''}${x ? ` ${x > 0 ? '+' : '−'}${Math.abs(x)}` : ''}`; };
+    const camp = (x, cote, de, pose, ajout) => `<div class="t-duel-camp" style="--pl:${couleurDe(cote)}">${visage(x.p)}<b>${esc(nomCourt(x.p))}</b><small>${tambour(de, pose)}${esc(ajout)}</small></div>`;
+    const enFace = j.contre ? camp(j.contre, autreCamp(d.cote), j.de2, j.relance, plus(j.mod2, brut[1], mots[1]))
+      : `<div class="t-duel-camp seul"><b>${j.quoi === 'tir' ? 'Filet désert' : 'Personne'}</b><small>un seul dé</small></div>`;
+    const finit = attente && attente.coupe && !j.reussi, retour = j.quoi === 'tir' && c ? ', sauf s\'il laisse un retour' : '';
+    const cout = finit ? (!j.relance && A.relance ? `Sans ta relance, ton tour finit${retour}.` : `Ton tour finit${retour}.`) : attente ? '' : perdusTexte;
+    const passifs = [j.passif, j.passifFace].filter(Boolean).map(y => `${nomCourt(y.piece.p)}, «\u00a0${y.x.nom}\u00a0»\u00a0: +2.`).join(' ');   // un passif a joué (js/table.js)
+    const total = x => `<b class="roule"><span>?</span><span>${x}</span></b>`;
+    const dit = `${n} : ${partDuDe(j.de, j.mod, mots[0], brut[0])} ${j.opp ? `contre ${c} : ${partDuDe(j.de2, j.mod2, mots[1], brut[1])}` : `· il faut ${seuil}`}`;
+    return `<div class="t-duel" data-jet="${d.n}">
+        ${camp(d.piece, d.cote, j.de, false, plus(j.mod, brut[0], mots[0]))}
+        <div class="t-duel-totaux" role="img" aria-label="${esc(dit)}">${total(j.total)}<i>${j.opp ? 'contre' : 'il faut'}</i>${j.opp ? total(j.total2) : `<b>${seuil}</b>`}</div>
+        ${enFace}
+        <div class="t-duel-mot avant" aria-hidden="true"><b>${esc(AVANT_LE_DE[j.quoi](n, c, j))}</b><span>${cote({ a: j.mod, b: j.mod2, opp: j.opp, rondelle: j.rondelle, loin: j.loin, refuse: j.refuse, contact: j.quoi === 'echec' })} de chances. ${esc(passifs)}</span></div>
+        <div class="t-duel-mot apres ton-${bon ? 'chaud' : 'rouge'}" role="status" aria-live="polite"><b>${esc(APRES_LE_DE[j.quoi](n, c, j))}</b><span>${esc([pourquoi(j), passifs, cout].filter(Boolean).join(' '))}</span></div>
+      </div>`;
   }
 
   // L'éclat du verdict : un anneau à la couleur de ce qu'il vaut pour toi ; le mot est dans la ligne.
@@ -998,6 +992,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   const ROULE = 540;             // le dé de l'adversaire roule avant que la rondelle parte
   const SIFFLET_TIENT = 900;     // la glace figée, le mot de l'arbitre posé
   const SIFFLET_RESTE = 1200;    // le mot reste encore, le temps que tout le monde se replace
+  const BUT_TIENT = 2000;        // un but se regarde : la carte du buteur, le filet rouge ; toucher la glace passe à la suite
+  const BUT_MINIMUM = 1000;      // même quand on accélère, on voit qui a marqué
+  const APRES_BUT = 300;         // la glace a déjà tenu le temps du but : l'arbitre ne la fige pas une deuxième fois
   const REBOND = 150;
   const REMISE = 260;            // l'arbitre pose la rondelle au point, tout le monde se replace
   const voyage = n => Math.min(560, Math.max(170, n * PAS_RONDELLE));
@@ -1036,6 +1033,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const pas = [];
     // `attend` : un pas où rien ne glisse (le dé qui roule, la glace figée au sifflet) — l'accéléré peut le raccourcir.
     const pousser = (duree, faire, attend = false) => pas.push({ duree, faire, attend });
+    const but = (A.buts > vu.A || B.buts > vu.B) && m.dernierBut;
     // Le point de départ est ce que l'écran montre DÉJÀ : sans ça, le premier
     // rendu poserait tout à l'arrivée, et la lecture repartirait de là.
     if (etapes.length) pilotes.set('rondelle', { r: etapes[0].de.r, c: etapes[0].de.c, libre: rondelleLibreVue, tenue: !rondelleLibreVue });
@@ -1068,11 +1066,11 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     for (const e of etapes) {
       if (e.genre === 'mj') {
         if (impact < 0) impact = pas.length;
-        pousser(SIFFLET_TIENT, () => {
+        pousser(but ? APRES_BUT : SIFFLET_TIENT, () => {
           clearTimeout(minuteurSifflet);
           // LE MOT NE COUVRE PAS LES DEUX CENTRES (S75) : ils se font face sur les rangées collées au point ;
           // il se pose deux rangées plus loin, du côté qui s'éloigne du filet le plus proche.
-          coupDeSifflet = { r: e.point.r, c: e.point.c, mot: e.mot, ou: e.point.nom, n: ++noJet, dessous: e.point.r <= MI_GLACE };
+          coupDeSifflet = { r: e.point.r, c: e.point.c, mot: e.mot, ou: e.point.nom, n: ++noJet };
         }, true);
         // L'arbitre pose la rondelle au point, tout le monde se replace, le centre la gagne.
         pousser(REMISE, () => {
@@ -1126,15 +1124,24 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // et le pointage monte à ce moment-là, pas quand le moteur l'a décidé (S75).
     if (impact < 0) impact = pas.length;
     pas.splice(impact, 0, { duree: 0, faire: () => {
-      if (rattraper('but') && !regles) { ecrire($('.t-tete'), tete()); ecrire($('.t-sous'), sous() + banniere()); }
+      rattraper('but');
       if (flashAuBut) montrerFlash(flashAuBut);
     } });
-    const tImpact = pas.slice(0, impact).reduce((s, x) => s + x.duree, 0) / vitesse;
+    // UN BUT SE REGARDE (JP, 1er janv. 2027, sur maquette) : la glace tient, la vue va au filet, la carte prend le panneau ; puis la suite.
+    if (but) {
+      const filet = eqDe(m, but.piece.eq).but, lu = { ...but, A: A.buts, B: B.buts, r: filet, c: BUT_COL, n: ++noJet };
+      const montrer = x => () => { butVu = x; if (!x) deGlace = null; if (!regles) rendre(); };   // le duel d'un but est dans sa carte : il ne revient pas après
+      pas.splice(impact + 1, 0, { duree: BUT_TIENT, minimum: BUT_MINIMUM, attend: true, faire: montrer(lu) }, { duree: 0, faire: montrer(null) });
+    }
+    const tImpact = pas.slice(0, impact).reduce((s, x) => s + dureeDe(x), 0);
     fileLecture = pas;
-    finLecture = Date.now() + pas.reduce((s, x) => s + x.duree, 0) / vitesse;
+    finLecture = Date.now() + dureeQuiReste();
     enchainer();
     return tImpact;
   }
+
+  const dureeDe = x => Math.max(x.duree / vitesse, x.minimum || 0);
+  const dureeQuiReste = () => fileLecture.reduce((s, x) => s + dureeDe(x), 0);
 
   function enchainer() {
     minuteurLecture = 0;
@@ -1144,8 +1151,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     if (!pas) { pasCourant = null; lectureFinie(); return; }
     pas.faire();
     if (!regles && grilleFaite) majGlace();
-    pasCourant = { duree: pas.duree / vitesse, depart: Date.now(), attend: pas.attend };
-    minuteurLecture = setTimeout(enchainer, pas.duree / vitesse);
+    pasCourant = { duree: dureeDe(pas), depart: Date.now(), attend: pas.attend };
+    minuteurLecture = setTimeout(enchainer, dureeDe(pas));
   }
 
   /*
@@ -1161,7 +1168,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const ceLuiCi = pasCourant && pasCourant.attend ? reste / VITE : reste;
     clearTimeout(minuteurLecture);
     minuteurLecture = setTimeout(enchainer, ceLuiCi);
-    finLecture = Date.now() + ceLuiCi + fileLecture.reduce((s, x) => s + x.duree, 0) / vitesse;
+    finLecture = Date.now() + ceLuiCi + dureeQuiReste();
     return true;
   }
 
@@ -1182,8 +1189,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     lectureFinie();
   }
 
-  /** Un toucher pendant la lecture : accélérer d'abord, poser ensuite. */
+  /** Un toucher pendant la lecture : accélérer d'abord, poser ensuite. Devant un but, il passe à la suite, au même rythme. */
   function toucherLecture() {
+    if (butVu) { clearTimeout(minuteurLecture); finLecture = Date.now() + dureeQuiReste(); enchainer(); return; }
     if (!accelerer()) sauterLecture();
   }
 
@@ -1359,8 +1367,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   };
   // Deux noms au plus dans la ligne : au-delà, elle compte, et les tuiles rouges disent qui (la ligne tient sur deux lignes).
   // Avant le dé, une pièce ouverte ne compte pas (un geste la ferme de toute façon) ; après un raté, elle est perdue aussi.
-  const coutDuRate = (piece, rate = false) => {
-    const restent = enJeuSiRate(piece, rate);
+  const coutDuRate = piece => {
+    const restent = enJeuSiRate(piece);
     if (!restent.length) return 'Raté : ton tour finit (les autres ont joué).';
     return restent.length > 2 ? `Raté : ton tour finit, les ${restent.length} en rouge ne joueront pas.`
       : `Raté : ton tour finit, ${noms(restent)} ne ${restent.length > 1 ? 'joueront' : 'jouera'} pas.`;
@@ -1373,7 +1381,6 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   /* ---------- le dé ---------- */
 
-  const MOT_JET = { tir: 'Tir', passe: 'Passe', fond: 'Au fond', echec: 'Mise en échec', esquive: 'Esquive', vol: 'Harponnage', dejouer: 'Feinte', bataille: 'Bataille' };
 
   /*
    * LES ABSENTS DU TOURNOI (V38), au banc : qui est blessé (il rate ce match) et qui est mort (il a quitté le
@@ -1613,7 +1620,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // Hors lecture, l'écran rattrape le moteur (S75) ; pendant, il attend que la rondelle arrive.
     if (!enLecture()) rattraper();
     ecrire($('.t-tete'), tete());
-    ecrire($('.t-sous'), sous() + banniere());
+    ecrire($('.t-sous'), sous());
     if (feuille || pause) { ecrire($('.t-bas'), pageDuMatch()); return; }
     if (!grilleFaite) batirGlace();
     /*
@@ -1654,17 +1661,16 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
        les TUILES   tes cinq, comme à la porte du banc ; pendant leur tour,
                     les leurs. La tuile choisit la pièce.
        les GESTES   ceux de la pièce choisie, le sûr d'abord ; ou la décision
-                    d'un dé (la relance, accepter) ; ou la fin du match
+                    d'un dé (la relance, laisser faire) ; ou la fin du match
        le PIED      Trios (au début du tour), la fiche, Finir mon tour
      ====================================================================== */
-  const ETAT_MOT = { ajouer: 'à jouer', encours: 'en cours', joue: 'a joué', perdu: 'perdu', enjeu: 'en jeu', sol: 'au sol', rien: 'rien à jouer' };
+  const ETAT_MOT = { ajouer: 'à jouer', encours: 'en cours', joue: 'a joué', enjeu: 'en jeu', sol: 'au sol', rien: 'rien à jouer' };
 
   /* L'état d'une tuile : ce que la pièce peut encore faire ce tour-ci. */
-  function etatTuile(x, mien, enJeuIci, perdus) {
+  function etatTuile(x, mien, enJeuIci) {
     if (!mien) return x.fait ? 'joue' : (x === m.encours.actif || (dernier && dernier.piece === x)) ? 'encours' : 'ajouer';
     if (x.etourdi) return 'sol';
     if (x.fait) return 'joue';
-    if (perdus.includes(x)) return 'perdu';
     // Ouverte (JP, 21 déc. : *Elle reste ouverte*) : « en cours » tant qu'elle a un geste ; sans rien à jouer, elle a joué.
     if (m.encours.ouvertes.includes(x) && x !== sel) return aDesOptions(x) ? 'encours' : 'joue';
     if (x === sel) return 'encours';
@@ -1674,19 +1680,17 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
 
   function tuiles() {
     if (m.fini) return '';
-    const mien = !iaEnCours || !!attente;
+    const mien = !iaEnCours;
     const eq = eqDe(m, mien ? 'A' : 'B');
     // « En jeu » : la pièce choisie a un pari qui finirait le tour en ratant. Une case armée (la bataille, l'esquive)
     // ne lit que SON pari : une bataille perdue laisse la rondelle libre et le tour continue (la revue du 21 déc. :
     // « ton tour continue » sous quatre tuiles rouges).
     const parie = arme ? porteur(m) === sel && !arme.bataille : gestesVus.some(g => g.coupe);
     const enJeuIci = mien && sel && parie ? enJeuSiRate(sel) : [];
-    // « Perdu » : le dé vient de rater un geste qui finit le tour ; si tu acceptes, ils ne joueront pas.
-    const perdus = mien && attente && attente.coupe && !attente.jet.reussi ? enJeuSiRate(attente.piece, true) : [];
     const b = mien ? bA : pB, l = mien ? vA : lB;
     return `<div class="t-tuiles ${mien ? 'miennes' : 'siennes'}" role="group" aria-label="${mien ? 'Tes patineurs' : `Les patineurs ${esc(avecArticle('de', B.nom))}`}" style="--pf:${b.bg};--pi:${b.ink};--pl:${l}">${eq.pieces.map(x => {
-      const etat = etatTuile(x, mien, enJeuIci, perdus);
-      const touche = mien && aMoi() && !attente && !enLecture() && aDesOptions(x);
+      const etat = etatTuile(x, mien, enJeuIci);
+      const touche = mien && aMoi() && !enLecture() && aDesOptions(x);
       const quoi = `${nomCourt(x.p)}, ${ETAT_MOT[etat]}${x.hab2 ? `, ${HABILETES[x.hab2].nom} gagnée au tournoi` : ''}`;
       // V38 : l'habileté gagnée au tournoi se voit sur la tuile, une étoile d'or ; son nom est dans la fiche.
       const gagnee = x.hab2 ? `<em class="t-gagnee" aria-hidden="true">★</em>` : '';
@@ -1702,31 +1706,15 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     const total = vu.prolongation ? TOURS_PROLONGATION : m.toursParPeriode;
     const ici = Math.min(total, Math.min(vu.tours.A, vu.tours.B) + 1);
     if (coupDeSifflet) return [`🔔 ${coupDeSifflet.mot}`, `Mise au jeu ${coupDeSifflet.ou}`, 'or'];
-    /*
-     * LE TOUR ADVERSE PARLE (la revue du 21 déc. 2026) : il ne disait que
-     * « MANQUÉ » ou « VOLÉE ! ». Chaque geste de l'adversaire dit maintenant
-     * qui fait quoi à qui et le compte du dé — « Huselius frappe Murray : 9
-     * contre 6 » —, puis le dé décomposé ; la couleur reste celle du verdict.
-     */
+    // Un geste de l'adversaire sans dé : la ligne dit qui fait quoi (la revue du 21 déc. 2026) ; avec un dé, c'est le duel (`duelHtml`).
     if (iaEnCours && dernier && dernier.lignes && dernier.lignes.length) {
       // Les noms au court, comme sur les tuiles : « Stumpel », pas « Jozef Stumpel » (la ligne tient au téléphone).
       const parle = dernier.lignes.find(l => l.genre !== 'passif') || dernier.lignes[0];
-      const phrase = surLaGlace(m).reduce((t, x) => (x.p && x.p.n ? t.replaceAll(` ${deNom(x.p.n)}`, ` ${deNom(nomCourt(x.p))}`).replaceAll(x.p.n, nomCourt(x.p)) : t), parle.texte).replace(/\.$/, '');
-      const d = dernier.jet ? motsDuDe({ jet: dernier.jet, cote: 'B' }) : null;
-      const ton = flash ? flash.ton : d ? (d.bon ? 'chaud' : 'rouge') : '';
+      const phrase = surLaGlace(m).reduce((t, x) => (x.p && x.p.n ? t.replaceAll(` ${deNom(x.p.n)}`, ` ${deNom(nomCourt(x.p))}`).replaceAll(x.p.n, nomCourt(x.p)) : t), parle.texte);
       const suite = dernier.lignes.length > 1 ? texteDuFil(dernier.lignes[dernier.lignes.length - 1]) : '';
-      return [`${phrase}${d ? ` : ${d.total}` : '.'}`, perdusTexte || (d ? d.passifs + d.calcul : suite), ton];
+      return [phrase, perdusTexte || suite, flash ? flash.ton : ''];
     }
     if (flash) return [flash.texte, flash.ton === 'rouge' && perdusTexte ? perdusTexte : '', flash.ton];
-    if (deGlace) {
-      const d = motsDuDe(deGlace);
-      // Un 1 naturel perd à 7 contre 6 : la ligne dit pourquoi avant ce que ça coûte (la revue du 21 déc.).
-      const pourquoi = /naturel|[16] d'en face|son [16]|ton [16]|égalité/.test(motDuJet(deGlace.jet, deGlace.cote === 'A')) ? `${motDuJet(deGlace.jet, deGlace.cote === 'A').split(' : ')[0]}. ` : '';
-      const suite = attente && attente.coupe && !deGlace.jet.reussi
-        ? pourquoi + (attente.cote === 'A' && !deGlace.jet.relance && A.relance ? `${coutDuRate(attente.piece, true).replace('Raté : ', 'Accepter : ')} Ou ta relance.` : coutDuRate(attente.piece, true).replace('Raté : ', ''))
-        : d.mot;
-      return [`<span class="t-ligne-de">${esc(d.calcul)}</span>`, `<span class="t-ligne-de">${esc(d.passifs + suite)}</span>`, d.bon ? 'chaud' : 'rouge', true];
-    }
     if (m.fini) return vu.fini ? ['Match terminé', m.fusillade ? 'Aux tirs de barrage' : '', 'or'] : ['Le dernier jeu se joue…', 'Touche la glace pour accélérer', ''];
     if (!aMoi()) return [finDeTour ? `${finDeTour}.` : `${B.nom} joue son tour`, perdusTexte || 'Touche la glace pour accélérer', finDeTour && /Revirement/.test(finDeTour) ? 'rouge' : ''];
     if (!sel) {
@@ -1772,27 +1760,27 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       + `<span class="t-geste-nom">${g.qui && VERBE_COURT[g.geste] ? `<span class="t-verbe">${esc(g.nom.slice(0, -g.qui.length))}</span><span class="t-verbe-court">${VERBE_COURT[g.geste]} </span>${esc(g.qui)}` : esc(g.nom)}</span>${prix}${g.note ? `<span class="t-geste-note">${esc(g.note)}</span>` : ''}${issues}</button>`;
   }
 
-  /* La décision d'un jet : la relance d'équipe, ou accepter. Elle se révèle quand le dé s'arrête (feuille de style). */
+  /* La décision d'un jet : la relance d'équipe, ou laisser faire. Elle se révèle quand le dé s'arrête (feuille de style). */
   function de() {
     const j = attente.jet;
     const peutRelancer = !j.reussi && !j.relance && A.relance && attente.cote === 'A';
     return `<div class="t-de" data-jet="${deGlace ? deGlace.n : 0}">
         ${peutRelancer ? '<button type="button" class="t-relancer">🎲 Relance d\'équipe</button>' : ''}
-        <button type="button" class="t-suite t-evident">${peutRelancer ? 'Accepter' : 'Continuer'}</button>
+        <button type="button" class="t-suite t-evident">${peutRelancer ? 'Laisser faire' : 'Continuer'}</button>
       </div>`;
   }
 
   function panneau() {
-    const [haut, bas, ton, brut] = ligne();
-    const html = x => (brut ? x : esc(x));
-    const la = `<div class="t-ligne${ton ? ` ton-${ton}` : ''}${brut ? ' t-ligne-jet' : ''}" role="status" aria-live="polite"><b>${html(haut)}</b><span>${html(bas)}</span></div>`;
+    if (butVu) return [butHtml(butVu), ''];
+    if (deGlace && !coupDeSifflet && !vu.fini) return [duelHtml(deGlace), attente ? de() : ''];
+    const [haut, bas, ton] = ligne();
+    const la = `<div class="t-ligne${ton ? ` ton-${ton}` : ''}" role="status" aria-live="polite"><b>${esc(haut)}</b><span>${esc(bas)}</span></div>`;
     let milieu = '';
     if (m.fini) {
       milieu = vu.fini ? `${m.fusillade ? `<div class="t-barrage">${barrageHtml()}</div>${barrageMot()}` : ''}<div class="t-gestes"><button type="button" class="t-resultat t-evident">Voir le résultat</button></div>` : '';
       return [la, `${tuiles()}${milieu}`];
     }
-    if (attente) milieu = de();
-    else if (aMoi() && sel) {
+    if (aMoi() && sel) {
       const annuler = '<button type="button" class="t-annuler">Annuler</button>';
       if (arme) milieu = `<div class="t-gestes"><button type="button" class="t-geste pari" data-geste="arme"><span class="t-geste-nom">Patiner là</span><b>${cote(arme.duel)}</b></button>${annuler}</div>`;
       else if (cible) milieu = `<div class="t-gestes">${gestesVus.map((g, i) => (g.cible === cible ? boutonGeste(g, i) : '')).join('')}${annuler}</div>`;
@@ -1800,7 +1788,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       else milieu = `<div class="t-gestes">${gestesVus.map(boutonGeste).join('')}</div>`;
     }
     const mienEntame = aMoi() && (m.encours.activees > 0 || m.encours.mobiles.length > 0);
-    const pied = !aMoi() || attente ? '' : `<div class="t-pied">
+    const pied = !aMoi() ? '' : `<div class="t-pied">
         ${sel ? '<button type="button" class="t-reposer" aria-label="Reposer la pièce">✕</button>' : ''}
         ${peutChanger() ? '<button type="button" class="t-trios" title="Changer de trio : gratuit, une fois, au début de ton tour, pas l\'unité qui porte la rondelle">Trios</button>' : ''}
         <button type="button" class="t-volet-btn" aria-expanded="${volet ? 'true' : 'false'}">${sel ? 'Fiche' : 'Banc'}</button>
@@ -1822,9 +1810,9 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
   function cadrer() {
     const plat = $('.t-plateau'), g = $('.t-glace');
     if (!g || plat.hidden) return;
-    const loupe = window.innerWidth < 1000 && sel && aMoi() && !m.fini && enJeu(m, sel);
+    const loupe = window.innerWidth < 1000 && (butVu || (sel && aMoi() && !m.fini && enJeu(m, sel)));
     if (!loupe) { g.style.transform = ''; g.classList.remove('t-loupe'); return; }
-    const vise = [sel, ...(patinLibre(m, sel) ? deplacementsDe(m, sel) : []), ...gestesVus.filter(x => x.cible && dist(sel, x.cible) <= 1).map(x => x.cible)];
+    const vise = butVu ? [butVu] : [sel, ...(patinLibre(m, sel) ? deplacementsDe(m, sel) : []), ...gestesVus.filter(x => x.cible && dist(sel, x.cible) <= 1).map(x => x.cible)];
     const cMin = Math.min(...vise.map(x => x.c)), cMax = Math.max(...vise.map(x => x.c));
     const rMin = Math.min(...vise.map(x => x.r)), rMax = Math.max(...vise.map(x => x.r));
     const cell = g.offsetWidth / COLS, Wp = plat.clientWidth, Hp = plat.clientHeight;
@@ -1840,9 +1828,15 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     g.classList.add('t-loupe');
   }
 
-  /* La bannière d'un but : elle passe une seconde sur le tableau indicateur. */
-  const banniere = () => (eclat
-    ? `<div class="t-eclat t-eclat-${eclat.eq}">BUT ! <span>${esc(eclat.texte)}</span></div>` : '');
+  /* La carte d'un but, à la couleur du club qui marque : le buteur, son compte, qui l'a servi, les deux totaux, le pointage. */
+  function butHtml(b) {
+    const eq = eqDe(m, b.piece.eq), n = eq.fiches.get(b.piece.p).buts, j = b.jet;
+    const aide = b.passeur ? `sur une passe ${esc(deNom(nomCourt(b.passeur.p)))}` : 'sans aide';
+    const tir = !j.contre ? 'Dans un filet désert' : `${j.total} contre ${j.total2} devant ${esc(nomCourt(j.contre.p))}`;
+    const mene = b.A === b.B ? 'Égalité' : `${esc((b.A > b.B ? A : B).tag)} mène`;
+    return `<div class="t-but-carte de-${b.piece.eq}" role="status" aria-live="polite">${visage(b.piece.p)}<strong>BUT !</strong><em>${b.A} – ${b.B}<i>${mene}</i></em>
+        <b>${esc(nomCourt(b.piece.p))}</b><small>Son ${ord(n)} du match, ${aide}<br>${tir}</small></div>`;
+  }
 
   /* ---------- jouer un geste ---------- */
 
@@ -1858,7 +1852,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     // `coupe` : un raté peut finir le tour (`chanceQuiCoupe`) — la ligne nomme alors qui ne jouera pas.
     attente = { jet, cote, appliquer, ou, piece, coupe };
     arme = null;
-    deGlace = { jet, cote, r: ou.defaut.r, c: ou.defaut.c, n: ++noJet, dessous: dessousDe(ou.defaut, ou.cible) };
+    poserLesDes(jet, cote, piece, ou.defaut, placesDesPieces());
     flash = null;
     jouerSon('de');
     rendre();
@@ -1995,7 +1989,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * change pas d'un iota — c'est le même moteur, la même graine, le même
    * ordre. Seul le moment où on le regarde change.
    */
-  const PAUSE_DE = 780;     // un geste avec un dé : on lit le jet
+  const PAUSE_DE = 1300;    // un geste avec un dé : les dés roulent 540 ms, puis on lit le duel
   const PAUSE_SEC = 520;    // un geste sans dé : écran, bâton tendu
   const GARDE_IA = 80;      // le garde-fou d'un tour adverse : cinq activations de quelques gestes, les une-deux, les reprises
 
@@ -2029,6 +2023,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       // à lui, avec un garde-fou sur le tour entier (cinq pièces).
       if (m.fini || m.tour !== cote || garde++ >= GARDE_IA) { fin(); return; }
       const avant = m.fil.length;
+      const places = placesDesPieces();   // où ils sont à l'écran : le moteur va les déplacer
       const joue = iaGeste(m);
       if (!joue) {                          // l'activation a fini d'elle-même
         if (!m.fini && m.tour === cote) { minuteurIA = setTimeout(pas, 200); return; }
@@ -2041,7 +2036,8 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
       // Un patin avec esquive : le dé tombe là d'où il PART (S74) — la pièce y
       // est encore à l'écran, la lecture la fera patiner après le jet.
       const depart = joue.type === 'deplacer' && m.patin && m.patin.piece === joue.piece ? m.patin.de : joue.piece;
-      deGlace = joue.jet ? { jet: joue.jet, cote, r: depart.r, c: depart.c, n: ++noJet, dessous: dessousDe(depart, joue.cible) } : null;
+      if (joue.jet) poserLesDes(joue.jet, cote, joue.piece, places.get(joue.piece) || depart, places);
+      else deGlace = null;
       // Son dé roule aussi, et ses sons suivent le jet — le geste est déjà
       // joué, on le fait seulement entendre au rythme où on le lit.
       if (joue.jet) jouerSon('de');
@@ -2061,7 +2057,7 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
      */
     avancerIA = () => {
       if (enLecture()) {
-        presse = true;
+        if (!butVu) presse = true;
         toucherLecture();
         clearTimeout(minuteurIA);
         minuteurIA = setTimeout(pas, resteLecture() + 80);
@@ -2079,22 +2075,12 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
    * mais elle et le pointage lisaient le MOTEUR : le but était au tableau
    * pendant que le dé de l'adversaire roulait encore. Un seul rattrapage sert
    * les deux camps, appelé quand la rondelle arrive (le pointage, la
-   * bannière) et quand la lecture finit (tout le reste : le fil, la période,
-   * la fin du match). Rend vrai quand un but vient d'être montré.
+   * carte du but) et quand la lecture finit (tout le reste : le fil, la période,
+   * la fin du match).
    */
   function rattraper(quoi = 'tout') {
-    let but = false;
-    for (const [c, eq] of [['A', A], ['B', B]]) {
-      if (eq.buts > vu[c]) {
-        but = true;
-        eclat = { eq: c, texte: eq.nom };
-        clearTimeout(minuteurEclat);
-        minuteurEclat = setTimeout(() => { eclat = null; if (!regles) ecrire($('.t-sous'), sous() + banniere()); }, 1800);
-      }
-      vu[c] = eq.buts;
-    }
+    Object.assign(vu, { A: A.buts, B: B.buts });
     if (quoi === 'tout') Object.assign(vu, { fil: m.fil.length, fini: m.fini, periode: m.periode, prolongation: m.prolongation, tours: { ...m.toursJoues } });
-    return but;
   }
 
   /* ---------- les clics ---------- */
@@ -2267,14 +2253,14 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     while (!m.fini && garde++ < 4000) iaTour(m);
     /*
      * LES MINUTERIES MEURENT AVEC LE MATCH. La présence adverse, le verdict et
-     * la bannière d'un but se lisent sur des minuteries, et fermer ne les
+     * un but se lisent sur des minuteries, et fermer ne les
      * coupait pas : un match rouvert dans la foulée (« Un autre match » en
      * exhibition, ou le tournoi qui enchaîne) héritait d'un `rendre()` du
      * match d'AVANT, qui repeignait la glace neuve avec un match fini. Le
      * modale est partagé, donc les fermetures de l'un sont le décor de
      * l'autre.
      */
-    clearTimeout(minuteurIA); clearTimeout(minuteurFlash); clearTimeout(minuteurEclat); clearTimeout(minuteurTrace);
+    clearTimeout(minuteurIA); clearTimeout(minuteurFlash); clearTimeout(minuteurTrace);
     clearTimeout(minuteurLecture); clearTimeout(minuteurSifflet); fileLecture = []; minuteurLecture = 0;
     iaEnCours = false; avancerIA = null;
     modal.style.display = 'none';

@@ -78,9 +78,9 @@ for (const [nom, periodes] of [['Éclair', PERIODES_ECLAIR], ['Complet', PERIODE
 { // un club à qui il manque un homme (le tirage en retire un, échangé cette année-là) : sa case joue en « Rappel », et l'écran du tournoi plantait
   let T, rappels = 0;
   for (let n = 0; n < 6 && !rappels; n++) {
-    const clubs = clubsDe(n).map((c, i) => (i === 1 ? { ...c, roster: Object.assign([...c.roster], { 2: null }) } : c));
-    T = relireTournoi({ graine: `trou-${n}`, periodes: PERIODES_ECLAIR, jour: 1, ronde: 0, champion: null, matchs: { 'j0-0': 1, 'j0-1': 1, 'j0-2': 1 } }, clubs);
-    rappels = T ? T.journees[0].flatMap(mt => [mt.r.A, mt.r.B]).flatMap(f => [...f.marqueurs, ...f.physique]).filter(x => !x.p).length : 0;
+    const clubs = clubsDe(n).map((c, i) => (i === 1 ? { ...c, roster: { ...c.roster, 2: null } } : c));
+    T = relireTournoi({ graine: `trou-${n}`, periodes: PERIODES_ECLAIR, jour: 3, ronde: 0, champion: null, matchs: Object.fromEntries([0, 1, 2].flatMap(j => [0, 1, 2].map(k => [`j${j}-${k}`, 1]))) }, clubs);
+    rappels = T ? T.journees.slice(0, 3).flat().flatMap(mt => [mt.r.A, mt.r.B]).flatMap(f => [...f.marqueurs, ...f.physique]).filter(x => !x.p).length : 0;
   }
   exiger('un club à qui il manque un homme joue, et sa case vide n\'est pas un meneur', rappels > 0 && [...statsDuTournoi(T).keys()].every(Boolean), `${rappels} ligne(s) de feuille sans joueur`);
 }
