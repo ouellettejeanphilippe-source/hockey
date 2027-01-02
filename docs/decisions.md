@@ -12,6 +12,23 @@ Le même jour, JP : *Ajouter beaucoup d'animation et améliorer celles qui exist
 
 Le même jour encore, devant la vidéo de ces gestes : *Ça bouge aucunement naturellement, ça a des limites des membres, tout peut pas 360* ; et devant la première fente en squelette : *Mieux, mais certaines articulations font encore des trucs weirds*. Écarté : pencher et pousser une planche, poser un bras par-dessus, faire tourner le bâton dans la main. Tous les gestes se dessinent maintenant sur un seul squelette en trois dimensions (js/glace-squelette.js) : le geste dit où il veut ses mains et ses pieds, les jointures disent jusqu'où elles vont (`LIMITES`), chaque membre suit comme au bout d'un muscle. Le poke check avait son propre squelette, sans limites ; il est devenu un geste comme les autres. Le porteur, lui, entrait un peu en fente chaque fois que sa palette s'éloignait, et tout son corps pivotait avec elle : il reste sur sa planche. Les planches gardent le patin et la glisse. Mesuré : 47 gestes, gaucher et droitier, environ 6 200 images, aucune jointure hors limite (`check_squelette`) ; un dessin coûte 1,0 ms ici, contre 2,5 au premier jet.
 
+### Plus de packs, et un départ vraiment plus faible (1er janv. 2027)
+
+- **JP** : *J'aime tout ce qui force à utiliser les joueurs comme ressources principales et avoir un max de joueurs différents et ouverture de packs plus fréquentes* ; puis, sur carte, *Les deux* (un joueur contre un pack, et un pack gratuit). Et : *l'équipe de départ devrait être vraiment moins bonne, les premières runs*.
+- **Mesuré avant** : environ cinq packs et 32 joueurs par saison ; à la première run, le club partait vers le 24e rang sur 32.
+- **Fait** : un gratuit tous les dix matchs ; un joueur donné par soir contre trois de son niveau. Un arrivé attend cinq matchs avant d'être donné à son tour, sans quoi on rejouerait le même dé chaque soir. Le départ monte sur quatre runs : le club du fond, les vestiaires du bas, puis la ligue entière à la cinquième.
+- **Mesuré après** : environ 23 packs et 44 joueurs par saison. Neuf carrières : 32e, 29e, 24e et 22e au départ des runs 1 à 4 ; 68, 68, 84 et 88 points. Soixante-quatre premières runs : 77 points, les séries 14 fois, congédié 3 fois, aucune Coupe. Les bornes approuvées tiennent, aucune n'a bougé.
+- **Réparé en passant** : `mesure_carriere` mesurait encore l'ancien Rogue sans cartes ; il joue maintenant celui du menu (`BETA=0` : l'ancien).
+
+### Le relais : les passifs d'un trio s'aident ou se nuisent (1er janv. 2027)
+
+JP : *certains synergisent, mais d'autres se nuisent, genre quatre passeurs qui se cherchent et tirent pas, ou juste des tireurs, ou qq'un qui récupère la pucky* ; *pas juste les traits de base, mais aussi les passifs supplémentaires*. Trois façons proposées (le relais, le relais et les vrais trios, des duos écrits à la main) ; JP : *le relais et les vrais trios*.
+
+- **Une seule règle** : la chaîne récupère, passe, tire. Elle se lit sur l'effet, donc les légendes et les histoires comptent sans rien écrire de plus.
+- **Les vrais coéquipiers, chez toi seulement** : 24 trios adverses sur 24 sont de vrais trios. Donné aux deux clubs, le bonus armait l'adversaire à chaque match.
+- **Mesuré** : 480 matchs, 71,4 % de victoires sans aucun passif, 71,0 % avec. Au prototype le plus fort, un club de trois métiers fait partir 6,1 passifs par match, un club de doublons 2,0, pour deux points de victoires d'écart.
+- **Le juge a plus de matchs** : `check_passifs` passait de −3 à −12,5 points sur 96 matchs, du bruit ; il en joue 240, la borne (± 12) ne bouge pas.
+
 ### Un passif par joueur, à la place des adjoints (31 déc. 2026)
 
 JP : *Dans rogue, ajouter des passifs à chaque joueur*, *ça pourrait remplacer les adjoints genre*, *chaque catégorie de trait pourrait avoir une douzaine de passifs*, puis sur carte *Oui, choisis par sa vraie saison*, et *soit créatif avec les passifs, pis tu peux même chercher les joueurs par années, ce que les gens disaient ou ce qu'ils ont fait*.

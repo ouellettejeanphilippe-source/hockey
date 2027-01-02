@@ -150,10 +150,16 @@ export function suivreLeDeck(M, X) {
     return `<div class="pm-grande fam-${CARTES[j.cle].famille}">${visage(j.qui, X.mug)}<div><small>${esc(SITUATIONS_DU_MATCH[j.moment] ? SITUATIONS_DU_MATCH[j.moment].nom : '')} · ta carte</small><b>${esc(CARTES[j.cle].nom)}</b><span>${esc(dit)}</span></div><em class="${v ? v.ton : ''}">${mot}</em></div>`;
   };
   const deck = M[h].deck, I = IDEES[deck.idee], passifs = M.lignes.filter(l => l.passif);
+  /* Le relais : devant lui, les visages de ceux qui l'ont appelé, le premier d'abord. */
+  const relayeurs = l => {
+    const du = M[l.cote].passifsDuSoir, avant = [];
+    for (let p = l.passif.fiche.appele; p; p = du.find(x => x.p === p)?.appele) avant.unshift(visage(p, X.mug));
+    return avant.join('');
+  };
   /* Le passif qui vient de partir, le tien ou le leur, deux minutes à la place de l'idée : le visage de celui qui l'a, son nom, ce qu'il fait. */
   const passif = t => {
     const l = passifs.filter(x => x.t <= t + 1e-9 && t - x.t < 2).pop();
-    return l ? `<p class="ps-direct${l.cote === h ? '' : ' eux'}">${visage(l.passif.p, X.mug)}<span><b>${esc(l.passif.nom)}</b> ${esc(l.texte.replace(`${l.passif.nom} : `, ''))}</span></p>` : '';
+    return l ? `<p class="ps-direct${l.cote === h ? '' : ' eux'}">${relayeurs(l)}${visage(l.passif.p, X.mug)}<span><b>${esc(l.passif.nom)}</b> ${esc(l.texte.replace(`${l.passif.nom} : `, ''))}</span></p>` : '';
   };
   const pastille = (x, t, ici) => {
     const L = soir.filter(j => j.cle === x.cle && j.t <= t + 1e-9), parties = L.filter(j => !j.raison && !(j.v && j.fin <= t + 1e-9 && j.v.mot === 'Pas partie')), but = L.some(j => j.v && j.v.mot === 'BUT' && j.fin <= t + 1e-9);
@@ -182,7 +188,7 @@ export function suivreLeDeck(M, X) {
     lignes: () => M.lignes.flatMap((l, i) => {
       const e = { type: 'carte', instant: l.t, cote: l.cote, cle: `l${i}` };
       if (l.sorte === 'paire') { const c = l.arret.cartes, dit = x => (x.sorte === 'carte' ? `<b>${esc(x.nom)}</b>` : 'sans carte'); return c[h].sorte === 'carte' || c[autre(h)].sorte === 'carte' ? [{ ...e, cote: null, pause: c[h].sorte === 'carte' ? 900 : 0, html: `<b class="live-jeu-mot">🃏 ${esc(l.texte)}</b> Toi : ${dit(c[h])} · eux : ${dit(c[autre(h)])}. ${esc(l.arret.texte || '')}` }] : []; }
-      if (l.passif) return [{ ...e, passif: true, pause: 700, fort: !!l.but, html: `${visage(l.passif.p, X.mug)}<span><b>${esc(l.passif.nom)}</b><span>${esc(l.texte.replace(`${l.passif.nom} : `, ''))}</span></span>` }];
+      if (l.passif) return [{ ...e, passif: true, pause: 700, fort: !!l.but, html: `${relayeurs(l)}${visage(l.passif.p, X.mug)}<span><b>${esc(l.passif.nom)}</b><span>${esc(l.texte.replace(`${l.passif.nom} : `, ''))}</span></span>` }];
       return l.carte ? [{ ...e, pause: verdictDe(l, h) ? 1100 : 350, fort: !!l.but, html: `<b class="live-jeu-mot">🃏 ${esc(l.carte)}</b> ${l.but ? 'Le jeu de la carte a donné ce but.' : esc(l.texte)}` }] : [];
     }),
   };

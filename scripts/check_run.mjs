@@ -44,8 +44,8 @@ import { RUN, GALONS, MISSIONS, missionDuMoment, STATS, STATS_G, CLUB, LIGUEUR, 
   rangerAuMieux, garderLaCarte, prixDeLaPochette, nombreDeCartes, cartesDeLaRun, preparerAuxCartes, figer, ouvrirSeance, trouDuSoir, ouvrirLeBallottage, reclamer, offresVues, poserLAffiche, encercler, soirsAPoser, affichesLibres, choisirLeFilet, leurFilet, ecrireLaChance, etatDuFilet, estUnDuel, histoireDuJour, jouerLeMatch, conclure, continuer, pieceReglee, apresLesPortes, apresLeBilan, quitterLeMarche, lireLeQuart, acheterLaPochette, prixDe, signer, sortantsPour, masseApres, DESTIN, destinDuJour, dechirable, dechirer, echangeDuSiecle, faireLEchangeDuSiecle, finir, pointsDe } from '../js/run.js';
 import { CARTES } from '../js/combat.js';
 import { CAP, CASES_DE_BASE as CASES_RUN } from '../js/sim.js';
-import { jouerLaRun, DONNEES } from './lib/run_robot.mjs';
-import { creerLaRun } from '../js/run.js';
+import { jouerLaRun, DONNEES, soirsDuMalin, rouvrir } from './lib/run_robot.mjs';
+import { creerLaRun, gratuitsDe, ouvrirSansJetons, prendSaPlace, donnables, sejourDe } from '../js/run.js';
 import { PIECE_DU_COACH } from '../js/pieces.js';
 import { controleDuMeta } from '../js/rogue.js';
 import { collectionNeuve, paquetDeDepart, COLLECTION } from '../js/collection.js';
@@ -265,7 +265,9 @@ function jouer(relireA) {
       vu.pochettes[k] = (vu.pochettes[k] || 0) + 1;
       // Le Rogue : une de chaque sorte par quart. La bêta : sans limite, la pochette est mixte et son prix monte dans le quart.
       if (!BETA && vu.pochettes[k] > 1) faute('pochettes', k);
-      if (BETA) { const M = RUN.MIXTE[x], P = R.portes, du = Math.round(M.base * (1 + RUN.MIXTE.PAS * (vu.pochettes[k] - 1)));
+      // Sans jetons (1er janv. 2027) : trois joueurs au plus, aucune carte, rien à payer ; et le donné tient encore son contrat jusqu'à l'échange.
+      if (BETA && !RUN.MIXTE[x]) { const P = R.portes; if (P.prix || P.cartes || !P.joueurs.length || P.joueurs.length > 3 || (x === 'j:echange') !== !!P.donne) faute('pochettes', `${k} : ${P.prix} jetons, ${P.joueurs.length} joueur(s)`); }
+      else if (BETA) { const M = RUN.MIXTE[x], P = R.portes, du = Math.round(M.base * (1 + RUN.MIXTE.PAS * (vu.pochettes[k] - 1)));
         if (P.prix !== du || P.joueurs.length > M.joueurs || !(P.cartes || []).length || P.cartes.some(c => c.cle && c.niv < M.plancher)) faute('pochettes', `${k} : ${P.prix} jetons pour ${du}, ${P.joueurs.length} joueur(s), ${(P.cartes || []).length} carte(s)`); }
     } else if (m === 'bilan') {
       const Q = R.quart, ms = R.matchs.slice(Q.debut, Q.fin), pts = ms.reduce((a, y) => a + (y.gagne ? 2 : y.ot ? 1 : 0), 0);
@@ -470,6 +472,24 @@ exiger('le repêchage : trois pièces avant le premier tour, vingt-trois tours',
   exiger('le cartable de départ : un club modeste fournit dix-sept joueurs au plancher, six tours restent',
     !!club && club.rang <= RUN.DEPART.BANDE[1] && fournis.length === 17 && D.R.imposes.length === 17 && auPlancher && 23 - fournis.length === 6,
     club ? `${club.t} ${club.s} (rang ${Math.round(100 * club.rang)} %) : ${fournis.length} fournis${auPlancher ? ', tous au plancher' : ''}` : 'aucun club');
+}
+{
+  // Le départ monte d'une run à l'autre (JP, 1er janv. 2027 : *vraiment moins bonne, les premières runs*) : les vestiaires de la run 1 sont les plus pauvres, ceux de la run 5 sont libres.
+  const bouts = [1, 2, 3, 4, 5].map(numero => { const D = creerLaRun(DONNEES, { graine: 'v30:montee', coach: { cle: Object.keys(PIECE_DU_COACH)[0] }, depart: true, numero }); return [D.R.regles.vestiaires || 1, D.clubs.find(c => c.s === D.R.rep.club.s && c.t === D.R.rep.club.t)?.rang ?? 0]; });
+  exiger('le départ monte d\'une run à l\'autre : les vestiaires du repêchage, du bas de la ligue à la ligue entière', bouts.every(([max, rang], i) => rang <= max && (!i || max > bouts[i - 1][0])) && bouts[4][0] === 1, bouts.map(([m, r], i) => `run ${i + 1} : ${Math.round(100 * r)} % sous ${Math.round(100 * m)} %`).join(', '));
+}
+{
+  // Les deux packs sans jetons (JP, 1er janv. 2027) : un gratuit tous les dix matchs, un joueur donné par soir, et le donné ne se reprend pas.
+  const soirs = await soirsDuMalin(11, 12), S = rouvrir(soirs.at(-1)), R = S.R;
+  R.gratuits = 0;
+  const trois = (d, n) => S.clubs.flatMap(c => c.pool).filter(p => !R.vus.includes(getPersonKey(p)) && (!d || prendSaPlace(S, d, p))).slice(0, n), jetons = R.jetons;
+  const avantG = gratuitsDe(R), ouvert = ouvrirSansJetons(S, trois(null, 3)), apresG = gratuitsDe(R); apresLesPortes(S);
+  const d = donnables(S)[0], offerts = trois(d, 3), donne = ouvrirSansJetons(S, offerts, d), sortants = sortantsPour(S, offerts[0]), deux = ouvrirSansJetons(S, trois(d, 3), d), cle = getPlayerKey(d);
+  apresLesPortes(S);
+  const parti = !effectifDe(S).some(p => getPlayerKey(p) === cle), arrive = offerts.find(p => effectifDe(S).some(x => getPersonKey(x) === getPersonKey(p)));
+  exiger('le pack gratuit : un tous les dix matchs, sans jeton, et il ne s\'ouvre qu\'une fois', avantG === 1 && ouvert && apresG === 0, `au match ${R.matchs.length} : ${avantG} à ouvrir, puis ${apresG}`);
+  exiger('un joueur contre un pack : lui seul sort, il ne revient pas, un seul par soir, et son remplaçant attend cinq matchs', donne && !deux && sortants.length === 1 && sortants[0] === d && parti && !!arrive && !donnables(S).length && sejourDe(S, effectifDe(S).find(x => getPersonKey(x) === getPersonKey(arrive))) === RUN.SEJOUR && masseDe(S) <= R.plafond && R.jetons === jetons,
+    `${d.n} donné, ${arrive ? arrive.n : 'personne'} à sa place, ${R.jetons} jetons avant et après`);
 }
 exiger('le repêchage tient ses cases et son plafond', ok('repechage'), dit('repechage') || 'vingt-trois joueurs, personne deux fois');
 exiger('au départ, chaque patineur habillé joue à sa position', ok('positions'), dit('positions') || 'dix-huit cases, aucune hors position');

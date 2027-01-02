@@ -39,6 +39,9 @@ const NUMEROS = [['/99', 78], ['/25', 16], ['/10', 5], ['1 de 1', 1]];
  */
 export const PACKS_TOUS = {
   'j:bronze': { nom: 'Pack Bronze', ico: '🥉', n: 3 },
+  'j:gratuit': { nom: 'Pack gratuit', ico: '📦', n: 3 },
+  // Un joueur contre un pack : trois joueurs de son niveau et de son groupe (`params.niveau`, `params.poste`).
+  'j:echange': { nom: 'Pack échange', ico: '🔁', n: 3, poste: true },
   'j:epoque': { nom: 'Pack Époque', ico: '📼', n: 1, niveaux: { pilier: 85, etoile: 13, phenomene: 2 }, epoque: true, poste: true },
 };
 const DECENNIES = [1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020];
@@ -102,7 +105,8 @@ export async function tirerJoueursDuPack(cle, { graine, n, params = {}, saisons:
   // LE POSTE : seulement des joueurs de ce groupe ; sans lui, tous.
   const poste = P.poste && POSTES.includes(reglage.poste) ? reglage.poste : null;
   if (P.poste) reglage.poste = poste;
-  const taux = niveauxDuPack(cle), permis = NIVEAUX.map((N, k) => k).filter(k => taux[NIVEAUX[k].cle] > 0), essais = Math.min(ESSAIS_NIVEAU, saisons.length);
+  // Le niveau demandé ; sans joueur libre, celui d'en dessous (un poids qui ne se tire pas).
+  const taux = params.niveau == null ? niveauxDuPack(cle) : Object.fromEntries(NIVEAUX.map((N, k) => [N.cle, k === params.niveau ? 100 : k < params.niveau ? 1e-9 : 0])), permis = NIVEAUX.map((N, k) => k).filter(k => taux[NIVEAUX[k].cle] > 0), essais = Math.min(ESSAIS_NIVEAU, saisons.length);
   const out = [], dispo = p => p && libre(p) && !out.some(x => getPersonKey(x.p) === getPersonKey(p));
   for (let c = 0; c < P.n && saisons.length; c++) {
     const voulu = tirerNiveau(taux, graine, cle, n, c);
