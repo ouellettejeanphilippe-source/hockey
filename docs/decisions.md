@@ -1,5 +1,17 @@
 # Décisions et règles fermes — l'historique complet
 
+### La Défense sans les points, et l'OV jugé sur les joueurs qui changent de club (2 janv. 2027)
+
+JP, devant Joe Cirella 1983-84 : *-43 mais def haute?* Sa Défense disait 79. Elle prend le meilleur de deux rôles, et le « deux sens » comptait ses 44 points, puis un temps de glace qui, avant 1997, est estimé à partir des points. Avant 1997, 70 des 275 défenseurs au pire +/- avaient 75 ou plus en Défense. Sur carte : « Oui, corrige-la ». La cote Défense (`defVue`, js/ratings.js) ne lit plus ni l'un ni l'autre : Cirella 71, et aucun de ces 275 à 75. Les badges et les profils ne bougent pas. Lien avec les vrais buts contre, chez les défenseurs : 0,47 à 0,55, et 0,30 à 0,37 la saison d'après.
+
+Puis JP : *Recheck dont tes modèles mathématiques pour assurer qu'ils prédisent bien l'impact d'un joueur*. Un OV jugé sur les résultats de son propre club se félicite du +/-, qui suit le club. Le test neuf regarde 1354 clubs-saisons, leurs joueurs cotés sur la saison d'avant, et ce que le club gagne ou perd quand ils changent :
+
+- le +/- était surévalué (t = −2,2 chez les avants, −2,5 chez les défenseurs), le temps de glace (4,3 et 4,6) et le tir des défenseurs (2,1) sous-évalués ;
+- la Défense corrigée avec les anciens poids prédisait un peu moins bien ces changements (−0,8 %), et Coffey 1989-90, 103 points, tombait de 89 à 75 ;
+- avec les poids neufs (+/- 15 à 10 %, minutes 3 à 8 et 10 %, tir d'un défenseur 11 à 17 %), +0,6 % d'erreur en moins que l'OV d'avant (0,0 à 1,1), le biais du +/- n'est plus visible (−1,0 et −1,4), Coffey 81.
+
+Le temps de glace reste sous-évalué même à 20 % : une partie dit la profondeur du club (ses rappelés jouent peu), pas le joueur. On s'arrête à 10. **La limite** : l'OV explique environ 11 % de ce qu'un changement d'effectif change au résultat ; le reste, c'est le hasard, l'entraîneur, les blessures et l'âge.
+
 ### La feuille d'un match de Sur table le raconte (2 janv. 2027)
 
 JP, sur maquette : *Oui, comme sur l'image*. L'onglet Étoiles était vide aux deux tiers et rien ne disait qui avait marqué quand ; Joueurs nommait deux fois les mêmes gens, sous des colonnes sans titre. Étoiles devient Résumé : les trois étoiles, puis chaque but par période, à la couleur du club, avec qui l'a servi et le pointage. Le moteur les garde dans une liste (`m.lesButs`), l'écran ne relit pas le texte du fil. Joueurs devient un seul tableau par club, à quatre titres, aussi à la pause.

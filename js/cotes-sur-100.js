@@ -261,9 +261,9 @@ export function brutesDuClub(lu, tous, tag = null, an = null) {
  */
 export const CALIBRE = {
   // remesuré le 20 déc. 2026 : les arrivés tard au banc (`PART_DU_CLUB`, js/sim.js) changent les alignements de 957 clubs-saisons
-  // l'ATT, la DEF et le GAR, l'OV des avants, des défenseurs et du partant, mesurés le 31 déc. 2026
-  att: [78.4, 3.68], def: [78.11, 4.602], gar: [78.67, 9.969], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
-  ov: [0, 0.838],
+  // l'ATT, la DEF et le GAR, l'OV des avants, des défenseurs et du partant, mesurés le 2 janv. 2027
+  att: [78.25, 3.452], def: [78.03, 4.251], gar: [78.67, 9.969], vit: [10.26, 0.956], rob: [10.14, 1.727], ppJoueurs: [13.58, 1.033], pk: [13.85, 1.913],   // le PP et le PK des unités de joueurs, 21 déc. 2026
+  ov: [0, 0.821],
 };
 /*
  * L'OV D'UN CLUB VIENT DE L'OV DE SES JOUEURS (JP, 31 déc. 2026 : *Les Canes de l'an passé étaient vraiment solides* ; sur carte :
