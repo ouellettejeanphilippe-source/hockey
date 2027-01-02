@@ -52,16 +52,24 @@ const voisin = (barre, sens) => {
   const liste = ongletsDe(barre), i = actif(liste);
   return i < 0 ? null : liste[i + sens] || null;
 };
+/* D'un joueur à l'autre (JP, 2 janv. 2027 : *pouvoir swipe entre les joueurs*) : sa fiche et son détail portent deux boutons
+   `data-voisin` ; le balayage touche celui de son côté. */
+function joueurVoisin(cible, sens) {
+  const ou = cible.closest('#hockeyCardModal, .rn-milieu'), b = ou && ou.querySelector(`[data-voisin="${sens}"]`);
+  return b && visible(b) ? b : null;
+}
 /* L'onglet où mène un balayage : dans la barre la plus basse (le niveau le plus fin), sinon la section voisine — jamais
    depuis une fenêtre posée par-dessus. */
 function destination(cible, sens) {
+  const joueur = joueurVoisin(cible, sens);
+  if (joueur) return joueur;
   const { barres, fenetre } = barresPres(cible);
   const ici = barres.length ? voisin(barres[barres.length - 1], sens) : null;
   if (ici) return ici;
   const nav = document.getElementById('navbar');
   return !fenetre && nav && visible(nav) ? voisin(nav, sens) : null;
 }
-const nomDe = b => ((b.querySelector('.navtab-lbl') || b).textContent || '').trim();
+const nomDe = b => b.dataset.nom || ((b.querySelector('.navtab-lbl') || b).textContent || '').trim();
 
 /* L'indice sous le doigt : le nom de l'onglet où l'on va, qui sort du bord avec le geste et se remplit au seuil. */
 function montrerIndice(geste, dx) {

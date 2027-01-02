@@ -21,6 +21,7 @@ import { passifDe, texteDuMode } from './passifs.js';
 import { adresseDe } from './passifs-histoires.js';
 import { LEGENDES, legendesDe } from './cartable.js';
 import { cartonDe, imprimeDe, destinationFor, identiteTag, mesure, rareteJoueur, sectionMods, signPlayer, slotShort, traitsAEdition, varsEquipe, lesCotes } from './repechage.js';
+import { glisserDedans } from './mouvement.js';
 import { $, G, capLeft, chiffreCle, closeModal, displayStats, formatName, ico, isPicked, maxForPick, openModal, ouvrirModale, positionLabel, realTag, slotsLeft, traitTags, zoneEcart, zoneTag, coachTag } from './game.js';
 
 /* =====================================================================
@@ -621,6 +622,32 @@ export function showPlayerModal(p, opts = {}) {
   brancherRetournement(carte);
   modal.classList.toggle('au-dessus', apercu || !!opts.auDessus);
   ouvrirModale(modal);
+  brancherVoisins(modal, carte, opts.voisins);
+}
+/*
+ * D'UN JOUEUR À L'AUTRE SANS FERMER (JP, 2 janv. 2027 : *pouvoir swipe entre les joueurs*). `voisins` : { rang, total, avant,
+ * apres } où `avant` et `apres` sont { nom, ouvrir }. Deux flèches à la tête de la fiche, que le doigt balaie (js/glisser.js).
+ * La fiche d'après garde la face et la taille qu'on lisait, pour comparer deux dos.
+ */
+function brancherVoisins(modal, carte, voisins) {
+  if (voisins) $('ficheSous').textContent += ` · ${voisins.rang} de ${voisins.total}`;
+  for (const b of modal.querySelectorAll('.fiche-voisin')) {
+    const sens = Number(b.dataset.voisin), v = voisins && (sens < 0 ? voisins.avant : voisins.apres);
+    b.hidden = !v;
+    if (!v) continue;
+    b.dataset.nom = v.nom;
+    b.setAttribute('aria-label', `${sens < 0 ? 'Joueur précédent' : 'Joueur suivant'} : ${v.nom}`);
+    b.onclick = () => {
+      const grande = carte.classList.contains('grande'), verso = carte.classList.contains('au-verso');
+      v.ouvrir();
+      const neuve = $('hockeyCardBody').querySelector('.fiche-carte');
+      neuve.classList.toggle('grande', grande);
+      if (verso) montrerFace(neuve, true);
+      b.focus({ preventScroll: true });
+      $('hockeyCardBody').scrollTop = 0;
+      glisserDedans(neuve.parentElement, sens);
+    };
+  }
 }
 
 /*

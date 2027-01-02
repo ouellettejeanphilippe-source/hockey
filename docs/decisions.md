@@ -15,6 +15,9 @@ JP, sur maquette : *Oui, comme sur l'image*. Le panneau disait « Punition, mise
 ### Un match entre rivaux brasse plus (2 janv. 2027)
 
 `check_glace_rivaux` a rougi sur main après le gardien à 32 % : 1,098 fois les mises en échec d'un match ordinaire, pour 1,1 exigé. Rejoué sur 54 matchs, 1,15 avant ce changement et 1,26 après : le gardien n'y est pour rien, c'est le hasard de 18 matchs autour d'un effet d'environ 20 %, trop près de la borne. JP, sur carte : « Brasser plus les matchs rivaux » (l'autre choix : 54 matchs au test, quatre minutes de plus). `CHALEUR.frappe` passe de 1,8 à 2,6 : 1,33 sur 54 matchs. À 3,2, rien de plus (1,32). Le test n'a pas bougé.
+### D'un joueur à l'autre du doigt, et sa couleur à l'Alignement (2 janv. 2027)
+
+JP : *Dans alignement, pouvoir swipe entre les joueurs, et avoir légère couleur de l'équipe du joueur pour briser monotone*. Il fallait fermer une fiche pour ouvrir la suivante, et vingt-trois tuiles grises se suivaient. Le balayage est celui des onglets (js/glisser.js) : il touche la flèche de son côté, qui sert aussi à la souris et à la manette. La teinte est celle des Lignes du 82-0 : 55 % du fond du club sous le visage, rien à droite, où se lisent les points. Mesuré sur tous les clubs et six époques : le rouge des avertissements garde 4,55 pour 1 au pire.
 
 ### Le gardien de Sur glace pèse environ 32 % d'un match (2 janv. 2027)
 

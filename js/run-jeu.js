@@ -56,7 +56,7 @@ import { jeuDuCartable, garderLeJeu } from './cartable.js';
 import {
   sceneAttente, sceneHorsReseau, sceneDepart, sceneRepechage, sceneBureau, sceneDuSoir, sceneResultat, choixDeSignature, sceneSignature,
   scenePieceGagnee, sceneBilan, sceneMarche, sceneEtal, sceneDon, sceneBallottage, sceneHistoire, sceneFin, scenePause, afficheDuDirect, duelsDuSoirHtml, ficheDuJoueur, nomQuiOuvre, sceneClubVu, sceneMatchVu, sceneClub, sceneSolde, tuilesDe, listeDeLAlbum,
-  scenePlan, sceneOuverture, ceQuiSort, sceneFinir, leClub,
+  voisinsDe, scenePlan, sceneOuverture, ceQuiSort, sceneFinir, leClub,
 } from './run-scenes.js';
 
 /*
@@ -803,7 +803,25 @@ async function finirEnSautant() {
  * UN NOM OUVRE SA FICHE (JP, 25 nov. 2026) : celle du jeu, par-dessus la scène — et par-dessus le direct, dont les noms
  * vivent hors de la scène (un écouteur sur la page les entend, le temps que le Rogue est ouvert).
  */
-function ouvrirLaFiche(cle) { const f = S && ficheDuJoueur(S, cle); if (f) showPlayerModal(f.p, { passif: '', ...f.opts }); }
+function ouvrirLaFiche(cle) {
+  const f = S && ficheDuJoueur(S, cle);
+  if (!f) return;
+  const lignes = V.onglet === 'alignement' && (V.segA || 'lignes') === 'lignes';
+  if (lignes) lireLOrdre();
+  const v = lignes && V.vise == null && voisinsDe(S, V, cle), vers = x => ({ nom: x.nom, ouvrir: () => { ouvrirLaFiche(x.cle); suivreLaFiche(x.cle); } });
+  showPlayerModal(f.p, { passif: '', ...f.opts, voisins: v ? { ...v, avant: vers(v.avant), apres: vers(v.apres) } : null });
+}
+/* L'ordre des joueurs à l'écran, l'Effectif trié compris ; le détail du téléphone, qui cache la liste, garde le dernier lu. */
+function lireLOrdre() {
+  const vus = [...plan.querySelectorAll('.rn-vers-fiche')].map(b => b.dataset.v);
+  if (vus.length) V.ordre = vus;
+}
+/* Sous la fiche, l'Alignement suit : la fermer ramène au joueur qu'on vient de lire. Un joueur tenu reste tenu. */
+function suivreLaFiche(cle) {
+  if (V.tenu != null) return;
+  Object.assign(V, { observe: cle, bouge: null, recaler: true });
+  rendre();
+}
 const nomDuDirect = e => { const b = e.target.closest('#liveModal [data-a="fiche"]'); if (b) geste('fiche', b.dataset.v); };
 
 /* ---------- les histoires, la fin ---------- */
@@ -980,7 +998,16 @@ const GESTES = {
   },
   apport: v => { Object.assign(V, { segA: 'banc', piecePlan: v, ficheBanc: V.largeur === 'etroit', detailBureau: V.largeur === 'etroit' }); },
   'vers-paquet': () => { Object.assign(V, { onglet: 'alignement', segA: 'paquet', vue: null, carte: null }); },
-  'detail-bureau': () => { V.detailBureau = true; V.recaler = true; },
+  'detail-bureau': () => { lireLOrdre(); V.detailBureau = true; V.recaler = true; },
+  // Le détail passe au joueur d'à côté ; si on en tenait un, c'est lui qu'on tient.
+  voisin: v => {
+    const [sens, ...k] = v.split(' '), cle = k.join(' '), i = Object.keys(S.roster).find(n => S.roster[n] && getPlayerKey(S.roster[n]) === cle);
+    if (i == null) return;
+    Object.assign(V, { observe: cle, tenu: V.tenu != null && effectifDe(S).includes(S.roster[i]) ? Number(i) : null, refus: null, bouge: null, ranger: false, recaler: true });
+    rendre();
+    entrerEnScene(plan, Number(sens));
+    return false;
+  },
   'fermer-detail': () => { V.detailBureau = false; V.retourBureau = 'liste'; },
   'seg-l': v => { V.segL = v; V.detailBureau = false; },
   'comparer-club': v => { V.adversaire = Number(v); V.detailBureau = false; V.recaler = true; },

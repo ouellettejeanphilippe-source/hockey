@@ -34,7 +34,7 @@ import { lignesDeLaPiece, motsDeStats } from './impact.js';
 import { cartonDe, imprimeDe, varsEquipe } from './repechage.js';
 import { carteHtml, carteDePiece, pochetteHtml, dosDeJeu, dosDeCarton, serieDe, photoAction, photoCouchee, cadrePhoto, cadrePhotoCouchee } from './cartes.js';
 import { troisEtoiles } from './entracte.js';
-import { getTeamBand, getTeamLogoHtml, couleurVive } from './logos.js';
+import { getTeamBand, getTeamLogoHtml, couleurVive, fondEquipe } from './logos.js';
 import { eq } from './cadre.js';
 import { faceAFaceHtml } from './actions.js';
 import { NOM_VARIANTE, EDITIONS } from './rarete.js';
@@ -692,6 +692,8 @@ function sousLeBanc(S) {
 }
 /* Ce qu'il a fait chez toi, en un chiffre : ses points ; un gardien, ses victoires. */
 const pointsChezToi = (S, p) => { const x = S.R.stats[getPlayerKey(p)] || [], n = i => x[i] || 0; return p.p === 'G' ? `${n(STATS_G.V)} v` : n(STATS.B) + n(STATS.A); };
+/* La couleur du club de sa carte, à l'année de sa carte, en léger fond sous son visage (JP, 2 janv. 2027 : *légère couleur de l'équipe du joueur*). */
+const auClub = p => { const c = fondEquipe(p.t, 0.035, p); return c ? ` style="--eq:${c}"` : ''; };
 /* Une sélection pour les deux vues. Les cases sont toujours celles de la glace, même après un tri. */
 function effectifTrie(S, V, cases, liens, etat, versSaFiche, alerte) {
   const titres = ['Joueur', 'Pos', 'OV', 'PJ', 'B', 'A', 'Pts', '+/−', 'T', 'Jambes', 'Salaire', 'Accords', 'MÉ', 'BL', 'TG'];
@@ -716,7 +718,7 @@ function effectifTrie(S, V, cases, liens, etat, versSaFiche, alerte) {
       cellules[0] = `${visage(p)}<span class="rn-qui"><span>${esc(p.n)}</span>${m ? `<small class="${m[0]}">${m[1]}</small>` : ''}</span>`;
       cellules[10] = money(valeurs[10]);
       if (!gardiens) { cellules[7] = signe(valeurs[7]); cellules[14] = valeurs[3] ? virgule(valeurs[14]) : '—'; }
-      return `<div class="al-rang">${ligne(cellules, { a: s.extra ? '' : 'case', v: s.i, cls: etat(s), pressee: [V.tenu, V.vise].includes(s.i) })}${versSaFiche(p)}</div>`;
+      return `<div class="al-rang"${auClub(p)}>${ligne(cellules, { a: s.extra ? '' : 'case', v: s.i, cls: etat(s), pressee: [V.tenu, V.vise].includes(s.i) })}${versSaFiche(p)}</div>`;
     }).join('');
   };
   const filet = `<div class="rn-l al-groupe">${['Gardiens', '', '', 'D', 'V', 'P', 'DP', '% arr.', 'TR', '', '', '', '', 'BL', ''].map(t => `<span>${t}</span>`).join('')}</div>`;
@@ -748,7 +750,7 @@ function ficheDesCases(S, V, p, liens, si, resume) {
     haut = `<section class="rn-tenu"><div class="rn-face">${carte(p)}<div class="rn-cmp">${chiffres}</div>${carte(q)}</div>
       <div aria-live="polite">${accordsApresEchange(V, si)}</div></section><h3>${esc(p.n)}</h3><div>${identite}</div><div class="rn-gris">${badges}</div>`;
   } else {
-    haut = `<button class="al-identite" type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${identite}</span></button>
+    haut = `<button class="al-identite"${auClub(p)} type="button" data-a="fiche" data-v="${esc(getPlayerKey(p))}">${visage(p)}<span><b>${esc(p.n)} ›</b><br>${identite}</span></button>
       <div aria-live="polite" class="rn-gris">${resume}</div><div class="rn-gris">${badges}</div>${stats.map(([nom, n, dire]) => `<div>${nom}<b>${dire(n)}</b></div>`).join('')}`;
   }
   return `<section class="al-portrait rn-t">${haut}<h3>Accords sur la glace</h3>${accords || 'Aucun accord dans cette case.'}</section>`;
@@ -802,7 +804,7 @@ function alignementDuSoir(S, V) {
     const p = S.roster[s.i];
     if (!p) return `<span class="al-case al-vide">${poste(s)} · case vide</span>`;
     const m = mot(s, p) || metier(s, p), n = coteDe(S, p), j = jambesDe(p);
-    return `<div class="al-case ${etat(s)}"><button type="button" class="al-joueur" ${enCase(s)}>${visage(p)}<span class="al-nom">${esc(court(p))}</span><span class="al-pts"><i class="al-place">${poste(s)} · </i>${pointsChezToi(S, p)}${p.p === 'G' ? '' : ' pts'}</span><b class="${n >= 84 ? 'rn-vert' : n >= 74 ? '' : 'rn-gris'}">${n || '—'}</b>${m ? `<span class="al-mot ${m[0]}">${m[1]}</span>` : `<span class="al-mot">${badgesHtml(p)}</span>`}<i class="al-jambes${j < 70 ? ' al-lourdes' : j < 85 ? ' al-usees' : ''}" style="width:${j}%" role="img" aria-label="jambes ${j}"></i></button>${versSaFiche(p)}</div>`;
+    return `<div class="al-case ${etat(s)}"${auClub(p)}><button type="button" class="al-joueur" ${enCase(s)}>${visage(p)}<span class="al-nom">${esc(court(p))}</span><span class="al-pts"><i class="al-place">${poste(s)} · </i>${pointsChezToi(S, p)}${p.p === 'G' ? '' : ' pts'}</span><b class="${n >= 84 ? 'rn-vert' : n >= 74 ? '' : 'rn-gris'}">${n || '—'}</b>${m ? `<span class="al-mot ${m[0]}">${m[1]}</span>` : `<span class="al-mot">${badgesHtml(p)}</span>`}<i class="al-jambes${j < 70 ? ' al-lourdes' : j < 85 ? ' al-usees' : ''}" style="width:${j}%" role="img" aria-label="jambes ${j}"></i></button>${versSaFiche(p)}</div>`;
   };
   const enTuiles = !V.chiffres;
   const unite = (nom, groupe, u) => {
@@ -821,7 +823,7 @@ function alignementDuSoir(S, V) {
   const lignes = detail ? '' : enTuiles ? glace() : effectifTrie(S, V, cases, liens, etat, versSaFiche, mot);
   // « Ranger au mieux » refait tout, alors il se confirme d'un second toucher.
   const tete = `<div class="al-tete">${[['', 'Plan de match'], ['tout', 'Effectif']].map(([k, nom]) => `<button type="button" class="${(V.chiffres ? 'tout' : '') === k ? 'rn-on' : ''}" aria-pressed="${(V.chiffres ? 'tout' : '') === k}" data-a="chiffres" data-v="${k}">${nom}</button>`).join('')}<button type="button" class="al-ranger${V.ranger ? ' rn-arme' : ''}" data-a="ranger">${V.ranger ? 'Tout refaire ?' : 'Ranger au mieux'}</button></div>`;
-  const menu = detail ? retourListe(enTuiles ? 'Plan de match' : 'Effectif') : `<div class="al-menu">${vuesDAlignement(R, seg)}${tete}</div>`;
+  const menu = detail ? `<div class="al-voisins">${retourListe(enTuiles ? 'Plan de match' : 'Effectif')}${flechesDuDetail(S, V, joueur)}</div>` : `<div class="al-menu">${vuesDAlignement(R, seg)}${tete}</div>`;
   // Après un échange : ce qui a bougé reste allumé, une ligne le dit, « Défaire » y ramène (un seul niveau).
   const ou = i => { const c = SLOTS[i]; return c.scratch ? 'en civil' : c.group === 'G' ? (c.unit ? 'auxiliaire' : 'devant le filet') : c.group === 'F' ? `au ${ord(c.unit + 1)} trio` : `à la ${c.unit + 1}${c.unit ? 'e' : 're'} paire`; };
   const bouge = tenu == null && V.bouge ? `<section class="rn-panneau rn-bouge"><div class="rn-t">${V.bouge.filter(i => S.roster[i]).map(i => `<b>${esc(court(S.roster[i]))}</b> ${ou(i)}`).join(' · ')}</div>${bt('Défaire', 'defaire')}</section>` : '';
@@ -855,6 +857,18 @@ const apercuListe = (image, nom, chiffre, action = 'Détail') => `<button type="
 function comparaisonDuBureau(V, liste, fiche, retour, image, nom, chiffre) {
   if (!etroit(V)) return cote(liste, fiche);
   return V.detailBureau ? retourListe(retour) + fiche : liste + apercuListe(image, nom, chiffre);
+}
+/* Le joueur d'avant et celui d'après, dans l'ordre de l'écran ; la liste fait le tour. */
+export function voisinsDe(S, V, cle) {
+  const tous = SLOTS.filter(s => S.roster[s.i]).map(s => getPlayerKey(S.roster[s.i])), vus = (V.ordre || []).filter(k => tous.includes(k));
+  const ordre = vus.length === tous.length ? vus : tous, i = ordre.indexOf(cle), n = ordre.length;
+  if (i < 0 || n < 2) return null;
+  const de = j => { const k = ordre[(j + n) % n]; return { cle: k, nom: court(Object.values(S.roster).find(p => p && getPlayerKey(p) === k)) }; };
+  return { rang: i + 1, total: n, avant: de(i - 1), apres: de(i + 1) };
+}
+function flechesDuDetail(S, V, p) {
+  const v = V.vise == null && voisinsDe(S, V, getPlayerKey(p));
+  return v ? [[-1, v.avant, 'précédent'], [1, v.apres, 'suivant']].map(([sens, x, mot]) => `<button type="button" data-a="voisin" data-v="${sens} ${esc(x.cle)}" data-voisin="${sens}" data-nom="${esc(x.nom)}" aria-label="Joueur ${mot} : ${esc(x.nom)}">${sens < 0 ? '‹' : '›'}</button>`).join('') : '';
 }
 /* L'arrivant peut lui-même changer les allègements. Ici on libère la case ; à l'échange on y met le vrai joueur. */
 function contratsEtDeparts(S) {

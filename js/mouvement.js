@@ -196,10 +196,13 @@ export function pic(el) {
  * (`sens` : 1 la droite, −1 la gauche, 0 sur place), et les deux joueurs d'un face-à-face entrent chacun par sa bande. Une
  * page refaite sans changer ne rejoue rien : l'appelant ne le demande qu'à une page neuve.
  */
+export function glisserDedans(el, sens) {
+  if (!reduit()) el.animate([{ opacity: 0, transform: `translateX(${sens * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+}
 export function entrerEnScene(racine, sens = 0) {
   if (reduit()) return;
   const milieu = racine.querySelector('.rn-milieu');
-  if (milieu && sens) milieu.animate([{ opacity: 0, transform: `translateX(${sens * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+  if (milieu && sens) glisserDedans(milieu, sens);
   const une = racine.querySelector('.rn-une img');
   if (une) une.animate([{ opacity: 0, transform: 'scale(1.14)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
   racine.querySelectorAll('.face-a-face img').forEach((x, i) => x.animate([{ opacity: 0, transform: `translateX(${i % 2 ? 60 : -60}px) scale(1.12)` }, { opacity: 1, transform: 'none' }], { duration: 640, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }));
