@@ -64,8 +64,22 @@ export function doublonsDe(trio, p, reunis = true) {
   const m = metierDe(p);
   return !trio.includes(p) || !METIERS[passifDe(p)?.fait] ? 1 : trio.filter(q => q && (q === p || (metierDe(q) === m && !(reunis && vraisCoequipiers(p, q))))).length;
 }
-/* Dans les autres modes, sans dé, la congestion se joue au premier parti : de deux pareils dans un trio, un seul part (js/table.js, js/glace-passifs.js). */
-export const tropPareils = (trio, p, partis, reunis) => doublonsDe(trio.filter(q => q === p || partis.has(q)), p, reunis) > 1;
+/*
+ * LES TYPES DE TRIOS (JP, 2 janv. 2027 : *permettre plusieurs types de trio différents, avec avantages et inconvénients* ; sur carte : *les cinq types*). Deux du
+ * même métier suffisent, un de chaque fait le relais ; le reste n'a pas de type. Chacun échange une chose contre une autre (un front de Pareto : aucun ne
+ * domine, mesuré) : `tirs` les siens, `eux` les leurs quand il est sur la glace, `danger` de ses tirs, `fatigue` d'une présence. Aucun dé : tous les modes lisent la même table.
+ */
+export const TYPES = {
+  relais: { nom: 'Relais', plus: 'un passif en appelle un autre', moins: '', k: {} },
+  tire: { nom: 'Feu roulant', plus: '+18 % de tirs', moins: 'eux +12 %', k: { tirs: 1.18, eux: 1.12 } },
+  passe: { nom: 'Tic-tac-toe', plus: '+18 % de danger', moins: '−18 % de tirs', k: { tirs: 0.82, danger: 1.18 } },
+  recupere: { nom: 'Cadenas', plus: 'eux −18 % de tirs', moins: 'toi −13 %', k: { tirs: 0.87, eux: 0.82 } },
+  reveille: { nom: 'Tannants', plus: '−40 % de fatigue', moins: '−3 % de danger', k: { fatigue: 0.6, danger: 0.97 } },
+};
+/* La clé de son type (`TYPES`), ou null : les trois joueurs, rien d'autre. Un trio à deux (un cachot, un blessé) se lit tel qu'il saute. */
+export const typeDeTrio = trio => typeDesMetiers(trio.filter(Boolean).map(metierDe));
+/* Le même, de leurs métiers seulement : Sur glace, le moteur n'a pas les joueurs (js/glace-passifs.js). */
+export const typeDesMetiers = l => (['recupere', 'passe', 'tire'].every(m => l.includes(m)) ? 'relais' : l.find((m, i) => m && l.indexOf(m) !== i) || null);
 /* Qui il appelle : un vrai coéquipier d'abord, puis le métier qui suit le sien. [le joueur, sa chance] ; rien : personne. */
 export function appelDe(trio, p, libre, reunis = true) {
   const ami = reunis && trio.find(q => q && vraisCoequipiers(p, q) && libre(q));

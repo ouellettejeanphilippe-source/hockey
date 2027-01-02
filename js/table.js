@@ -62,7 +62,7 @@ import { axes20 } from './niveaux.js';
 import { generateur } from './util.js';
 import { archetypeKey, GABARIT_PETIT, GABARIT_MOYEN, GABARIT_MATADOR } from './ratings.js';
 import { getTraits } from './traits.js';
-import { passifDe, genreDuPassif, appelDe, tropPareils } from './passifs.js';
+import { passifDe, genreDuPassif, appelDe, typeDeTrio } from './passifs.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, ROLES } from './formation.js';
 import { deNom, ordF as ordP, borne, adverse } from './util.js';
 
@@ -662,14 +662,22 @@ const bonusDe = (piece, geste) => ((HABILETES_DU_GESTE[geste].includes(piece.hab
  *   arret               celui du gardien, contre un tir ;
  *   souffle             pas un dé : ses coéquipiers sur la glace reprennent `PASSIF_SOUFFLE` au début de la ronde.
  * LE RELAIS (JP, 2 janv. 2027, sur carte : *Oui, dans les deux*) : la règle du Rogue (`appelDe`, js/passifs.js), sans dé. Un passif qui part appelle le suivant de
- * son trio, dont le +2 va à son prochain dé, quel que soit le geste, sans attendre son moment ; de deux du même métier dans un trio, un seul part. De vrais coéquipiers s'entendent dans un
- * club que tu as bâti (`bati`), pas dans un vrai club, où tous le sont.
+ * son trio, dont le +2 va à son prochain dé, quel que soit le geste, sans attendre son moment. De vrais coéquipiers s'appellent aussi dans un club que tu as bâti (`bati`), pas dans un vrai club, où tous le sont.
+ * LE TYPE DU TRIO (JP, 2 janv. 2027, sur carte : *les cinq types*, `TYPES` de js/passifs.js) : `TYPES_TABLE`, un plus et un moins aux dés de ses trois avants, tant qu'ils sont sur la glace.
  * Les moments se lisent dans `m.suivi`, que le match tient ronde par ronde.
  */
 export const PASSIF_BONUS = 2, PASSIF_SOUFFLE = 2;
 const RECENT = 3, SANS_TIR = 6, DOMINE = { eux: 3, toi: 0, rondes: 4 }, FIN = 5, COUP_DUR = 6;
 const GESTE_DU_GENRE = { tir: ['tir'], passe: ['passe'], echec: ['echec'], defense: ['vol'] };
-const suiviVierge = eq => ({ bati: bati(eq), quand: {}, tirs: [], contre: [], partis: new Set(), moments: new Set(), appele: null });
+/* Ce que chaque type donne et coûte ici : au dé de ces gestes ; `ouvre`, au tir des avants d'en face ; `souffle`, une activation sur deux ne coûte rien. `dit` : [le plus, le moins]. */
+export const TYPES_TABLE = {
+  relais: { dit: ['un passif en appelle un autre', ''] },
+  tire: { de: { tir: 1 }, ouvre: 1, dit: ['+1 au tir', '+1 au tir des avants d\'en face'] },
+  passe: { de: { passe: 1, dejouer: 1, esquive: 1, echec: -1 }, dit: ['+1 à la passe et pour déjouer', '−1 pour frapper'] },
+  recupere: { de: { vol: 1, echec: 1, tir: -1 }, dit: ['+1 pour harponner et frapper', '−1 au tir'] },
+  reveille: { de: { passe: -1, dejouer: -1, esquive: -1 }, souffle: true, dit: ['deux fois moins de souffle dépensé', '−1 à la passe et pour déjouer'] },
+};
+const suiviVierge = eq => ({ bati: bati(eq), type: typeDeTrio, repose: new Set(), quand: {}, tirs: [], contre: [], partis: new Set(), moments: new Set(), appele: null });
 const ronde = m => m.tours || 0;
 /* Un moment qui arrive d'un coup (un but, une mise au jeu, un contact) dure sa ronde et les `RECENT` suivantes. */
 const arrive = (m, cote, quand) => { m.suivi[cote].quand[quand] = ronde(m); };
@@ -694,10 +702,18 @@ function estLeMoment(m, cote, quand) {
 /* Le passif de cette pièce, s'il peut partir là, maintenant ; null sinon. */
 function passifPret(m, piece) {
   const x = m.passifs && piece.p ? passifDe(piece.p) : null, S = x && m.suivi[piece.eq];
-  if (!x || S.partis.has(piece.p) || (m.relais && tropPareils(trioSurLaGlace(m, piece), piece.p, S.partis, m.suivi[piece.eq].bati))) return null;
+  if (!x || S.partis.has(piece.p)) return null;
   return appelPour(m, piece) || (!S.moments.has(x.quand) && estLeMoment(m, piece.eq, x.quand)) ? x : null;
 }
 const trioSurLaGlace = (m, piece) => (CASES_F.includes(piece.role) ? eqDe(m, piece.eq).pieces.filter(y => y.p && CASES_F.includes(y.role)).map(y => y.p) : []);
+/* Le type de son trio, tel qu'il saute ; un défenseur n'en a pas. */
+const typeDe = (m, piece) => (m.relais && piece.p ? TYPES_TABLE[m.suivi[piece.eq].type(trioSurLaGlace(m, piece))] : null);
+const duTrio = (m, d, piece, geste) => avec(d, (typeDe(m, piece)?.de?.[geste] || 0) + (geste === 'tir' ? ouvertPar(m, piece) : 0));
+/* Un trio qui ouvre le jeu l'ouvre des deux bords : ce que les avants d'en face donnent au tir de cet avant-ci. */
+function ouvertPar(m, piece) {
+  const face = m.relais && CASES_F.includes(piece.role) && eqDe(m, adverse(piece.eq)).pieces.find(y => y.p && CASES_F.includes(y.role));
+  return (face && typeDe(m, face)?.ouvre) || 0;
+}
 /* Un club bâti : moins de la moitié des siens viennent du même club, la même saison. */
 function bati(eq) {
   const n = {}, l = Object.values(eq.roster).filter(Boolean);
@@ -707,7 +723,8 @@ function bati(eq) {
 /* Qui l'a appelé : l'appel tient jusqu'à son prochain dé. */
 const appelPour = (m, piece) => { const a = m.suivi[piece.eq].appele; return a && a.p === piece.p ? a.par : null; };
 /* Ce que le geste de `piece` reçoit : son passif, sinon son habileté. Le duel le porte (`passif`), et le dé jeté le dépense (`jeter`). */
-function avecLesSiens(m, d, piece, geste) {
+function avecLesSiens(m, d0, piece, geste) {
+  const d = duTrio(m, d0, piece, geste);
   const x = passifPret(m, piece);
   return x && (appelPour(m, piece) || (GESTE_DU_GENRE[genreDuPassif(x)] || []).includes(geste) || (x.fait === 'echappee' && geste === 'dejouer')) ? { ...d, a: d.a + PASSIF_BONUS, passif: { piece, x, par: appelPour(m, piece) } } : avec(d, bonusDe(piece, geste));
 }
@@ -728,7 +745,7 @@ function partir(m, { piece, x }, quoi) {
   S.partis.add(piece.p);
   if (par) S.appele = null; else S.moments.add(x.quand);
   dire(m, `${x.nom} : ${nomDe(piece)}, ${quoi}${par ? `, servi par ${nomJoueur(par)}` : ''}.`, 'passif');
-  const trio = trioSurLaGlace(m, piece), reunis = m.suivi[piece.eq].bati, suite = m.relais && appelDe(trio, piece.p, q => passifDe(q) && !S.partis.has(q) && !tropPareils(trio, q, S.partis, reunis), reunis);
+  const trio = trioSurLaGlace(m, piece), suite = m.relais && appelDe(trio, piece.p, q => passifDe(q) && !S.partis.has(q), S.bati);
   if (suite) S.appele = { p: suite[0], par: piece.p };
 }
 /* Les jambes : au début d'une ronde, si ses coéquipiers sur la glace en ont besoin. Un seul par club et par ronde. */
@@ -1306,6 +1323,8 @@ function finirActivation(m, piece) {
   if (!piece || piece.fait) return;
   piece.fait = true;
   if (!piece.p || piece.gardien) return;
+  const { repose } = m.suivi[piece.eq];   // un trio de Tannants : une activation sur deux ne coûte rien
+  if (typeDe(m, piece)?.souffle && !repose.delete(piece.p)) { repose.add(piece.p); return; }
   eqDe(m, piece.eq).souffle.set(piece.p, Math.max(0, souffleDe(m, piece) - 1));
 }
 /** Le réservoir d'une pièce : deux activations par point de SO. */
@@ -3058,7 +3077,7 @@ export const repreneursDe = m => {
   if (!l || l.r !== r.r || l.c !== r.c || !peutTirerDe(l.r, l.c, eqDe(m, r.eq).but)) return [];
   return eqDe(m, r.eq).pieces.filter(x => !x.gardien && !x.etourdi && !essouffle(m, x) && dist(x, l) <= 1);
 };
-export const duelReprise = (m, piece) => avecLesLeurs(m, avec(modTir(m, piece, libre(m)), REPRISE_MOD), devantLeTir(m, piece, libre(m)));
+export const duelReprise = (m, piece) => avecLesLeurs(m, duTrio(m, avec(modTir(m, piece, libre(m)), REPRISE_MOD), piece, 'tir'), devantLeTir(m, piece, libre(m)));
 export function reprendreRetour(m, piece) {
   if (!repreneursDe(m).includes(piece)) return null;
   const l = libre(m), tireur = m.retour.tireur;
@@ -4386,7 +4405,7 @@ export function reglesDuPlateau() {
         `Le tir signature : ${Object.values(TIRS).map(t => `${t.icon} ${t.nom.toLowerCase()}`).join(', ')} — chacun vaut plus dans sa situation.`,
         'L\'habileté (+2 sur un geste) sert une fois par période. Les traits du repêchage valent +1.',
         `Le passif d'un joueur part tout seul quand son moment arrive : +${PASSIF_BONUS} à son dé, ou +${PASSIF_SOUFFLE} de souffle à ceux qui sont sur la glace. Une fois par match, jamais en plus de l'habileté.`,
-        'Dans un trio, le passif de celui qui récupère appelle celui qui passe, et celui qui passe appelle celui qui tire : +2 à son prochain dé, sans attendre son moment. Deux pareils se nuisent : un seul des deux part.',
+        'Dans un trio, le passif de celui qui récupère appelle celui qui passe, et celui qui passe appelle celui qui tire : +2 à son prochain dé, sans attendre son moment. Deux avants du même métier donnent son type au trio, avec un plus et un moins, écrits sous « Qui saute ? ».',
       ],
     },
     {

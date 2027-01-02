@@ -34,7 +34,7 @@
  */
 import { facteurPunitionsEpoque } from './sim.js';
 import { poserLesTraits } from './glace-traits.js';
-import { suiviDesPassifs, suivreLesPassifs, miseEnJeuVue, avecPassif, finDuPassif } from './glace-passifs.js';
+import { suiviDesPassifs, suivreLesPassifs, miseEnJeuVue, avecPassif, finDuPassif, poserLesTypes } from './glace-passifs.js';
 import { generateur, gauss, entierDeGraine, borne as clamp, adverse as autre, surLaLigne, surCent } from './util.js';
 
 const PIED = 0.3048;
@@ -753,6 +753,7 @@ export function nouveauMatch({ graine = 'match', A, B, periode = MATCH.periode, 
     E.auxiliaire = club.auxiliaire ? { nom: club.auxiliaire.nom || 'l\'auxiliaire', visage: club.auxiliaire.visage || null, numero: club.auxiliaire.numero || null, allure: club.auxiliaire.allure || null, p: forcer(club.auxiliaire.p || parametresDuGardien()), arrets: 0, contre: 0 } : null;
     E.releve = false;
   }
+  if (etat.match.passifs) poserLesTypes(etat);
   for (const eq of ['A', 'B']) habiller(etat, eq);
   // Placés dès le coup de sifflet du début (ils attendaient, les cinq empilés au même point, la première mise en jeu).
   placerMiseEnJeu(etat, { x: 0, y: 0 }); etat.mej = null;

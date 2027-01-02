@@ -3,7 +3,7 @@
  * joue jamais à ta place : pendant `PASSIFS.duree` secondes, le joueur devient meilleur dans ce que son passif fait, par les mêmes paramètres que ses
  * traits (js/glace-traits.js), posés par-dessus et rendus ensuite. Une fois par match chacun, un seul à la fois par club et un seul par moment ; entre
  * deux, son club attend (`repos`, en parts de période). Dans un trio, LE RELAIS du Rogue (js/passifs.js ; JP, 2 janv. 2027, sur carte : *Oui, dans les deux*) : celui qui
- * récupère appelle celui qui passe, qui appelle celui qui tire. L'anneau saute à l'autre à mi-temps, sans attendre son moment ; de deux pareils, un seul part. Un vrai club a
+ * récupère appelle celui qui passe, qui appelle celui qui tire. L'anneau saute à l'autre à mi-temps, sans attendre son moment. Un vrai club a
  * de vrais trios : ils n'ont pas le bonus des vrais coéquipiers, que le Rogue ne donne qu'au tien. Aucun dé : la même partie se rejoue pareil (`empreinte`, js/physique.js).
  *
  * Le passif voyage dans les paramètres du joueur (`p.passif` : { nom, quand, genre, legende }, js/cotes-sur-100.js) ; sans lui (un robot, une scène),
@@ -11,7 +11,7 @@
  */
 import { appliquer } from './glace-traits.js';
 import { adverse } from './util.js';
-import { SUIVANT } from './passifs.js';
+import { SUIVANT, typeDesMetiers } from './passifs.js';
 
 const x = v => [0, v], plus = v => [1, v];
 const PASSIFS = { duree: 20, relais: 10, repos: 1.2, premier: 0.2, legende: 1.5, jambes: 20 };
@@ -24,6 +24,22 @@ const GENRES_GLACE = {
   souffle: { ico: '⚡', dit: 'redonne des jambes aux siens', params: { usure: x(-0.6), accel: x(0.08) } },
   arret: { ico: '🧤', dit: 'réagit plus vite', params: { reaction: x(-0.06), demi: x(0.012) } },
 };
+/*
+ * LE TYPE DU TRIO (JP, 2 janv. 2027, sur carte : *les cinq types*, `TYPES` de js/passifs.js) : tout le match, un plus et un moins aux paramètres de ses trois
+ * avants (`poserLesTypes`, au début du match). `dit` : [le plus, le moins].
+ */
+export const TYPES_GLACE = {
+  relais: { dit: ['un passif en appelle un autre', ''] },
+  tire: { params: { precision: x(-0.15), tir: x(0.05), defense: x(-0.25), 'cotes.defense': x(-0.25) }, dit: ['tirent mieux', 'défendent moins bien'] },
+  passe: { params: { passe: x(-0.25), maniement: plus(0.15), equilibre: x(-0.25), echec: x(-0.25) }, dit: ['passent mieux', 'plus faciles à renverser'] },
+  recupere: { params: { defense: plus(0.12), 'cotes.defense': plus(3), precision: x(0.15), tir: x(-0.04) }, dit: ['défendent mieux', 'tirent moins bien'] },
+  reveille: { params: { usure: x(-0.25), passe: x(0.25) }, dit: ['se fatiguent moins', 'passent moins bien'] },
+};
+/** Chaque trio du match reçoit son type. Un joueur sans passif (un robot, une scène) n'a pas de métier. */
+export function poserLesTypes(etat) {
+  for (const s of etat.patineurs) s.typeTrio = s.poste === 'D' ? null : typeDesMetiers(trioDe(etat, s).map(y => y.p.passif && y.p.passif.metier));
+  for (const s of etat.patineurs) { const t = TYPES_GLACE[s.typeTrio]; if (t && t.params) s.p = appliquer(s.p, t.params, 1); }
+}
 /* Les fenêtres, en secondes de jeu : un moment qui vient d'arriver, sans un tir, dominé, un coup dur. */
 const F = { recent: 15, sansTir: 40, domine: { eux: 4, toi: 0, s: 40 }, coupDur: 60, entracte: 20 };
 const MINUTE = 60;
@@ -105,7 +121,7 @@ export function suivreLesPassifs(etat, dt, situationDe, ev) {
     }
     if (S.t < Math.max(C.attend, PASSIFS.premier * M.duree)) continue;
     const situ = situationDe(etat, eq), idG = `G:${eq}:${g.nom}`;
-    const pret = (p, id, s) => p.passif && GENRES_GLACE[p.passif.genre] && !C.partis.includes(id) && !(s && tropPareils(etat, C, s)) && !C.moments.includes(p.passif.quand) && estLeMoment(etat, S, eq, p.passif.quand, situ);
+    const pret = (p, id, s) => p.passif && GENRES_GLACE[p.passif.genre] && !C.partis.includes(id) && !C.moments.includes(p.passif.quand) && estLeMoment(etat, S, eq, p.passif.quand, situ);
     // Les légendes d'abord, puis l'ordre de la feuille.
     const prets = [...etat.patineurs.filter(s => s.equipe === eq && s.surGlace && s.auSol <= 0 && pret(s.p, s.id, s)).map(s => ({ id: s.id, s, p: s.p })), ...(!g.retire && pret(g.p, idG) ? [{ id: idG, p: g.p }] : [])];
     const q = prets.find(y => y.p.passif.legende) || prets[0];
@@ -116,12 +132,11 @@ export function suivreLesPassifs(etat, dt, situationDe, ev) {
 }
 /* Son trio : sa ligne, les avants. */
 const trioDe = (etat, s) => etat.patineurs.filter(y => y.equipe === s.equipe && y.poste !== 'D' && y.ligne === s.ligne);
-const tropPareils = (etat, C, s) => { const m = s.p.passif.metier; return !!m && m !== 'reveille' && trioDe(etat, s).some(y => y !== s && y.p.passif && y.p.passif.metier === m && C.partis.includes(y.id)); };
 const peutRelayer = (C, s) => s.surGlace && s.auSol <= 0 && !C.partis.includes(s.id);
 /* Il part ; s'il a quelqu'un à servir sur la glace, il ne garde que la moitié du temps et lui laisse l'anneau. `servi` : celui qui l'a appelé. */
 function allumer(etat, S, eq, q, ev, servi = null) {
   const C = S[eq], g = etat.gardiens.find(y => y.equipe === eq), suivant = q.s && SUIVANT[q.p.passif.metier];
-  const suite = suivant && trioDe(etat, q.s).find(y => y.p.passif && y.p.passif.metier === suivant && GENRES_GLACE[y.p.passif.genre] && peutRelayer(C, y) && !tropPareils(etat, C, y));
+  const suite = suivant && trioDe(etat, q.s).find(y => y.p.passif && y.p.passif.metier === suivant && GENRES_GLACE[y.p.passif.genre] && peutRelayer(C, y));
   C.partis.push(q.id);
   C.actif = { id: q.id, fin: S.t + (suite ? PASSIFS.relais : PASSIFS.duree), pG: q.s ? null : g.p, ...(suite ? { suite: suite.id } : {}) };
   if (q.s) q.s.passifActif = true; else g.p = avecPassif(g.p);

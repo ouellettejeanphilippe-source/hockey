@@ -42,10 +42,11 @@ import {
   enPositionHorsJeu, POINTS_MJ, MJ_CENTRE, MJ_FOND,
   bataillePossible, modBataille, appliquerBataille, enJeu,
   peutRetirerGardien, retirerGardien, gardienGene, PERIODES, PERIODES_ECLAIR, patineursEnJeu, gagneAuxTotaux, nomJoueur,
+  TYPES_TABLE,
 } from './table.js';
 import { archetypeKey, ARCHETYPES } from './ratings.js';
 import { TRAITS } from './traits.js';
-import { momentDit, texteDuMode, lireLeTrio } from './passifs.js';
+import { momentDit, texteDuMode, typeDeTrio, TYPES } from './passifs.js';
 import { jouerSon, sonsActifs } from './sons.js';
 import { ouvrirChoix } from './gerant.js';
 import { pointage, motDePeriode, onglets, comparer, etoiles, titreDeFin, bascule, porte } from './pointage.js';
@@ -1425,11 +1426,10 @@ export function ouvrirTable({ A, B, graine, titre = '', sousTitre = '', ctx, onT
     };
     const p = porteur(m);
     const porteRole = p && p.eq === 'A' ? p.role : null;
-    // Les trios où les passifs se relaient, et ceux où ils se nuisent (js/passifs.js).
+    // Le type de chaque trio (js/passifs.js `TYPES`) : son nom, son plus et son moins ici.
     const motDesTrios = de => {
-      const l = m.relais ? [0, 1, 2, 3].map(i => [i, lireLeTrio(de(i), m.suivi.A.bati)]).filter(([, x]) => x.sorte) : [];
-const dit = (mot, l, ton) => (l.length ? `<span class="${ton}">${mot} : ${l.map(([i, x]) => `${i + 1}<sup>${i ? 'e' : 'er'}</sup> trio (${esc(x.dit.replace(' se nuisent', '').toLowerCase())})`).join(', ')}</span>` : '');
-      return l.length ? `<p class="t-relais">${dit('S\'aident', l.filter(([, x]) => x.sorte !== 'doublon'), 'bien')}${dit('Se nuisent', l.filter(([, x]) => x.sorte === 'doublon'), 'mal')}</p>` : '';
+      const l = m.relais ? [0, 1, 2, 3].map(i => [i, typeDeTrio(de(i))]).filter(([, t]) => t) : [];
+      return l.length ? `<ul class="t-types">${l.map(([i, t]) => { const [plus, moins] = TYPES_TABLE[t].dit; return `<li${i === A.tri ? ' class="ici"' : ''}><b>${i + 1}<sup>${i ? 'e' : 'er'}</sup> ${esc(TYPES[t].nom)}</b> <span class="bien">${esc(plus)}</span>${moins ? `, <span class="mal">${esc(moins)}</span>` : ''}</li>`; }).join('')}</ul>` : '';
     };
     const trio = i => uniteDe(eq.roster, i, 0).slice(0, 3).map(x => x.p);
     const paire = i => uniteDe(eq.roster, 0, i).slice(3).map(x => x.p);

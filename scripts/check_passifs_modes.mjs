@@ -3,7 +3,8 @@
  *
  *   82-0       rien : ses modules ne les lisent pas ;
  *   Sur table  +2 au dé, une fois par match et par joueur, et l'habileté de la pièce reste ; un vieux tournoi, sauvé sans eux, finit sans eux ;
- *   le relais  celui qui part appelle le suivant de son trio, jamais un autre métier ; de deux pareils dans un vrai trio, un seul part ; un tournoi d'avant le relais se rejoue sans lui ;
+ *   le relais  celui qui part appelle le suivant de son trio, jamais un autre métier ; un tournoi d'avant le relais se rejoue sans lui ;
+ *   le type    un trio reçoit le plus et le moins de son type (`TYPES_TABLE`, `TYPES_GLACE`), un défenseur et un trio sans type, rien ;
  *   Sur glace  ses paramètres montent dans son moment, puis reviennent exactement ; un seul à la fois ; sans passif, rien ne part ; un match repris
  *              de sa sauvegarde finit pareil.
  *
@@ -16,6 +17,7 @@ import { autoRoster, copieDeJoueur, SLOTS } from '../js/sim.js';
 import { passifDe, metierDe, SUIVANT } from '../js/passifs.js';
 import * as T from '../js/table.js';
 import { nouveauMatch, avancer, figer, degeler } from '../js/physique.js';
+import { TYPES_GLACE } from '../js/glace-passifs.js';
 import { decisionIA } from '../js/glace-ia.js';
 import { exiger, verdict } from './verdict.mjs';
 
@@ -60,6 +62,16 @@ exiger('table : un tournoi d\'avant le relais se rejoue sans lui', !servisAvant,
 exiger('table : éteints, il n\'en part aucun', !sansEux, `${sansEux}`);
 exiger('table : au dé, 2 de plus au maximum (l\'habileté ne s\'ajoute pas)', jets > 0 && !trop2, `${jets} tir(s) comparé(s), ${trop2} de trop`);
 
+// LES TYPES DE TRIOS, AU DÉ : chaque type forcé sur le premier club, comparé au même tir sans type.
+{
+  const [A, B] = paire(5), ouvrir = passifs => T.nouveauMatch(T.equipeDeTable(A.nom, A.tag, A.roster, 'A'), T.equipeDeTable(B.nom, B.tag, B.roster, 'B'), 'types', { periodes: T.PERIODES_ECLAIR, passifs }), faux = [];
+  const m = ouvrir('relais'), avant = l => l.find(q => q.p && q.p.p === 'F'), tirs = (m, t) => { m.suivi.A.type = l => (l.length ? t : null); m.suivi.B.type = () => null; return [avant(m.A.pieces), m.A.pieces.find(q => q.p && q.p.p === 'D'), avant(m.B.pieces)].map(q => T.duelTir(m, q).a); };
+  const nu = tirs(m, null), ecarts = (m, t) => tirs(m, t).map((v, i) => v - nu[i]).join();
+  for (const [t, veut] of [['tire', '1,0,1'], ['passe', '0,0,0'], ['recupere', '-1,0,0'], ['reveille', '0,0,0'], ['relais', '0,0,0']]) if (ecarts(m, t) !== veut) faux.push(`${t} ${ecarts(m, t)}`);
+  if (ecarts(ouvrir(true), 'tire') !== '0,0,0') faux.push('un tournoi d\'avant en reçoit');
+  exiger('table : au tir, le type du trio donne et coûte ce qu\'il dit, aux avants seulement', !faux.length, faux.join(' ; ') || 'les cinq');
+}
+
 // SUR GLACE
 {
   const e = shard('1992-93'), L = Object.keys(e.byTeam).sort().filter(t => habilleUnMatch(e.byTeam[t]));
@@ -67,13 +79,12 @@ exiger('table : au dé, 2 de plus au maximum (l\'habileté ne s\'ajoute pas)', j
   const jouer = (x, max = Infinity, voir = () => {}) => { for (let k = 0; !x.match.fini && k < Math.min(max, 60 * 60 * 20); k++) voir(avancer(x, {}, 1 / 60) || [], x); return x; };
   const fin = x => `${x.match.pointage.A}-${x.match.pointage.B} ${x.match.tirs.A}-${x.match.tirs.B} ${x.rondelle.x.toFixed(6)}`;
   const trio = (x, s) => x.patineurs.filter(y => y.equipe === s.equipe && y.poste !== 'D' && y.ligne === s.ligne);
-  let passes = 0, malPasses = 0, pareils = 0, evs = 0, trop = 0, monte = 0, vus = new Map(), pasRendus = 0;
+  let passes = 0, malPasses = 0, evs = 0, trop = 0, monte = 0, vus = new Map(), pasRendus = 0;
   const voir = (ev, x) => {
     for (const v of ev) if (v.type === 'passif') {
       evs++; vus.set(v.qui, (vus.get(v.qui) || 0) + 1);
       const s = x.patineurs.find(y => y.id === v.qui), par = v.servi && x.patineurs.find(y => y.id === v.servi), M = s && s.p.passif.metier;
       if (par) { passes++; if (!trio(x, s).includes(par) || SUIVANT[par.p.passif.metier] !== M) malPasses++; }
-      if (M && M !== 'reveille' && trio(x, s).some(y => y !== s && vus.has(y.id) && y.p.passif.metier === M)) pareils++;
     }
     for (const eq of ['A', 'B']) if (x.patineurs.filter(s => s.equipe === eq && s.passifActif).length > 1) trop++;
     for (const s of x.patineurs) { if (s.avecPassif && JSON.stringify(s.p) !== JSON.stringify(s.pBase)) monte++; if (!s.avecPassif && !s.passifActif && s.p.passif && s.situ === 'ev' && JSON.stringify(s.p) !== JSON.stringify(s.pBase)) pasRendus++; }
@@ -82,7 +93,9 @@ exiger('table : au dé, 2 de plus au maximum (l\'habileté ne s\'ajoute pas)', j
   exiger('glace : il en part, une fois chacun, un seul à la fois par club', evs > 0 && !trop && parMatch.every(v => v === 1), `${evs} partis`);
   // Un match peut n'en avoir aucun : on en joue jusqu'à en voir un.
   for (let k = 1; !passes && k < 8; k++) { vus.clear(); jouer(ouvrir(true, `pm-${k}`), Infinity, voir); }
-  exiger('glace : le relais va au métier suivant du même trio ; de deux pareils, un seul part', passes > 0 && !malPasses && !pareils, `${passes} relais, ${malPasses} mal, ${pareils} pareils`);
+  exiger('glace : le relais va au métier suivant du même trio', passes > 0 && !malPasses, `${passes} relais, ${malPasses} mal`);
+  const types = ouvrir(), nus = ouvrir(false), malTypes = types.patineurs.filter((s, i) => (JSON.stringify(s.p) !== JSON.stringify(nus.patineurs[i].p)) !== !!(s.typeTrio && TYPES_GLACE[s.typeTrio].params));
+  exiger('glace : un trio reçoit le plus et le moins de son type, les autres rien', types.patineurs.some(s => s.typeTrio) && !malTypes.length && types.patineurs.every(s => s.poste !== 'D' || !s.typeTrio), [...new Set(types.patineurs.map(s => s.typeTrio).filter(Boolean))].join(', '));
   exiger('glace : ses paramètres montent, puis reviennent', monte > 0 && !pasRendus, `${pasRendus} image(s) pas rendues`);
   exiger('glace : éteints, il n\'en part aucun', !jouer(ouvrir(false)).match.passifs, '');
   const moitie = jouer(ouvrir(), 60 * 75), repris = degeler(figer(moitie), decisionIA);

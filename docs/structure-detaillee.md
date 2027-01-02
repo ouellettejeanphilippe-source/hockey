@@ -193,6 +193,7 @@ mesure_run              la saison du Rogue mesurée sur ses robots (« premier �
 mesure_deck             les quatre idées du deck se valent-elles, et chacune avec sa couleur ou une autre (CARTES, GRAINES, SOIRS, FOIS) ; à la main
 mesure_passifs          ce que valent les passifs des joueurs au match à cartes, avec et sans, puis effet par effet, en paires (GRAINES, SOIRS, FOIS, EFFET) ; à la main
 mesure_passifs_table    ce que changent les passifs Sur table, avec et sans, en paires (MATCHS, COMPLET) ; à la main
+mesure_types_trios      ce que vaut chaque type de trio, Sur table et Sur glace, contre un club sans type (MODE, MATCHS, DEBUT, TYPES) ; à la main
 mesure_passifs_glace    ce que changent les passifs Sur glace, avec et sans, l'IA contre l'IA (MATCHS, PERIODE, DEBUT) ; à la main
 mesure_situations       ce que vaut une carte du match à sa situation, contre cette situation vide, même graine, en buts attendus (CARTES, GRAINES, SOIRS, FOIS) ; à la main
 mesure_carriere         une carrière du Rogue de bout en bout (V33) : le malin joue quinze runs de suite sur un faux stockage, achète au Club entre deux runs, remplit ses cases, verrouille, choisit son entraîneur et sa pièce, refait le tirage ; `CARRIERES`, `RUNS`, `ORDRE` ; à la main, une dizaine de minutes

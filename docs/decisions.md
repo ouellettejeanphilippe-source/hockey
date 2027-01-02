@@ -32,9 +32,11 @@ Le même jour encore, devant la vidéo de ces gestes : *Ça bouge aucunement nat
 
 JP, sur carte : *Oui, dans les deux*. La règle du Rogue (js/passifs.js), sans dé, puisque ces deux modes se rejouent pareil.
 
-- **Deux pareils : un seul part.** Au Rogue chacun part deux fois moins souvent ; sans dé, c'est le premier parti qui prend la place. Un +1 au lieu de +2 aurait rendu un passif plus faible que l'habileté qu'il remplace.
+- **Deux pareils ne se nuisent plus : ils font un type.** JP, avant la poussée : *permettre plusieurs types de trio différents, avec avantages et inconvénients*, puis, sur carte, *les cinq types*. La clé du type est celle du Rogue (`typeDeTrio`) ; chaque mode a son plus et son moins, parce que « +18 % de tirs » ne veut rien dire quand c'est toi qui tires. Sur table, un point au dé ; Sur glace, les paramètres des trois avants, tout le match.
+- **Aucun ne domine, mesuré** (`mesure_types_trios` : un club avec le type à ses quatre trios, l'autre sans). Sur table, 500 matchs par type, sa part des buts : 48,6 % sans type, puis 48,2 (Feu roulant), 48,2 (Tic-tac-toe), 47,9 (Cadenas), 51,2 (Tannants). Sur glace, 28 à 44 matchs par type, entre 47 et 56 % pour 52 à 57 sans type : du bruit, plus ou moins 4 points.
+- **Feu roulant Sur table** : « −1 pour harponner » ne coûtait presque rien. Il donne maintenant aux avants d'en face le même +1 au tir : ça tire des deux bords. **Tannants Sur glace** : 40 % de fatigue en moins, comme au Rogue, donnait 66 % des buts ; c'est 25 %, et des passes moins justes.
 - **Sur glace, l'anneau saute à l'autre à mi-temps** (dix secondes, puis vingt) : toujours un seul passif à la fois par club. Mesuré sur 16 matchs : 2,8 passifs par club au lieu de 2,5, dont 0,3 servi.
-- **Sur table, celui qu'on sert a +2 à son prochain dé, quel que soit le geste.** Essayé d'abord avec son geste à lui, dans les trois rondes : 34 appels en 45 matchs, 4 servis. Maintenant un club de relais fait partir 2,1 passifs par match, un club de pareils 1,5 ; les victoires ne bougent pas (18 et 19 sur 45).
+- **Sur table, celui qu'on sert a +2 à son prochain dé, quel que soit le geste.** Essayé d'abord avec son geste à lui, dans les trois rondes : 34 appels en 45 matchs, 4 servis. Maintenant un club de relais fait partir 2,1 passifs par match.
 - **Les vrais coéquipiers, dans un club bâti seulement** : un vrai club n'a que de vrais trios, la règle ne dirait plus rien.
 - **Un tournoi commencé avant le relais finit sans lui** (`passifs: true` au lieu de `'relais'`) : sa reprise rejoue les matchs, elle doit donner les mêmes.
 
