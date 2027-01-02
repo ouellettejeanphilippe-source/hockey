@@ -36,6 +36,13 @@ Le même jour, JP : *Ajouter beaucoup d'animation et améliorer celles qui exist
 
 Le même jour encore, devant la vidéo de ces gestes : *Ça bouge aucunement naturellement, ça a des limites des membres, tout peut pas 360* ; et devant la première fente en squelette : *Mieux, mais certaines articulations font encore des trucs weirds*. Écarté : pencher et pousser une planche, poser un bras par-dessus, faire tourner le bâton dans la main. Tous les gestes se dessinent maintenant sur un seul squelette en trois dimensions (js/glace-squelette.js) : le geste dit où il veut ses mains et ses pieds, les jointures disent jusqu'où elles vont (`LIMITES`), chaque membre suit comme au bout d'un muscle. Le poke check avait son propre squelette, sans limites ; il est devenu un geste comme les autres. Le porteur, lui, entrait un peu en fente chaque fois que sa palette s'éloignait, et tout son corps pivotait avec elle : il reste sur sa planche. Les planches gardent le patin et la glisse. Mesuré : 47 gestes, gaucher et droitier, environ 6 200 images, aucune jointure hors limite (`check_squelette`) ; un dessin coûte 1,0 ms ici, contre 2,5 au premier jet.
 
+### Cinq types de trios, au lieu de « deux pareils se nuisent » (2 janv. 2027)
+
+- **JP** : *Les traits et cie, quand même permettre plusieurs types de trio différents, avec avantages et inconvénients*. Sur carte : *Les cinq types* (écartés : le type seulement à trois pareils ; garder le relais seul).
+- **Le concept** : un front de Pareto. Chaque type donne une chose et en coûte une autre : le volume (Feu roulant), le danger (Tic-tac-toe), la défense (Cadenas), les jambes (Tannants), l'enchaînement (Relais).
+- **Mesuré** sur environ 33 000 matchs, le 1er trio forcé à un type : de +0,03 à +0,15 but d'écart par match, à 0,05 près. Contre un club fort, le Tic-tac-toe (+0,22), le Feu roulant (+0,18) et le Cadenas (+0,15) ; contre un faible, le Feu roulant (+0,11), et le Cadenas coûte (−0,09). Au 4e trio, le type ne pèse presque rien.
+- **Écarté en mesurant** : un danger de +30 % au Tic-tac-toe (77 % de victoires contre 69 %), il dominait.
+
 ### Plus de packs, et un départ vraiment plus faible (1er janv. 2027)
 
 - **JP** : *J'aime tout ce qui force à utiliser les joueurs comme ressources principales et avoir un max de joueurs différents et ouverture de packs plus fréquentes* ; puis, sur carte, *Les deux* (un joueur contre un pack, et un pack gratuit). Et : *l'équipe de départ devrait être vraiment moins bonne, les premières runs*.

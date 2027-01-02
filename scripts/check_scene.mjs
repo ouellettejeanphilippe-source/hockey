@@ -57,7 +57,7 @@ import { jouerLaRun, DONNEES, rouvrir } from './lib/run_robot.mjs';
 import { creerLaRun, figer, medaillesDe, histoireDuJour, trouDuSoir, retoursDuJour, intentionCeSoir, RUN,
   continuer, masseDe, prixDe, espaceDe, resteDe, matchNo, soirsAPoser, siTenu, refusDe, accordsDe, offresVues, reclamer, dernierMatch, matchPasse, joueurDeLaRun,
   apresLeBilan, aMonter, editionDe, signesDe, allerAuMatchDeSerie, ouvrirLeRenfort, renfortDu,
-  acheterLaPochette, masseApres, sortantsPour, gesteDeSignature, prixDeLaRelance } from '../js/run.js';
+  acheterLaPochette, masseApres, sortantsPour, gesteDeSignature, prixDeLaRelance, echangerDeuxCases } from '../js/run.js';
 import { CASES_DU_BANC, PIECES, poserLaPiece, compteDe, marcheDe, forceDeLaPiece } from '../js/pieces.js';
 import { lignesDeLaPiece, poserClubLu } from '../js/impact.js';
 import { EDITIONS, NOM_VARIANTE } from '../js/rarete.js';
@@ -984,6 +984,9 @@ async function verifierLignes(source) {
     exiger('Lâcher depuis le détail ramène aux trios sans sélection', await p.locator('.al-unite').count() === 9 && !await p.locator('[data-a=case][aria-pressed=true]').count());
   } else exiger('Un réserviste dont l’entrée retire un accord', false);
   await p.close();
+  // Le cas ne dépend plus de la sauvegarde : ton avant le plus cher commence en civil, le rappeler coûte toujours plus que ce qu'il remplace.
+  const avants = SLOTS.filter(s => s.group === 'F' && !s.scratch && S.roster[s.i]).sort((a, b) => prixDe(S, S.roster[b.i]) - prixDe(S, S.roster[a.i])), banc = SLOTS.find(s => s.scratch && !s.extra && S.roster[s.i] && !['D', 'G'].includes(S.roster[s.i].p));
+  echangerDeuxCases(S, avants[0].i, banc.i);
   S.R.regles.posee = 'navette';
   S.R.plafond = masseDe(S);
   const cas = rappels.find(([a, b]) => refusDe(S, a, b)?.plafond);

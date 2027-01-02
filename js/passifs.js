@@ -38,29 +38,39 @@ export const EFFETS = {
 /*
  * LE RELAIS (JP, 1er janv. 2027 : *certains synergisent, mais d'autres se nuisent, genre quatre passeurs qui se cherchent et tirent pas* ; sur carte : *le
  * relais et les vrais trios*). Le MÉTIER d'un passif se lit sur ce qu'il fait, pas sur le badge : une légende et une histoire comptent comme les autres.
- * Dans un trio, celui qui récupère appelle celui qui passe, qui appelle celui qui tire (une chaîne de Markov : la rondelle change de mains) ; deux du même
- * métier se partagent la même rondelle, chacun part moins souvent (`1 / n`, la congestion). Réveiller le banc ne sert ni ne nuit à personne.
+ * Dans un trio, celui qui récupère appelle celui qui passe, qui appelle celui qui tire (une chaîne de Markov : la rondelle change de mains). Et la
+ * composition du trio lui donne un TYPE (`TYPES`, plus bas). Réveiller le banc n'appelle personne.
  */
 const METIERS = { tir: 'tire', echappee: 'tire', forte: 'tire', passe: 'passe', plus: 'recupere', moins: 'recupere', ombre: 'recupere', surveille: 'recupere', mur: 'recupere', bulle: 'recupere', calme: 'recupere',
   coup: 'recupere', punition: 'recupere' };
 const SUIVANT = { recupere: 'passe', passe: 'tire' }, RELAIS = 0.5;
 export const METIER_DIT = { tire: 'tire', passe: 'passe', recupere: 'récupère', reveille: 'réveille' };
-const PLURIEL = { tire: 'tireurs', passe: 'passeurs', recupere: 'récupérateurs' };
 export const metierDe = p => { const x = passifDe(p); return x && (METIERS[x.fait] || 'reveille'); };
 /* De vrais coéquipiers : le même club, la même saison. */
 const vraisCoequipiers = (p, q) => p !== q && p.s === q.s && p.t === q.t;
-/* Le trio, lu une fois pour l'écran et le match : { sorte : 'vrais' | 'relais' | 'doublon' | null, dit, de(p) : « aide », « nuit » ou rien }. `reunis` : de vrais coéquipiers s'entendent (ton club seulement). */
-export function lireLeTrio(trio, reunis = true) {
-  const ici = trio.filter(Boolean), lies = p => reunis && ici.some(q => vraisCoequipiers(p, q)), memes = p => doublonsDe(ici, p, reunis);
-  const gene = ici.filter(p => memes(p) > 1), relais = ['recupere', 'passe', 'tire'].every(m => ici.some(p => metierDe(p) === m)), vrais = ici.filter(lies);
-  const sorte = vrais.length ? 'vrais' : relais ? 'relais' : gene.length ? 'doublon' : null;
-  const dit = { vrais: vrais.length > 2 ? 'Vrai trio réuni' : 'Vrais coéquipiers', relais: 'Relais complet', doublon: gene.length && `${gene.length > 2 ? 'Trois' : 'Deux'} ${PLURIEL[metierDe(gene[0])]} se nuisent` }[sorte] || 'Pas de relais';
-  return { sorte, dit, de: p => (lies(p) || relais ? 'aide' : memes(p) > 1 ? 'nuit' : '') };
+/*
+ * LES TYPES DE TRIOS (JP, 2 janv. 2027 : *permettre plusieurs types de trio différents, avec avantages et inconvénients* ; sur carte : *les cinq types*). Deux du
+ * même métier suffisent, un de chaque fait le relais ; le reste n'a pas de type. Chacun échange une chose contre une autre (un front de Pareto : aucun ne
+ * domine, mesuré) : `tirs` les siens, `eux` les leurs quand il est sur la glace, `danger` de ses tirs, `fatigue` d'une présence. Aucun dé : tous les modes lisent la même table.
+ */
+export const TYPES = {
+  relais: { nom: 'Relais', plus: 'un passif en appelle un autre', moins: '', k: {} },
+  tire: { nom: 'Feu roulant', plus: '+18 % de tirs', moins: 'eux +12 %', k: { tirs: 1.18, eux: 1.12 } },
+  passe: { nom: 'Tic-tac-toe', plus: '+18 % de danger', moins: '−18 % de tirs', k: { tirs: 0.82, danger: 1.18 } },
+  recupere: { nom: 'Cadenas', plus: 'eux −18 % de tirs', moins: 'toi −13 %', k: { tirs: 0.87, eux: 0.82 } },
+  reveille: { nom: 'Tannants', plus: '−40 % de fatigue', moins: '−3 % de danger', k: { fatigue: 0.6, danger: 0.97 } },
+};
+/* La clé de son type (`TYPES`), ou null : les trois joueurs, rien d'autre. Un trio à deux (un cachot, un blessé) se lit tel qu'il saute. */
+export function typeDeTrio(trio) {
+  const l = trio.filter(Boolean).map(metierDe);
+  return ['recupere', 'passe', 'tire'].every(m => l.includes(m)) ? 'relais' : l.find((m, i) => l.indexOf(m) !== i) || null;
 }
-/* Combien font le même métier que lui dans son trio, lui compris ; un vrai coéquipier ne nuit pas, réveiller non plus. */
-export function doublonsDe(trio, p, reunis = true) {
-  const m = metierDe(p);
-  return !trio.includes(p) || !METIERS[passifDe(p)?.fait] ? 1 : trio.filter(q => q && (q === p || (metierDe(q) === m && !(reunis && vraisCoequipiers(p, q))))).length;
+/* Ce que son type change au match : 1 pour ce qu'il ne touche pas. */
+export const poidsDuTrio = (trio, quoi) => TYPES[typeDeTrio(trio)]?.k[quoi] ?? 1;
+/* Le trio, lu une fois pour l'écran : son type, son nom, et si tel joueur en est. */
+export function lireLeTrio(trio) {
+  const cle = typeDeTrio(trio), { nom = 'Sans type', plus = '', moins = '' } = TYPES[cle] || {};
+  return { cle, nom, plus, moins, en: p => cle === 'relais' || metierDe(p) === cle };
 }
 /* Qui il appelle : un vrai coéquipier d'abord, puis le métier qui suit le sien. [le joueur, sa chance] ; rien : personne. */
 export function appelDe(trio, p, libre, reunis = true) {

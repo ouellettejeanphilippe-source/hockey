@@ -7046,6 +7046,7 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-unite { padding: 1px 0 2px; }
 .al-unite:last-child { padding-bottom: 8px; }
 .al-unite h5 { display: flex; justify-content: space-between; gap: 8px; margin: 4px 2px 1px; font: 700 var(--t-1)/1.1 var(--display); letter-spacing: 0.06em; text-transform: uppercase; color: var(--encre-2); }
+.al-type { display: inline-flex; gap: 8px; }
 .al-unite em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; letter-spacing: 0.02em; text-transform: none; color: var(--or); }
 .al-unite > div { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 5px; }
 .al-case { container-type: inline-size; position: relative; min-width: 0; overflow: hidden; border-radius: var(--r-0); background: var(--fond-2); }
@@ -7103,8 +7104,11 @@ button.rn-jt::after { content: ""; position: absolute; inset: -7px -3px; }
 .al-bureau .rn-cote > :first-child { flex: 1 1 0; }
 .al-glace { display: grid; grid-template-rows: minmax(0, min-content) minmax(0, 1fr); gap: 4px; overflow-y: auto; }
 .al-glace .rn-boite { border: none; background: transparent; }
-.al-glace .al-unite { display: grid; grid-template-columns: 88px minmax(0,1fr); gap: 8px; padding: 2px 0; }
+.al-glace .al-unite { display: grid; grid-template-columns: 118px minmax(0,1fr); gap: 8px; padding: 2px 0; }
 .al-glace .al-unite h5 { flex-direction: column; justify-content: center; margin: 0; gap: 3px; }
+.al-glace .al-unite h5 b { display: block; white-space: nowrap; }
+.al-glace .al-type { flex-direction: column; gap: 0; font-size: var(--t-1); }
+.al-glace .al-unite h5 > span { font-size: var(--t-1); }
 .al-glace .al-unite em { white-space: normal; }
 .rn-racine .al-glace .al-joueur { grid-template: "v n p" auto "v m c" auto / 44px minmax(0,1fr) auto; column-gap: 8px; padding: 5px 10px 6px 4px; }
 .al-glace .al-joueur .rn-vis { width: 44px; height: 44px; }
