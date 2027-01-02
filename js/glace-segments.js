@@ -43,6 +43,8 @@ const DESSINS = {
   joueur: (q, d) => bloc('joueur', { dit: q.sous }, bande({ bg: d.bg(q.eq), ink: d.ink(q.eq), visage: d.photo(q.id), petit: q.titre, gros: parNom(d.nom(q.id)).gros, dit: insecable(q.dit) })),
   /* Deux ou trois photos, deux clubs : chacun son nom sur sa couleur. */
   photos: (q, d) => bloc('photos', q, `<div>${q.gens.map(g => `<figure style="${habit(d, g.eq)}">${photo(d, g)}<figcaption>${esc(g.nom)}</figcaption>${g.gros != null ? `<b>${esc(String(g.gros))}</b>` : ''}${g.sous ? `<small>${insecable(g.sous)}</small>` : ''}</figure>`).join('')}</div>`),
+  /* Les joueurs à passif des deux clubs : le visage, l'insigne de ce qu'il fait (doré, une légende), son passif, son moment. */
+  passifs: (q, d) => bloc('passifs', q, `<div>${['A', 'B'].map(eq => `<ul style="${habit(d, eq)}">${q.gens[eq].map((g, i) => `<li style="--i:${i}">${photo(d, { id: g.id, eq })}<i class="sg-insigne${g.legende ? ' sg-legende' : ''}" aria-hidden="true">${g.ico}</i><span><small>${esc(g.nom)}</small><b>${insecable(g.passif)}</b><em>${insecable(`${g.quand} : ${g.fait}`)}</em></span></li>`).join('')}</ul>`).join('')}</div>`),
   table: (q, d) => bloc('table', q, plateau({ rangs: q.rangs }, d)),
   stat: (q, d) => bloc('stat', q, plateau({ mot: q.mot, a: esc(String(q.a)), b: esc(String(q.b)) }, d)),
   /* L'analyse de l'entracte (js/glace-analyse.js) : ses phrases l'une après l'autre. */

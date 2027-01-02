@@ -62,6 +62,7 @@ import { axes20 } from './niveaux.js';
 import { generateur } from './util.js';
 import { archetypeKey, GABARIT_PETIT, GABARIT_MOYEN, GABARIT_MATADOR } from './ratings.js';
 import { getTraits } from './traits.js';
+import { passifDe, genreDuPassif } from './passifs.js';
 import { FORMATIONS, postesDe as postesDeFormation, partager, ROLES } from './formation.js';
 import { deNom, ordF as ordP, borne, adverse } from './util.js';
 
@@ -652,6 +653,84 @@ const HABILETES_DU_GESTE = { tir: ['DECOCHE'], passe: ['VOILEE'], echec: ['ACTIF
 /** Le bonus d'habileté d'une pièce pour un geste : +2, une fois par période. */
 const bonusDe = (piece, geste) => ((HABILETES_DU_GESTE[geste].includes(piece.hab) || (!!piece.hab2 && HABILETES_DU_GESTE[geste].includes(piece.hab2))) && piece.habDispo ? 2 : 0);
 
+/*
+ * LES PASSIFS SUR TABLE (js/passifs.js ; JP, 1er janv. 2027, sur carte : *Ils jouent, sauf au 82-0*, où il n'y en a aucun). Celui du Rogue, au même moment : +2 au dé de
+ * son joueur, une fois par match, un seul par club à chaque moment. Il part seul : la cote affichée le compte déjà, l'IA aussi. Jamais par-dessus
+ * l'habileté : les deux +2 ne s'additionnent pas, le passif part et l'habileté reste (`userHabilete`). Son genre (`genreDuPassif`) dit le dé qu'il aide :
+ *   tir, passe, echec   le sien, à ce geste (celui qui part seul, à la feinte aussi) ;
+ *   defense             au harponnage ; contre la feinte qu'on tente sur lui ; contre la passe que son bâton couvre ; contre le tir d'un adversaire collé à lui ;
+ *   arret               celui du gardien, contre un tir ;
+ *   souffle             pas un dé : ses coéquipiers sur la glace reprennent `PASSIF_SOUFFLE` au début de la ronde.
+ * Les moments se lisent dans `m.suivi`, que le match tient ronde par ronde.
+ */
+export const PASSIF_BONUS = 2, PASSIF_SOUFFLE = 2;
+const RECENT = 3, SANS_TIR = 6, DOMINE = { eux: 3, toi: 0, rondes: 4 }, FIN = 5, COUP_DUR = 6;
+const GESTE_DU_GENRE = { tir: ['tir'], passe: ['passe'], echec: ['echec'], defense: ['vol'] };
+const suiviVierge = () => ({ quand: {}, tirs: [], contre: [], partis: new Set(), moments: new Set() });
+const ronde = m => m.tours || 0;
+/* Un moment qui arrive d'un coup (un but, une mise au jeu, un contact) dure sa ronde et les `RECENT` suivantes. */
+const arrive = (m, cote, quand) => { m.suivi[cote].quand[quand] = ronde(m); };
+const tirsDepuis = (m, cote, n) => m.suivi[cote].tirs.filter(r => r > ronde(m) - n).length;
+function estLeMoment(m, cote, quand) {
+  const toi = eqDe(m, cote), eux = eqDe(m, adverse(cote)), e = toi.buts - eux.buts, tours = m.toursJoues[cote];
+  switch (quand) {
+    case 'avantage': return eux.penalites.length > toi.penalites.length;
+    case 'desavantage': return toi.penalites.length > eux.penalites.length;
+    case 'egal': return e === 0;
+    case 'mene': return e > 0;
+    case 'traine': return e < 0;
+    case 'grostrio': return eux.tri === 0;
+    case 'fin': return Math.abs(e) <= 1 && (!!m.prolongation || (m.periode >= m.periodes && tours >= m.toursParPeriode - FIN));
+    // En Éclair, pas d'entracte : le milieu de la période.
+    case 'entracte': return !m.prolongation && (m.periodes > 1 ? m.periode > 1 && tours < 3 : tours >= m.toursParPeriode / 2 && tours < m.toursParPeriode / 2 + 3);
+    case 'sanstir': return ronde(m) >= SANS_TIR && !tirsDepuis(m, cote, SANS_TIR);
+    case 'domine': return tirsDepuis(m, adverse(cote), DOMINE.rondes) >= DOMINE.eux && tirsDepuis(m, cote, DOMINE.rondes) <= DOMINE.toi;
+    default: return ronde(m) - (m.suivi[cote].quand[quand] ?? -9) <= RECENT;
+  }
+}
+/* Le passif de cette pièce, s'il peut partir là, maintenant ; null sinon. */
+function passifPret(m, piece) {
+  const x = m.passifs && piece.p ? passifDe(piece.p) : null, S = x && m.suivi[piece.eq];
+  return x && !S.partis.has(piece.p) && !S.moments.has(x.quand) && estLeMoment(m, piece.eq, x.quand) ? x : null;
+}
+/* Ce que le geste de `piece` reçoit : son passif, sinon son habileté. Le duel le porte (`passif`), et le dé jeté le dépense (`jeter`). */
+function avecLesSiens(m, d, piece, geste) {
+  const x = passifPret(m, piece);
+  return x && ((GESTE_DU_GENRE[genreDuPassif(x)] || []).includes(geste) || (x.fait === 'echappee' && geste === 'dejouer')) ? { ...d, a: d.a + PASSIF_BONUS, passif: { piece, x } } : avec(d, bonusDe(piece, geste));
+}
+/* … et ce que l'autre camp lui oppose : celui de la première de ces pièces qui a le bon genre. Un dé sans adversaire n'en a pas. */
+function avecLesLeurs(m, d, pieces) {
+  if (!d.opp) return d;
+  for (const y of pieces) {
+    const x = passifPret(m, y), g = x && genreDuPassif(x, !!y.gardien);
+    if (x && (y.gardien ? g === 'arret' : g === 'defense')) return { ...d, b: d.b + PASSIF_BONUS, passifFace: { piece: y, x } };
+  }
+  return d;
+}
+const devantLeTir = (m, piece, ou) => { const eux = eqDe(m, adverse(piece.eq)); return [eux.piece_g, ...eux.pieces.filter(y => !y.etourdi && dist(y, ou) === 1)]; };
+/* Il part : une fois par match, et son club n'en aura pas d'autre à ce moment-là. */
+function partir(m, { piece, x }, quoi) {
+  const S = m.suivi[piece.eq];
+  S.partis.add(piece.p); S.moments.add(x.quand);
+  dire(m, `${x.nom} : ${nomDe(piece)}, ${quoi}.`, 'passif');
+}
+/* Les jambes : au début d'une ronde, si ses coéquipiers sur la glace en ont besoin. Un seul par club et par ronde. */
+function passifsDeSouffle(m) {
+  for (const cote of ['A', 'B']) {
+    const eq = eqDe(m, cote), manque = eq.pieces.filter(y => y.p && souffleMax(y.st) - souffleDe(m, y) >= PASSIF_SOUFFLE);
+    if (manque.length < 2) continue;
+    const piece = eq.pieces.find(y => { const x = passifPret(m, y); return x && genreDuPassif(x) === 'souffle'; });
+    if (!piece) continue;
+    for (const y of eq.pieces) if (y.p) eq.souffle.set(y.p, Math.min(souffleMax(y.st), souffleDe(m, y) + PASSIF_SOUFFLE));
+    partir(m, { piece, x: passifDe(piece.p) }, `+${PASSIF_SOUFFLE} de souffle à ceux qui sont sur la glace`);
+  }
+}
+/** Le passif d'une pièce, pour sa fiche : { x, parti, pret }, ou null. */
+export function passifDeLaPiece(m, piece) {
+  const x = m.passifs && piece.p ? passifDe(piece.p) : null;
+  return x && { x, parti: m.suivi[piece.eq].partis.has(piece.p), pret: !!passifPret(m, piece) };
+}
+
 const HABILETE_PAR_ARCHETYPE = {
   SNIPER: 'DECOCHE', POWER_FWD: 'EPAULE', SKILLED_FWD: 'DECOCHE', OFF_D: 'DECOCHE',
   OFF_PLAYMAKER: 'VOILEE', PLAYMAKER: 'VOILEE', TWO_WAY_D: 'VOILEE',
@@ -1129,7 +1208,7 @@ function poser(eq, evite = null, point = MJ_CENTRE, permis = null) {
  * `recrue` (S75) : le camp que l'IA joue au niveau RECRUE — celui d'en face
  * quand tu joues en Recrue, personne sinon (voir `NIVEAU_RECRUE_MOTS`).
  */
-export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES, tours = toursDuFormat(periodes), fil = false } = {}) {
+export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES, tours = toursDuFormat(periodes), fil = false, passifs = true } = {}) {
   const de = generateur(graine);
   const m = {
     A, B, de,
@@ -1138,6 +1217,8 @@ export function nouveauMatch(A, B, graine, { recrue = null, periodes = PERIODES,
      * du tournoi se joue geste pour geste comme sans le fil, et un match entre adversaires se rejoue à l'identique.
      * `casse` : les blessés et les morts du match, dans l'ordre ({ p, cote, mort }).
      */
+    // Les passifs (js/passifs.js), et ce qu'il faut suivre pour savoir quand ils partent. Un tournoi commencé avant eux se finit sans eux.
+    passifs, suivi: { A: suiviVierge(), B: suiviVierge() },
     jetFil: fil ? generateur(`${graine}·fil`) : null,
     casse: fil ? [] : null,
     recrue,                // S75 : 'A', 'B' ou null — le camp que l'IA joue en recrue
@@ -1188,8 +1269,8 @@ const occupee =(m, r, c) => surLaGlace(m).find(x => x.r === r && x.c === c) || n
 /* Un geste dépense l'action de la pièce : elle n'agira plus ce tour-ci, son patin lui reste s'il n'est pas pris (V37). */
 const agir = (m, piece) => { piece.agi = true; piece.libre = false; };
 /** L'habileté du geste est dépensée : sur la pièce, et sur l'équipe pour le reste de la période (S74). */
-function userHabilete(m, piece, geste) {
-  if (!bonusDe(piece, geste)) return;
+function userHabilete(m, piece, geste, jet) {
+  if (jet.passif || !bonusDe(piece, geste)) return;
   piece.habDispo = false;
   if (piece.p) eqDe(m, piece.eq).habUsees.add(piece.p);
 }
@@ -1563,6 +1644,7 @@ function miseAuJeu(m, mot, point = MJ_CENTRE) {
   // La glace QUAND l'arbitre a sifflé, avant que tout le monde se replace (S74).
   const photo = photoDe(m);
   m.pointMJ = point;
+  for (const cote of ['A', 'B']) { const d = profondeur(point.r, eqDe(m, cote).but); if (d <= ZONE) { arrive(m, cote, 'zone'); arrive(m, adverse(cote), 'tenir'); } }
   poser(m.A, null, point, rolesEnJeuDe(m, m.A)); poser(m.B, m, point, rolesEnJeuDe(m, m.B));
   const cA = m.A.pieces.find(x => x.role === 'C') || m.A.pieces[0];
   const cB = m.B.pieces.find(x => x.role === 'C') || m.B.pieces[0];
@@ -1843,14 +1925,14 @@ function modDejouer(m, piece, cible) {
  * LE DUEL D'UN GESTE, HABILETÉ COMPRISE : ce que l'écran affiche, ce que l'IA pèse et ce que le dé tire. Une seule
  * définition pour les trois, donc la cote affichée ne peut pas s'écarter de celle qu'on joue.
  */
-export const duelEsquive = (m, piece, vers) => avec(modEsquive(m, piece, vers), bonusDe(piece, 'esquive'));
+export const duelEsquive = (m, piece, vers) => avecLesSiens(m, modEsquive(m, piece, vers), piece, 'esquive');
 /** Au fond (une case, sans `st`), la Passe voilée ne sert pas : rien ne traverse de bâtons. */
-export const duelPasse = (m, piece, cible) => avec(modPasse(m, piece, cible), cible.st ? bonusDe(piece, 'passe') : 0);
-export const duelTir = (m, piece, ou = piece) => avec(modTir(m, piece, ou), bonusDe(piece, 'tir'));
+export const duelPasse = (m, piece, cible) => (cible.st ? avecLesLeurs(m, avecLesSiens(m, modPasse(m, piece, cible), piece, 'passe'), batonsSurLaLigne(m, piece, cible)) : modPasse(m, piece, cible));
+export const duelTir = (m, piece, ou = piece) => avecLesLeurs(m, avecLesSiens(m, modTir(m, piece, ou), piece, 'tir'), devantLeTir(m, piece, ou));
 /** Le contact a trois issues (V37) : ses chances, à l'écran comme à l'IA, sont celles de NE PAS le rater (au sol ou poussé). */
-export const duelEchec = (m, piece, cible) => ({ ...avec(modEchec(m, piece, cible), bonusDe(piece, 'echec')), contact: true });
-export const duelVol = (m, piece, cible) => avec(modVol(m, piece, cible), bonusDe(piece, 'vol'));
-export const duelFeinte = (m, piece, cible) => avec(modDejouer(m, piece, cible), bonusDe(piece, 'dejouer'));
+export const duelEchec = (m, piece, cible) => ({ ...avecLesSiens(m, modEchec(m, piece, cible), piece, 'echec'), contact: true });
+export const duelVol = (m, piece, cible) => avecLesSiens(m, modVol(m, piece, cible), piece, 'vol');
+export const duelFeinte = (m, piece, cible) => avecLesLeurs(m, avecLesSiens(m, modDejouer(m, piece, cible), piece, 'dejouer'), [cible]);
 /** Une mise en échec ratée laisse debout le matador et le Coup d'épaule disponible. */
 const resteDebout = piece => (piece.hab === 'EPAULE' && piece.habDispo) || piece.st.gb === GABARIT_MATADOR;
 
@@ -1865,8 +1947,10 @@ function jeter(m, quoi, d) {
   const de = d6(m);
   const de2 = d.opp ? d6(m) : null;
   const total = de + d.a, total2 = d.opp ? de2 + d.b : d.b;
+  if (d.passif) partir(m, d.passif, `+${PASSIF_BONUS}`);
+  if (d.passifFace) partir(m, d.passifFace, `+${PASSIF_BONUS}`);
   // `brut` : les deux nombres de la fiche, avant les soutiens, l'habileté et le souffle ; l'écran décompose le dé avec (la revue du 21 déc.).
-  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, brut: d.brut || null, contre: d.contre || null, refuse: !!d.refuse, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
+  return issueDuJet({ de, mod: d.a, total, de2, mod2: d.b, total2, opp: d.opp, mots: d.mots, brut: d.brut || null, contre: d.contre || null, passif: d.passif || null, passifFace: d.passifFace || null, refuse: !!d.refuse, rondelle: d.rondelle, loin: !!d.loin, seuil: total2, reussi: gagneLeDuel(de, total, de2, total2, d.rondelle, d.loin), quoi });
 }
 /* Un contact a trois issues : il « réussit » tant qu'il n'est pas raté (au sol ou poussé), et le jet dit laquelle. */
 const issueDuJet = j => (j.quoi === 'echec' ? { ...j, issue: issueDe(j.de, j.total, j.de2, j.total2), reussi: issueDe(j.de, j.total, j.de2, j.total2) !== 'rate' } : j);
@@ -2312,7 +2396,7 @@ export function appliquerBataille(m, piece, vers, jet) {
 
 export function appliquerEsquive(m, piece, vers, jet) {
   if (!jet || !enJeu(m, piece)) return false;
-  userHabilete(m, piece, 'esquive');
+  userHabilete(m, piece, 'esquive', jet);
   const qui = batonsDuPatin(m, piece, vers);
   if (jet.reussi) {
     const avant = porteur(m) === piece ? devantLaRondelle(m, piece.eq) : null;
@@ -2345,7 +2429,7 @@ export function passer(m, piece, cible) {
 
 export function appliquerPasse(m, piece, cible, jet) {
   if (!jet || !enJeu(m, piece) || (cible.st && !enJeu(m, cible))) return false;
-  if (cible.st) userHabilete(m, piece, 'passe');
+  if (cible.st) userHabilete(m, piece, 'passe', jet);
   agir(m, piece);
   // Qui devançait la rondelle AVANT la passe : c'est eux que l'arbitre regarde
   // quand elle entre — le receveur compris, s'il attendait déjà dans la zone.
@@ -2405,11 +2489,12 @@ export function tirer(m, piece) {
 export function appliquerTir(m, piece, jet) {
   if (!jet || !enJeu(m, piece)) return false;
   // la reprise et la déviation ne portent pas le +2 : elles ne dépensent pas le Décoché
-  if (!jet.reprise && !jet.devie) userHabilete(m, piece, 'tir');
+  if (!jet.reprise && !jet.devie) userHabilete(m, piece, 'tir', jet);
   const eq = eqDe(m, piece.eq);
   const advG = eqDe(m, adverse(piece.eq)).piece_g;
   eq.tirs++; agir(m, piece);
   fiche(eq, piece.p).tirs++;
+  m.suivi[piece.eq].tirs.push(ronde(m));
   // LA RONDELLE PART VERS LE FILET, quoi qu'il arrive ensuite (S74) : le but,
   // l'arrêt, le retour et la mitaine partent tous de là, jamais du tireur.
   noter(m, 'tir', { r: eq.but, c: BUT_COL });
@@ -2434,6 +2519,10 @@ export function appliquerTir(m, piece, jet) {
     if (passeur) fiche(eq, passeur.p).passes++;
     dire(m, `BUT — ${nomDe(piece)}${passeur ? ` (${nomDe(passeur)})` : ''}. ${m.A.buts} – ${m.B.buts}`, 'but');
     m.dernierBut = { piece, passeur, jet };   // `passeur` et `jet` : pour la carte du but à l'écran
+    const eux = m.suivi[adverse(piece.eq)];
+    arrive(m, piece.eq, 'clou'); arrive(m, adverse(piece.eq), 'apres');
+    eux.contre.push(ronde(m));
+    if (eux.contre.filter(r => r > ronde(m) - COUP_DUR).length >= 2) arrive(m, adverse(piece.eq), 'coupdur');
     finirPresence(m, true);
     return true;
   }
@@ -2457,6 +2546,7 @@ export function appliquerTir(m, piece, jet) {
     return false;
   }
   eqDe(m, adverse(piece.eq)).arrets++;
+  arrive(m, piece.eq, 'rate');
   /*
    * LE RETOUR. Un tir pris DE L'ENCLAVE, ou raté de justesse, ou mal contrôlé
    * (le gardien jette son dé : son AR contre 5+) laisse un retour libre
@@ -2561,7 +2651,7 @@ export function mettreEnEchec(m, piece, cible) {
 export function appliquerEchec(m, piece, cible, jet) {
   if (!jet || !enJeu(m, piece) || !enJeu(m, cible)) return false;
   const solide = resteDebout(piece);
-  userHabilete(m, piece, 'echec');
+  userHabilete(m, piece, 'echec', jet);
   const eq = eqDe(m, piece.eq);
   const avaitLaRondelle = porteur(m) === cible;
   agir(m, piece);
@@ -2575,6 +2665,7 @@ export function appliquerEchec(m, piece, cible, jet) {
     fiche(eq, piece.p).echecs++;
     // Le porteur frappé reste au sol un tour (deux pour un petit gabarit) ; un autre se relève à la fin du tour.
     cible.etourdi = avaitLaRondelle ? (cible.st.gb === GABARIT_PETIT ? 3 : 2) : 1;
+    arrive(m, 'A', 'brasse'); arrive(m, 'B', 'brasse');
     casser(m, cible);
     /*
      * LA RONDELLE CHANGE DE BÂTON AVANT QUE LE FRAPPÉ RECULE (S74). Dans
@@ -2620,7 +2711,7 @@ export function voler(m, piece, cible) {
 
 export function appliquerVol(m, piece, cible, jet) {
   if (!jet || !enJeu(m, piece) || !enJeu(m, cible)) return false;
-  userHabilete(m, piece, 'vol');
+  userHabilete(m, piece, 'vol', jet);
   const eq = eqDe(m, piece.eq);
   agir(m, piece);
   if (jet.reussi) {
@@ -2884,7 +2975,7 @@ export function dejouer(m, piece, cible) {
 }
 export function appliquerDejouer(m, piece, cible, jet) {
   if (!jet || !enJeu(m, piece) || !enJeu(m, cible)) return false;
-  userHabilete(m, piece, 'dejouer');
+  userHabilete(m, piece, 'dejouer', jet);
   agir(m, piece);
   if (jet.reussi) {
     cible.etourdi = 1;                            // battu : hors position jusqu'à la fin du tour
@@ -2949,7 +3040,7 @@ export const repreneursDe = m => {
   if (!l || l.r !== r.r || l.c !== r.c || !peutTirerDe(l.r, l.c, eqDe(m, r.eq).but)) return [];
   return eqDe(m, r.eq).pieces.filter(x => !x.gardien && !x.etourdi && !essouffle(m, x) && dist(x, l) <= 1);
 };
-export const duelReprise = (m, piece) => avec(modTir(m, piece, libre(m)), REPRISE_MOD);
+export const duelReprise = (m, piece) => avecLesLeurs(m, avec(modTir(m, piece, libre(m)), REPRISE_MOD), devantLeTir(m, piece, libre(m)));
 export function reprendreRetour(m, piece) {
   if (!repreneursDe(m).includes(piece)) return null;
   const l = libre(m), tireur = m.retour.tireur;
@@ -2973,7 +3064,7 @@ export const devieursDe = (m, piece) => {
   return eqDe(m, piece.eq).pieces.filter(x => x !== piece && !x.gardien && !x.etourdi
     && profondeur(x.r, but) <= PRES_NATUREL && natureCase(x.r, x.c, but) === 'enclave' && surLaTrajectoire(piece, x, but));
 };
-export const duelDevie = (m, piece, x) => avec(modTir(m, piece, { r: x.r, c: x.c }), DEVIATION_MOD + bonusDe(piece, 'tir'));
+export const duelDevie = (m, piece, x) => avecLesLeurs(m, avecLesSiens(m, avec(modTir(m, piece, { r: x.r, c: x.c }), DEVIATION_MOD), piece, 'tir'), devantLeTir(m, piece, x));
 export function devier(m, piece, x) {
   if (!devieursDe(m, piece).includes(x)) return null;
   const d = duelDevie(m, piece, x);
@@ -2983,7 +3074,7 @@ export function devier(m, piece, x) {
 /* Le tir dévié : la rondelle passe par le dévieur, qui a le but ; le tireur a la passe. */
 export function appliquerDevie(m, piece, x, jet) {
   if (!jet) return false;
-  userHabilete(m, piece, 'tir');
+  userHabilete(m, piece, 'tir', jet);
   agir(m, piece);
   x.derniere = piece;
   dire(m, `${nomDe(x)} dévie le tir ${deNom(nomDe(piece))}.`, 'devie');
@@ -3135,6 +3226,7 @@ export function finirPresence(m, butMarque = false) {
     }
   }
   for (const x of surLaGlace(m)) { if (x.etourdi) x.etourdi--; }
+  passifsDeSouffle(m);
 
   // MORT SUBITE : en prolongation, le premier but finit tout.
   if (m.prolongation && butMarque) { m.fini = true; dire(m, `Fin du match. ${m.A.buts} – ${m.B.buts}`, 'fin'); return; }
@@ -3986,8 +4078,8 @@ export function relanceIA(m, cote, jet) {
  * matchs du tournoi auxquels tu n'assistes pas. Même moteur, même graine,
  * mêmes règles — juste personne pour regarder.
  */
-export function jouerMatchAuto(A, B, graine, { periodes = PERIODES, tours = toursDuFormat(periodes), fil = false } = {}) {
-  const m = nouveauMatch(A, B, graine, { periodes, tours, fil });
+export function jouerMatchAuto(A, B, graine, { periodes = PERIODES, tours = toursDuFormat(periodes), fil = false, passifs = true } = {}) {
+  const m = nouveauMatch(A, B, graine, { periodes, tours, fil, passifs });
   let garde = 0;
   // Quatorze tours chacun par période, trois périodes et la prolongation : 4000 est large.
   while (!m.fini && garde++ < 4000) iaTour(m);
@@ -4275,6 +4367,7 @@ export function reglesDuPlateau() {
         `Le gabarit : ${GABARITS[GABARIT_PETIT].icon} petit (plus vite, plus fragile), ${GABARITS[GABARIT_MOYEN].icon} moyen (meilleures passes), ${GABARITS[GABARIT_MATADOR].icon} matador (plus fort, reste debout).`,
         `Le tir signature : ${Object.values(TIRS).map(t => `${t.icon} ${t.nom.toLowerCase()}`).join(', ')} — chacun vaut plus dans sa situation.`,
         'L\'habileté (+2 sur un geste) sert une fois par période. Les traits du repêchage valent +1.',
+        `Le passif d'un joueur part tout seul quand son moment arrive : +${PASSIF_BONUS} à son dé, ou +${PASSIF_SOUFFLE} de souffle à ceux qui sont sur la glace. Une fois par match, jamais en plus de l'habileté.`,
       ],
     },
     {

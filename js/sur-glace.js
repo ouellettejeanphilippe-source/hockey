@@ -43,6 +43,7 @@ import { COTE, imageDeRondelle, suiviDeRondelle, animerLaRondelle } from './glac
 import { jauge } from './glace-engagement.js';
 import { motifs,cleTenue,chandail,clubEnBlanc } from './glace-chandails.js';
 import { RONDELLE } from './physique.js';
+import { passifAllume, aConnaitre } from './glace-passifs.js';
 import { maniement, couler } from './glace-maniement.js';
 import { LUMIERE, eclairer, USURE, tracer, ebranlement } from './glace-lumiere.js';
 import { DOIGT, DROIT, suivreLePouce, courseDuDoigt, viser, feinteDuDoigt, glissade, versLeFilet, MANCHE, axeDuBaton, poserLeBaton, bougerLeBaton, mainsDuBaton } from './glace-doigt.js';
@@ -102,7 +103,7 @@ const COULEURS = {
   ligne: '#d0021b', bande: '#2b2f3a', noir: '#0a0b0e',
   toi: '#f47b20', plot: '#8d939f', blanc: '#f4f4f4', encreBlanc: '#111', contour: '#1b1d24', ombre: 'rgba(0,0,0,0.25)',
   baton: '#9a6a34', lame: '#1c1c22', jambiere: '#f2f4f7', pantalon: '#1f2230',
-  lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d', vert: '#46c882',
+  or: '#e7a81e', lumiere: '#ff2a2a', lampe: '#5a1414', passe: '#ffe14d', vert: '#46c882',
   trait: '#101014', peau: '#e8c39e', peauOmbre: '#c49672', jambiereOmbre: '#c4c9d2', patin: '#15161c', batonOmbre: '#5f3f1a', ombreSprite: 'rgba(8,20,48,0.26)',
   colonne: '#0b0d12',   // la colonne des boutons à la télé, hors de la glace
   radarFond: 'rgba(10,11,14,0.75)', radarGlace: 'rgba(232,238,243,0.9)', radarBleue: '#1f55b5', radarVue: 'rgba(16,24,48,0.35)', doigt: 'rgba(255,255,255,0.08)', doigtTrait: 'rgba(255,255,255,0.6)', doigtNuit: 'rgba(16,24,48,0.4)', doigtPlein: 'rgba(255,255,255,0.6)',
@@ -2269,6 +2270,7 @@ function boucle(now) {
       sortieR={...v.vol,arret:etat.arret,t0:now};
     }
     else if (v.type === 'punition') flash = { mot: `${nomDe(v.qui)} · ${v.genre} · 2 min${v.attente ? ' à retardement' : ''}`, reste: 2.2 };
+    else if (v.type === 'passif') { if (flash.reste <= 0) flash = { mot: `${v.nom} · ${nomDe(v.qui)}`, reste: 2 }; }
     else if (v.type === 'leve' && v.ok && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'harpon');
     else if (v.type === 'bloc' && tonJoueur(v.qui)) vibrer(equipeDe(v.qui), 'echecRecu');
     else if (v.type === 'rudesse') secousse = { t0: now, dur: 120, amp: 2 };
@@ -3978,6 +3980,14 @@ function neige(s, now) {
     anims.push({ type: 'neige', t0: now, dur: NEIGE.duree * 1000 * (0.6 + 0.6 * Math.random()), x: s.x + Math.cos(a0) * 0.3, y: s.y + Math.sin(a0) * 0.3, vx: Math.cos(a) * w + s.vx * 0.3, vy: Math.sin(a) * w + s.vy * 0.3 });
   }
 }
+/* SON PASSIF EST ALLUMÉ (js/glace-passifs.js) : un anneau doré sous ses patins, qui se vide avec le temps qui reste. */
+function passifsSurLaGlace() {
+  if (enReprise()) return;
+  for (const eq of ['A', 'B']) {
+    const a = passifAllume(etat, eq), s = a && (etat.patineurs.find(q => q.id === a.id && q.surGlace) || etat.gardiens.find(g => a.id === `G:${g.equipe}` && !g.retire));
+    if (s) rondAuSol(s.x, s.y, MARQUE.rayon * GROSSEUR.joueur + 0.62, COULEURS.or, { ep: 0.16, part: a.reste });   // hors du rond et du souffle de ton joueur
+  }
+}
 /* LE RECEVEUR : quand tu portes la rondelle, l'anneau jaune dit à qui la passe irait ; pointillé, la ligne est barrée (elle sera soulevée). */
 function receveur() {
   for (const eq of etat.humains) {
@@ -4436,7 +4446,9 @@ const compteDuSoir = () => (choix.soir && saison ? compteARegler(saison, choix.B
 function faitsDesClubs() {
   const D = choix.diffusion, saison = id => ({ id, nom: nomDe(id), p: saVraieSaison(id) });
   const meneur = eq => etat.patineurs.filter(s => s.equipe === eq && saVraieSaison(s.id)?.pt != null).reduce((m, s) => (!m || saVraieSaison(s.id).pt > m.p.pt ? saison(s.id) : m), null);
-  return { nom: eq => noms[eq], saison: eq => choix[eq].saison, fiche: eq => annee.fiche(eq)?.l || null, dit: eq => { const l = annee.fiche(eq); return l ? enFiche(l.l, l.saison) : ''; }, gardien: eq => saison(`G:${eq}`), meneur,
+  const connus = eq => aConnaitre([...etat.patineurs.filter(s => s.equipe === eq).map(s => ({ id: s.id, nom: s.nom, ov: Number(ovDe(s.id)) || 0, passif: s.p.passif })),
+    ...etat.gardiens.filter(g => g.equipe === eq).map(g => ({ id: `G:${eq}`, nom: g.nom, ov: Number(ovDe(`G:${g.visage}`)) || 0, passif: g.p.passif }))]);
+  return { nom: eq => noms[eq], connus, saison: eq => choix[eq].saison, fiche: eq => annee.fiche(eq)?.l || null, dit: eq => { const l = annee.fiche(eq); return l ? enFiche(l.l, l.saison) : ''; }, gardien: eq => saison(`G:${eq}`), meneur,
     franchise: eq => franchiseDuCode(choix[eq].club) || choix[eq].club, depart: eq => [...etat.patineurs.filter(s => s.equipe === eq && s.surGlace).map(s => ({ nom: s.nom, poste: s.poste })), { nom: nomDe(`G:${eq}`), poste: 'G' }], cle: clubDe, clubs: clubsPresentes(), n: D.n, vus: D.vus, dernier: D.dernier, compte: compteDuSoir() };
 }
 function faitsDeLaPeriode(periode) {
@@ -4461,7 +4473,7 @@ function peindreLeRideau(dt, now) {
 function ouvrirRideau(genre, periode = 0) {
   const R = el.querySelector('.sg-rideau'), M = etat.match, court = dejaPresente || !choix.encadres;
   let plans, suite;
-  if (genre === 'alignements') { plans = avantMatch(faitsDesClubs()); if (court) plans = plans.slice(0, choix.encadres && plans.length > 2 ? 2 : 1); plans[0].duree = court ? PRESENTATION.courte : PRESENTATION.pleine; dejaPresente = true; suite = 'Au jeu'; }
+  if (genre === 'alignements') { plans = avantMatch(faitsDesClubs(), court); if (!choix.encadres) plans = plans.slice(0, 1); plans[0].duree = court ? PRESENTATION.courte : PRESENTATION.pleine; dejaPresente = true; suite = 'Au jeu'; }
   else if (genre === 'entracte') { plans = entrePeriodes(faitsDeLaPeriode(periode)); suite = M.fusillade ? 'Les tirs de barrage' : M.prolongation ? 'La prolongation' : `La ${M.periode}e période`; }
   else { plans = apresMatch(faitsDeLaPeriode(M.periode)); suite = 'Le sommaire'; }
   R.className = `sg-rideau sg-diffuse sg-${genre}`; R.style.setProperty('--haut', `${el.querySelector('.sg-tableau').getBoundingClientRect().bottom}px`);
@@ -4547,6 +4559,7 @@ function dessiner(now) {
   cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   dessinerLaBleueFermee();
   receveur();
+  passifsSurLaGlace();
   ciblesDeLaLecon(now);
   const flocon = imageAccessoire('flocon', FLOCON, { b: '#ffffff', a: '#b1d5f1' }), pasNeige = echelle();
   cx.imageSmoothingEnabled = false;

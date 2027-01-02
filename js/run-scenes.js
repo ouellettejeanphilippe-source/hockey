@@ -52,7 +52,7 @@ import {
 } from './run.js';
 import { BONUS as BONUS_JEU, COLLECTION as COL_JEU, FAMILLES_POINTUES } from './collection.js';
 import { passifDe, metierDe, lireLeTrio, METIER_DIT } from './passifs.js';
-import { adresseDe } from './passifs-histoires.js';
+import { passifDeLaFiche } from './fiche.js';
 import { CARTES as CARTES_JEU } from './combat.js';
 import { deckHtml, placeHtml, placeOuverte } from './deck.js';
 import { bilanDeLaCarte } from './carte-jeu.js';
@@ -684,10 +684,6 @@ function passifsHtml(S) {
   const L = SLOTS.filter(s => !s.scratch && S.roster[s.i]).map(s => S.roster[s.i]).map(p => [p, passifDe(p)]).filter(([, x]) => x);
   return L.length ? `<section class="ps"><h3>Tes passifs</h3><p>Ils partent tout seuls quand leur moment arrive. Dans un trio, celui qui récupère appelle celui qui passe, qui appelle celui qui tire. Deux pareils se nuisent.</p><ul>${L.map(([p, x]) => lignePassif(p, x)).join('')}</ul></section>` : '';
 }
-function passifDeLaFiche(p) {
-  const x = passifDe(p);
-  return x ? `<div class="section-label">Son passif</div><div class="ps-ligne fam-${x.famille}"><span><b>${esc(x.nom)}</b><span>${esc(x.texte)}</span>${groupeDe(p) === 'F' ? `<span>Dans son trio, il ${METIER_DIT[metierDe(p)]}.</span>` : ''}<small>${esc(x.dit)}${x.source ? ` <a href="${esc(adresseDe(x.source))}" target="_blank" rel="noopener">Source</a>` : ''}</small></span></div>` : '';
-}
 /* Ce qui joue hors du deck, sous ton banc : les passifs de tes habillés, ta règle de saison, ta carte de run et tes bonis. */
 function sousLeBanc(S) {
   const R = S.R, regle = R.regles.saison ? regleDeSaison(R) : null, run = R.cartes && carteDeRun(R) ? CARTES_DE_RUN[carteDeRun(R)] : null;
@@ -1102,7 +1098,7 @@ export function ficheDuJoueur(S, cle) {
     return p ? { p, opts: { apercu: true } } : null;
   }
   const { p, club } = x, R = S.R, s = (statsDe(S, R.series ? 'saison' : null) || {})[cle] || [], n = i => s[i] || 0, td = v => `<td>${v}</td>`;
-  const G = p.p === 'G', passif = R.cartes ? passifDeLaFiche(p) : '';
+  const G = p.p === 'G', passif = R.cartes ? passifDeLaFiche(p, x => `${x.texte}${groupeDe(p) === 'F' ? ` Dans son trio, il ${METIER_DIT[metierDe(p)]}.` : ''}`) : '';
   if (club) {
     // Dans un autre club : ce que la ligue compte de lui (`LIGUEUR` ; un gardien, `STATS_G`), sous le nom de son club.
     const [b = 0, a = 0, pj = 0, t = 0, pm = 0, pun = 0] = (R.ligue && R.ligue.pts[cle]) || [], g = (R.ligue && (R.ligue.gardiens || {})[cle]) || [], ng = i => g[i] || 0;

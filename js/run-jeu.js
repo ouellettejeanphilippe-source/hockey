@@ -803,7 +803,7 @@ async function finirEnSautant() {
  * UN NOM OUVRE SA FICHE (JP, 25 nov. 2026) : celle du jeu, par-dessus la scène — et par-dessus le direct, dont les noms
  * vivent hors de la scène (un écouteur sur la page les entend, le temps que le Rogue est ouvert).
  */
-function ouvrirLaFiche(cle) { const f = S && ficheDuJoueur(S, cle); if (f) showPlayerModal(f.p, f.opts); }
+function ouvrirLaFiche(cle) { const f = S && ficheDuJoueur(S, cle); if (f) showPlayerModal(f.p, { passif: '', ...f.opts }); }
 const nomDuDirect = e => { const b = e.target.closest('#liveModal [data-a="fiche"]'); if (b) geste('fiche', b.dataset.v); };
 
 /* ---------- les histoires, la fin ---------- */

@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { autoRoster, registerHiddenRatings } from '../js/sim.js';
 import { gagnantDuMatch, PERIODES, PERIODES_ECLAIR } from '../js/table.js';
-import { relireTournoi, classement, CLUBS } from '../js/tournoi.js';
+import { relireTournoi, classement, statsDuTournoi, CLUBS } from '../js/tournoi.js';
 import { exiger, borne, informer, verdict } from './verdict.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -74,6 +74,15 @@ for (const [nom, periodes] of [['Éclair', PERIODES_ECLAIR], ['Complet', PERIODE
       if (!U || sig(U) !== sig(T)) s.rejoue++;
     }
   }
+}
+{ // un club à qui il manque un homme (le tirage en retire un, échangé cette année-là) : sa case joue en « Rappel », et l'écran du tournoi plantait
+  let T, rappels = 0;
+  for (let n = 0; n < 6 && !rappels; n++) {
+    const clubs = clubsDe(n).map((c, i) => (i === 1 ? { ...c, roster: { ...c.roster, 2: null } } : c));
+    T = relireTournoi({ graine: `trou-${n}`, periodes: PERIODES_ECLAIR, jour: 3, ronde: 0, champion: null, matchs: Object.fromEntries([0, 1, 2].flatMap(j => [0, 1, 2].map(k => [`j${j}-${k}`, 1]))) }, clubs);
+    rappels = T ? T.journees.slice(0, 3).flat().flatMap(mt => [mt.r.A, mt.r.B]).flatMap(f => [...f.marqueurs, ...f.physique]).filter(x => !x.p).length : 0;
+  }
+  exiger('un club à qui il manque un homme joue, et sa case vide n\'est pas un meneur', rappels > 0 && [...statsDuTournoi(T).keys()].every(Boolean), `${rappels} ligne(s) de feuille sans joueur`);
 }
 for (const [nom, s] of Object.entries(S)) {
   exiger(`${nom} · chaque match du tournoi a un gagnant (la prolongation et les tirs de barrage tranchent)`, !s.sansGagnant && s.tournois === TOURNOIS, `${s.matchs} matchs, ${s.sansGagnant} sans gagnant, ${s.tournois} tournois sur ${TOURNOIS}`);

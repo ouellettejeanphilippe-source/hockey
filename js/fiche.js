@@ -17,6 +17,8 @@ import { creditPhoto } from './actions.js';
 import { NOM_VARIANTE, numeroEdition } from './rarete.js';
 import { motDeClub } from './equipes.js';
 import { axesDe, surTable, tableStats, tagsTableHtml } from './alignement.js';
+import { passifDe, texteDuMode } from './passifs.js';
+import { adresseDe } from './passifs-histoires.js';
 import { LEGENDES, legendesDe } from './cartable.js';
 import { cartonDe, imprimeDe, destinationFor, identiteTag, mesure, rareteJoueur, sectionMods, signPlayer, slotShort, traitsAEdition, varsEquipe, lesCotes } from './repechage.js';
 import { $, G, capLeft, chiffreCle, closeModal, displayStats, formatName, ico, isPicked, maxForPick, openModal, ouvrirModale, positionLabel, realTag, slotsLeft, traitTags, zoneEcart, zoneTag, coachTag } from './game.js';
@@ -398,6 +400,12 @@ function grilleSim(p, S) {
     + (S.BAG === undefined || !S.BAG ? '' : cellStat('BAGARRES', `${S.BAGG}-${S.BAG - S.BAGG}`));
 }
 
+/* SON PASSIF (js/passifs.js) : son nom, ce qu'il fait Sur table, pourquoi c'est le sien et la source de son histoire. Le Rogue donne le sien (`texte`). */
+export function passifDeLaFiche(p, texte = x => texteDuMode(x, p.p === 'G')) {
+  const x = passifDe(p);
+  return x ? `<div class="section-label">Son passif</div><div class="ps-ligne fam-${x.famille}"><span><b>${esc(x.nom)}</b><span>${esc(texte(x))}</span><small>${esc(x.dit)}${x.source ? ` <a href="${esc(adresseDe(x.source))}" target="_blank" rel="noopener">Source</a>` : ''}</small></span></div>` : '';
+}
+
 /**
  * La fiche. Sans option, c'est celle du bassin : la vraie saison, le profil,
  * l'impact sur ton alignement et le bouton Signer. Avec `sim`, c'est la
@@ -476,7 +484,7 @@ export function showPlayerModal(p, opts = {}) {
   // GRAVÉ SUR SA CARTE (V2.2) : les moments légendaires d'une run se relisent ici, pas seulement dans un toast.
   const legendes = surTable() ? [] : legendesDe(getPlayerKey(p));
   const grave = legendes.length ? `<div class="section-label">Gravé sur sa carte</div><ul class="glace">${legendes.map(l => `<li class="bon">${LEGENDES[l.type].ico} <b>${esc(LEGENDES[l.type].nom)}</b> · ${esc(LEGENDES[l.type].recit(l))}</li>`).join('')}</ul>` : '';
-  const profil = grave + (glace ? `<div class="section-label">Sur la glace</div>${glace}` : '');
+  const profil = (surTable() ? opts.passif ?? passifDeLaFiche(p) : '') + grave + (glace ? `<div class="section-label">Sur la glace</div>${glace}` : '');
   // SES JAMBES, JOURNÉE PAR JOURNÉE (1.0, le suivi des jambes) : l'instantané du moteur de son club.
   const courbe = apres && opts.team ? courbeJambesHtml(courbeJambes(opts.team, p, opts.jambesJusqua ?? Infinity), { large: true }) : '';
   /*
@@ -496,6 +504,7 @@ export function showPlayerModal(p, opts = {}) {
     : surTable()
     ? `<div class="section-label">Sur la glace de table</div>
        ${ficheTable(p)}
+       ${passifDeLaFiche(p)}
        <div class="section-label">Impact sur ton alignement</div>
        ${destNote}`
     : `${destNote}${ouvrir(profil + plusDeDetails)}`;

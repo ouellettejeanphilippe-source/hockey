@@ -367,3 +367,16 @@ export function passifDe(p) {
   if (e) return poser({ ...x, nom: e[0], quand: e[1] }, { exploit: true, stat: x.stat, categorie: cat, dit: e[2], source: `https://www.nhl.com/player/${p.id}` });
   return poser(S ? { ...x, nom: S[0] } : x, { stat: x.stat, categorie: cat, rang: r, dit: `${S ? 'Son surnom. ' : ''}${STATS[x.stat][1](p).replace(/^./, l => l.toUpperCase())} : ${PLUS[x.stat] || 'plus que'} ${Math.min(99, Math.max(50, Math.round(100 * r)))} % ${SIENS[cat.slice(2)]} en ${p.s}.`, source: S ? S[1] : null });
 }
+
+/*
+ * DANS LES AUTRES MODES (JP, 1er janv. 2027 : *Adapter ces traits aussi dans les autres modes*). Le même passif, le même moment ; ce qu'il fait se
+ * range en six genres, que Sur table (js/table.js) et Sur glace (js/glace-passifs.js) savent jouer. Le 82-0 n'en a pas (*pas intégrer dans 82-0 standard*).
+ */
+const GENRES = { tir: ['tir', 'echappee', 'forte'], passe: ['passe', 'plus'], echec: ['coup', 'punition'], defense: ['moins', 'ombre', 'surveille', 'mur', 'bulle', 'calme'], souffle: ['jambes', 'club', 'elan'] };
+export const genreDuPassif = (x, gardien = false) => { const g = Object.keys(GENRES).find(k => GENRES[k].includes(x.fait)); return gardien && g === 'defense' ? 'arret' : g; };
+/* Le moment, sans parler de cartes ; et ce que le passif fait Sur table, sur sa fiche. */
+export const momentDit = x => (x.quand === 'rate' ? 'Après un tir arrêté' : MOMENTS[x.quand].dit);
+export function texteDuMode(x, gardien) {
+  const g = genreDuPassif(x, gardien);
+  return `${momentDit(x)} : ${g === 'souffle' ? '+2 de souffle aux siens' : `+2 à ${{ tir: 'son tir', passe: 'sa passe', echec: 'sa mise en échec', defense: 'sa défense', arret: 'son arrêt' }[g]}`}, une fois par match.`;
+}

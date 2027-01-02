@@ -38,6 +38,8 @@
 import { axes20, cote20, niveauDe, ovDe } from './niveaux.js';
 import { getTraits, TRAITS } from './traits.js';
 import { FORCES, traitDeGlace } from './glace-traits.js';
+import { effetDuPassif, momentDeGlace } from './glace-passifs.js';
+import { passifDe, genreDuPassif } from './passifs.js';
 import { autoRoster, SLOTS, finitionDeSaison, coupsDe, COUP_MOYEN, badgesDe, profilsDe, PALIERS, copieDeJoueur } from './sim.js';
 import { auBonPoste } from './impact.js';
 import { passesRelatives } from './ratings.js';
@@ -60,15 +62,20 @@ export function traitsDeGlace(p) {
   return [...badges, ...reputations].filter(t => traitDeGlace(t.cle, g)).sort((a, b) => b.force - a.force).slice(0, TRAITS_MAX)
     .map(t => ({ ...t, g, joue: traitDeGlace(t.cle, g).joue }));
 }
+/* Son passif du Rogue, tel que la glace le joue (js/glace-passifs.js) : des mots et des noms, rien du joueur. */
+function passifDeGlace(p) {
+  const x = passifDe(p);
+  return x && { nom: x.nom, quand: x.quand, genre: genreDuPassif(x, p.p === 'G'), legende: !!x.legende };
+}
 /** Ce que le moteur de Sur glace lit d'un vrai joueur (js/sur-glace.js le donne à `parametresDuPatineur`). */
 export function lireLeJoueur(p, tous) {
-  if (p.p === 'G') return { arrets: (axes20(p, tous) || {}).arrets || 10, ov: ovDe(p, tous), traits: traitsDeGlace(p) };
+  if (p.p === 'G') return { arrets: (axes20(p, tous) || {}).arrets || 10, ov: ovDe(p, tous), traits: traitsDeGlace(p), passif: passifDeGlace(p) };
   const ax = axes20(p, tous) || {};
   return {
     cote: (niveauDe(p, tous) >= 0 && cote20(p, tous)) || 8, tir: ax.tir || 10, jeu: ax.jeu || 10, defense: ax.defense || 10, robustesse: ax.robustesse || 10,
     avantage: ax.avantage || 10, desavantage: ax.desavantage || 10, poidsLb: p.wgt || null,
     ov: ovDe(p, tous),   // le chiffre que l'écran montre, le même dans tous les modes ; le moteur ne le lit pas
-    traits: traitsDeGlace(p),
+    traits: traitsDeGlace(p), passif: passifDeGlace(p),
     // SA MAIN : la LNH la dit — un défenseur droitier est « RD », un avant lance de « R » ; sans donnée, gaucher.
     main: p.np === 'RD' || p.sc === 'R' || p.shootsCatches === 'R' ? 'D' : 'G',
     // SA RUDESSE : ses vraies minutes de punition par match à la LNH, si le shard les a (la bagarre).
@@ -174,7 +181,8 @@ export function ficheDuJoueur(j, poste) {
   const cotes = (poste === 'G' ? FICHE.gardien : FICHE.patineur).map(l => ({ mot: l.mot, n: surCent(j[l.cle]), joue: l.joue }));
   const traits = (j.traits || []).map(t => ({ mot: `${t.ico} ${t.nom}`, v: t.palier || 'Réputé', joue: t.joue }));
   const faits = poste === 'G' ? [] : FICHE.faits.map(f => ({ mot: f.mot, v: texteDuFait[f.cle](j), joue: f.joue })).filter(f => f.v);
-  return { ov: joueurSur100(j, poste).ov, cotes, faits: [...traits, ...faits] };
+  const passif = j.passif ? [{ mot: `Son passif : ${j.passif.nom}`, v: '1 fois', joue: `${momentDeGlace(j.passif.quand)} : ${effetDuPassif(j.passif.genre)}` }] : [];
+  return { ov: joueurSur100(j, poste).ov, cotes, faits: [...passif, ...traits, ...faits] };
 }
 
 /* ---------- l'alignement de Sur glace ---------- */

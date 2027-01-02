@@ -10,7 +10,7 @@ export const GROUPES = {
     check_glace check_prolongation check_cotes check_incidents check_speciales check_fils check_histoires check_metiers
     check_au_mieux check_identite check_atelier check_pronostic check_totaux check_profil check_sauvegardes check_choix check_vie
     check_blessures check_impact check_causes check_positions check_empreinte check_familles check_gestes check_elites check_run
-    check_meta check_packs check_synchro check_garde check_deck check_jeux check_repart check_passifs check_cible
+    check_meta check_packs check_synchro check_garde check_deck check_jeux check_repart check_passifs check_passifs_modes check_cible
     check_series_pas check_banque check_saison_unique check_accords check_revue_jouee check_palmares check_dire_plus
     check_chance_dite` },
   glace: { quand: ['glace'], juges: `check_formation check_physique check_passe check_cycle check_couverture check_encadres check_diffusion
