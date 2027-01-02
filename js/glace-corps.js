@@ -120,13 +120,13 @@ function sansRondelle(s, etat, now) {
  * part devant, l'autre traîne sur la glace, le bassin avance entre les deux et le dos se couche ; l'épaule suit la main, l'autre bras balance derrière.
  */
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
-const PAR_METRE = 45, FENTE = { debut: 10, plein: 75 };   // pixels de planche
+const PAR_METRE = 45, FENTE = { debut: 18, plein: 90 };   // pixels de planche
 function fendre(s, main) {
   const loin = s.tendu ? Math.hypot(s.tendu.av, s.tendu.lat) * PAR_METRE : 0;
   if (loin < FENTE.debut) return null;
   const q = doux(Math.min(1, (loin - FENTE.debut) / (FENTE.plein - FENTE.debut))), a = (s.av || 0) * PAR_METRE, l = (s.lat || 0) * PAR_METRE * main, d = Math.hypot(a, l) || 1, vers = borne(l / d, -1, 1), k = (d - 8) / d;   // 8 : du talon au milieu de la palette
-  return { raide: 27, fendu: q, bassin: [25 * q, 9 * vers * q, -15 * q], dos: 0.55 + 0.53 * q, cote: 0.4 * vers * q, vrille: 0.12 + 0.55 * q, nuque: -0.5 * q, glace: [a * k, l * k],
-    seule: doux(borne((loin - 20) / 18, 0, 1)), libre: [17, 11, -19], piedG: [7 + 33 * q, -11 + 4 * q + 8 * vers * q, 0], piedD: [-7 - 10 * q, 12 - 5 * q, 0], ouvreG: 0, ouvreD: 0.3 + 0.5 * q };
+  return { raide: s.harpon > 0 || s.garde ? 27 : 13, fendu: q, bassin: [25 * q, 9 * vers * q, -15 * q], dos: 0.55 + 0.53 * q, cote: 0.4 * vers * q, vrille: 0.12 + 0.55 * q, nuque: -0.5 * q, glace: [a * k, l * k],
+    seule: doux(borne((loin - 20) / 18, 0, 1)), libre: [17, 11, -19], piedG: [7 + 33 * q, -11 + 4 * q + 8 * vers * q, 0], piedD: [-7 - 8 * q, 12 - 5 * q, 0], ouvreG: 0, ouvreD: 0.3 + 0.5 * q };
 }
 export function gesteDuCorps(s, pose, etat, now, t, nom) {
   const a = s.anim || {}, k = Number(pose.at(-1)) || 1, souffle = Math.sin(now * 0.006 + (s.numero || 0)), main = s.p?.main || -1;   // `main` : de la gauche et de la droite du joueur au côté de sa palette

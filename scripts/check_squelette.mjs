@@ -37,7 +37,7 @@ const GESTES = [
   ['arrêté', 2200, (s, e, ms) => { e.arret = {}; s.anim.tir = 4600; return ['repos']; }], ['tape la glace', 1300, (s, e) => { e.arret = {}; s.numero = (7600 + 1500 - 5000) / 613; return ['repos']; }],
   ['demande la passe', 1200, (s, e) => { s.numero = (4200 * 6 - 5000) / 613; s.x = 12; e.patineurs = [s, { id: 'P', equipe: 'A', surGlace: true, x: 22, y: 0 }]; e.rondelle.porteur = 'P'; return ['glisse']; }],
   ['coupe la passe', 1000, (s, e) => { e.patineurs = [s, adverse(s, 4, 0)]; e.rondelle.porteur = 'B'; return ['glisse']; }], ...[[2.4, 0], [1, 0], [2, 1.3], [2, -1.3], [1.2, 1.6], [1.2, -1.6]].map(([av, lat]) => [`poke check ${av},${lat}`, 560, (s, e, ms) => {
-    const q = Math.min(1, ms / 90, Math.max(0, (560 - ms) / 260)); s.av = 1.15 + av * q; s.lat = s.p.main * 0.3 + lat * q; s.tendu = q > 0.01 ? { av: av * q, lat: lat * q } : null; return q * Math.hypot(av, lat) > 0.24 ? ['harpon1'] : null; }]),
+    const q = Math.min(1, ms / 90, Math.max(0, (560 - ms) / 260)); s.harpon = ms < 250 ? 0.1 : 0; s.av = 1.15 + av * q; s.lat = s.p.main * 0.3 + lat * q; s.tendu = q > 0.01 ? { av: av * q, lat: lat * q } : null; return q * Math.hypot(av, lat) > 0.42 ? ['harpon1'] : null; }]),
   ['attend la mise au jeu', 400, (s, e) => { e.mej = {}; return ['repos']; }],
 ];
 const fautes = new Map(), pire = {};
